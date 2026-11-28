@@ -765,3 +765,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 29/11/2026 — TRƯỚC: bản ghi chưa liên kết giữ24giờ
 - Cha đã xác nhận gửi Telegram và duyệt chính sách. Nhánh fix/quangvu-unpublished-recording-retention.
 - Phạm vi: inventory recording Stream thuộc input dự án nhưng chưa có post/replay/tham chiếu hoặc job lưu; quan sát ít nhất24giờ sau khi xác nhận kết thúc rồi dọn có guard. Không chuyển R2,không đổi bản Ruby đãlưu hoặc pipeline video đãđăng. Bổ sung function/cron/checkpoint cầnthiết,kiểm thử,dryrun,snapshot vàrollback;Preview trướcmerge/bậtproduction. Trườnghợp không chắc chắn giữlại.
+
+### 29/11/2026 — SAU: retention bản ghi chưa liên kết
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/109 đã merge `59b3208`, nhánh runtime đã xóa. Preview head `ce2e247` https://ae4c8f61.funprofile-supabase.pages.dev được Cha xác nhận hiển thị bình thường; HTML/13 assets200. Không tự nhận xem UI khi CUA lỗi.
+- Production migration `20261129000100` và function mới đã deploy; bảy file bundle khớp nguồn. Guard OFF/lease/Ruby-library/RLS/ACL đạt trong rollback transaction; thiếu/sai token401. 788 test đạt/30skip, SQL fixture guard24h/reference/job/lease/tombstone/RLS,tsgo,Deno,build25,58s đạt; self-review tác giả.
+- Quan sát hết25config với xóaOFF: một recording có tham chiếu được bảo vệ; chưa có mục chưa liên kết đủ điều kiện;0arm/0delete. Bật enabled/delete_enabled lúc01:04:45 ngày29/11 giờKualaLumpur. Cron riêng job92 mỗi10phút; chính lệnhpg_net request414084 trả200/khôngtimeout/deleteEnabledtrue. Chưa thửDELETE production vì không rút ngắn24giờ.
+- Giữ ít nhất24giờ từ lần xác nhận ready ổn định; bản ghi đổi/córeference thì reset, inputkhôngrõ/đanglive giữlại. Không chuyểnR2 hoặc tạofeed. TrướcDELETE kiểm lại vàarm cólease/tombstone chốnggắn lạiUID. BảnRubyR2 giữnguyên. 13cron cũ vàtriggers cũ fingerprintkhôngđổi;không sửabackfill/input/key.
+- Hồ sơ/SQL/snapshot/rollback:docs/unpublished-recording-retention-2026-11-29. Nhánh kếtquả docs/quangvu-unpublished-retention-result; tokenlocal đãxóa,credentialcron persistent riêng chỉ dùngendpointmới.
