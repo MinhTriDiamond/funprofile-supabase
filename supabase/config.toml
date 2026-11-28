@@ -297,3 +297,6 @@ verify_jwt = false
 
 [functions.archive-unpublished-stream-recording]
 verify_jwt = false
+
+[functions.cleanup-unpublished-recordings]
+verify_jwt = false

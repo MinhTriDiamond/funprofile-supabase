@@ -761,3 +761,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Recording56:21 bắt đầu sau phiên manual đã kết thúc,không có post/replay nên archive thường không nhận. Đã copy492.475.142byte MP4 sangR2,full-decode H.264/AAC720p đạt;đọc toàn bộR2 SHA256c32b7b3b…8b3cf0 khớp. Libraryf1c5d581… đúngowner32276998…,không tạo feed hoặc gắn phiên cũ.
 - Stream DELETE200/deletedtrue22:56:24 Kuala Lumpur,R2 sau dọn206/ftyp. HLS public có thể còn cache sauxóa. Sửa probe cleanup từtoàn bộfile xuống32byte để tránh546,giữ đối chiếutổngsize.761testoffline/53skip,tsgo,Deno/build đạt;4test+tsgo+Deno bản sửa đạt.
 - Không đổi liveinput/key/cron/backfill. Công cụ archive recording chưapublish là thủcông,chưa thêm quét tựđộng. Hồsơ/snapshot/rollback:docs/ruby-replay-r2-2026-11-28;nhánh kếtquảdocs/quangvu-ruby-final-receipt.
+
+### 29/11/2026 — TRƯỚC: bản ghi chưa liên kết giữ24giờ
+- Cha đã xác nhận gửi Telegram và duyệt chính sách. Nhánh fix/quangvu-unpublished-recording-retention.
+- Phạm vi: inventory recording Stream thuộc input dự án nhưng chưa có post/replay/tham chiếu hoặc job lưu; quan sát ít nhất24giờ sau khi xác nhận kết thúc rồi dọn có guard. Không chuyển R2,không đổi bản Ruby đãlưu hoặc pipeline video đãđăng. Bổ sung function/cron/checkpoint cầnthiết,kiểm thử,dryrun,snapshot vàrollback;Preview trướcmerge/bậtproduction. Trườnghợp không chắc chắn giữlại.
