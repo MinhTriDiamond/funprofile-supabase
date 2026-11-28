@@ -44,6 +44,7 @@ Deno.serve(async req=>{
         const snap=finishedRecording(video,inputId);if(!snap)continue;
         const prior=await checked(admin.from('unpublished_recording_retention').select('*').eq('stream_uid',snap.uid).maybeSingle());
         if(prior?.deleted_at)continue;
+        if(prior?.delete_started_at){results.push({uid:snap.uid,status:'retirement_needs_review'});continue;}
         if(prior && (prior.account_id!==account || prior.config_id!==config.id || prior.owner_id!==config.user_id || prior.input_id!==inputId)){results.push({uid:snap.uid,status:'identity_changed'});continue;}
         if(++observed>2 || Date.now()-started>90000)break;
         const referenced=async()=>await checked(admin.rpc('unpublished_recording_is_referenced',{p_uid:snap.uid,p_input:inputId,p_created:snap.created,p_finished:snap.modified}));
