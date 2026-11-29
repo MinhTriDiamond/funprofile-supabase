@@ -29,8 +29,14 @@ Không cần VPS hay Mac thường trực cho phương án này. Giới hạn Cl
 
 ## Trạng thái triển khai
 
-Chưa merge, chưa deploy, chưa xác minh cron hoặc canary production. Backup nguồn functions đang lưu tại `.local-backups/rtmp-before-four-hours-2026-11-29/before-deploy/`. Truy vấn audit Management API đang trả HTTP 403: tài khoản hiện tại không có quyền truy cập endpoint database/query; không bỏ qua kiểm tra quyền.
+Ngày 30/11/2026: Cha đã xác nhận Preview `https://fc10e8a9.funprofile-supabase.pages.dev` của commit `0f23615` hiển thị bình thường. PR #117: https://github.com/MinhTriDiamond/funprofile-supabase/pull/117. Chưa merge, chưa deploy, chưa xác minh cron hoặc canary production. Backup nguồn functions đang lưu tại `.local-backups/rtmp-before-four-hours-2026-11-29/before-deploy/`. Truy vấn audit Management API đang trả HTTP 403: tài khoản hiện tại không có quyền truy cập endpoint database/query; không bỏ qua kiểm tra quyền.
 
 ## Rollback
 
 Trước deploy: lưu nguồn từng function bị ảnh hưởng và metadata phiên/cron, kiểm phiên đang live để không thử ngắt nhầm. Sau Preview, triển khai các entry có dùng helper sửa đổi: duration/grace watchdog, status, go-live, create/end RTMP; các entry gọi end helper khác phải được rà dependency và triển khai nhất quán. Nếu lỗi: deploy lại từng function từ backup, revert PR qua nhánh mới; `auto_end_at` đã rút ngắn cần snapshot/restore có điều kiện cho đúng phiên chưa kết thúc. Không bật lại input cho phiên đã kết thúc, không tự phục hồi OBS broadcast.
+
+## Audit quyền hạn và bước tiếp theo
+
+File `audit-cron.sql` chỉ đọc lịch cron, 20 lần chạy gần nhất và metadata phiên RTMP còn mở; không chọn command cron hoặc auth headers. Đã đề nghị Coordinator chạy trong SQL Editor bằng tài khoản có quyền và gửi kết quả. Snapshot cũ ngày 29/11 ghi nhận job 31 (duration) và 41 (grace) chạy mỗi phút, active; snapshot cũ không thay cho kiểm tra tình trạng hiện tại.
+
+Sau khi có kết quả: kiểm endpoint cron trỏ đúng production bằng người có quyền (không gửi nội dung credential), lưu snapshot các phiên trước rollout; dùng phiên thử riêng để xác minh ngắt, chờ VOD và kiểm R2. Không thử ngắt phiên thật của người dùng để thay thế canary.

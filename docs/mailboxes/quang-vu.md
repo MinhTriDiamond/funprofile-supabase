@@ -809,3 +809,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã sửa đồng hồ nguồn/Cloudflare, deadline không gia hạn khi reconnect, watchdog phía server, xác nhận disable input thật, giữ claim để retry khi ngắt thất bại và chặn mở lại input đang chốt phiên trước. Archive/R2 chỉ dọn nguồn sau xác minh như cũ.
 - Typecheck và build đạt; 797 test toàn repo đạt, 30 skip; Deno 4 entry duration/grace/status/go-live đạt. Check graph create gặp lỗi type cũ ở streamKeyCrypto.ts:44, chưa sửa ngoài phạm vi.
 - Đang tới cổng Preview; chưa merge/deploy hoặc bật tự ngắt. Audit SELECT cron/phiên production bị Management API từ chối do thiếu quyền database/query (403); cần giải quyết quyền kiểm chứng và canary riêng trước rollout. Backup nguồn chức năng đã tải vào thư mục local được ignore.
+
+### 30/11/2026 — PREVIEW ĐẠT, chờ audit backend RTMP
+- Cha xác nhận Preview `https://fc10e8a9.funprofile-supabase.pages.dev` (commit `0f23615`, PR #117) hiển thị bình thường.
+- Chuẩn bị `docs/rtmp-before-four-hours-2026-11-29/audit-cron.sql` chỉ đọc lịch, lịch sử chạy và phiên RTMP mở. Đã nhờ Coordinator chạy qua SQL Editor vì Management API của tài khoản CLI trả 403 thiếu quyền database/query.
+- Không merge/deploy khi chưa audit cron và canary ngắt nguồn/lưu R2. Preview chỉ xác minh frontend, chưa chứng minh tự ngắt production. Không cần gửi lại thông báo Telegram cho cùng phạm vi này.
