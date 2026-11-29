@@ -13,6 +13,8 @@ import { PostFooter } from './PostFooter';
 import { ExpandableContent } from './ExpandableContent';
 import { PostTranslation } from './PostTranslation';
 import { CommentSection } from './CommentSection';
+import { PostCommentSpotlight } from './PostCommentSpotlight';
+import { RetainedPostContent } from './RetainedPostContent';
 import { ImageViewer } from './ImageViewer';
 import { EditPostDialog } from './EditPostDialog';
 import { ShareDialog } from './ShareDialog';
@@ -86,6 +88,7 @@ const FacebookPostCardComponent = ({
 
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  const [hasOpenedComments, setHasOpenedComments] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showHeartAnimation, setShowHeartAnimation] = useState(false);
@@ -127,7 +130,7 @@ const FacebookPostCardComponent = ({
     toast.success(t('linkCopied'));
   }, [post, t]);
 
-  const toggleComments = useCallback(() => setShowComments((p) => !p), []);
+  const toggleComments = useCallback(() => { setHasOpenedComments(true); setShowComments(true); }, []);
 
   const handleMediaDoubleTap = useCallback(() => {
     const now = Date.now();
@@ -139,7 +142,11 @@ const FacebookPostCardComponent = ({
 
   return (
     <>
-      <div className="fb-card mb-3 sm:mb-4 overflow-hidden">
+      <PostCommentSpotlight open={showComments} onOpenChange={setShowComments}
+        author={post.profiles?.display_name || post.profiles?.username || 'FUN Profile'}>
+        {(body, composer) => <RetainedPostContent target={body} fillTarget>
+      <div className={showComments ? 'fb-card h-full overflow-hidden rounded-none border-0 shadow-none' : 'fb-card mb-3 sm:mb-4 overflow-hidden'}>
+        <div data-spotlight-scroll className={showComments ? 'h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
         <PostHeader
           post={effectivePost}
           currentUserId={currentUserId}
@@ -188,17 +195,20 @@ const FacebookPostCardComponent = ({
           downloadableVideoUrl={downloadableVideoUrl}
         />
 
-        {showComments && (
-          <div className="border-t border-border px-4 py-3">
-            {(post.post_type === 'live' || post.post_type === 'live_replay') && post.metadata?.live_session_id && (
+        {hasOpenedComments && (
+          <div data-post-comments hidden={!showComments} className="border-t border-border px-4 py-3">
+            {showComments && (post.post_type === 'live' || post.post_type === 'live_replay') && post.metadata?.live_session_id && (
               <div className="max-h-[300px] rounded-lg overflow-hidden border border-border mb-3">
                 <LiveChatReplay sessionId={post.metadata.live_session_id} />
               </div>
             )}
-            <CommentSection postId={post.id} onCommentAdded={incrementCommentCount} disableRealtime={disableRealtime} />
+            <CommentSection postId={post.id} onCommentAdded={incrementCommentCount} disableRealtime={disableRealtime || !showComments} composerContainer={composer} spotlight={showComments} />
           </div>
         )}
+        </div>
       </div>
+        </RetainedPostContent>}
+      </PostCommentSpotlight>
 
       <ImageViewer imageUrl={post.image_url || ''} isOpen={showImageViewer} onClose={() => setShowImageViewer(false)} />
       <EditPostDialog post={post} isOpen={showEditDialog} onClose={() => setShowEditDialog(false)} onPostUpdated={onPostDeleted} />

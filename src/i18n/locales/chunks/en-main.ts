@@ -188,6 +188,8 @@ const chunk = {
   edited: 'Edited',
   
   // Comments
+  postSpotlightTitle: '{name}’s post',
+  postSpotlightDescription: 'Post content and comments',
   writeComment: 'Write a comment...',
   writeReply: 'Write a reply...',
   reply: 'Reply',

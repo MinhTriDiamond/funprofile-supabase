@@ -11,6 +11,7 @@ import { CommentMediaUpload } from './CommentMediaUpload';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmojiPicker } from './EmojiPicker';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { RetainedPostContent } from './RetainedPostContent';
 import { usePplpEvaluate } from '@/hooks/usePplpEvaluate';
 
 const commentSchema = z.object({
@@ -36,9 +37,11 @@ interface CommentSectionProps {
   postId: string;
   onCommentAdded?: () => void;
   disableRealtime?: boolean;
+  composerContainer?: HTMLElement | null;
+  spotlight?: boolean;
 }
 
-export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false }: CommentSectionProps) => {
+export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false, composerContainer = null, spotlight = false }: CommentSectionProps) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { evaluateAsync } = usePplpEvaluate();
@@ -234,6 +237,7 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
   return (
     <div className="space-y-4 animate-fade-in overflow-hidden">
       {/* Comment Input Box */}
+      <RetainedPostContent target={composerContainer} reserveSpace={false}>
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="flex gap-3 items-start">
           <Avatar className="w-10 h-10 ring-2 ring-primary/30 shrink-0">
@@ -253,7 +257,8 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder={t('writeComment')}
-                className="w-full min-h-[48px] max-h-[200px] px-4 py-3 bg-white dark:bg-secondary border-2 border-primary/30 rounded-2xl resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300 text-sm placeholder:text-muted-foreground/60"
+                aria-label={t('writeComment')}
+                className={`w-full min-h-[48px] ${spotlight ? 'max-h-24' : 'max-h-[200px]'} px-4 py-3 bg-card border-2 border-primary/30 rounded-2xl resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300 text-sm placeholder:text-muted-foreground/60`}
                 disabled={loading}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -268,9 +273,9 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
             {mediaUrl && (
               <div className="relative inline-block" data-media-preview>
                 {mediaType === 'image' ? (
-                  <img src={mediaUrl.startsWith('g:') || mediaUrl.startsWith('s:') ? mediaUrl.slice(2) : mediaUrl} alt="Preview" className="max-h-32 rounded-xl border-2 border-primary/20" />
+                  <img src={mediaUrl.startsWith('g:') || mediaUrl.startsWith('s:') ? mediaUrl.slice(2) : mediaUrl} alt="Preview" className={`${spotlight ? 'max-h-20' : 'max-h-32'} rounded-xl border-2 border-primary/20`} />
                 ) : (
-                  <video src={mediaUrl} className="max-h-32 rounded-xl border-2 border-primary/20" />
+                  <video src={mediaUrl} className={`${spotlight ? 'max-h-20' : 'max-h-32'} rounded-xl border-2 border-primary/20`} />
                 )}
                 <button
                   type="button"
@@ -341,6 +346,7 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
           </div>
         </div>
       </form>
+      </RetainedPostContent>
 
       {/* Comments List */}
       <div className="space-y-3 pl-2">
