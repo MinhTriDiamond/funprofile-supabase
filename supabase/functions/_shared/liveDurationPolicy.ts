@@ -1,6 +1,6 @@
 export const WEBCAM_LIVE_MAX_DURATION_MINUTES = 120;
-export const RTMP_LIVE_MAX_DURATION_MINUTES = 240;
-export const LIVE_WARNING_MINUTES = [30, 10, 5, 1] as const;
+export const RTMP_LIVE_MAX_DURATION_MINUTES = 230;
+export const LIVE_WARNING_MINUTES = [30, 20, 10, 5, 1] as const;
 
 export type LiveDurationMode = 'agora_webcam' | 'rtmp_obs';
 

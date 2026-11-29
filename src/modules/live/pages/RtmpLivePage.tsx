@@ -34,6 +34,7 @@ interface ProducerSession {
   title?: string | null;
   description?: string | null;
   source_connected_at?: string | null;
+  recording_started_at?: string | null;
   source_connected?: boolean | null;
   connection_status?: string | null;
   connected_at?: string | null;
@@ -1002,7 +1003,7 @@ export default function RtmpLivePage() {
     || !!credentials.go_live_clicked_at
   );
   const liveStartedAt = credentials?.go_live_clicked_at || credentials?.started_at || credentials?.connected_at || credentials?.source_connected_at || null;
-  const durationLimit = useLiveDurationLimit(liveStartedAt, 'rtmp_obs', credentials?.status === 'live' || credentials?.status === 'disconnect_grace' || credentials?.status === 'reconnecting');
+  const durationLimit = useLiveDurationLimit(credentials?.recording_started_at || credentials?.source_connected_at || credentials?.connected_at || liveStartedAt, 'rtmp_obs', credentials?.status === 'live' || credentials?.status === 'disconnect_grace' || credentials?.status === 'reconnecting');
   const viewPost = () => {
     const nextPostId = credentials?.live_post_id || credentials?.post_id;
     if (nextPostId) navigate(`/post/${nextPostId}`);
@@ -1011,7 +1012,7 @@ export default function RtmpLivePage() {
   useEffect(() => {
     if (durationLimit.latestWarningMinute == null || !(credentials?.status === 'live' || credentials?.status === 'disconnect_grace' || credentials?.status === 'reconnecting')) return;
     const unit = durationLimit.latestWarningMinute === 1 ? '1 phút' : `${durationLimit.latestWarningMinute} phút`;
-    toast.warning(`Livestream sẽ tự động kết thúc sau ${unit} để đảm bảo chất lượng hệ thống.`);
+    toast.warning(`Livestream sẽ tự động kết thúc sau ${unit} để lưu bản ghi sang R2 trước giới hạn 4 giờ của Cloudflare.`);
   }, [credentials?.status, durationLimit.latestWarningMinute]);
 
   return (

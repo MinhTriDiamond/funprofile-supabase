@@ -6,9 +6,9 @@ import {
 } from './liveDurationPolicy';
 
 describe('live duration policy', () => {
-  it('uses 120 minutes for webcam and 240 minutes for RTMP', () => {
+  it('uses 120 minutes for webcam and 230 minutes for RTMP', () => {
     expect(getLiveMaxDurationMinutes('agora_webcam')).toBe(120);
-    expect(getLiveMaxDurationMinutes('rtmp_obs')).toBe(240);
+    expect(getLiveMaxDurationMinutes('rtmp_obs')).toBe(230);
   });
 
   it('emits configured warning milestones only once', () => {

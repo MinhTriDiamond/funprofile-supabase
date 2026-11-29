@@ -163,6 +163,11 @@ export async function endRtmpLiveSession(
             reason: effectiveReason,
             error: disableResult.error,
           });
+          // Do not settle a duration-limited session while OBS is still recording.
+          // Keep the fenced ending claim recoverable by the grace watchdog.
+          if (effectiveReason === 'duration_limit' || effectiveReason === 'max_duration_exceeded') {
+            throw new Error('RTMP duration cutoff not confirmed; source retained for retry');
+          }
         }
       }
 

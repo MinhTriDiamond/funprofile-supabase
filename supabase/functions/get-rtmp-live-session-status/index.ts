@@ -1,3 +1,4 @@
+import { getRtmpRecordingStartedAt } from '../_shared/rtmpRecordingClock.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   detectRtmpLiveConnection,
@@ -627,7 +628,7 @@ Deno.serve(async (req) => {
         reason: detection.reason,
         errors: cloudflareErrorSummaries,
       },
-      live_session: current,
+      live_session: { ...current, recording_started_at: getRtmpRecordingStartedAt({ ...current, cloudflare_video_uid: responseUid }, liveVideo) },
       source_connected: connected,
       input_connected: inputConnected,
       video_streaming: videoStreaming,

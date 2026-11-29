@@ -800,3 +800,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Sửa grid GIF bị nén/chồng ảnh bằng hàng max-content và vùng cuộn giới hạn; đưa GIF/sticker sang Dialog portal để không lệch/cắt bởi transform của spotlight. Giữ bài viết/bản nháp khi chọn hoặc đóng picker, trả focus nút mở; type=button tránh submit form ngoài ý muốn.
 - Kiểm chứng local Chrome desktop + responsive 400×824: GIF hiện riêng từng hàng; tìm/chọn GIF giữ bản nháp; sticker đều hàng, X/Escape chỉ đóng picker. tsgo và build đạt; 117 file test / 793 test đạt, 30 skip. Không gửi bình luận hoặc upload kiểm thử production.
 - Cloudflare tự triển khai main sau merge; hồ sơ và rollback ở `docs/comment-gif-layout-2026-11-29/README.md`. Công cụ Chrome/IAB mất kết nối lúc kiểm tra Preview nên dùng xác nhận xem thật của Cha; không tuyên bố đã tự kiểm tra production sau deploy.
+
+### 29/11/2026 — TRƯỚC: ngắt RTMP trước 4 giờ để xuất MP4 sang R2
+- Quang Vũ đã gửi Telegram và duyệt mốc 3 giờ 50 phút. Nhánh `fix/quangvu-rtmp-before-four-hours` từ main mới nhất.
+- Rà đồng hồ bản ghi Cloudflare, cảnh báo, cron tự kết thúc kể cả đóng tab, disable input có xác nhận và bảo vệ persistent input không ngắt nhầm phiên mới; giữ luồng xuất MP4/R2/xóa Stream sau xác minh. Không tạo hạ tầng tính phí. Backend production cần backup, kiểm chứng và rollback; qua Preview trước merge.
+
+### 29/11/2026 — TIẾN ĐỘ: mốc RTMP 230 phút
+- Đã sửa đồng hồ nguồn/Cloudflare, deadline không gia hạn khi reconnect, watchdog phía server, xác nhận disable input thật, giữ claim để retry khi ngắt thất bại và chặn mở lại input đang chốt phiên trước. Archive/R2 chỉ dọn nguồn sau xác minh như cũ.
+- Typecheck và build đạt; 797 test toàn repo đạt, 30 skip; Deno 4 entry duration/grace/status/go-live đạt. Check graph create gặp lỗi type cũ ở streamKeyCrypto.ts:44, chưa sửa ngoài phạm vi.
+- Đang tới cổng Preview; chưa merge/deploy hoặc bật tự ngắt. Audit SELECT cron/phiên production bị Management API từ chối do thiếu quyền database/query (403); cần giải quyết quyền kiểm chứng và canary riêng trước rollout. Backup nguồn chức năng đã tải vào thư mục local được ignore.

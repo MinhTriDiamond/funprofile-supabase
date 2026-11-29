@@ -1,3 +1,6 @@
+import { getRtmpRecordingStartedAt } from '../_shared/rtmpRecordingClock.ts';
+import { getLiveDurationDeadline, isLiveDurationExpired } from '../_shared/liveDurationPolicy.ts';
+import { endRtmpLiveSession } from '../_shared/rtmpEndLiveService.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   getRtmpSessionWindowStart,
@@ -49,6 +52,7 @@ Deno.serve(async (req) => {
     // Phải re-check Cloudflare để chắc chắn có ACTIVE LIVE VIDEO (không chỉ RTMP socket).
     let sourceConnected = false;
     let cloudflareVideoUid: string | null = null;
+    let recordingStartedAt = getRtmpRecordingStartedAt(session);
 
     if (session.cloudflare_live_input_id) {
       const liveInput = await getStreamLiveInput(session.cloudflare_live_input_id).catch(() => null);
@@ -60,6 +64,12 @@ Deno.serve(async (req) => {
       cloudflareVideoUid = liveVideo
         ? String((liveVideo as any).uid || '')
         : null;
+
+      recordingStartedAt = getRtmpRecordingStartedAt({ ...session, cloudflare_video_uid: cloudflareVideoUid }, liveVideo);
+      if (isLiveDurationExpired(recordingStartedAt, 'rtmp_obs')) {
+        await endRtmpLiveSession(admin, session, 'duration_limit');
+        return json({ error: 'Nguồn RTMP đã đạt giới hạn 3 giờ 50 phút. Hãy dừng OBS và tạo phiên mới.', code: 'RTMP_DURATION_EXPIRED' }, 409);
+      }
 
       console.log('[OBS_DETECT]', {
         scope: 'go_live_recheck',
@@ -204,6 +214,7 @@ Deno.serve(async (req) => {
         started_at: session.status === 'live' && session.started_at ? session.started_at : now,
         source_connected_at: session.source_connected_at || now,
         go_live_clicked_at: now,
+        auto_end_at: getLiveDurationDeadline(recordingStartedAt || now, 'rtmp_obs')?.toISOString(),
         ended_at: null,
         post_id: postId,
         live_post_id: postId,

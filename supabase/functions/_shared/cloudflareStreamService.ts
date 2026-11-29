@@ -1,3 +1,4 @@
+import { readConfirmedInputEnabled } from './rtmpEndTransition.ts';
 import { CloudflareApiError, getCloudflareErrorCodes } from './cloudflareApiError.ts';
 import { isConfirmedRtmpDisconnectedState } from './rtmpDisconnectPolicy.ts';
 import { assertStreamLiveMp4Supported } from './streamLiveMp4Policy.ts';
@@ -61,6 +62,7 @@ export async function getStreamVideo(uid: string): Promise<Record<string, unknow
   if (!accountId || !token) throw new Error('Missing Cloudflare Stream config');
 
   const resp = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/stream/${uid}`, {
+    signal: AbortSignal.timeout(5000),
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await resp.json().catch(() => null);
@@ -349,12 +351,13 @@ export async function setStreamLiveInputEnabled(inputId: string, enabled: boolea
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ enabled }),
+    signal: AbortSignal.timeout(5000),
   });
   const data = await resp.json().catch(() => null);
   if (!resp.ok || data?.success === false) {
     throw new Error(`Cloudflare Live Input update failed: ${resp.status} ${JSON.stringify(data?.errors || data).slice(0, 300)}`);
   }
-  return { enabled, status: resp.status, raw: data };
+  return { enabled: readConfirmedInputEnabled(data, enabled), status: resp.status, raw: data };
 }
 
 export async function listStreamLiveInputVideos(inputId: string, throwOnError = false): Promise<Record<string, unknown>[]> {

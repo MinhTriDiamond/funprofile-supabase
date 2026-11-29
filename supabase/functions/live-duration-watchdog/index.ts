@@ -1,8 +1,10 @@
+import { getStreamVideo } from '../_shared/cloudflareStreamService.ts';
+import { getRtmpRecordingStartedAt } from '../_shared/rtmpRecordingClock.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, createAdminClient, json } from '../_shared/httpAuth.ts';
 import { forceEndLive } from '../_shared/liveEndService.ts';
-import { getLiveMaxDurationMinutes, isLiveDurationExpired } from '../_shared/liveDurationPolicy.ts';
+import { getLiveMaxDurationMinutes, getLiveDurationDeadline, isLiveDurationExpired } from '../_shared/liveDurationPolicy.ts';
 import { isRtmpSessionEndedOrFrozen } from '../_shared/rtmpSessionStatus.ts';
 import { shouldWatchdogForceEnd } from '../_shared/liveWatchdogIdempotency.ts';
 
@@ -16,6 +18,7 @@ const ACTIVE_STATUSES = [
   'disconnect_grace',
   'source_connected',
   'ready_to_go_live',
+  'reconnecting',
 ];
 
 async function requireCronOrAdmin(req: Request) {
@@ -56,46 +59,81 @@ Deno.serve(async (req) => {
     const limit = Math.max(1, Math.min(100, Number(body.limit || 50)));
     const nowMs = Date.now();
     const webcamCutoff = new Date(nowMs - getLiveMaxDurationMinutes('agora_webcam') * 60_000).toISOString();
-    const rtmpCutoff = new Date(nowMs - getLiveMaxDurationMinutes('rtmp_obs') * 60_000).toISOString();
 
     const { data: rows, error } = await admin
       .from('live_sessions')
       .select('*')
       .in('status', ACTIVE_STATUSES)
       .is('ended_at', null)
-      .or(`and(mode.eq.agora_webcam,started_at.lte.${webcamCutoff}),and(mode.eq.rtmp_obs,started_at.lte.${rtmpCutoff})`)
+      .eq('mode', 'agora_webcam')
+      .lte('started_at', webcamCutoff)
       .order('started_at', { ascending: true })
       .limit(limit);
     if (error) throw error;
 
-    const candidates = (rows || []).filter((session: any) => {
-      if (!session?.started_at) return false;
-      // B5-B: phiên đã settled (ended_at / status cuối / replay đã đăng) KHÔNG force-end lại.
-      if (!shouldWatchdogForceEnd(session)) return false;
-      if (session.mode === 'rtmp_obs' && isRtmpSessionEndedOrFrozen(session)) return false;
-      return isLiveDurationExpired(session.started_at, session.mode, nowMs);
-    });
+    // Scan RTMP even before public go-live: Cloudflare already records OBS preview.
+    // Oldest provider checks first, so sessions that are not due rotate out.
+    const { data: rtmpRows, error: rtmpError } = await admin.from('live_sessions')
+      .select('*').eq('mode', 'rtmp_obs').in('status', ACTIVE_STATUSES)
+      .is('ended_at', null).order('last_connection_check_at', { ascending: true, nullsFirst: true }).limit(limit);
+    if (rtmpError) throw rtmpError;
+    const candidates = (rows || []).filter((session: any) => shouldWatchdogForceEnd(session)
+      && isLiveDurationExpired(session.started_at, session.mode, nowMs));
+    const inspectRtmp = async (session: any) => {
+      if (!shouldWatchdogForceEnd(session) || isRtmpSessionEndedOrFrozen(session)) return;
+      let video = null;
+      // Already due: provider slowness must not delay the stop request.
+      const knownStart = getRtmpRecordingStartedAt(session);
+      if (!isLiveDurationExpired(knownStart, 'rtmp_obs', nowMs)) {
+        try {
+          if (session.cloudflare_video_uid) video = await getStreamVideo(session.cloudflare_video_uid);
+        } catch {
+          console.warn('[RTMP_DURATION_PROVIDER_READ_FAILED]', { live_session_id: session.id });
+        }
+      }
+      const recordingStart = getRtmpRecordingStartedAt(session, video);
+      const deadline = getLiveDurationDeadline(recordingStart, 'rtmp_obs');
+      const { error: checkError } = await admin.from('live_sessions')
+        .update({ last_connection_check_at: new Date().toISOString() })
+        .eq('id', session.id).is('ended_at', null);
+      if (checkError) throw checkError;
+      if (deadline) {
+        const { error: deadlineError } = await admin.from('live_sessions')
+          .update({ auto_end_at: deadline.toISOString() }).eq('id', session.id).is('ended_at', null)
+          .or(`auto_end_at.is.null,auto_end_at.gt.${deadline.toISOString()}`);
+        if (deadlineError) throw deadlineError;
+      }
+      if (isLiveDurationExpired(recordingStart, 'rtmp_obs', nowMs)) candidates.push(session);
+    };
+    for (let offset = 0; offset < (rtmpRows || []).length; offset += 5) {
+      await Promise.all((rtmpRows || []).slice(offset, offset + 5).map(inspectRtmp));
+    }
 
     const results: Array<Record<string, unknown>> = [];
     for (const session of candidates) {
-      const result = await forceEndLive(admin, session.id, 'duration_limit', { source: 'live-duration-watchdog' });
-      if (session.mode !== 'rtmp_obs' || (result as any).idempotent !== true) {
-        await admin.from('live_session_events').insert({
-          live_session_id: session.id,
-          from_status: session.status,
-          to_status: 'ending',
-          source: 'live-duration-watchdog',
-          reason: 'duration_limit_triggered',
-          payload: {
+      try {
+        const result = await forceEndLive(admin, session.id, 'duration_limit', { source: 'live-duration-watchdog' });
+        if (session.mode !== 'rtmp_obs' || (result as any).idempotent !== true) {
+          await admin.from('live_session_events').insert({
             live_session_id: session.id,
-            mode: session.mode || 'agora_webcam',
-            max_duration_minutes: getLiveMaxDurationMinutes(session.mode),
-            started_at: session.started_at,
-            timestamp: new Date().toISOString(),
-          },
-        }).then(undefined, () => undefined);
+            from_status: session.status,
+            to_status: 'ending',
+            source: 'live-duration-watchdog',
+            reason: 'duration_limit_triggered',
+            payload: {
+              live_session_id: session.id,
+              mode: session.mode || 'agora_webcam',
+              max_duration_minutes: getLiveMaxDurationMinutes(session.mode),
+              started_at: session.started_at,
+              timestamp: new Date().toISOString(),
+            },
+          }).then(undefined, () => undefined);
+        }
+        results.push(result);
+      } catch {
+        // Keep processing other cutoffs; the failed fenced claim is retryable.
+        results.push({ ok: false, live_session_id: session.id, status: 'cutoff_retry_pending' });
       }
-      results.push(result);
     }
 
     // Nhánh phụ: webcam mode mất heartbeat > 8 phút (16 nhịp 30s) ⇒ force-end
@@ -136,7 +174,7 @@ Deno.serve(async (req) => {
 
     return json({
       ok: true,
-      scanned: rows?.length || 0,
+      scanned: (rows?.length || 0) + (rtmpRows?.length || 0),
       candidates: candidates.length,
       heartbeat_lost: hbCandidates.length,
       results,
