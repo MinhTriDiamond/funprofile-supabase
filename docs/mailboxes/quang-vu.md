@@ -794,3 +794,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 29/11/2026 — TRƯỚC: sửa bộ chọn GIF trong bình luận nổi
 - Quang Vũ đã gửi Telegram. Nhánh `fix/quangvu-comment-gif-layout` từ main mới nhất.
 - Phạm vi: GifPicker/StickerPicker/CommentMediaUpload và tích hợp PostCommentSpotlight; sửa lưới GIF bị nén chồng, giới hạn viewport, lớp hộp chọn và thao tác chọn/đóng giữ bản nháp. Kiểm tra desktop/mobile, test hồi quy, Preview trước merge; không đổi backend hoặc gửi bình luận thử production.
+
+### 29/11/2026 — SAU: sửa bộ chọn GIF trong bình luận nổi
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/114 đã squash merge vào main `49531b6`; nhánh sửa lỗi đã xóa. Cha xác nhận Preview https://e537dc7d.funprofile-supabase.pages.dev đạt trước merge (đúng commit `2641177`).
+- Sửa grid GIF bị nén/chồng ảnh bằng hàng max-content và vùng cuộn giới hạn; đưa GIF/sticker sang Dialog portal để không lệch/cắt bởi transform của spotlight. Giữ bài viết/bản nháp khi chọn hoặc đóng picker, trả focus nút mở; type=button tránh submit form ngoài ý muốn.
+- Kiểm chứng local Chrome desktop + responsive 400×824: GIF hiện riêng từng hàng; tìm/chọn GIF giữ bản nháp; sticker đều hàng, X/Escape chỉ đóng picker. tsgo và build đạt; 117 file test / 793 test đạt, 30 skip. Không gửi bình luận hoặc upload kiểm thử production.
+- Cloudflare tự triển khai main sau merge; hồ sơ và rollback ở `docs/comment-gif-layout-2026-11-29/README.md`. Công cụ Chrome/IAB mất kết nối lúc kiểm tra Preview nên dùng xác nhận xem thật của Cha; không tuyên bố đã tự kiểm tra production sau deploy.
