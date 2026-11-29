@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Image, Video, X, Smile, Sticker } from 'lucide-react';
 import { toast } from 'sonner';
 import { compressImage, FILE_LIMITS, getVideoDuration } from '@/utils/imageCompression';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { lazyWithChunkRecovery } from '@/lib/appUpdateRecovery';
 
 const GifPicker = lazyWithChunkRecovery(() => import('./GifPicker'), 'GifPicker');
@@ -29,6 +30,8 @@ export const CommentMediaUpload = ({
   const [preview, setPreview] = useState<{ url: string; type: 'image' | 'video' } | null>(null);
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [showStickerPicker, setShowStickerPicker] = useState(false);
+  const pickerOpener = useRef<HTMLElement | null>(null);
+  const closePicker = () => { setShowGifPicker(false); setShowStickerPicker(false); };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
@@ -107,43 +110,29 @@ export const CommentMediaUpload = ({
 
   return (
     <div className="space-y-2">
-      {/* Backdrop overlay for pickers */}
-      {(showGifPicker || showStickerPicker) && (
-        <div
-          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
-          onClick={() => { setShowGifPicker(false); setShowStickerPicker(false); }}
-        />
-      )}
-
-      {/* GIF Picker portal */}
-      {showGifPicker && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[360px] max-w-[calc(100vw-32px)]">
+      <Dialog open={showGifPicker || showStickerPicker} onOpenChange={(open) => { if (!open) closePicker(); }}>
+        <DialogContent
+          data-comment-media-picker
+          className="inset-auto left-1/2 top-1/2 bottom-auto -translate-x-1/2 -translate-y-1/2 flex w-[min(360px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] gap-0 overflow-hidden rounded-xl border-0 p-0 pb-0 sm:w-[min(360px,calc(100vw-32px))] sm:max-w-none sm:max-h-[calc(100dvh-32px)] sm:overflow-hidden sm:p-0 sm:pb-0 [&>button]:hidden"
+          overlayClassName="bg-background/60 backdrop-blur-sm"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            pickerOpener.current?.focus({ preventScroll: true });
+          }}
+        >
+          <DialogTitle className="sr-only">{showGifPicker ? 'GIF' : 'Stickers'}</DialogTitle>
+          <DialogDescription className="sr-only">{showGifPicker ? 'Search and choose a GIF for your comment' : 'Choose a sticker for your comment'}</DialogDescription>
           <Suspense fallback={<div className="w-full h-48 bg-card rounded-xl animate-pulse" />}>
-            <GifPicker
-              onSelect={(url) => {
-                onGifSelect?.(`g:${url}`);
-                setShowGifPicker(false);
-              }}
-              onClose={() => setShowGifPicker(false)}
-            />
+            {showGifPicker ? <GifPicker
+              onSelect={(url) => { onGifSelect?.(`g:${url}`); closePicker(); }}
+              onClose={closePicker}
+            /> : showStickerPicker ? <StickerPicker
+              onSelect={(url) => { onStickerSelect?.(`s:${url}`); closePicker(); }}
+              onClose={closePicker}
+            /> : null}
           </Suspense>
-        </div>
-      )}
-
-      {/* Sticker Picker portal */}
-      {showStickerPicker && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-80 max-w-[calc(100vw-32px)]">
-          <Suspense fallback={<div className="w-full h-48 bg-card rounded-xl animate-pulse" />}>
-            <StickerPicker
-              onSelect={(url) => {
-                onStickerSelect?.(`s:${url}`);
-                setShowStickerPicker(false);
-              }}
-              onClose={() => setShowStickerPicker(false)}
-            />
-          </Suspense>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {!preview && (
         <div className="flex gap-2">
@@ -189,7 +178,7 @@ export const CommentMediaUpload = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => { setShowGifPicker(!showGifPicker); setShowStickerPicker(false); }}
+            onClick={(event) => { pickerOpener.current = event.currentTarget; setShowGifPicker(true); setShowStickerPicker(false); }}
             className="text-muted-foreground hover:text-foreground text-xs font-bold"
           >
             GIF
@@ -200,7 +189,8 @@ export const CommentMediaUpload = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => { setShowStickerPicker(!showStickerPicker); setShowGifPicker(false); }}
+            aria-label="Stickers"
+            onClick={(event) => { pickerOpener.current = event.currentTarget; setShowStickerPicker(true); setShowGifPicker(false); }}
             className="text-muted-foreground hover:text-foreground"
           >
             <Sticker className="w-4 h-4" />
