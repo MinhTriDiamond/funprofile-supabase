@@ -800,3 +800,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Sửa grid GIF bị nén/chồng ảnh bằng hàng max-content và vùng cuộn giới hạn; đưa GIF/sticker sang Dialog portal để không lệch/cắt bởi transform của spotlight. Giữ bài viết/bản nháp khi chọn hoặc đóng picker, trả focus nút mở; type=button tránh submit form ngoài ý muốn.
 - Kiểm chứng local Chrome desktop + responsive 400×824: GIF hiện riêng từng hàng; tìm/chọn GIF giữ bản nháp; sticker đều hàng, X/Escape chỉ đóng picker. tsgo và build đạt; 117 file test / 793 test đạt, 30 skip. Không gửi bình luận hoặc upload kiểm thử production.
 - Cloudflare tự triển khai main sau merge; hồ sơ và rollback ở `docs/comment-gif-layout-2026-11-29/README.md`. Công cụ Chrome/IAB mất kết nối lúc kiểm tra Preview nên dùng xác nhận xem thật của Cha; không tuyên bố đã tự kiểm tra production sau deploy.
+
+### 29/11/2026 — TRƯỚC: triển khai lưu RTMP dài hơn 4 giờ
+- Quang Vũ đã gửi Telegram. Nhánh `fix/quangvu-long-rtmp-archive` từ main mới nhất.
+- Phạm vi: rà archiveReplayService, MP4 policy, recovery upload, job/worker và lịch dọn; tái sử dụng phục hồi HLS có sẵn, bổ sung hàng đợi/tiếp tục khi lỗi và bảo vệ nguồn đang chuyển; canary một video dài trước mở rộng. Chưa xóa nguồn hoặc tạo hạ tầng tính phí trước khi có phương án kiểm chứng. Backend production cần hồ sơ, backup và rollback; Preview trước merge.
+
+### 29/11/2026 — TIẾN ĐỘ: lưu RTMP dài hơn 4 giờ
+- Rà soát xác nhận nhánh >4 giờ hiện chỉ chờ HLS recovery 24 giờ, chưa có worker tự động. Đã chuẩn hóa công cụ remux offline, kiểm thời lượng/giải mã/SHA256, bảo vệ nguồn staging. Test FFmpeg thật có tiếng/không tiếng và dữ liệu không hợp lệ đạt; tsgo đạt.
+- Thiết kế chi tiết và điểm nối cần triển khai tại `docs/long-rtmp-automation-2026-11-29/README.md`. Đang cần xác định máy chủ FFmpeg chạy thường trực từ Coordinator; chưa bật queue/worker production, chưa xử lý/xóa UID canary và chưa merge. Không xem công cụ offline là hoàn tất tự động hóa.
