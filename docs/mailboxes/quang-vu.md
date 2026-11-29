@@ -790,3 +790,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Bài thông thường dùng FacebookPostCard trên feed/profile: desktop modal 760 px, mobile toàn viewport, nội dung cuộn riêng; giữ một player/composer và bản nháp trong cùng lần mount, dừng realtime khi đóng. Không áp dụng thẻ quà tặng riêng, không đổi backend/quyền dữ liệu. Bản nháp không lưu bền qua reload/đổi trang.
 - Kiểm chứng: tsgo + production build đạt; 116/116 file test, 791 đạt, 30 skip với 2 worker. Ba regression test riêng đạt, không có lỗi jsdom; full suite vẫn có cảnh báo jsdom NotFoundError ngoài kết quả test. Chrome local desktop và responsive 400×824 đạt; không gửi bình luận/upload kiểm thử production.
 - Hồ sơ và rollback: `docs/post-comment-spotlight-2026-11-29/README.md`. Thư kết quả này đi nhánh docs riêng, không commit thẳng main.
+
+### 29/11/2026 — TRƯỚC: sửa bộ chọn GIF trong bình luận nổi
+- Quang Vũ đã gửi Telegram. Nhánh `fix/quangvu-comment-gif-layout` từ main mới nhất.
+- Phạm vi: GifPicker/StickerPicker/CommentMediaUpload và tích hợp PostCommentSpotlight; sửa lưới GIF bị nén chồng, giới hạn viewport, lớp hộp chọn và thao tác chọn/đóng giữ bản nháp. Kiểm tra desktop/mobile, test hồi quy, Preview trước merge; không đổi backend hoặc gửi bình luận thử production.

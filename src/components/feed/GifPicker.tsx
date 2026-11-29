@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import { searchGifs } from '@/data/curatedGifs';
-import { useLanguage } from '@/i18n/LanguageContext';
 
 interface GifPickerProps {
   onSelect: (gifUrl: string) => void;
@@ -38,28 +37,28 @@ const GifImage = ({ url, alt }: { url: string; alt: string }) => {
 };
 
 const GifPicker = ({ onSelect, onClose }: GifPickerProps) => {
-  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchGifs(query), [query]);
 
   return (
-    <div className="w-[360px] max-h-[480px] bg-card border border-border rounded-xl shadow-xl overflow-hidden flex flex-col">
+    <div className="w-full max-w-[360px] h-[min(480px,calc(100dvh-32px))] min-h-0 bg-card border border-border rounded-xl shadow-xl overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+      <div className="flex items-center justify-between shrink-0 px-3 py-2 border-b border-border">
         <span className="font-semibold text-sm">GIF</span>
-        <button onClick={onClose} className="w-7 h-7 rounded-full hover:bg-secondary flex items-center justify-center">
+        <button type="button" aria-label="Close GIF picker" onClick={onClose} className="w-7 h-7 rounded-full hover:bg-secondary flex items-center justify-center">
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Search */}
-      <div className="px-3 py-2">
+      <div className="shrink-0 px-3 py-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search GIFs"
             placeholder="Search GIFs..."
             className="w-full pl-8 pr-3 py-1.5 text-sm bg-secondary rounded-lg border-none outline-none placeholder:text-muted-foreground"
           />
@@ -67,12 +66,13 @@ const GifPicker = ({ onSelect, onClose }: GifPickerProps) => {
       </div>
 
       {/* Grid */}
-      <div className="flex-1 overflow-y-auto p-3 grid grid-cols-1 gap-3">
-        {results.map((gif, i) => (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 grid auto-rows-max grid-cols-1 content-start gap-3">
+        {results.map((gif) => (
           <button
-            key={i}
+            key={gif.url}
+            type="button"
             onClick={() => onSelect(gif.url)}
-            className="relative aspect-video rounded-xl overflow-hidden border border-border/50 hover:ring-2 ring-primary transition-all hover:scale-[1.02]"
+            className="relative block w-full min-h-0 aspect-video rounded-xl overflow-hidden border border-border/50 hover:ring-2 ring-primary transition-all hover:scale-[1.02]"
           >
             <GifImage url={gif.url} alt={gif.alt} />
           </button>

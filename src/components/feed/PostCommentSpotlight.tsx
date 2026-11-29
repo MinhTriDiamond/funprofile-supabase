@@ -57,7 +57,8 @@ export function PostCommentSpotlight({ open, onOpenChange, author, children }: {
         ref={content}
         onInteractOutside={(event) => {
           const target = event.detail.originalEvent.target;
-          if (target instanceof Node && content.current?.contains(target)) event.preventDefault();
+          if (target instanceof Node && (content.current?.contains(target) ||
+            (target instanceof Element && target.closest('[data-comment-media-picker]')))) event.preventDefault();
         }}
         className="post-comment-spotlight inset-0 flex h-[100dvh] max-h-[100dvh] flex-col gap-0 rounded-none border-0 p-0 pb-0 overflow-hidden sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:h-[90dvh] sm:max-h-[90dvh] sm:w-[min(760px,calc(100vw-48px))] sm:max-w-none sm:rounded-2xl sm:p-0 sm:pb-0 sm:overflow-hidden"
         overlayClassName="bg-background/70 backdrop-blur-sm"
