@@ -784,3 +784,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 29/11/2026 — TRƯỚC: triển khai hộp bài viết nổi khi bình luận
 - Cha đã duyệt triển khai và xác nhận gửi Telegram. Nhánh feat/quangvu-post-comment-spotlight từ main mới nhất.
 - Phạm vi: PostCard/PostFooter/CommentSection và component spotlight dùng chung feed/profile, i18n, test giao diện/logic. Desktop modal có nền mờ, mobile phù hợp viewport, giữ ô soạn dễ thấy/vị trí feed khi đóng và tránh nhân đôi player/realtime. Giữ nguyên backend, quyền riêng tư và hành vi gửi bình luận hiện hữu. Preview trước merge, mailbox kết quả và Telegram hoàn tất.
+
+### 29/11/2026 — SAU: triển khai hộp bài viết nổi khi bình luận
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/112 đã squash merge vào main `8ac4449`; nhánh tính năng đã xóa. Preview đúng commit `e860cda`: https://9b203892.funprofile-supabase.pages.dev — đã gửi Cha và trực tiếp mở feed, bấm Bình luận thấy modal/ô soạn cố định, Escape đóng và trả focus.
+- Bài thông thường dùng FacebookPostCard trên feed/profile: desktop modal 760 px, mobile toàn viewport, nội dung cuộn riêng; giữ một player/composer và bản nháp trong cùng lần mount, dừng realtime khi đóng. Không áp dụng thẻ quà tặng riêng, không đổi backend/quyền dữ liệu. Bản nháp không lưu bền qua reload/đổi trang.
+- Kiểm chứng: tsgo + production build đạt; 116/116 file test, 791 đạt, 30 skip với 2 worker. Ba regression test riêng đạt, không có lỗi jsdom; full suite vẫn có cảnh báo jsdom NotFoundError ngoài kết quả test. Chrome local desktop và responsive 400×824 đạt; không gửi bình luận/upload kiểm thử production.
+- Hồ sơ và rollback: `docs/post-comment-spotlight-2026-11-29/README.md`. Thư kết quả này đi nhánh docs riêng, không commit thẳng main.
