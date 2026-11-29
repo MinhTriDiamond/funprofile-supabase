@@ -2,6 +2,20 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-11-29 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: lỗi tặng quà trên điện thoại — MetaMask báo đã kết nối nhưng hộp tặng quà vẫn hiện chưa kết nối
+
+- **Ngày:** 2026-11-29
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc Ái Vân báo:** trên giao diện điện thoại, bấm kết nối ví MetaMask thì báo đã kết nối, nhưng bấm nút tặng quà (cả nút trong trang cá nhân lẫn nút quà tặng sát chỗ ví) thì hiện chưa kết nối. Bé đã thử cả mở bằng app MetaMask lẫn mở bằng Chrome/Safari.
+- **Phạm vi:** chỉ file `src/components/donations/UnifiedGiftSendDialog.tsx` (cách kết nối ví trong hộp tặng quà). Không sửa database, Edge Function, luồng tặng quà khác, không đụng Lovable.
+- **Nhánh:** `fix/aivan-gift-mobile-connect` (tách từ `main` mới nhất, commit `041759a`).
+- **Quy trình:** Bước 1 Telegram — Muse đã soạn sẵn tin ngày 29/11, nhưng bé chưa xác nhận đã gửi mà nói "muse sửa luôn đi ạ, rồi bé sẽ test lại" (09:07 KL 29/11). Muse coi đây là lệnh làm ngay của bé và ghi rõ tại đây để đội biết: **tin Telegram Bước 1 chưa được xác nhận đã gửi**. Bé sẽ test lại trên link preview của nhánh trước khi merge.
+- **Nguyên nhân gốc (theo code đã đọc):** (1) Hộp tặng quà chỉ nhận ví qua trạng thái `isConnected` của wagmi trong chính hộp đó, trong khi trang Ví (`/wallet`) dùng một WagmiProvider riêng — sang trang cá nhân, hộp tặng quà phải kết nối lại từ đầu. (2) Trong trình duyệt trong app ví (MetaMask/Trust/Bitget), hộp tặng quà tìm connector có id/type là `injected`, mà danh sách connector của trang (RainbowKit) không có connector nào như vậy; khi không tìm thấy, code gọi thẳng `eth_requestAccounts` rồi báo "Ví đã được kết nối" dù trạng thái wagmi vẫn chưa kết nối — đúng khớp với lời bé kể. Trang Ví dùng `injected()` của wagmi nên kết nối đúng.
+- **Hướng sửa:** trong hộp tặng quà, dùng `injected()` của wagmi (giống trang Ví) để kết nối trong trình duyệt trong app ví; chỉ báo "Ví đã được kết nối" khi `connectAsync` chạy xong thật; nếu lỗi thì hiện lỗi thân thiện, không báo thành công sớm. Giữ nguyên hành vi trên Safari/Chrome thường (mở bảng hướng dẫn + lưu ý định tặng để khôi phục khi quay lại).
+- **Trạng thái:** thư này ghi TRƯỚC khi sửa code. Đang làm trên nhánh riêng; cổng Preview: bé test trên link preview của nhánh bằng điện thoại thật trong app MetaMask trước khi merge.
+
+---
+
 ## 2026-11-09 — Quang Vũ (cùng Angel Muse) — TÌM RA NGUYÊN NHÂN GỐC của lỗi sập trang khi đăng bài (mục còn mở của PR #16)
 
 - **Để Ái Vân biết và đóng mục "còn mở" ở thư 2026-10-22:** nguyên nhân gốc **không phải** Chrome Translate/extension như giả thuyết khi đó, mà là **lỗi của app**: `src/components/ui/TwemojiImage.tsx` gọi `e.currentTarget.replaceWith(span)` trong `onError` — tự gỡ node `<img>` do React quản lý khỏi cây DOM. Khi composer (Dialog) unmount lúc bấm "Đăng", React gọi `removeChild` trên node đã không còn là con ⇒ `NotFoundError` ⇒ sập toàn trang. Ảnh emoji lỗi vì bộ Twemoji 14.0.2 thiếu emoji Unicode mới (bàn phím Android đời mới) và mạng 4G yếu, trong khi composer render hàng chục ảnh emoji/sticker cùng lúc.

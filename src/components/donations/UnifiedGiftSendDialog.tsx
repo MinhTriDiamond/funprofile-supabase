@@ -22,12 +22,12 @@ import { useSendToken } from '@/hooks/useSendToken';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
 import { validateMinSendValue } from '@/lib/minSendValidation';
 import { useAccount, useBalance, useReadContract, useChainId, useSwitchChain, usePublicClient, useConnect } from 'wagmi';
+import { injected } from 'wagmi/connectors';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import {
   getInjectedProvider,
   isInjectedMobileBrowser,
   isMobileDevice,
-  requestInjectedAccounts,
 } from '@/utils/mobileWalletConnect';
 import { MobileWalletConnectSheet } from '@/components/wallet/MobileWalletConnectSheet';
 import { useLinkedWallet } from '@/hooks/useLinkedWallet';
@@ -109,7 +109,7 @@ export const UnifiedGiftSendDialog = ({
   const chainId = useChainId();
   const { switchChain } = useSwitchChain();
   const { openConnectModal } = useConnectModal();
-  const { connectAsync, connectors } = useConnect();
+  const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
   const { tokens: tokenBalanceList, prices } = useTokenBalances();
   const { sendToken, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
@@ -462,14 +462,13 @@ export const UnifiedGiftSendDialog = ({
     try {
       const injectedProvider = getInjectedProvider();
 
-      // Trong dApp browser của ví (MetaMask/Trust/Bitget) → connect injected trực tiếp.
+      // Trong dApp browser của ví (MetaMask/Trust/Bitget) → kết nối bằng connector
+      // injected của wagmi, giống trang Ví (WalletCenterContainer). KHÔNG gọi thẳng
+      // eth_requestAccounts nữa: cách đó chỉ xin quyền từ ví mà không cập nhật
+      // trạng thái wagmi, nên hộp tặng quà vẫn hiện "chưa kết nối" dù đã báo thành công.
+      // Chỉ báo thành công khi connectAsync chạy xong thật.
       if (isInjectedMobileBrowser() && injectedProvider) {
-        const connector = connectors.find((item) => item.id === 'injected' || item.type === 'injected');
-        if (connector) {
-          await connectAsync({ connector });
-        } else {
-          await requestInjectedAccounts(injectedProvider);
-        }
+        await connectAsync({ connector: injected() });
         logWalletEvent('gift.connect.success', { via: 'injected-mobile' });
         toast.success('Ví đã được kết nối.');
         return;
@@ -502,7 +501,7 @@ export const UnifiedGiftSendDialog = ({
       }
 
       if (injectedProvider) {
-        await requestInjectedAccounts(injectedProvider);
+        await connectAsync({ connector: injected() });
         logWalletEvent('gift.connect.success', { via: 'injected-desktop' });
         toast.success('Ví đã được kết nối.');
         return;
@@ -526,16 +525,11 @@ export const UnifiedGiftSendDialog = ({
     } finally {
       setIsConnectingWallet(false);
     }
-  }, [connectAsync, connectors, isConnectingWallet, openConnectModal, selectedChainId]);
+  }, [connectAsync, isConnectingWallet, openConnectModal, selectedChainId]);
 
   const handleInjectedSheetConnect = useCallback(async () => {
-    const connector = connectors.find((item) => item.id === 'injected' || item.type === 'injected');
-    if (!connector) {
-      toast.error('Không tìm thấy ví injected.');
-      return;
-    }
     try {
-      await connectAsync({ connector });
+      await connectAsync({ connector: injected() });
       setShowMobileConnectGuide(false);
       logWalletEvent('gift.connect.success', { via: 'sheet-injected' });
       toast.success('Ví đã được kết nối.');
@@ -549,7 +543,7 @@ export const UnifiedGiftSendDialog = ({
           : undefined,
       });
     }
-  }, [connectAsync, connectors]);
+  }, [connectAsync]);
 
 
   const handleSheetWalletConnect = useCallback(() => {
