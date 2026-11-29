@@ -182,6 +182,8 @@ const chunk = {
   edited: 'Đã chỉnh sửa',
   
   // Comments
+  postSpotlightTitle: 'Bài viết của {name}',
+  postSpotlightDescription: 'Nội dung bài viết và bình luận',
   writeComment: 'Viết bình luận...',
   writeReply: 'Viết trả lời...',
   reply: 'Trả lời',
