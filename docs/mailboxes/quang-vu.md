@@ -814,3 +814,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cha xác nhận Preview `https://fc10e8a9.funprofile-supabase.pages.dev` (commit `0f23615`, PR #117) hiển thị bình thường.
 - Chuẩn bị `docs/rtmp-before-four-hours-2026-11-29/audit-cron.sql` chỉ đọc lịch, lịch sử chạy và phiên RTMP mở. Đã nhờ Coordinator chạy qua SQL Editor vì Management API của tài khoản CLI trả 403 thiếu quyền database/query.
 - Không merge/deploy khi chưa audit cron và canary ngắt nguồn/lưu R2. Preview chỉ xác minh frontend, chưa chứng minh tự ngắt production. Không cần gửi lại thông báo Telegram cho cùng phạm vi này.
+
+### 30/11/2026 — ĐÃ AUDIT dashboard production, RTMP trước 4 giờ
+- Cha mở Supabase và giao bé thao tác. Đã chạy SELECT trong SQL Editor đúng project `tljfqavndndfsvtazibe`: job 31/41 bật, `* * * * *`, endpoint đúng; 10 lần cron gần nhất succeeded; có HTTP 200/không timeout từ response nhận diện hai watchdog. Không suy từ cron succeeded rằng HTTP chắc chắn thành công; đã đọc thêm response riêng.
+- Thời điểm audit 15:34 giờ Kuala Lumpur: không có phiên RTMP mở trong các trạng thái live/source_connected/ready_to_go_live/disconnect_grace/reconnecting/ending. Hồ sơ: `production-audit-2026-11-30.json`.
+- Chưa deploy/merge: còn canary riêng kiểm chứng ngắt RTMP thật, chốt VOD và lưu R2. Không ngắt nguồn thật của người dùng để thử nghiệm. Quyền CLI database/query vẫn thiếu; dashboard là đường audit đã được Cha ủy quyền.

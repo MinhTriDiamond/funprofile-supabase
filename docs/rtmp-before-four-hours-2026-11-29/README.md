@@ -40,3 +40,7 @@ Trước deploy: lưu nguồn từng function bị ảnh hưởng và metadata p
 File `audit-cron.sql` chỉ đọc lịch cron, 20 lần chạy gần nhất và metadata phiên RTMP còn mở; không chọn command cron hoặc auth headers. Đã đề nghị Coordinator chạy trong SQL Editor bằng tài khoản có quyền và gửi kết quả. Snapshot cũ ngày 29/11 ghi nhận job 31 (duration) và 41 (grace) chạy mỗi phút, active; snapshot cũ không thay cho kiểm tra tình trạng hiện tại.
 
 Sau khi có kết quả: kiểm endpoint cron trỏ đúng production bằng người có quyền (không gửi nội dung credential), lưu snapshot các phiên trước rollout; dùng phiên thử riêng để xác minh ngắt, chờ VOD và kiểm R2. Không thử ngắt phiên thật của người dùng để thay thế canary.
+
+## Audit trực tiếp ngày 30/11
+
+Cha mở dashboard production và ủy quyền bé thao tác tiếp. Đã chạy SELECT qua SQL Editor: cron 31/41 bật mỗi phút, endpoint đúng project; 10 lần gần nhất succeeded; phản hồi JSON nhận diện duration/grace có HTTP 200, không timeout. Không có phiên RTMP mở trong các trạng thái live/source_connected/ready_to_go_live/disconnect_grace/reconnecting/ending. Chi tiết `production-audit-2026-11-30.json`. Hạn chế quyền CLI đã được giải quyết cho bước đọc bằng dashboard; không đổi quyền, không lấy khóa. Canary vẫn chưa chạy.

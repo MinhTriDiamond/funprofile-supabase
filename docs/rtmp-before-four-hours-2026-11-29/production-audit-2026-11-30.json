@@ -1,0 +1,18 @@
+{
+  "method": "Supabase SQL Editor via native Chrome; read-only SELECT",
+  "projectRef": "tljfqavndndfsvtazibe",
+  "observedAtUtc": "2026-11-30T07:34:00Z",
+  "jobs": [
+    {"jobid":31,"name":"live-duration-watchdog-every-1min","schedule":"* * * * *","active":true,"endpoint":"https://tljfqavndndfsvtazibe.supabase.co/functions/v1/live-duration-watchdog"},
+    {"jobid":41,"name":"live-rtmp-grace-watchdog-every-1min","schedule":"* * * * *","active":true,"endpoint":"https://tljfqavndndfsvtazibe.supabase.co/functions/v1/live-rtmp-grace-watchdog"}
+  ],
+  "recentCronRuns": {"rows":10,"status":"succeeded","windowUtc":"07:29–07:33"},
+  "responseEvidence": [
+    {"requestId":450162,"createdUtc":"2026-11-30T07:34:00.178991Z","status":200,"timedOut":false,"identifiedByResponseFields":"heartbeat_lost + candidates"},
+    {"requestId":450157,"createdUtc":"2026-11-30T07:33:00.774417Z","status":200,"timedOut":false,"identifiedByResponseField":"max_session_hours"}
+  ],
+  "httpCorrelationLimitation":"Response kind identified from response fields; cron run return_message did not yield a numeric request id for an exact join.",
+  "activeRtmpSessionsInAuditedStatuses":0,
+  "canaryCompleted":false,
+  "secretsSelected":false
+}
