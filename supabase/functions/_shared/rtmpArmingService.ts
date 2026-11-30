@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { setStreamLiveInputEnabled } from './cloudflareStreamService.ts';
+import { getStreamVideo, isStreamVideoActivelyLive, setStreamLiveInputEnabled } from './cloudflareStreamService.ts';
 
 /**
  * Trả về true nếu cơ chế "armed" RTMP đang bật. Có thể tắt khẩn cấp qua env
@@ -110,6 +110,25 @@ export async function armSession(
   const token = reuseExisting ? session.armed_session_token! : (session.armed_session_token || crypto.randomUUID());
 
   if (armingEnabled && session.cloudflare_live_input_id) {
+    // Do not re-enable a persistent input while the previous cutoff is pending.
+    const { data: pendingEnd, error: pendingError } = await (admin as any).from('live_sessions')
+      .select('id').eq('cloudflare_live_input_id', session.cloudflare_live_input_id)
+      .neq('id', session.id).eq('status', 'ending').is('ended_at', null).limit(1);
+    if (pendingError) throw pendingError;
+    if (pendingEnd?.length) throw new Error('Nguồn RTMP đang kết thúc phiên trước. Vui lòng thử lại sau ít phút.');
+    const { data: previous, error: previousError } = await (admin as any).from('live_sessions')
+      .select('cloudflare_video_uid,ended_at,end_reason')
+      .eq('cloudflare_live_input_id', session.cloudflare_live_input_id).neq('id', session.id)
+      .not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(1).maybeSingle();
+    if (previousError) throw previousError;
+    if (previous?.cloudflare_video_uid
+      && ['duration_limit', 'max_duration_exceeded'].includes(previous.end_reason)
+      && Date.now() - Date.parse(previous.ended_at) < 10 * 60_000) {
+      const recording = await getStreamVideo(previous.cloudflare_video_uid);
+      if (!recording || isStreamVideoActivelyLive(recording)) {
+        throw new Error('Cloudflare đang chốt bản ghi phiên trước. Hãy dừng OBS và thử lại sau ít phút.');
+      }
+    }
     try {
       await setStreamLiveInputEnabled(session.cloudflare_live_input_id, true);
     } catch (error) {

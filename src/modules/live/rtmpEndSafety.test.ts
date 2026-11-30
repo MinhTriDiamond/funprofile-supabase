@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   commitFencedRtmpEnd,
+  readConfirmedInputEnabled,
   disableLiveInputWithConfirmation,
   finalizeClaimedRtmpEnd,
   retryRtmpLiveInputDisableCandidates,
@@ -157,5 +158,14 @@ describe('atomic post and replay finalization', () => {
     expect(db.post).toMatchObject({ id: 'post-1', post_type: 'live_replay', replay_status: 'processing' });
     expect(db.replays.size).toBe(1);
     expect(db.session.status).toBe('replay_temp_ready');
+  });
+});
+
+describe('provider enabled confirmation', () => {
+  it('rejects missing or contradictory acknowledgement instead of echoing the request', () => {
+    for (const payload of [null, {}, { result: {} }, { result: { enabled: true } }]) {
+      expect(() => readConfirmedInputEnabled(payload, false)).toThrow();
+    }
+    expect(readConfirmedInputEnabled({ result: { enabled: false } }, false)).toBe(false);
   });
 });

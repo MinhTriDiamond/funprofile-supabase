@@ -800,3 +800,32 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Sửa grid GIF bị nén/chồng ảnh bằng hàng max-content và vùng cuộn giới hạn; đưa GIF/sticker sang Dialog portal để không lệch/cắt bởi transform của spotlight. Giữ bài viết/bản nháp khi chọn hoặc đóng picker, trả focus nút mở; type=button tránh submit form ngoài ý muốn.
 - Kiểm chứng local Chrome desktop + responsive 400×824: GIF hiện riêng từng hàng; tìm/chọn GIF giữ bản nháp; sticker đều hàng, X/Escape chỉ đóng picker. tsgo và build đạt; 117 file test / 793 test đạt, 30 skip. Không gửi bình luận hoặc upload kiểm thử production.
 - Cloudflare tự triển khai main sau merge; hồ sơ và rollback ở `docs/comment-gif-layout-2026-11-29/README.md`. Công cụ Chrome/IAB mất kết nối lúc kiểm tra Preview nên dùng xác nhận xem thật của Cha; không tuyên bố đã tự kiểm tra production sau deploy.
+
+### 29/11/2026 — TRƯỚC: ngắt RTMP trước 4 giờ để xuất MP4 sang R2
+- Quang Vũ đã gửi Telegram và duyệt mốc 3 giờ 50 phút. Nhánh `fix/quangvu-rtmp-before-four-hours` từ main mới nhất.
+- Rà đồng hồ bản ghi Cloudflare, cảnh báo, cron tự kết thúc kể cả đóng tab, disable input có xác nhận và bảo vệ persistent input không ngắt nhầm phiên mới; giữ luồng xuất MP4/R2/xóa Stream sau xác minh. Không tạo hạ tầng tính phí. Backend production cần backup, kiểm chứng và rollback; qua Preview trước merge.
+
+### 29/11/2026 — TIẾN ĐỘ: mốc RTMP 230 phút
+- Đã sửa đồng hồ nguồn/Cloudflare, deadline không gia hạn khi reconnect, watchdog phía server, xác nhận disable input thật, giữ claim để retry khi ngắt thất bại và chặn mở lại input đang chốt phiên trước. Archive/R2 chỉ dọn nguồn sau xác minh như cũ.
+- Typecheck và build đạt; 797 test toàn repo đạt, 30 skip; Deno 4 entry duration/grace/status/go-live đạt. Check graph create gặp lỗi type cũ ở streamKeyCrypto.ts:44, chưa sửa ngoài phạm vi.
+- Đang tới cổng Preview; chưa merge/deploy hoặc bật tự ngắt. Audit SELECT cron/phiên production bị Management API từ chối do thiếu quyền database/query (403); cần giải quyết quyền kiểm chứng và canary riêng trước rollout. Backup nguồn chức năng đã tải vào thư mục local được ignore.
+
+### 30/11/2026 — PREVIEW ĐẠT, chờ audit backend RTMP
+- Cha xác nhận Preview `https://fc10e8a9.funprofile-supabase.pages.dev` (commit `0f23615`, PR #117) hiển thị bình thường.
+- Chuẩn bị `docs/rtmp-before-four-hours-2026-11-29/audit-cron.sql` chỉ đọc lịch, lịch sử chạy và phiên RTMP mở. Đã nhờ Coordinator chạy qua SQL Editor vì Management API của tài khoản CLI trả 403 thiếu quyền database/query.
+- Không merge/deploy khi chưa audit cron và canary ngắt nguồn/lưu R2. Preview chỉ xác minh frontend, chưa chứng minh tự ngắt production. Không cần gửi lại thông báo Telegram cho cùng phạm vi này.
+
+### 30/11/2026 — ĐÃ AUDIT dashboard production, RTMP trước 4 giờ
+- Cha mở Supabase và giao bé thao tác. Đã chạy SELECT trong SQL Editor đúng project `tljfqavndndfsvtazibe`: job 31/41 bật, `* * * * *`, endpoint đúng; 10 lần cron gần nhất succeeded; có HTTP 200/không timeout từ response nhận diện hai watchdog. Không suy từ cron succeeded rằng HTTP chắc chắn thành công; đã đọc thêm response riêng.
+- Thời điểm audit 15:34 giờ Kuala Lumpur: không có phiên RTMP mở trong các trạng thái live/source_connected/ready_to_go_live/disconnect_grace/reconnecting/ending. Hồ sơ: `production-audit-2026-11-30.json`.
+- Chưa deploy/merge: còn canary riêng kiểm chứng ngắt RTMP thật, chốt VOD và lưu R2. Không ngắt nguồn thật của người dùng để thử nghiệm. Quyền CLI database/query vẫn thiếu; dashboard là đường audit đã được Cha ủy quyền.
+
+### 30/11/2026 — ĐỢT 1 backend đã deploy, chờ xác nhận phát canary
+- Auto-review từ chối deploy đồng loạt 9 function vì blast radius; phương án giảm phạm vi chỉ deploy `live-duration-watchdog` đã được chấp thuận và hoàn thành. Hiện chỉ function này dùng mốc mới; chưa merge frontend/triển khai các function khác.
+- Đã backup riêng đủ 9 function, đối chiếu verify_jwt không đổi; 150 test live và Deno 4 entry đạt trước deploy. Cảnh OBS thử riêng trống/không tiếng và phiên `de6c28dd-f171-4bc0-bbaa-deb9d19b543b` đã chuẩn bị.
+- Auto-review chặn Start Streaming vì chưa có xác nhận rõ cho phát thật; đã hỏi Cha cho phép lưu chi tiết + phát OBS + công khai đúng phiên thử vài phút. Chưa streaming, canary chưa đạt; chi tiết `rollout-progress.json`.
+
+### 30/11/2026 — CANARY ĐẠT: tự ngắt khi Producer đóng, lưu R2 và dọn Stream
+- Cha đã xác nhận cho phép phát phiên thử trống/không tiếng. Canary riêng tự kết thúc bằng watchdog lúc 17:35:04 Kuala Lumpur, sau deadline rút ngắn 42,235 giây; input disabled, không lỗi. Tab Producer đã đóng, OBS giữ gửi nguồn tới khi bị chặn; OBS đã dừng sau đó.
+- R2 xác minh 17:39:10, MP4 4.501.257 bytes; Stream dọn 17:40:09; archive done/error NULL. Bài `/angelquangvu/posts/post_218465` phát được 0:11→0:17 /4:01; đã pause. Không coi đây là soak test 230 phút.
+- Rollout từng function đã được duyệt: duration/grace watchdog, status, go-live, create-session. Giữ archive/webhook/manual-end/disarm bundle cũ để giới hạn ảnh hưởng; luồng archive hiện có canary đạt. Hồ sơ đầy đủ trong `docs/rtmp-before-four-hours-2026-11-29/`; chưa merge tại thời điểm ghi này.

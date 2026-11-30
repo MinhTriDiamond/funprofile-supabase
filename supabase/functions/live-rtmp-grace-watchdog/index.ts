@@ -1,3 +1,4 @@
+import { getLiveMaxDurationMinutes } from '../_shared/liveDurationPolicy.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { endRtmpLiveSession, getDisconnectGraceSeconds, getDisconnectGraceMinutes, retryPendingRtmpLiveInputDisables, type RtmpEndReason } from '../_shared/rtmpEndLiveService.ts';
@@ -22,9 +23,9 @@ function json(body: Record<string, unknown>, status = 200): Response {
 }
 
 function getMaxSessionHours(): number {
-  // Default 4h — trùng với RTMP_LIVE_MAX_DURATION_MINUTES (FE tự end trước, đây là lưới an toàn).
-  const raw = Number(Deno.env.get('RTMP_MAX_SESSION_HOURS') || '4');
-  return Number.isFinite(raw) && raw > 0 ? raw : 4;
+  const ceiling = getLiveMaxDurationMinutes('rtmp_obs') / 60;
+  const raw = Number(Deno.env.get('RTMP_MAX_SESSION_HOURS') || ceiling);
+  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, ceiling) : ceiling;
 }
 
 function getStaleNullMinutes(): number {
@@ -82,7 +83,7 @@ async function notifyAutoEnded(admin: any, session: any, reason: string) {
   const minutes = getDisconnectGraceMinutes();
   const body =
     reason === 'max_duration_exceeded'
-      ? `Buổi live đã vượt quá ${getMaxSessionHours()} giờ nên hệ thống tự kết thúc. Bản ghi sẽ được lưu và đăng lên trang cá nhân sau ít phút.`
+      ? `Buổi live đã đạt giới hạn thời lượng nên hệ thống tự kết thúc. Bản ghi sẽ được lưu và đăng lên trang cá nhân sau ít phút.`
       : reason === 'source_disconnected_no_active_video'
         ? `Cloudflare không còn nhận tín hiệu video từ OBS quá ${minutes} phút nên buổi live đã tự kết thúc. Bản ghi sẽ được lưu và đăng lên trang cá nhân sau ít phút.`
         : `Nguồn OBS mất kết nối quá ${minutes} phút nên buổi live đã tự kết thúc. Bản ghi sẽ được lưu và đăng lên trang cá nhân sau ít phút.`;
@@ -202,7 +203,7 @@ Deno.serve(async (req) => {
       .select('*')
       .eq('mode', 'rtmp_obs')
       .eq('status', 'live')
-      .lte('started_at', maxDurationCutoff)
+      .or(`started_at.lte.${maxDurationCutoff},auto_end_at.lte.${new Date(nowMs).toISOString()}`)
       .limit(50);
     if (maxDurationError) throw maxDurationError;
 

@@ -1,0 +1,50 @@
+{
+  "project": "tljfqavndndfsvtazibe",
+  "date": "2026-11-30",
+  "sourceCommit": "ba86a3e",
+  "previewApproved": true,
+  "deployedFunctions": [
+    "live-duration-watchdog",
+    "live-rtmp-grace-watchdog",
+    "get-rtmp-live-session-status",
+    "go-live-rtmp-session",
+    "create-rtmp-live-session"
+  ],
+  "remainingFunctionsNotDeployed": [
+    "end-rtmp-live-session",
+    "disarm-rtmp-live-session",
+    "live-replay-archive-cron",
+    "stream-webhook"
+  ],
+  "backupLocation": ".local-backups/rtmp-before-four-hours-2026-11-29/function-backups/",
+  "canarySessionId": "de6c28dd-f171-4bc0-bbaa-deb9d19b543b",
+  "obsScene": "FUN RTMP cutoff test",
+  "obsStreaming": false,
+  "canaryCompleted": true,
+  "mergeCompleted": false,
+  "approvalReview": "Nine-function rollout rejected; smaller staged rollout approved and completed for five cutoff/producer functions. Explicit user approval subsequently received for the named blank/silent public canary.",
+  "remainingFunctionsReason": "Archive/webhook left unchanged to reduce rollout scope; manual end/disarm do not implement the new duration deadline. Their changed shared helpers are already bundled into the duration/grace/producer paths.",
+  "canaryCutoff": {
+    "producerTabClosed": true,
+    "deadlineUtc": "2026-11-30T09:34:22.235Z",
+    "endedAtUtc": "2026-11-30T09:35:04.470Z",
+    "delaySeconds": 42.235,
+    "reason": "duration_limit",
+    "liveInputDisabledAtUtc": "2026-11-30T09:35:04.470Z",
+    "disableError": null,
+    "streamUid": "cfc7df630cf226a13ca8375a93c234ea",
+    "replayId": "50eb30fe-643b-4975-a167-ec25bb19d3ad",
+    "postId": "26ebbe66-1d39-49f2-a223-234059e2f8a8",
+    "obsStoppedAfterCutoff": true
+  },
+  "archiveObserved": {
+    "status": "replay_posted",
+    "phase": "done",
+    "error": null,
+    "r2VerifiedAtUtc": "2026-11-30T09:39:10.925Z",
+    "streamDeletedAtUtc": "2026-11-30T09:40:09.930Z",
+    "mp4Bytes": 4501257,
+    "playbackVerified": "Native Chrome player advanced from 0:11 to 0:17 / 4:01 on archived replay; paused after verification.",
+    "postUrl": "https://fun.rich/angelquangvu/posts/post_218465"
+  }
+}

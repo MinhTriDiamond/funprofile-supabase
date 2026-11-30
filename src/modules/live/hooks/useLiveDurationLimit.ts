@@ -60,7 +60,7 @@ export function useLiveDurationLimit(
       remainingSeconds,
       elapsedLabel,
       maxLabel,
-      combinedLabel: `Đã live: ${elapsedLabel} / ${maxLabel}`,
+      combinedLabel: `${mode === 'rtmp_obs' ? 'Bản ghi' : 'Đã live'}: ${elapsedLabel} / ${maxLabel}`,
       warningLevel: getLiveWarningLevel(remainingSeconds),
     };
   }, [mode, nowMs, startedAt]);

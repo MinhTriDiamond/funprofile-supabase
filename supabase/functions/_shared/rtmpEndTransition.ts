@@ -177,3 +177,10 @@ export async function runClaimedRtmpEndTransition<T, R>(
   const currentRow = await transition.readCurrent();
   return transition.makeIdempotentResult(currentRow);
 }
+
+/** Provider responses must acknowledge the requested state, never echo input. */
+export function readConfirmedInputEnabled(payload: unknown, requested: boolean): boolean {
+  const result = (payload as { result?: { enabled?: unknown } } | null)?.result;
+  if (result?.enabled !== requested) throw new Error('Cloudflare did not confirm Live Input enabled state');
+  return result.enabled;
+}
