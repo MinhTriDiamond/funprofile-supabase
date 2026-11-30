@@ -62,3 +62,7 @@ Replay `50eb30fe-643b-4975-a167-ec25bb19d3ad`: R2 verified 09:39:10.925 UTC; 4.5
 Rollout giảm phạm vi: đã triển khai riêng từng function duration watchdog, grace watchdog, status, go-live và create-session; mọi lệnh đều thành công sau backup. Không triển khai archive/webhook: canary chứng minh luồng hiện có vẫn archive/dọn nguồn; không cần thay các entry này cho chính sách cutoff mới. Manual end/disarm cũng giữ bundle hiện có. Chi tiết `rollout-progress.json` thay thế các dòng trạng thái chờ trước đó. Frontend sẽ lên production sau merge PR #117 đã qua Preview.
 
 Lưu ý đồng hồ lấy mốc sớm nhất an toàn: nếu metadata cũ dùng `started_at` là thời điểm tạo phiên, deadline có thể sớm hơn 230 phút kể từ kết nối OBS. Canary này tạo phiên 09:19:50, kết nối 09:31:10; deadline ban đầu 13:09:50 là bảo thủ. Không gia hạn deadline đã lưu. Cần dừng OBS sau cutoff; không tự bật lại input cho tới phiên mới.
+
+## Kết quả merge
+
+PR #117 đã merge lúc 09:44:06 UTC ngày 30/11/2026, commit `108ba85d8d00d171cb028b1104e30ef3dcdffe66`; nhánh implementation đã xóa. Các ghi chú chưa merge/chưa deploy phía trên là tiến độ lịch sử; trạng thái mới nhất trong `rollout-progress.json`. Nhánh hồ sơ kết quả chỉ cập nhật tài liệu, cùng runtime đã qua Preview.
