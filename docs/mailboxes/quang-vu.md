@@ -819,3 +819,13 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cha mở Supabase và giao bé thao tác. Đã chạy SELECT trong SQL Editor đúng project `tljfqavndndfsvtazibe`: job 31/41 bật, `* * * * *`, endpoint đúng; 10 lần cron gần nhất succeeded; có HTTP 200/không timeout từ response nhận diện hai watchdog. Không suy từ cron succeeded rằng HTTP chắc chắn thành công; đã đọc thêm response riêng.
 - Thời điểm audit 15:34 giờ Kuala Lumpur: không có phiên RTMP mở trong các trạng thái live/source_connected/ready_to_go_live/disconnect_grace/reconnecting/ending. Hồ sơ: `production-audit-2026-11-30.json`.
 - Chưa deploy/merge: còn canary riêng kiểm chứng ngắt RTMP thật, chốt VOD và lưu R2. Không ngắt nguồn thật của người dùng để thử nghiệm. Quyền CLI database/query vẫn thiếu; dashboard là đường audit đã được Cha ủy quyền.
+
+### 30/11/2026 — ĐỢT 1 backend đã deploy, chờ xác nhận phát canary
+- Auto-review từ chối deploy đồng loạt 9 function vì blast radius; phương án giảm phạm vi chỉ deploy `live-duration-watchdog` đã được chấp thuận và hoàn thành. Hiện chỉ function này dùng mốc mới; chưa merge frontend/triển khai các function khác.
+- Đã backup riêng đủ 9 function, đối chiếu verify_jwt không đổi; 150 test live và Deno 4 entry đạt trước deploy. Cảnh OBS thử riêng trống/không tiếng và phiên `de6c28dd-f171-4bc0-bbaa-deb9d19b543b` đã chuẩn bị.
+- Auto-review chặn Start Streaming vì chưa có xác nhận rõ cho phát thật; đã hỏi Cha cho phép lưu chi tiết + phát OBS + công khai đúng phiên thử vài phút. Chưa streaming, canary chưa đạt; chi tiết `rollout-progress.json`.
+
+### 30/11/2026 — CANARY ĐẠT: tự ngắt khi Producer đóng, lưu R2 và dọn Stream
+- Cha đã xác nhận cho phép phát phiên thử trống/không tiếng. Canary riêng tự kết thúc bằng watchdog lúc 17:35:04 Kuala Lumpur, sau deadline rút ngắn 42,235 giây; input disabled, không lỗi. Tab Producer đã đóng, OBS giữ gửi nguồn tới khi bị chặn; OBS đã dừng sau đó.
+- R2 xác minh 17:39:10, MP4 4.501.257 bytes; Stream dọn 17:40:09; archive done/error NULL. Bài `/angelquangvu/posts/post_218465` phát được 0:11→0:17 /4:01; đã pause. Không coi đây là soak test 230 phút.
+- Rollout từng function đã được duyệt: duration/grace watchdog, status, go-live, create-session. Giữ archive/webhook/manual-end/disarm bundle cũ để giới hạn ảnh hưởng; luồng archive hiện có canary đạt. Hồ sơ đầy đủ trong `docs/rtmp-before-four-hours-2026-11-29/`; chưa merge tại thời điểm ghi này.

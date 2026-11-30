@@ -44,3 +44,21 @@ Sau khi có kết quả: kiểm endpoint cron trỏ đúng production bằng ng�
 ## Audit trực tiếp ngày 30/11
 
 Cha mở dashboard production và ủy quyền bé thao tác tiếp. Đã chạy SELECT qua SQL Editor: cron 31/41 bật mỗi phút, endpoint đúng project; 10 lần gần nhất succeeded; phản hồi JSON nhận diện duration/grace có HTTP 200, không timeout. Không có phiên RTMP mở trong các trạng thái live/source_connected/ready_to_go_live/disconnect_grace/reconnecting/ending. Chi tiết `production-audit-2026-11-30.json`. Hạn chế quyền CLI đã được giải quyết cho bước đọc bằng dashboard; không đổi quyền, không lấy khóa. Canary vẫn chưa chạy.
+
+## Triển khai từng đợt ngày 30/11
+
+Rollout đồng loạt 9 function bị bộ duyệt tự động từ chối do phạm vi ảnh hưởng, đặc biệt archive/webhook. Phương án nhỏ hơn chỉ deploy `live-duration-watchdog` đã được duyệt và deploy thành công. Function này hiện dùng mốc 230 phút; các function còn lại và frontend production chưa cập nhật. Backup riêng của cả 9 đã tải đủ, JWT config được đối chiếu inventory và không thay đổi. Kết quả kiểm tra trước deploy: 26 files/150 tests live đạt; Deno 4 entry đạt.
+
+OBS đã tạo/chọn cảnh `FUN RTMP cutoff test`, không có source, Mic/Aux muted; hai nguồn âm thanh của cảnh cũ được muted khi chuẩn bị. Server và Stream Key hiện có của đúng phiên thử được nhập qua UI, không đổi/rotate key. Chưa bắt đầu streaming. Phiên `de6c28dd-f171-4bc0-bbaa-deb9d19b543b` ở waiting_for_obs; metadata trước thay đổi lưu local `canary-before.json`. UI Start Streaming bị auto-review chặn vì cần xác nhận rõ ràng cho phát thật; đã hỏi Cha cho đúng phiên trống, không tiếng, công khai vài phút. Không coi canary hoặc rollout đã hoàn tất.
+
+Rollback đợt 1: deploy lại `live-duration-watchdog` từ `.local-backups/rtmp-before-four-hours-2026-11-29/function-backups/live-duration-watchdog/` sau khi chép config verify_jwt false đúng inventory. Không tự bật lại nguồn đã bị ngắt; kiểm snapshot auto_end_at cho các phiên còn mở trước khi phục hồi deadline.
+
+## Canary production đạt ngày 30/11/2026
+
+Sau xác nhận rõ ràng của Cha, phát đúng phiên `de6c28dd-f171-4bc0-bbaa-deb9d19b543b`, cảnh OBS trống/không tiếng. Đặt có điều kiện deadline riêng 09:34:22.235 UTC (không đổi giới hạn chung), đóng tab Producer, giữ OBS phát. Duration watchdog tự ngắt input và kết thúc lúc 09:35:04.470 UTC, lý do `duration_limit`, trễ 42,235 giây theo cron mỗi phút, disable error NULL. OBS về 0 kbps; đã bấm Stop để không tiếp tục reconnect.
+
+Replay `50eb30fe-643b-4975-a167-ec25bb19d3ad`: R2 verified 09:39:10.925 UTC; 4.501.257 bytes; Stream deleted 09:40:09.930 UTC; phase `done`, archive error NULL. Bài https://fun.rich/angelquangvu/posts/post_218465 phát MP4 từ 0:11 tới 0:17 / 4:01 qua Chrome; đã pause sau kiểm tra. Đây là canary rút ngắn deadline, không phải bài soak test thực tế 230 phút.
+
+Rollout giảm phạm vi: đã triển khai riêng từng function duration watchdog, grace watchdog, status, go-live và create-session; mọi lệnh đều thành công sau backup. Không triển khai archive/webhook: canary chứng minh luồng hiện có vẫn archive/dọn nguồn; không cần thay các entry này cho chính sách cutoff mới. Manual end/disarm cũng giữ bundle hiện có. Chi tiết `rollout-progress.json` thay thế các dòng trạng thái chờ trước đó. Frontend sẽ lên production sau merge PR #117 đã qua Preview.
+
+Lưu ý đồng hồ lấy mốc sớm nhất an toàn: nếu metadata cũ dùng `started_at` là thời điểm tạo phiên, deadline có thể sớm hơn 230 phút kể từ kết nối OBS. Canary này tạo phiên 09:19:50, kết nối 09:31:10; deadline ban đầu 13:09:50 là bảo thủ. Không gia hạn deadline đã lưu. Cần dừng OBS sau cutoff; không tự bật lại input cho tới phiên mới.
