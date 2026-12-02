@@ -2,8 +2,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { ethers } from "npm:ethers@6";
 import { logSignupFailure } from '../_shared/signupFailureLog.ts';
 import { assertSignupEnabled } from "../_shared/signupGate.ts";
+import { TOKENS } from "../_shared/scanCore.ts";
 import { checkSignupBlock, SIGNUP_BLOCKED_MESSAGE } from "../_shared/signupBlockGuard.ts";
 const ethersVerifyMessage = ethers.verifyMessage;
+
+/** Địa chỉ không bao giờ là ví cá nhân: 4 hợp đồng token hệ thống + địa chỉ zero. */
+const BLOCKED_WALLETS = new Set([
+  ...Object.keys(TOKENS),
+  "0x0000000000000000000000000000000000000000",
+]);
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -272,6 +279,11 @@ Deno.serve(async (req: Request) => {
     if (blacklisted) {
       console.warn('[WEB3-AUTH] Wallet blacklisted:', blacklisted.reason);
       return jsonResponse({ success: false, error: 'This wallet has been blacklisted' }, 403);
+    }
+
+    // Step 3b: Chặn địa chỉ hợp đồng token và địa chỉ zero làm ví cá nhân.
+    if (BLOCKED_WALLETS.has(normalizedAddress)) {
+      return jsonResponse({ success: false, error: 'Địa chỉ này là địa chỉ hợp đồng token, không thể dùng làm ví cá nhân' }, 400);
     }
 
     // Step 4: Server re-lookup wallet (don't trust client 'check')
