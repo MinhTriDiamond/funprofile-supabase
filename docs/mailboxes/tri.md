@@ -150,3 +150,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Triển khai production: scanner-transfers-tick v54, scanner-rpc-tick v101, connect-external-wallet v100 (giữ nguyên yêu cầu đăng nhập), sso-web3-auth v100, sso-otp-verify v100. Lượt quét đầu tiên trên v54 (04:35 UTC) chạy tốt: 0 ứng viên, 0 thiếu, 5,8 giây, không lỗi.
 - Trigger đã áp dụng và thử live: lưu địa chỉ hợp đồng USDT vào ví của bạn bị từ chối ngay với đúng thông báo, ví vẫn trống cả 3 cột. Sửa trường khác và xoá ví vẫn được.
 - Phát hiện thêm: 2 tài khoản phunglananh761n3m4k và angelaviethuy cũng để địa chỉ hợp đồng CAMLY làm ví, nhưng cả hai đều có 0 món quà ghi nhầm (mỗi tài khoản chỉ 1 dòng giao dịch trace) nên không cần dọn; phần chặn quét và trigger trong vòng này bao phủ cả hai.
+
+## #15 - 2026-12-02 - Tìm lỗi boot PR #29 và đưa lại 2 file giao diện
+- Người làm: bé Trí cùng Angel Muse. Nhánh: fix/pr29-frontend-boot-rootcause.
+- Lý do: bản PR #122 lên production lúc 04:30 UTC ngày 02/12 thì fun.rich không mở được cho tất cả mọi người (kẹt ở màn hình dọn dẹp, ngay cả trên trình duyệt sạch và ẩn danh), trong khi bản xem trước PR #121 mở bình thường. Đã lùi tạm 2 file giao diện về bản PR #121 qua PR #124, production đã mở lại được. Trí duyệt làm vòng tìm lỗi và đưa lại ngày 02/12.
+- Số liệu đo live trước khi làm (02/12): file chính production 4,4 MB tải đủ, không lỗi cú pháp, 211 file con đều trả 200, file vendor-web3 giống hệt bản xem trước, 2 file giao diện PR #29 đọc code không thấy lỗi rõ (không có code chạy lúc tải, không nhập khẩu sai, không vòng lặp nhập khẩu). Phép thử so sánh chứng minh bản PR #122 bị lỗi, bản PR #121 thì tốt.
+- Phạm vi: (1) tìm đúng lỗi khiến bản PR #122 không mở được; (2) sửa đúng lỗi đó rồi đưa lại 2 file giao diện (màn hình đăng nhập bằng email và file dùng chung của đăng nhập ví) qua PR mới, bản xem trước kiểm tra mở được rồi mới gộp. Không đụng tới máy chủ hay dữ liệu. Chốt chặn đăng ký phía máy chủ (v100) và trigger chặn ví hợp đồng vẫn giữ nguyên và vẫn chạy.
+- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 02/12/2026).
