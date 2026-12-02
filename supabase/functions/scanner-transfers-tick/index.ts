@@ -63,6 +63,11 @@ const TIME_BUDGET_MS = 110_000;
 const RPC_TIMEOUT_MS = 25_000;
 
 const TOKEN_ADDRS = Object.keys(TOKENS);
+/** Địa chỉ không bao giờ là ví cá nhân: 4 hợp đồng token hệ thống + địa chỉ zero. */
+const UNTRACKABLE_WALLETS = new Set([
+  ...TOKEN_ADDRS,
+  "0x0000000000000000000000000000000000000000",
+]);
 const SYMBOL_BY_ADDR = new Map(
   Object.entries(TOKENS).map(([addr, m]) => [addr, m.symbol]),
 );
@@ -358,7 +363,9 @@ Deno.serve(async (req) => {
         ]
       ) {
         if (typeof w === "string" && w.trim()) {
-          walletToUser.set(w.toLowerCase(), {
+          const lw = w.toLowerCase();
+          if (UNTRACKABLE_WALLETS.has(lw)) continue;
+          walletToUser.set(lw, {
             // deno-lint-ignore no-explicit-any
             id: String((p as any).id),
             // deno-lint-ignore no-explicit-any
@@ -374,6 +381,7 @@ Deno.serve(async (req) => {
         ? (c as any).wallet_address.toLowerCase()
         : "";
       if (!w || walletToUser.has(w)) continue;
+      if (UNTRACKABLE_WALLETS.has(w)) continue;
       // deno-lint-ignore no-explicit-any
       walletToUser.set(w, { id: String((c as any).user_id), username: "custodial" });
     }
@@ -499,14 +507,11 @@ Deno.serve(async (req) => {
     summary.head_block = head;
     summary.safe_head = safeHead;
 
-    // ── Mốc bắt đầu mặc định cho ví chưa có watermark = vị trí chân chính ──
-    const { data: mainWm } = await admin.from("scanner_watermarks").select(
-      "last_block",
-    );
-    const defaultStart = Math.min(
-      safeHead,
-      ...(mainWm ?? []).map((r) => Number(r.last_block)),
-    );
+    // ── Mốc bắt đầu mặc định cho ví chưa có watermark = block an toàn hiện tại ──
+    // Ví mới nối vào chỉ quét từ lúc kết nối trở đi, không quét bù lịch sử.
+    // (Trước đây lấy min của chân chính; mốc này đóng băng ở 128.693.333
+    // từ đợt mất Alchemy tháng 10/2026 nên ví mới nào cũng bị quét bù ~36 ngày.)
+    const defaultStart = safeHead;
     summary.default_start_block = defaultStart;
 
     // ── Chọn lô ví theo tầng: chỉ ví ĐẾN HẠN mới được quét ──
