@@ -1,5 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyMessage } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
+import { TOKENS } from "../_shared/scanCore.ts";
+
+/** Địa chỉ không bao giờ là ví cá nhân: 4 hợp đồng token hệ thống + địa chỉ zero. */
+const BLOCKED_WALLETS = new Set([
+  ...Object.keys(TOKENS),
+  "0x0000000000000000000000000000000000000000",
+]);
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,6 +67,14 @@ Deno.serve(async (req) => {
 
     const normalizedAddress = wallet_address.toLowerCase();
     console.log(`[CONNECT-WALLET] User: ${user.id}, wallet: ${normalizedAddress}`);
+
+    // Chặn địa chỉ hợp đồng token và địa chỉ zero làm ví cá nhân.
+    if (BLOCKED_WALLETS.has(normalizedAddress)) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Địa chỉ này là địa chỉ hợp đồng token, không thể dùng làm ví cá nhân' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Verify signature
     try {

@@ -32,6 +32,13 @@ import {
   scanSegmentAllBatches,
   WALLET_TOPIC_BATCH_SIZE,
 } from "../_shared/walletTopicBatches.ts";
+import { TOKENS } from "../_shared/scanCore.ts";
+
+/** Địa chỉ không bao giờ là ví cá nhân: 4 hợp đồng token hệ thống + địa chỉ zero. */
+const UNTRACKABLE_WALLETS = new Set([
+  ...Object.keys(TOKENS),
+  "0x0000000000000000000000000000000000000000",
+]);
 
 const TICK_MODE = "write_phase2";
 
@@ -135,7 +142,9 @@ Deno.serve(async (req) => {
         const w of [p.public_wallet_address, p.wallet_address, p.external_wallet_address]
       ) {
         if (typeof w === "string" && w.startsWith("0x")) {
-          walletToUser.set(w.toLowerCase(), { id: p.id, username: p.username });
+          const lw = w.toLowerCase();
+          if (UNTRACKABLE_WALLETS.has(lw)) continue;
+          walletToUser.set(lw, { id: p.id, username: p.username });
         }
       }
     }
@@ -144,6 +153,7 @@ Deno.serve(async (req) => {
       const w = typeof c.wallet_address === "string" ? c.wallet_address.toLowerCase() : "";
       if (!w.startsWith("0x") || w.length !== 42) continue;
       if (walletToUser.has(w)) continue;
+      if (UNTRACKABLE_WALLETS.has(w)) continue;
       walletToUser.set(w, { id: String(c.user_id), username: "custodial" });
       custodialAdded++;
     }

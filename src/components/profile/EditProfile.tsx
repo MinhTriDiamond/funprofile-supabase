@@ -21,6 +21,7 @@ import { SocialLinksEditor } from './SocialLinksEditor';
 import type { SocialLink } from './AvatarOrbit';
 
 import { validateUsername, normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
+import { WALLET_TOKENS } from '@/lib/tokens';
 
 const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) => string) =>
   z.object({
@@ -300,6 +301,18 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       const isValidWallet = publicWalletAddress ? /^0x[a-fA-F0-9]{40}$/.test(publicWalletAddress) : false;
       if (publicWalletAddress && !isValidWallet) {
         toast.error(t('invalidWalletAddress'));
+        setLoading(false);
+        return;
+      }
+
+      // Chặn địa chỉ hợp đồng token và địa chỉ zero làm ví cá nhân.
+      // (Lớp thực thi nằm ở trigger DB trên profiles; đây chỉ báo lỗi ngay.)
+      const lowerWalletInput = (publicWalletAddress || '').toLowerCase();
+      const isContractWallet = WALLET_TOKENS.some(
+        (token) => token.address && token.address.toLowerCase() === lowerWalletInput,
+      ) || lowerWalletInput === '0x0000000000000000000000000000000000000000';
+      if (publicWalletAddress && isContractWallet) {
+        toast.error('Địa chỉ này là địa chỉ hợp đồng token, không thể dùng làm ví cá nhân');
         setLoading(false);
         return;
       }
