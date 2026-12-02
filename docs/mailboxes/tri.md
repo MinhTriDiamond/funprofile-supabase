@@ -156,4 +156,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Lý do: bản PR #122 lên production lúc 04:30 UTC ngày 02/12 thì fun.rich không mở được cho tất cả mọi người (kẹt ở màn hình dọn dẹp, ngay cả trên trình duyệt sạch và ẩn danh), trong khi bản xem trước PR #121 mở bình thường. Đã lùi tạm 2 file giao diện về bản PR #121 qua PR #124, production đã mở lại được. Trí duyệt làm vòng tìm lỗi và đưa lại ngày 02/12.
 - Số liệu đo live trước khi làm (02/12): file chính production 4,4 MB tải đủ, không lỗi cú pháp, 211 file con đều trả 200, file vendor-web3 giống hệt bản xem trước, 2 file giao diện PR #29 đọc code không thấy lỗi rõ (không có code chạy lúc tải, không nhập khẩu sai, không vòng lặp nhập khẩu). Phép thử so sánh chứng minh bản PR #122 bị lỗi, bản PR #121 thì tốt.
 - Phạm vi: (1) tìm đúng lỗi khiến bản PR #122 không mở được; (2) sửa đúng lỗi đó rồi đưa lại 2 file giao diện (màn hình đăng nhập bằng email và file dùng chung của đăng nhập ví) qua PR mới, bản xem trước kiểm tra mở được rồi mới gộp. Không đụng tới máy chủ hay dữ liệu. Chốt chặn đăng ký phía máy chủ (v100) và trigger chặn ví hợp đồng vẫn giữ nguyên và vẫn chạy.
-- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 02/12/2026).
+- Trạng thái: đã xong ngày 02/12/2026.
+- Kết quả:
+  - Phép thử 1 (chỉ đưa lại file dùng chung đăng nhập ví): bản xem trước mở bình thường.
+  - Phép thử 2 (chỉ đưa lại màn hình đăng nhập email): bản xem trước mở bình thường.
+  - Phép thử 3 (đưa lại cả 2 file cùng lúc, đúng trạng thái PR #122): bản xem trước mở bình thường, màn hình đăng nhập /auth hiện đầy đủ. Quét TypeScript: 0 lỗi TS2304.
+  - Kết luận 1: code của 2 file KHÔNG phải thủ phạm gây kẹt bản PR #122.
+  - Sau khi gộp PR #126 đưa lại cả 2 file, production fun.rich vẫn kẹt ở màn hình dọn dẹp (Trí chụp ảnh ẩn danh và trình duyệt sạch đều xác nhận), nhưng đường dẫn triển khai production trực tiếp (07e934d0) mở bình thường. Kiểm tra: cả 211 file con đều tải được từ fun.rich, cùng một file chính và cùng mã băm, chỉ khác phần CSS tối ưu font của Cloudflare trên fun.rich.
+  - Kết luận 2: nguyên nhân gốc nằm ở phía tên miền fun.rich phục vụ bản production, không phải ở code. Cơ chế chính xác chưa tìm ra.
+  - Khắc phục: PR #127 lùi lại 2 file về bản PR #121 (Trí duyệt), bản xem trước qua cửa kiểm tra, đã gộp, production kiểm chứng mở bình thường trở lại (trang chủ, bài viết, bảng vinh danh 1,42 triệu USD).
+  - Chốt chặn đăng ký phía máy chủ (v100) và trigger chặn ví hợp đồng giữ nguyên và vẫn chạy. Giao diện chặn (gửi dấu vân tay thiết bị + hiện thông báo chặn) tạm thời vẫn tắt cho tới khi hiểu rõ vấn đề phía tên miền.
