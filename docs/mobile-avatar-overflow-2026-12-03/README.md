@@ -22,4 +22,4 @@ Header dùng nhóm flex không co và dồn Menu/Logo/Search/Create/Gift/Wallet/
 
 ## Preview
 
-Chờ build Cloudflare của đúng nhánh; chưa merge hoặc deploy production.
+Preview https://8c8c1142.funprofile-supabase.pages.dev (runtime `d68949b`) build đạt. Ngày 03/12/2026 Cha xác nhận đã ổn và cho phép merge PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/129. Hồ sơ này ghi trước thao tác merge; trạng thái chính thức theo PR. Không tuyên bố đã kiểm mọi mẫu Android.

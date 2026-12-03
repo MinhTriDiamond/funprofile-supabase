@@ -842,3 +842,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 03/12/2026 — TIẾN ĐỘ: avatar mobile không còn bị đẩy bởi hàng công cụ
 - Gom Quà/Ví/Nhạc vào Thêm dưới 640px; giữ profile/thông báo, search overlay dưới 1024px; thu nút đăng nhập khách, bỏ fixed width tablet và khớp safe-area header. Cropper avatar dùng dvh, footer có thể cuộn tới trên màn hình thấp.
 - Typecheck/build đạt; Chrome local guest 320/412/768px và popup tìm kiếm/nhạc đã xem thật. Chưa thử máy Android vật lý/tài khoản đăng nhập/upload; cần Preview trên điện thoại bị lỗi trước merge. Hồ sơ `docs/mobile-avatar-overflow-2026-12-03/README.md`.
+
+### 03/12/2026 — KẾT QUẢ: mobile avatar, Preview đạt và Cha cho phép merge
+- Đã sửa header hẹp, search overlay và hộp cắt avatar; typecheck/build đạt, kiểm Chrome local 320/412/768px. Không thay backend.
+- Cha xác nhận “ok rồi cha, cha có thể merge” cho Preview https://8c8c1142.funprofile-supabase.pages.dev, runtime commit `d68949b`. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/129; build Cloudflare đạt, không xung đột.
+- Ghi nhận trước thao tác merge: được phép merge PR #129 và xóa nhánh; trạng thái merge chính thức theo PR. Commit bổ sung này chỉ là hồ sơ xác nhận, không đổi runtime đã duyệt.
