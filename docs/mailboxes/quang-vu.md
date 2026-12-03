@@ -834,3 +834,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/117 đã squash merge lúc 17:44:06 Kuala Lumpur, commit `108ba85`; nhánh implementation đã xóa. Preview Cha duyệt và build Cloudflare đạt; thay đổi sau Preview chỉ là hồ sơ.
 - Tự ngắt và archive production đã chứng minh bằng canary nêu trên. Frontend main được Cloudflare Pages tự triển khai; không thay cấu hình cron, không tạo VPS.
 - Nhánh `docs/quangvu-rtmp-cutoff-result` chỉ ghi kết quả sau merge theo Bước 6, không đổi runtime. Các mục “chưa merge” phía trên là lịch sử tại thời điểm ghi.
+
+### 03/12/2026 — TRƯỚC: sửa avatar bị khuất trên mobile Android
+- Cha đã xác nhận gửi Telegram. Quang Vũ kiểm tra header/menu tài khoản và luồng đổi ảnh đại diện trên màn hình hẹp, mức phóng chữ; giữ tương thích desktop.
+- Phạm vi: FacebookNavbar, ProfileHeader/AvatarEditor/AvatarCropper nếu liên quan, responsive CSS và kiểm chứng viewport. Nhánh `fix/quangvu-mobile-avatar-overflow`; qua Preview trước merge, không đổi backend.
+
+### 03/12/2026 — TIẾN ĐỘ: avatar mobile không còn bị đẩy bởi hàng công cụ
+- Gom Quà/Ví/Nhạc vào Thêm dưới 640px; giữ profile/thông báo, search overlay dưới 1024px; thu nút đăng nhập khách, bỏ fixed width tablet và khớp safe-area header. Cropper avatar dùng dvh, footer có thể cuộn tới trên màn hình thấp.
+- Typecheck/build đạt; Chrome local guest 320/412/768px và popup tìm kiếm/nhạc đã xem thật. Chưa thử máy Android vật lý/tài khoản đăng nhập/upload; cần Preview trên điện thoại bị lỗi trước merge. Hồ sơ `docs/mobile-avatar-overflow-2026-12-03/README.md`.

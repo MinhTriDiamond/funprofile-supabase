@@ -231,13 +231,13 @@ export const InlineSearch = () => {
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={cn("relative", isExpanded && "max-lg:fixed max-lg:inset-x-2 max-lg:top-[calc(env(safe-area-inset-top,0px)+0.25rem)] max-lg:z-[60]")}>
       {/* Search Input */}
       <div
         className={cn(
           "flex items-center gap-2 rounded-full transition-all duration-300 ease-out group",
           isExpanded
-            ? "bg-background border border-border shadow-lg w-[280px] sm:w-[320px]"
+            ? "bg-background border border-border shadow-lg w-full lg:w-[320px]"
             : "bg-secondary hover:bg-primary/10 w-10 h-10 sm:w-auto sm:px-3 cursor-pointer"
         )}
         onClick={() => !isExpanded && setIsExpanded(true)}
@@ -254,7 +254,7 @@ export const InlineSearch = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0 h-10 text-sm"
+              className="flex-1 min-w-0 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0 h-10 text-sm"
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="p-2 hover:bg-secondary rounded-full transition-colors flex-shrink-0" aria-label={t('searchClear')}>

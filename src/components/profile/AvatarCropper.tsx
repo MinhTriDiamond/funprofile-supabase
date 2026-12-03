@@ -101,13 +101,13 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open && !isProcessing) onCancel(); }}>
-      <DialogContent className="max-w-2xl w-[95vw] sm:w-full p-3 sm:p-6 max-h-[95vh] overflow-y-auto flex flex-col gap-3">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl w-full sm:w-full p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:p-6 max-h-[90dvh] overflow-y-auto flex flex-col gap-3">
+        <DialogHeader className="shrink-0 pr-10">
           <DialogTitle>{t('cropAvatarTitle')}</DialogTitle>
         </DialogHeader>
         <div 
-          className="relative w-full bg-muted rounded-md overflow-hidden"
-          style={{ height: 'min(60vh, 400px)', minHeight: '280px' }}
+          className="relative w-full shrink-0 bg-muted rounded-md overflow-hidden"
+          style={{ height: 'min(45dvh, 400px)' }}
         >
           <Cropper
             image={image}
@@ -122,7 +122,7 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
             objectFit="contain"
           />
         </div>
-        <div className="space-y-2">
+        <div className="shrink-0 space-y-2">
           <label className="text-sm font-medium">{t('zoomLabel')}</label>
           <Slider
             value={[zoom]}
@@ -132,7 +132,7 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
             onValueChange={(value) => setZoom(value[0])}
           />
         </div>
-        <DialogFooter className="flex-row gap-2 sm:gap-2">
+        <DialogFooter className="shrink-0 flex-row flex-wrap gap-2 sm:gap-2">
           <Button variant="outline" onClick={onCancel} disabled={isProcessing} className="flex-1 sm:flex-initial">
             {t('cancel')}
           </Button>

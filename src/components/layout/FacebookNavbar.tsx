@@ -15,6 +15,7 @@ import {
   Users,
   MessageCircle,
   Menu,
+  MoreHorizontal,
   Wallet,
   Film,
   Plus,
@@ -36,6 +37,7 @@ import { AngelChatWidget } from '@/components/angel-ai';
 import { PetNavHoverButton } from '@/modules/pet/components/PetNavHoverButton';
 import { GiftNavButton } from '@/components/donations/GiftNavButton';
 import { ValentineMusicButton } from '@/components/layout/ValentineMusicButton';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -104,10 +106,10 @@ export const AppNavbar = () => {
   // Mint nav item with GIF logo (inserted after iconNavItems in render)
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 fb-header h-12 md:h-14 safe-area-top">
+    <header className="fixed top-0 left-0 right-0 z-50 fb-header h-[calc(var(--header-h)+var(--safe-top))] safe-area-top">
       <div className="h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
         {/* Left Section - Menu Button & Logo & Search */}
-        <div className="flex items-center gap-2 flex-shrink-0 md:w-[280px]">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Menu Button - Left of Logo (Mobile/Tablet only) */}
           {isMobileOrTablet && (
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
@@ -119,7 +121,7 @@ export const AppNavbar = () => {
                   <Menu className="w-5 h-5" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] p-4 overflow-y-auto">
+              <SheetContent side="left" className="w-[300px] max-w-[100vw] p-4 overflow-y-auto">
                 <LeftSidebar onItemClick={() => setIsSidebarOpen(false)} />
               </SheetContent>
             </Sheet>
@@ -131,7 +133,7 @@ export const AppNavbar = () => {
             alt="FUN Profile"
             width={36}
             height={36}
-            className="w-9 h-9 md:w-10 md:h-10 rounded-full cursor-pointer flex-shrink-0"
+            className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full cursor-pointer flex-shrink-0"
             onClick={() => navigate('/')}
             loading="eager"
           />
@@ -141,7 +143,7 @@ export const AppNavbar = () => {
         </div>
 
         {/* Center Section - Navigation (Desktop only, hidden on tablet) */}
-        <nav className="hidden lg:flex items-center justify-center flex-1 max-w-[700px] h-full gap-1">
+        <nav className="hidden lg:flex items-center justify-center flex-1 min-w-0 max-w-[700px] h-full gap-1">
           {/* Icon Navigation Items (Home, Friends, Chat, Wallet) */}
           <TooltipProvider delayDuration={200}>
             {iconNavItems.map((item) => (
@@ -230,7 +232,7 @@ export const AppNavbar = () => {
         </nav>
 
         {/* Right Section - Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 md:w-[280px] justify-end">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
           {/* Search button for mobile */}
           <div className="sm:hidden">
             <InlineSearch />
@@ -282,10 +284,13 @@ export const AppNavbar = () => {
 
           {/* Gift button for mobile/tablet */}
           {isMobileOrTablet && isLoggedIn && (
-            <GiftNavButton variant="desktop" />
+            <div className="hidden sm:block">
+              <GiftNavButton variant="desktop" />
+            </div>
           )}
 
           {isMobileOrTablet && (
+            <div className="hidden sm:block">
             <button 
               className="fun-icon-btn-gold group" 
               aria-label={t('navWallet')}
@@ -293,11 +298,47 @@ export const AppNavbar = () => {
             >
               <Wallet className="w-5 h-5 text-gold drop-shadow-[0_0_6px_hsl(48_96%_53%/0.5)] group-hover:drop-shadow-[0_0_12px_hsl(48_96%_53%/0.8)] transition-all duration-300" />
             </button>
+            </div>
           )}
 
           {/* Music button for mobile/tablet */}
           {isMobileOrTablet && (
-            <ValentineMusicButton variant="mobile" />
+            <div className="hidden sm:block">
+              <ValentineMusicButton variant="mobile" />
+            </div>
+          )}
+
+          {/* Keep secondary actions reachable without pushing the profile off-screen. */}
+          {isMobileOrTablet && (
+            <div className="sm:hidden shrink-0">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="fun-icon-btn" aria-label={t('more')}>
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent forceMount align="end" className="w-64 max-w-[calc(100vw-1rem)] p-3 data-[state=closed]:hidden sm:hidden">
+                  <div className="flex items-start justify-around gap-2 text-center text-xs">
+                    {isLoggedIn && (
+                      <div className="flex min-w-0 flex-col items-center gap-2">
+                        <GiftNavButton variant="desktop" />
+                        <span className="break-words">{t('gift')}</span>
+                      </div>
+                    )}
+                    <div className="flex min-w-0 flex-col items-center gap-2">
+                      <button className="fun-icon-btn-gold" aria-label={t('navWallet')} onClick={() => navigate('/wallet')}>
+                        <Wallet className="w-5 h-5 text-gold" />
+                      </button>
+                      <span className="break-words">{t('navWallet')}</span>
+                    </div>
+                    <div className="flex min-w-0 flex-col items-center gap-2">
+                      <ValentineMusicButton variant="desktop" />
+                      <span className="break-words">{t('musicControl')}</span>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           )}
 
           {/* Notification for mobile/tablet */}
@@ -308,7 +349,7 @@ export const AppNavbar = () => {
             <button
               onClick={() => navigate(`/profile/${currentUserId}`)}
               aria-label={t('navMyProfile')}
-              className="flex-shrink-0"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Avatar className="w-8 h-8 border-2 border-gold/40 hover:border-gold transition-colors">
                 <AvatarImage src={profile?.avatar_url || ''} sizeHint="sm" />
@@ -463,9 +504,11 @@ export const AppNavbar = () => {
             <>
               <Button
                 onClick={() => navigate('/auth')}
-                className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                className="h-10 w-10 shrink-0 rounded-full bg-primary p-0 text-primary-foreground hover:bg-primary-hover sm:w-auto sm:px-4"
+                aria-label={t('signIn')}
               >
-                {t('signIn')}
+                <User className="h-5 w-5 sm:hidden" />
+                <span className="hidden sm:inline">{t('signIn')}</span>
               </Button>
             </>
           )}
