@@ -170,7 +170,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 ## #16
 - Tiêu đề: Đổi mức tối thiểu khi gửi Camly Coin thành 1 Camly Coin
 - Ngày bắt đầu: 04/12/2026
-- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 04/12/2026).
+- Trạng thái: đã xong ngày 04/12/2026.
+- Kết quả:
+  - Sửa 3 file: src/lib/minSendValidation.ts (thêm MIN_SEND_AMOUNT_BY_TOKEN với CAMLY: 1, hàm nhận thêm tên token; token có mức riêng thì dùng mức đó thay cho quy tắc USD, không cần giá), src/components/donations/UnifiedGiftSendDialog.tsx và src/hooks/useDonation.ts (truyền tên token vào hàm kiểm tra).
+  - Kiểm tra logic: 1 CAMLY cho qua (kể cả khi chưa có giá), 0,5 CAMLY bị chặn với thông báo tiếng Việt, USDT dưới 0,01 USD vẫn bị chặn như cũ, tên token viết thường vẫn nhận. Quét TypeScript: 0 lỗi TS2304.
+  - PR #131 đã gộp; bản xem trước và production kiểm chứng mở bình thường trở lại (trang chủ, bài viết, bảng vinh danh 1,43 triệu USD).
+  - Các token khác vẫn giữ mức tối thiểu 0,01 USD. Máy quét đã ghi nhận CAMLY từ 1 CAMLY rồi nên không cần sửa phía ghi nhận.
+  - Chưa kiểm chứng: gửi 1 CAMLY thật trên production (cần người dùng thử).
 - Nội dung:
   - Hiện trạng: mức tối thiểu khi gửi đang tính bằng USD là 0,01 USD cho mọi token. Vì giá CAMLY hiện rất thấp (khoảng 0,0000034 USD), nên muốn gửi CAMLY phải gửi ít nhất khoảng 2.972 CAMLY mới đủ 0,01 USD. Người gửi ít hơn thì bị chặn.
   - Thay đổi: thêm mức tối thiểu riêng cho CAMLY là 1 CAMLY vào hàm kiểm tra dùng chung (src/lib/minSendValidation.ts), truyền tên token ở cả 2 chỗ gọi (UnifiedGiftSendDialog, useDonation). Các token khác vẫn giữ mức tối thiểu 0,01 USD như cũ. Không sửa phần ghi nhận giao dịch (máy quét đã ghi nhận CAMLY từ 1 CAMLY rồi).
