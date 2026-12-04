@@ -287,7 +287,7 @@ export const UnifiedGiftSendDialog = ({
   const minSendCheck = parsedAmountNum > 0
     ? (selectedChainId === BSC_TESTNET || isBtcNetwork || isWalletCustomToken
         ? { valid: true }
-        : validateMinSendValue(parsedAmountNum, selectedTokenPrice))
+        : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol))
     : { valid: false } as { valid: boolean; message?: string };
   const estimatedUsd = parsedAmountNum * (selectedTokenPrice || 0);
   const totalEstimatedUsd = estimatedUsd * recipientsWithWallet.length;

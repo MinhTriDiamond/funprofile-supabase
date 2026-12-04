@@ -1,21 +1,47 @@
 export const MIN_SEND_USD = 0.01;
 
+/**
+ * Minimum send amount per token, in the token's own units.
+ * Tokens listed here use this amount instead of the USD-value rule,
+ * so their minimum does not move with the token price.
+ */
+export const MIN_SEND_AMOUNT_BY_TOKEN: Record<string, number> = {
+  CAMLY: 1,
+};
+
 export interface MinSendValidation {
   valid: boolean;
   message?: string;
 }
 
 /**
- * Validate that a send/donation amount meets the minimum USD value threshold.
+ * Validate that a send/donation amount meets the minimum threshold.
  * @param amount - The token amount being sent
  * @param priceUSD - The token's USD price, or null if unknown
+ * @param tokenSymbol - The token symbol (e.g. 'CAMLY'); tokens with a
+ *   per-token minimum use that amount instead of the USD rule.
  */
 export function validateMinSendValue(
   amount: number,
-  priceUSD: number | null
+  priceUSD: number | null,
+  tokenSymbol?: string
 ): MinSendValidation {
   if (amount <= 0) {
     return { valid: false };
+  }
+
+  const tokenMin =
+    tokenSymbol !== undefined
+      ? MIN_SEND_AMOUNT_BY_TOKEN[tokenSymbol.toUpperCase()]
+      : undefined;
+  if (tokenMin !== undefined) {
+    if (amount < tokenMin) {
+      return {
+        valid: false,
+        message: `Số lượng gửi tối thiểu là ${tokenMin} ${tokenSymbol}`,
+      };
+    }
+    return { valid: true };
   }
 
   if (priceUSD === null || priceUSD === undefined) {
