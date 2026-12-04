@@ -166,3 +166,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Kết luận 2: nguyên nhân gốc nằm ở phía tên miền fun.rich phục vụ bản production, không phải ở code. Cơ chế chính xác chưa tìm ra.
   - Khắc phục: PR #127 lùi lại 2 file về bản PR #121 (Trí duyệt), bản xem trước qua cửa kiểm tra, đã gộp, production kiểm chứng mở bình thường trở lại (trang chủ, bài viết, bảng vinh danh 1,42 triệu USD).
   - Chốt chặn đăng ký phía máy chủ (v100) và trigger chặn ví hợp đồng giữ nguyên và vẫn chạy. Giao diện chặn (gửi dấu vân tay thiết bị + hiện thông báo chặn) tạm thời vẫn tắt cho tới khi hiểu rõ vấn đề phía tên miền.
+
+## #16
+- Tiêu đề: Đổi mức tối thiểu khi gửi Camly Coin thành 1 Camly Coin
+- Ngày bắt đầu: 04/12/2026
+- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 04/12/2026).
+- Nội dung:
+  - Hiện trạng: mức tối thiểu khi gửi đang tính bằng USD là 0,01 USD cho mọi token. Vì giá CAMLY hiện rất thấp (khoảng 0,0000034 USD), nên muốn gửi CAMLY phải gửi ít nhất khoảng 2.972 CAMLY mới đủ 0,01 USD. Người gửi ít hơn thì bị chặn.
+  - Thay đổi: thêm mức tối thiểu riêng cho CAMLY là 1 CAMLY vào hàm kiểm tra dùng chung (src/lib/minSendValidation.ts), truyền tên token ở cả 2 chỗ gọi (UnifiedGiftSendDialog, useDonation). Các token khác vẫn giữ mức tối thiểu 0,01 USD như cũ. Không sửa phần ghi nhận giao dịch (máy quét đã ghi nhận CAMLY từ 1 CAMLY rồi).
+  - Nhánh: fix/camly-min-send-1
+  - Người làm: chỉ Angel Muse làm việc này.
