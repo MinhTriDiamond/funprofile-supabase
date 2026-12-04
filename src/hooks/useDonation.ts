@@ -73,7 +73,7 @@ export function useDonation(options?: UseDonationOptions) {
     // Check minimum USD value (skip on Testnet chainId 97)
     if (chainId !== 97) {
       const priceUSD = params.tokenPriceUSD ?? null;
-      const minCheck = validateMinSendValue(amount, priceUSD);
+      const minCheck = validateMinSendValue(amount, priceUSD, params.tokenSymbol);
       if (!minCheck.valid) {
         toast.error(minCheck.message || `Giá trị gửi tối thiểu là ${MIN_SEND_USD} USD`);
         return null;
