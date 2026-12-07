@@ -3,6 +3,7 @@
  * Auto-generated dictionary chunk — imported only by ../<locale>.ts index.
  */
 const chunk = {
+  viewProfile: 'Xem hồ sơ',
   totalSent: 'Tổng tặng',
   giftSentTotal: 'Tổng Tặng',
   giftReceivedTotal: 'Tổng Nhận',

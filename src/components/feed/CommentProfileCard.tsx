@@ -30,7 +30,7 @@ export function CommentProfileCard({ userId, username, avatarUrl, children, clas
   const createDirectConversation = useMutation({
     mutationFn: () => chatRpc.createDirectConversation(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['conversations', currentUserId] }),
-    onError: () => toast.error(t('error')),
+    onError: () => toast.error(t('errorOccurred')),
   });
   const navigate = useNavigate();
   const cancel = () => clearTimeout(timer.current);
