@@ -59,7 +59,7 @@ export function GiftMessageEditor({ value, onChange, onEmojiSelect }: Props) {
     </details>
     <p className="text-right text-xs text-muted-foreground">{count}</p>
     <Dialog open={expanded} onOpenChange={setExpanded}>
-      <DialogContent className="inset-0 flex h-[100dvh] max-h-[100dvh] flex-col gap-3 rounded-none overflow-hidden sm:inset-auto sm:h-[80dvh] sm:max-h-[85dvh] sm:max-w-3xl sm:rounded-2xl"
+      <DialogContent className="inset-0 flex h-[100dvh] max-h-[100dvh] flex-col gap-3 rounded-none overflow-hidden sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100vw-3rem)] sm:h-[80dvh] sm:max-h-[85dvh] sm:max-w-3xl sm:rounded-2xl"
         onCloseAutoFocus={event => { event.preventDefault(); expandButton.current?.focus({ preventScroll: true }); }}>
         <DialogHeader className="shrink-0 pr-10">
           <DialogTitle>{label}</DialogTitle>

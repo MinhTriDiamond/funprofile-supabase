@@ -957,3 +957,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Thanh thu gọn giữ Live/Ảnh/Cảm xúc, ô mở composer co giãn trên màn hình hẹp; giữ callback các action và khóa nút khi tải. Không thay backend/route, không phát live/tạo post thử.
 - tsgo/build và 7 test liên quan đạt. Chưa có số liệu sử dụng sau triển khai; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #143.
 - Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: sửa vị trí khung soạn mở rộng
+- Cha phản hồi khung mở rộng lệch ra ngoài viewport. Tiếp tục lỗi thuộc phạm vi editor đã thông báo Telegram; nhánh `fix/quang-vu-gift-editor-position` từ main mới nhất.
+- Kiểm tra CSS định vị DialogContent của GiftMessageEditor desktop/mobile, sửa xung đột inset/translate và xác minh vị trí thực tế nếu công cụ hỗ trợ, giữ bản nháp/focus/Escape. Không đổi giao dịch hoặc nội dung. Qua Preview trước merge.
+
+### 07/12/2026 — TIẾN ĐỘ: đã kiểm Chrome vị trí editor
+- Nguyên nhân class sm:inset-auto truyền vào DialogContent làm tailwind-merge bỏ sm:left/top mặc định, trong khi translate -50% còn giữ. Bổ sung rõ sm:left-1/2, sm:top-1/2 và translate tương ứng sau inset reset, giới hạn width theo viewport. Chỉ sửa GiftMessageEditor, không đổi Dialog dùng chung.
+- Chrome native local: fixture tạm render editor thật trong Dialog cha, dữ liệu giả dài 444 ký tự, có sidebar MetaMask mở. Đã thấy hộp nằm giữa viewport trang, đầy đủ tiêu đề/textarea/nút Done/X; Escape trả về Dialog cha và giữ nội dung. Fixture đã xóa, tab kiểm tra đã đóng, dev server đã dừng; không gửi quà hoặc dùng ví. Chưa kiểm trên điện thoại thật.
+- tsgo đạt; 4 test editor đạt, bổ sung kiểm class căn giữa sau merge class để bắt hồi quy. Build đang chạy; chưa merge. Memory index không có trong checkout. Rollback: revert PR sửa vị trí.
