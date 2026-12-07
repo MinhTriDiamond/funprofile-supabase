@@ -917,3 +917,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 07/12/2026 — KẾT QUẢ NHÁNH: chờ xem Preview định dạng
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/139; runtime `7aacc40`. tsgo cuối đạt, production build đạt (1 phút 4 giây), 7 test liên quan đạt. Không chạy lại full suite ngoài phạm vi (lần trước có lỗi DNS Supabase). Chưa merge hoặc kiểm chứng dán clipboard Telegram trên trình duyệt thật; cần Cha thử nguồn Telegram của mình trên desktop/mobile trước merge.
+
+### 07/12/2026 — SAU: giữ định dạng lời nhắn đã merge
+- Cha duyệt Preview https://fb36e643.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/139 đã squash merge lúc 15:27:54 Kuala Lumpur, commit `5c9e9411df050ec10c470331a2d3683c75e2a28d`; nhánh tính năng đã xóa. Cloudflare check SUCCESS trước merge, không xung đột.
+- Giữ newline/dòng trống trong xác nhận và các gift card; bỏ nghiêng/ngoặc kép bao toàn bộ, feed thu gọn 3 dòng. Editor có xem trước, hỗ trợ đậm/nghiêng dạng đánh dấu và chuyển clipboard HTML Telegram khi có thông tin tương ứng. Không giữ font/màu/liên kết có nhãn, không render raw HTML. Lời nhắn cũ còn newline được hiển thị đúng; không sửa dữ liệu cũ.
+- tsgo/build và 7 test liên quan đạt. Không đổi giao dịch/token/wallet guard/schema. Chưa có số liệu tác động sau triển khai; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #139.
+- Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
