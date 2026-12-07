@@ -1,3 +1,4 @@
+import { GiftMessageContent } from './GiftMessageContent';
 import { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
@@ -245,10 +246,9 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-2 text-xs font-semibold italic px-3"
-                  style={{ color: '#047857', wordBreak: 'break-word', textAlign: 'justify' }}
+                  className="mt-3 px-3 text-left text-sm font-normal text-primary"
                 >
-                  "{data.message}"
+                  <GiftMessageContent message={data.message} />
                 </div>
               )}
             </div>
