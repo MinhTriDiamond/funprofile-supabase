@@ -883,3 +883,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 07/12/2026 — KẾT QUẢ NHÁNH: chờ cổng Preview
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/135; runtime `4a72fde`. Production build local đạt (Vite 29,17 giây), tsgo và 6 test liên quan đạt; chưa chạy lại toàn bộ suite vì lần gần nhất có 22 lỗi kết nối DNS Supabase ngoài phạm vi.
 - Chưa merge. Cloudflare đang dựng Preview; cần Cha xem thử bài quà tặng và bài thường, cả số bình luận/nút Bình luận, đóng/mở giữ bản nháp và mobile. Không gửi bình luận/giao dịch thử trên production.
+
+### 07/12/2026 — SAU: spotlight bình luận bài quà tặng đã merge
+- Cha xác nhận Preview https://3412c1d5.funprofile-supabase.pages.dev đạt và yêu cầu merge. Cloudflare check SUCCESS, PR không xung đột, working tree sạch trước merge.
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/135 đã squash merge lúc 13:18:07 Kuala Lumpur, commit `206f54000069ec92fb9ebac6821bc95b8f060319`; nhánh tính năng đã xóa. Cloudflare tự build/deploy main; chưa xác minh giao diện production sau deploy tại thời điểm ghi.
+- Bài quà tặng nay dùng spotlight chung với bài thường: nút/số bình luận mở modal, nội dung cuộn riêng, ô soạn cố định, đóng/mở giữ bản nháp và chỉ một composer; ngừng realtime bình luận khi đóng. Không đổi backend/schema/token math.
+- Kiểm chứng: tsgo/build và 6 test liên quan đạt; chưa có số liệu tác động sử dụng sau triển khai. Rollback: revert PR #135. Nhánh kết quả chỉ sửa mailbox, runtime giữ nguyên Preview đã duyệt.
