@@ -131,12 +131,28 @@
   z-index: 30;
 }
 
-/* iOS auto-zoom prevention: input phải >= 16px trên mobile */
+/* Keep small form text readable without disabling user zoom. Explicitly target
+   small utilities so intentionally larger amount/search inputs stay larger. */
 @media (max-width: 767px) {
   input,
   textarea,
   select {
     font-size: 16px;
+  }
+
+  :root :is(input, textarea, select):where(.text-xs, .text-sm) {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Ordinary controls should not zoom on repeated taps. Manipulation still allows
+   scrolling and pinch zoom. Keep custom gesture controls (sliders, canvas, pets)
+   and media viewers on their own touch-action policies. */
+@media (pointer: coarse) {
+  :where(button, a[href], summary, [role="button"]):not(:where(
+    .touch-none, [style*="touch-action"], [data-custom-touch-gestures]
+  )) {
+    touch-action: manipulation;
   }
 }
 

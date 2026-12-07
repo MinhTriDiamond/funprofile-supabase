@@ -989,3 +989,14 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - useSendToken kiểm trạng thái/connector/account hiện tại trước chuyển mạng và ký; chặn connector metadata-only/reconnecting, hướng dẫn kết nối lại và yêu cầu xác nhận mới. useAutoChainSwitch đợi readiness. Không tự gửi lại, giữ nguyên duplicate-send guard 30 giây và token math/backend.
 - tsgo, production build cuối (21,72 giây) và 11 test mô phỏng đạt, gồm regression Android hash muộn/chống gửi trùng. Chưa thử giao dịch thật hoặc xác minh mọi lỗi production đều cùng nguyên nhân; chưa kiểm giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main.
 - Chưa có số liệu tần suất lỗi sau triển khai. Rollback: revert PR #147. Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: hạn chế zoom nhầm trên mobile
+- Cha xác nhận đã gửi Telegram cho hướng giữ pinch zoom/accessibility, hạn chế double-tap trên nút/thanh công cụ và rà tự zoom input. Nhánh `fix/quang-vu-mobile-zoom-behavior` từ main mới nhất.
+- Phạm vi viewport/CSS input/UI controls và thanh điều hướng/composer liên quan, giữ viewer ảnh/tài liệu và pinch zoom. Không khóa user-scalable toàn trang, không chặn touchmove toàn ứng dụng. Kiểm thử và gửi Preview trước merge; kiểm iPhone/Android thật nếu có thiết bị/công cụ phù hợp.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: hạn chế zoom nhầm, chờ Preview điện thoại
+- Viewport đã đúng (width=device-width, initial-scale=1, viewport-fit=cover), giữ nguyên. CSS cũ font16 cho input bị utility text-sm/text-xs ghi đè; bổ sung selector có specificity đủ cho các class chữ nhỏ trên <=767px, dùng max(16px,1rem), không ép các input text lớn xuống 16px.
+- Thiết bị pointer coarse: nút/link/summary/role-button thông thường dùng touch-action: manipulation để bỏ double-tap zoom của trình duyệt, vẫn cho pan/pinch. Loại trừ touch-none, inline touch-action và data-custom-touch-gestures; không đặt none/pan-y lên body, không chặn touchmove hay khóa zoom viewport. Viewer ảnh/tài liệu không đổi.
+- tsgo và production build đạt (22,82 giây), git diff --check sạch. CSS-only, không thêm test mô phỏng gesture jsdom vì không phản ánh hành vi Safari. Chrome local fixture viewport 390px: text-sm tính ra 16px, text-2xl vẫn ~23,91px, viewer touch-action auto; đã focus input. Fixture/tab đã xóa/đóng, dev server dừng. Chưa test gesture/pinch/keyboard trên iPhone/Android thật, không tuyên bố đã xác minh autozoom Safari hoặc layout ở zoom 200%.
+- Cần Cha thử Preview: iPhone Safari/Android Chrome chạm 2 lần nút Home, focus tìm kiếm/bình luận/lời nhắn, pinch chữ và ảnh vẫn được. Không tạo bài/giao dịch thử. Chưa merge; rollback revert PR CSS. Memory index không có trong checkout.
+- Đối chiếu MDN touch-action và viewport: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action ; https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport
