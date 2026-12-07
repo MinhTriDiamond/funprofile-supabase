@@ -1045,3 +1045,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Console tab lỗi dùng entry index-D4fhzkmN ghi lỗi MIME HTML với history/hash/vendor-web3, sau đó missing-default Profile và reload budget exhausted. HTTP hiện tại trả JS hợp lệ; entry hiện hành index-By5p7Yyz, Profile có default export. Mở tab mới cùng hồ sơ với __fun_update đã tải thành công, hiển thị social links. Chưa kết luận nguyên nhân CDN ban đầu; không có bằng chứng runtime social links lỗi.
 - Sửa lỗi đã xác minh: nút Update now/Open updated homepage không thể vượt budget tự reload đã hết. Thêm cờ userInitiated chỉ cho hai thao tác thủ công; countdown tự động giữ budget. Mỗi lần hard update chỉ điều hướng một lần khi warm shell chậm vượt fallback timer.
 - 11 test recovery đạt, tsgo đạt; không đổi DB/ví/cache policy hoặc phần social links. Chưa thử iPhone/Android thật. Chờ build/Cloudflare Preview trước merge. Memory index không có trong checkout.
+
+### 08/12/2026 — SAU: PR #155 khôi phục cập nhật thủ công đã merge
+- Cha duyệt Preview https://31daafd4.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/155 đã squash merge, commit `4b6eac7eabb4470c0727658d730834173773e799`; nhánh sửa đã xóa. Cloudflare Preview SUCCESS, không xung đột.
+- Hai nút cập nhật thủ công có thể khởi động lại budget sau khi hết lượt tự phục hồi; countdown tự động vẫn bị giới hạn. Hard update chỉ điều hướng một lần khi mạng chậm. Không đổi social links/DB/ví.
+- tsgo, build (50,03 giây), 11 recovery tests đạt. Đã mở hồ sơ production thành công trong tab Chrome mới với cache bust trước merge. Chưa thử Android/iPhone thật hoặc xác minh production sau deploy; chưa xác định đầy đủ nguyên nhân CDN trả HTML ban đầu. Cloudflare tự build/deploy main.
+- Thư kết quả chỉ đổi mailbox, runtime giữ nguyên bản Preview đã duyệt. Khôi phục bằng PR revert #155 nếu cần.
