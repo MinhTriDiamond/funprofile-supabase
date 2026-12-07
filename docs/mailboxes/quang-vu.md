@@ -1037,3 +1037,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Chủ hồ sơ có dữ liệu một phần thấy đủ 9 nền tảng để thêm; slot gợi ý không tự lưu DB. Chừa khoảng dưới avatar để tránh icon đè tên. Edit Profile tránh chọn trùng nền tảng đã lưu.
 - Typecheck/build và 4 test đạt; mẫu Chrome 320/390/430px đủ nút, tên tách khỏi icon; mở ô Facebook ở 320px đạt. Chưa kiểm tra thiết bị Android/iPhone thật, không sửa dữ liệu tài khoản thật. Cloudflare tự build/deploy main; chưa xác minh production sau deploy.
 - Thư kết quả chỉ đổi mailbox, giữ nguyên runtime của Preview đã duyệt. Khôi phục nếu cần bằng PR revert #153 qua Preview.
+
+### 08/12/2026 — TRƯỚC: khẩn lỗi tải Profile
+- Cha báo desktop/mobile hiện màn hình app update module Profile, xác nhận đã gửi Telegram. Quang Vũ kiểm tra deploy/cache và module Profile, đối chiếu PR #153; nhánh `fix/quang-vu-profile-load-error`. Không đổi DB/ví; xác minh nguyên nhân trước sửa, qua Preview.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: phục hồi Profile khi hết lượt reload
+- Console tab lỗi dùng entry index-D4fhzkmN ghi lỗi MIME HTML với history/hash/vendor-web3, sau đó missing-default Profile và reload budget exhausted. HTTP hiện tại trả JS hợp lệ; entry hiện hành index-By5p7Yyz, Profile có default export. Mở tab mới cùng hồ sơ với __fun_update đã tải thành công, hiển thị social links. Chưa kết luận nguyên nhân CDN ban đầu; không có bằng chứng runtime social links lỗi.
+- Sửa lỗi đã xác minh: nút Update now/Open updated homepage không thể vượt budget tự reload đã hết. Thêm cờ userInitiated chỉ cho hai thao tác thủ công; countdown tự động giữ budget. Mỗi lần hard update chỉ điều hướng một lần khi warm shell chậm vượt fallback timer.
+- 11 test recovery đạt, tsgo đạt; không đổi DB/ví/cache policy hoặc phần social links. Chưa thử iPhone/Android thật. Chờ build/Cloudflare Preview trước merge. Memory index không có trong checkout.

@@ -110,7 +110,7 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
         const next = prev.autoRetryInSec - 1;
         if (next <= 0) {
           this.stopAutoRetry();
-          window.setTimeout(() => this.handleReload(), 0);
+          window.setTimeout(() => applyHardUpdate({ resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' }), 0);
           return { ...prev, autoRetryInSec: 0 };
         }
         return { ...prev, autoRetryInSec: next };
@@ -127,12 +127,12 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
 
   handleReload = () => {
     this.stopAutoRetry();
-    applyHardUpdate({ resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
+    applyHardUpdate({ userInitiated: true, resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
   };
 
   handleOpenFreshHome = () => {
     this.stopAutoRetry();
-    applyHardUpdate({ resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
+    applyHardUpdate({ userInitiated: true, resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
   };
 
   handleOpenWallet = () => {
