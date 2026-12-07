@@ -101,7 +101,7 @@
     </div>
     <script>
     // Boot guard chạy TRƯỚC entry module. Mục tiêu: nếu browser profile còn SW/cache/
-    // recovery URL/wallet state cũ làm module không chạy, tự dọn phần volatile rồi reload sạch 1 lần.
+    // recovery URL cũ làm module không chạy. Không xóa phiên ví để xử lý lỗi tải JS.
     (function(){
       var SW_DONE_KEY = 'fun:sw-wipe-done-v5';
       var SW_HARD_KEY = 'fun:sw-hard-reload-done-v5';
@@ -114,6 +114,7 @@
       var RECOVERY_PARAMS = ['__fun_rescue','__fun_update','__fun_reload','__fun_hard','__fun_probe','__fun_no_web3','__sw_wiped','__fun_cleaned'];
 
       window.__FUN_MAIN_EXECUTED__ = false;
+      var recoveryInProgress = false;
 
       function cleanUrl(extraParam){
         var u = new URL(window.location.href);
@@ -149,13 +150,7 @@
           'fun_profile_force_',
           'fun_profile_force_no_web3',
           'fun:sw-',
-          'fun:boot-',
-          'wagmi.',
-          'wc@2',
-          'walletconnect',
-          'WALLETCONNECT',
-          '-walletlink',
-          'nav:stack'
+          'fun:boot-'
         ];
         var keep = protectedKeys();
         [localStorage, sessionStorage].forEach(function(store){
@@ -191,50 +186,67 @@
       }
 
 
+      // Cache Storage cleanup does not repair the HTTP-cache entry that failed MIME checks.
+      // Refresh the entry bytes before navigating; bound the whole operation if an API hangs.
+      function reloadFreshEntry(){
+        if(recoveryInProgress || window.__FUN_MAIN_EXECUTED__) return;
+        recoveryInProgress = true;
+        clearVolatileStorage();
+        var settled = false;
+        var timer;
+        function navigate(){
+          if(settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          if(window.__FUN_MAIN_EXECUTED__){ recoveryInProgress = false; return; }
+          window.location.replace(cleanUrl('__fun_rescue').toString());
+        }
+        timer = window.setTimeout(navigate, 4000);
+        Promise.all([unregisterServiceWorkers(), clearCaches()]).then(function(){
+          var entry = document.querySelector('script[type="module"][src]');
+          if(!entry) return;
+          return fetch(entry.src, {cache: 'reload', credentials: 'same-origin'})
+            .then(function(response){ return response.arrayBuffer(); });
+        }).catch(function(){}).finally(navigate);
+      }
+
       function showBootProblem(message){
         try{
           var root = document.getElementById('root');
-          if(!root) return;
+          if(!root || window.__FUN_MAIN_EXECUTED__) return;
           root.innerHTML = ''+
             '<div class="initial-loader" style="padding:24px;text-align:center">' +
               '<div style="max-width:420px;background:#fff;border:1px solid #d1fae5;border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(15,23,42,.08)">' +
                 '<div class="spinner" style="margin:0 auto 14px"></div>' +
-                '<h1 style="font-size:18px;line-height:1.35;margin:0 0 8px;color:#0f172a">FUN.RICH đang làm sạch phiên bản cũ</h1>' +
+                '<h1 style="font-size:18px;line-height:1.35;margin:0 0 8px;color:#0f172a">FUN.RICH chưa khởi động được</h1>' +
                 '<p style="font-size:14px;line-height:1.55;margin:0 0 16px;color:#475569">' + message + '</p>' +
                 '<button id="fun-clean-boot" style="height:42px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;padding:0 16px;cursor:pointer">Tải lại bản sạch</button>' +
               '</div>' +
             '</div>';
           var btn = document.getElementById('fun-clean-boot');
-          if(btn) btn.onclick = function(){
-            clearVolatileStorage();
-            Promise.all([unregisterServiceWorkers(), clearCaches()]).finally(function(){
-              window.location.replace(cleanUrl('__fun_rescue').toString());
-            });
-          };
+          if(btn) btn.onclick = reloadFreshEntry;
         }catch(_){}
       }
 
       function recoverBoot(reason, auto){
+        if(window.__FUN_MAIN_EXECUTED__ || recoveryInProgress) return;
         try { sessionStorage.setItem(BOOT_PROBLEM_KEY, String(reason || 'unknown')); } catch(_) {}
-        showBootProblem('Bé phát hiện trình duyệt còn giữ cache/phiên ví cũ nên app chưa boot được. Hệ thống sẽ tự tải lại một lần bằng bản sạch.');
+        showBootProblem(auto ? 'Không tải được tệp khởi động. Đang thử tải lại phiên bản mới; nếu vẫn dừng ở đây, hãy bấm tải lại.' : 'Tệp khởi động đang tải lâu hơn dự kiến. Bạn có thể chờ thêm hoặc bấm tải lại; phiên đăng nhập và kết nối ví được giữ nguyên.');
         if(!auto) return;
         try{
           if(sessionStorage.getItem(BOOT_RELOAD_KEY)) return;
         }catch(_){}
         // Ngân sách toàn cục (localStorage) — chống nhấp nháy khi tab mới liên tục được mở.
         if(!takeBootReloadBudget()) return;
-        clearVolatileStorage();
         try{ sessionStorage.setItem(BOOT_RELOAD_KEY, '1'); }catch(_){}
-        Promise.all([unregisterServiceWorkers(), clearCaches()]).finally(function(){
-          window.setTimeout(function(){
-            window.location.replace(cleanUrl('__fun_rescue').toString());
-          }, 350);
-        });
+        reloadFreshEntry();
       }
 
       window.addEventListener('error', function(event){
         var target = event && event.target;
-        if(target && target.tagName === 'SCRIPT') recoverBoot('entry-script-error', true);
+        if(!target || target.tagName !== 'SCRIPT' || target.type !== 'module') return;
+        var entry = document.querySelector('script[type="module"][src]');
+        if(target === entry) recoverBoot('entry-script-error', true);
       }, true);
 
       try{
@@ -265,10 +277,9 @@
           navigator.serviceWorker.getRegistrations().then(function(regs){
             if(regs && regs.length > 0){
               sessionStorage.setItem(SW_HARD_KEY, '1');
+              if(window.__FUN_MAIN_EXECUTED__) return;
               showBootProblem('Đang gỡ Service Worker cũ trước khi mở lại FUN.RICH.');
-              Promise.all([unregisterServiceWorkers(), clearCaches()]).finally(function(){
-                window.location.replace(cleanUrl('__sw_wiped').toString());
-              });
+              reloadFreshEntry();
             } else {
               // Controller mồ côi — đánh dấu đã xử lý, không reload.
               sessionStorage.setItem(SW_HARD_KEY, '1');
@@ -296,7 +307,7 @@
 
       window.setTimeout(function(){
         if(window.__FUN_MAIN_EXECUTED__) return;
-        recoverBoot('main-not-executed-timeout', true);
+        recoverBoot('main-not-executed-timeout', false);
       }, 20000);
     })();
     </script>
