@@ -1,6 +1,5 @@
-import { getReadyWalletConnector, WALLET_NOT_READY_MESSAGE } from '@/lib/walletConnectionReady';
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { useAccount, useSendTransaction, useSwitchChain, useChainId, useConfig, useReconnect } from 'wagmi';
+import { useAccount, useSendTransaction, useSwitchChain, useChainId } from 'wagmi';
 import { parseEther } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { toast } from 'sonner';
@@ -55,8 +54,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 }
 
 export function useSendToken() {
-  const config = useConfig();
-  const { reconnectAsync } = useReconnect();
   const { address: providerAddress, isConnected, chainId, connector } = useAccount();
   const { activeAddress, accounts } = useActiveAccount();
   const { sendTransactionAsync, isPending: wagmiPending, reset: wagmiReset } = useSendTransaction();
@@ -234,7 +231,6 @@ export function useSendToken() {
     };
 
     try {
-      const readyConnector = getReadyWalletConnector(config, senderAddress);
       // Step 0: Auto-switch chain nếu cần (in-flow để user thấy progress thay vì chờ ngầm)
       const desiredChain = targetChainId ?? currentChainId;
       if (targetChainId && currentChainId && targetChainId !== currentChainId) {
@@ -242,7 +238,7 @@ export function useSendToken() {
         setTxStep('signing'); // Ví bật prompt switch chain — coi như đã bắt đầu signing
         try {
           await withTimeout(
-            switchChainAsync({ chainId: targetChainId, connector: readyConnector }),
+            switchChainAsync({ chainId: targetChainId }),
             SWITCH_CHAIN_TIMEOUT_MS,
             'SWITCH_CHAIN',
           );
@@ -260,7 +256,6 @@ export function useSendToken() {
         }
       }
 
-      if (getReadyWalletConnector(config, senderAddress).uid !== readyConnector.uid) throw new Error(WALLET_NOT_READY_MESSAGE);
       // Step 1: Signing
       logger.debug('[SEND] SIGN_REQUESTED');
       setTxStep('signing');
@@ -279,12 +274,10 @@ export function useSendToken() {
       try {
         const signPromise = !token.address
           ? sendTransactionAsync({
-              connector: readyConnector,
               to: recipient as `0x${string}`,
               value: parseEther(amount),
             })
           : sendTransactionAsync({
-              connector: readyConnector,
               to: token.address,
               data: encodeERC20Transfer(recipient as `0x${string}`, amount, token.decimals),
             });
@@ -420,18 +413,7 @@ export function useSendToken() {
     } catch (error: any) {
       logger.debug('[SEND] ERROR:', error?.message);
       const msg: string = error?.message || '';
-      if (msg === WALLET_NOT_READY_MESSAGE || /getChainId.*not a function/i.test(msg)) {
-        toast.error(WALLET_NOT_READY_MESSAGE, {
-          duration: 8000,
-          action: { label: 'Kết nối lại', onClick: async () => {
-            try {
-              await reconnectAsync();
-              getReadyWalletConnector(config, senderAddress);
-              toast.info('Ví đã sẵn sàng. Vui lòng kiểm tra và bấm xác nhận quà lại.');
-            } catch { toast.error(WALLET_NOT_READY_MESSAGE); }
-          } },
-        });
-      } else if (msg.includes('SIGN_REQUEST timeout')) {
+      if (msg.includes('SIGN_REQUEST timeout')) {
         toast.error('Ví không phản hồi. Hãy mở app ví và xác nhận, hoặc thử lại.', {
           duration: 8000,
           action: {

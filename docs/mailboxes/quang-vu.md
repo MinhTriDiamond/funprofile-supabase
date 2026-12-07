@@ -1006,3 +1006,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Nút điều khiển thông thường trên pointer coarse dùng manipulation giảm double-tap zoom, giữ pan/pinch; ô nhập text-sm/text-xs <=767px có cỡ tối thiểu max(16px,1rem), không ép ô chữ lớn nhỏ lại. Không khóa zoom viewport, không chặn touchmove toàn trang, không đổi media viewer.
 - tsgo/build/diff check đạt; Chrome local viewport 390px đã kiểm chữ nhỏ 16px, chữ lớn ~24px và viewer gesture auto. Bé chưa kiểm gesture/keyboard trên iPhone/Android thật hoặc giao diện production sau deploy; không suy từ xác nhận Preview của Cha rằng đã kiểm đủ mọi thiết bị. Không thêm test jsdom gesture không có ý nghĩa cho CSS-only.
 - Cloudflare tự build/deploy main; chưa có số liệu sử dụng sau triển khai. Rollback: revert PR #149. Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: hoàn tác kiểm tra phiên ví PR #147
+- Cha yêu cầu hoàn lại đúng PR #147 theo ảnh và xác nhận đã gửi Telegram. Nhánh `revert/quang-vu-wallet-readiness` từ main mới nhất.
+- Phạm vi: hoàn tác runtime/test của #147 về trạng thái trước thay đổi kiểm readiness/reconnect; giữ các thay đổi khác, duplicate-send guard 30 giây và lịch sử mailbox. Không đổi backend/giao dịch dữ liệu; không gửi tiền thử. Kiểm tra tsgo/test/build và qua Preview trước merge. Cha đã được thông tin lỗi getChainId cũ có thể xuất hiện lại.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: hoàn tác #147, chờ Preview
+- Đảo chính xác diff phần src của commit `6bc58f876b4538575aab9bfe720d31e0f67c176a` (#147); giữ toàn bộ lịch sử mailbox thay vì xóa thư cũ. Các file useSendToken/useAutoChainSwitch và test Android khớp bản trước #147; gỡ helper/test readiness chỉ được thêm bởi #147, không còn import mồ côi.
+- Giữ duplicate guard 30.000ms, sendInFlight/signingRequest guard; không động CSS zoom #149, editor/receipt/spotlight hoặc các thay đổi khác. Lỗi getChainId ban đầu có thể xuất hiện lại theo hành vi trước #147; không khẳng định hoàn tác sửa được nguyên nhân lỗi ví.
+- tsgo/build đạt (26,25 giây); 3 test Android gồm hash muộn/chống gửi trùng/từ chối ví đạt. Diff check sạch; không gửi tiền thật. Chưa merge; lấy Preview mời Cha xem trước merge. Khôi phục bản readiness nếu cần bằng revert PR hoàn tác này. Memory index không có trong checkout.
