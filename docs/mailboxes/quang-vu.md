@@ -899,3 +899,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Chỉ sửa GiftFormStep và component/test mới, nhãn Việt/Anh qua tDynamic. Không đổi số tiền/token math, xác nhận gửi, wallet/duplicate guard hoặc backend. Không thu gọn các trường giao dịch tự động: chế độ mở rộng đã dành riêng toàn bộ diện tích cho lời nhắn.
 - tsgo đạt; 3 test đạt: giữ nội dung/emoji/Xong/Escape, tự giãn, Escape ở dialog lồng không đóng hộp tặng quà cha. Production build đạt. Không chạy lại full suite ngoài phạm vi (lần trước có 22 lỗi DNS Supabase). Chưa thử giao dịch hoặc gửi tiền thật.
 - `.lovable/memory/index.md` không có trong checkout. Chưa merge; chờ Cloudflare Preview và Cha xem thử desktop/mobile. Rollback: revert PR tính năng, không có thay đổi dữ liệu production.
+
+### 07/12/2026 — SAU: mở rộng soạn lời nhắn tặng quà đã merge
+- Cha duyệt Preview https://f8dd9acd.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/137 đã squash merge lúc 14:29:17 Kuala Lumpur, commit `56fb5bab3a2a175e22e662633d822deb7f72fd6b`; nhánh tính năng đã xóa. Cloudflare check SUCCESS trước merge, không xung đột.
+- Ô lời nhắn tự giãn, tối thiểu khoảng 5 dòng; thêm khung soạn lớn desktop/toàn màn hình mobile và đếm ký tự. Xong/X/Escape giữ nội dung/emoji, Escape chỉ đóng editor lồng, trả focus về nút mở. Không đổi số tiền, token math, wallet guard, bước gửi hoặc backend.
+- tsgo/build và 3 test đạt. Chưa có số liệu sử dụng sau triển khai; chưa xác minh giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #137.
+- Nhánh thư kết quả chỉ sửa mailbox; runtime giữ nguyên bản Preview Cha đã duyệt.
