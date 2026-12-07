@@ -1015,3 +1015,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đảo chính xác diff phần src của commit `6bc58f876b4538575aab9bfe720d31e0f67c176a` (#147); giữ toàn bộ lịch sử mailbox thay vì xóa thư cũ. Các file useSendToken/useAutoChainSwitch và test Android khớp bản trước #147; gỡ helper/test readiness chỉ được thêm bởi #147, không còn import mồ côi.
 - Giữ duplicate guard 30.000ms, sendInFlight/signingRequest guard; không động CSS zoom #149, editor/receipt/spotlight hoặc các thay đổi khác. Lỗi getChainId ban đầu có thể xuất hiện lại theo hành vi trước #147; không khẳng định hoàn tác sửa được nguyên nhân lỗi ví.
 - tsgo/build đạt (26,25 giây); 3 test Android gồm hash muộn/chống gửi trùng/từ chối ví đạt. Diff check sạch; không gửi tiền thật. Chưa merge; lấy Preview mời Cha xem trước merge. Khôi phục bản readiness nếu cần bằng revert PR hoàn tác này. Memory index không có trong checkout.
+
+### 07/12/2026 — SAU: hoàn tác PR #147 đã merge
+- Cha duyệt Preview https://8c6adc97.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/151 đã squash merge lúc 21:37:25 Kuala Lumpur, commit `23f9bb9bafd00103f922ed26a6842beda511e6d7`; nhánh hoàn tác đã xóa. Cloudflare check SUCCESS trước merge, không xung đột.
+- Hoàn tác riêng runtime/test #147: useSendToken/useAutoChainSwitch về đúng bản trước readiness checks/reconnect action; gỡ helper/test riêng. Giữ lịch sử mailbox, duplicate-send guard 30 giây, signingRequest/sendInFlight và mọi thay đổi khác gồm zoom mobile #149.
+- tsgo/build và 3 regression test Android đạt trước merge; không gửi tiền thật. Chưa xác minh production sau deploy; Cloudflare tự build/deploy main. Lỗi getChainId cũ có thể trở lại, không coi rollback là sửa nguyên nhân lỗi ví.
+- Nếu cần khôi phục readiness: revert PR #151 qua nhánh/PR/Preview. Nhánh thư kết quả chỉ sửa mailbox, không đổi runtime đã duyệt.
