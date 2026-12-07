@@ -24,7 +24,7 @@ const FacebookCreatePost = lazyNamedWithChunkRecovery(
 
 interface LazyCreatePostProps {
   onPostCreated?: () => void;
-  /** Compact mode: chỉ hiện input bar 1 dòng + avatar, ẩn 3 action button. */
+  /** Compact mode reduces spacing and hides the avatar, retaining all actions. */
   compact?: boolean;
 }
 
@@ -142,41 +142,42 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
           disabled={loading}
           className={
             compact
-              ? 'flex-1 truncate rounded-full bg-secondary px-4 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/80'
-              : 'flex-1 truncate rounded-full bg-secondary px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/80'
+              ? 'min-w-0 flex-1 truncate rounded-full bg-secondary px-4 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/80'
+              : 'min-w-0 flex-1 truncate rounded-full bg-secondary px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/80'
           }
           aria-label={t('lcpCreatePostAria')}
         >
           {loading ? t('loadingShort') : getComposerPlaceholder(profile, t)}
         </button>
-        {!compact && (
-          <div className="flex shrink-0 items-center gap-1">
-            <CreatePostActionButton
-              onClick={() => onOpen('live')}
-              onMouseEnter={preloadComposer}
-              icon={<Video />}
-              label="Live/Video"
-              colorClass="text-red-500"
-              variant="iconOnly"
-            />
-            <CreatePostActionButton
-              onClick={() => onOpen('media')}
-              onMouseEnter={preloadComposer}
-              icon={<ImagePlus />}
-              label={t('lcpPhoto')}
-              colorClass="text-emerald-500"
-              variant="iconOnly"
-            />
-            <CreatePostActionButton
-              onClick={() => onOpen('feeling')}
-              onMouseEnter={preloadComposer}
-              icon={<SmilePlus />}
-              label={t('lcpFeeling')}
-              colorClass="text-amber-500"
-              variant="iconOnly"
-            />
-          </div>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          <CreatePostActionButton
+            onClick={() => onOpen('live')}
+            onMouseEnter={preloadComposer}
+            disabled={loading}
+            icon={<Video />}
+            label="Live/Video"
+            colorClass="text-destructive"
+            variant="iconOnly"
+          />
+          <CreatePostActionButton
+            onClick={() => onOpen('media')}
+            onMouseEnter={preloadComposer}
+            disabled={loading}
+            icon={<ImagePlus />}
+            label={t('lcpPhoto')}
+            colorClass="text-primary"
+            variant="iconOnly"
+          />
+          <CreatePostActionButton
+            onClick={() => onOpen('feeling')}
+            onMouseEnter={preloadComposer}
+            disabled={loading}
+            icon={<SmilePlus />}
+            label={t('lcpFeeling')}
+            colorClass="text-gold"
+            variant="iconOnly"
+          />
+        </div>
       </div>
     </div>
   );

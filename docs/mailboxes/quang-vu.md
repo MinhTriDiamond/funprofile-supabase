@@ -942,3 +942,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - DonationReceivedCard mở từ lịch sử/thông báo đã dùng renderer chung: giữ dòng trống/đoạn và đậm/nghiêng có chủ đích, bỏ dấu ** thô/ngoặc kép/nghiêng toàn bộ/căn đều. Không sửa dữ liệu cũ hoặc giao dịch/token math.
 - tsgo/build và 3 test liên quan đạt, có regression test trực tiếp receipt. Chưa có số liệu tác động sử dụng; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #141.
 - Nhánh thư kết quả chỉ sửa mailbox; runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: giữ thao tác tạo bài khi cuộn
+- Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-sticky-composer-actions` từ main mới nhất.
+- Phạm vi: thanh tạo bài sticky trên feed, giữ Live/Ảnh/Cảm xúc khi cuộn, responsive và kiểm tra callback mở tương ứng. Không đổi backend hoặc navigation framework. Qua Preview trước merge.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: sticky composer chờ Preview
+- Nguyên nhân LazyCreatePost.PlaceholderShell dùng !compact để ẩn nhóm Live/Ảnh/Cảm xúc khi Feed chuyển isCompact do cuộn. Đã giữ nhóm nút ở mọi chế độ; compact chỉ giảm khoảng cách/ẩn avatar. Ô mở composer có min-w-0 để co giãn trên viewport hẹp, kể cả sau khi composer thật mount. Giữ callback initialAction hiện có; khóa nút trong Suspense loading. Màu nhóm placeholder dùng semantic tokens.
+- tsgo đạt; production build đạt (35,21 giây); 7 test ở 2 file compact/lazy đạt: chuyển compact không mất nút, mỗi nút mở đúng action, lazy exports không lỗi. Chưa xem desktop/mobile trên trình duyệt thật; gửi Cloudflare Preview để Cha thử cuộn và thao tác. Không thay backend/route hoặc tạo post/live thử. Không chạy full suite ngoài phạm vi; memory index không có trong checkout.
+- Chưa merge. Rollback: revert PR sửa thanh tạo bài.

@@ -1348,7 +1348,7 @@ export const CreatePost = ({ onPostCreated, initialAction }: FacebookCreatePostP
           </Avatar>
           <button
             onClick={() => toast.error(t('loginToPostMessage'), { action: { label: t('loginButton'), onClick: () => navigate('/auth') } })}
-            className="flex-1 text-left px-4 py-2.5 bg-muted hover:bg-muted/80 rounded-full text-muted-foreground text-[15px] transition-colors truncate"
+            className="min-w-0 flex-1 text-left px-4 py-2.5 bg-muted hover:bg-muted/80 rounded-full text-muted-foreground text-[15px] transition-colors truncate"
           >
             {getComposerPlaceholder(null, t)}
           </button>
@@ -1430,7 +1430,7 @@ export const CreatePost = ({ onPostCreated, initialAction }: FacebookCreatePostP
               setComposerMode(content.trim() || attachments.length > 0 ? 'afterWriting' : 'composer');
               setIsDialogOpen(true);
             }}
-            className="flex-1 text-left px-4 py-2.5 bg-muted hover:bg-primary/5 hover:text-foreground rounded-full text-muted-foreground text-[15px] transition-all duration-200 truncate"
+            className="min-w-0 flex-1 text-left px-4 py-2.5 bg-muted hover:bg-primary/5 hover:text-foreground rounded-full text-muted-foreground text-[15px] transition-all duration-200 truncate"
           >
             {getComposerPlaceholder(profile, t)}
           </button>
