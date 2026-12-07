@@ -1081,3 +1081,23 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Refresh entry HTTP cache trước điều hướng; giới hạn chờ phục hồi 4 giây, chống điều hướng lặp. Giữ storage ví/auth/navigation; không ghi đè app đã boot vì lỗi script khác/callback SW muộn. Mốc tải chậm 20 giây cho chờ/thử lại thay vì tự cắt tải; giữ budget auto.
 - 17 boot/recovery tests, tsgo và build (45,34 giây) đạt. Bé mở trang chủ Preview trong Chrome thành công, feed khách hiển thị. Không thao tác đăng nhập hoặc ví trên Preview; chưa kiểm Android/iPhone thật.
 - Cloudflare tự triển khai main; chưa xác minh production sau deploy hoặc xác định đầy đủ nguyên nhân CDN trả HTML ban đầu. Thư kết quả chỉ đổi mailbox, runtime giữ nguyên bản Preview được duyệt. Khôi phục bằng PR revert #159 qua Preview nếu cần.
+
+### 08/12/2026 — TRƯỚC: đồng bộ ảnh bìa hồ sơ 1702:630
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm tra khung ảnh, crop/upload, CDN và Honor Board desktop/mobile; nhánh `fix/quang-vu-profile-cover-ratio` từ main mới nhất. Hiện mobile ẩn cover, desktop cao cố định 280px, crop/CDN 3:1. Đồng bộ 1702:630, chuyển Honor Board xuống dưới, không thay dữ liệu/ảnh hồ sơ thật để thử. Qua Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: ảnh bìa đồng bộ 1702:630, chờ Preview
+- Chia sẻ config 1702×630 cho khung ProfileHeader/EditProfile, CoverCropper/export, CDN cover và giới hạn nén. Ảnh mobile không còn bị ẩn; bỏ chiều cao desktop cố định 280px. CDN dùng center để không tự đổi điểm crop đã chọn.
+- Honor Board chuyển xuống sau thông tin hồ sơ, không đè ảnh. Avatar/orbit chuyển xuống dưới cover để giữ vùng chữ/ảnh; giãn khoảng desktop tránh icon đè tên. Nút sửa bìa đưa chủ hồ sơ tới tab edit.
+- EditProfile mở cropper kéo/zoom trước khi upload, có hướng dẫn kích thước/giữ nội dung cách mép. Hủy không upload; xác minh tài khoản khi lưu; ảnh cũ chỉ xóa sau khi DB cập nhật thành công. Refresh cover nền, không chuyển tab làm mất bản nháp form.
+- tsgo, build (24,51 giây), 2 test crop/upload/hủy/giữ ảnh cũ khi lưu lỗi đạt. Không sửa ảnh/dữ liệu thật để thử; chưa thử thiết bị Android/iPhone thật. Chờ kiểm tra trực quan Preview, chưa merge. Memory index không có trong checkout.
+- Đối chiếu: 1702×630 là gấp đôi 851×315 (khuyến nghị phổ biến), không khẳng định mọi profile/Page Facebook có cùng khung. Facebook Help chặn truy cập; tham khảo https://blog.hootsuite.com/social-media-image-sizes-guide/ .
+
+### 08/12/2026 — KIỂM TRA PREVIEW: ảnh bìa và tablet
+- Preview đầu 09ebc624 mở được hồ sơ khách; khung cover rộng/cao đúng khoảng 2,70:1, avatar/Honor Board ở dưới. Ảnh bìa/đại diện hiển thị fallback trên phiên khách, chưa xác minh ảnh thật hoặc upload thật. Console có request profile 401; không khẳng định CDN hay thay đổi tỷ lệ gây lỗi ảnh. Public REST kiểm tra riêng chưa kết nối được (URLError), không ghi dữ liệu.
+- Quan sát viewport 768px: hàng avatar/info/action chật. Đổi sang xếp dọc dưới lg để tránh tràn tablet, thêm min-w-0 cho thông tin. Chưa hoàn tất 390px do cửa sổ Chrome được người dùng chuyển trong lúc kiểm tra. Cần Cha kiểm tra Preview đăng nhập trên mobile/desktop trước merge.
+
+### 08/12/2026 — ĐIỀU CHỈNH PREVIEW THEO CHA: Honor Board cùng hàng avatar
+- Cha phản hồi bố cục chưa đẹp, thông tin bị hàng action ép hẹp; yêu cầu Honor Board cùng hàng avatar và cho bé quyết bố cục. Tiếp tục PR #161/nhánh hiện tại: hàng đầu desktop avatar bên trái, Honor Board bên phải; tên/tiểu sử và nút phía dưới đủ chiều rộng; mobile xếp dọc. Không cần Telegram mới vì cùng phạm vi ảnh bìa/hồ sơ đang Preview.
+
+### 08/12/2026 — ĐIỀU CHỈNH PREVIEW: nhóm nút ở vùng phải
+- Cha đề xuất đưa Edit Profile/Admin/lịch sử/gift và nút liên quan sang vùng trống bên phải. Tiếp tục PR #161: desktop thông tin bên trái, nhóm nút dưới Honor Board bên phải; tablet/mobile xếp dọc để không ép chữ. Giữ nguyên quyền và handler của nút.

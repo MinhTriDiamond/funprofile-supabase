@@ -1,3 +1,5 @@
+import { PROFILE_COVER } from '@/config/profileCover';
+
 /**
  * Image Transformation Utility
  * 
@@ -43,7 +45,7 @@ export const IMAGE_PRESETS: Record<string, ImageTransformOptions> = {
   'avatar': { width: 128, height: 128, fit: 'cover', gravity: 'auto', format: 'auto', quality: 85 },
   'avatar-sm': { width: 40, height: 40, fit: 'cover', gravity: 'auto', format: 'auto', quality: 80 },
   'avatar-lg': { width: 256, height: 256, fit: 'cover', gravity: 'auto', format: 'auto', quality: 90 },
-  'cover': { width: 1200, height: 400, fit: 'cover', gravity: 'auto', format: 'auto', quality: 85 },
+  'cover': { width: PROFILE_COVER.width, height: PROFILE_COVER.height, fit: 'cover', gravity: 'center', format: 'auto', quality: 85 },
   'thumbnail': { width: 300, height: 300, fit: 'cover', gravity: 'auto', format: 'auto', quality: 75 },
   'post': { width: 800, fit: 'scale-down', format: 'auto', quality: 85 },
   'post-grid': { width: 400, height: 400, fit: 'cover', gravity: 'auto', format: 'auto', quality: 80 },

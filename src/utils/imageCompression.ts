@@ -1,3 +1,5 @@
+import { PROFILE_COVER } from '@/config/profileCover';
+
 /**
  * Image compression utility for optimizing uploads
  * Resizes and compresses images to reduce storage and improve loading times
@@ -179,8 +181,8 @@ export const FILE_LIMITS = {
   VIDEO_MAX_DURATION: VIDEO_LIMITS.MAX_DURATION_SECONDS,  // 240 phút
   AVATAR_MAX_WIDTH: 256,
   AVATAR_MAX_HEIGHT: 256,
-  COVER_MAX_WIDTH: 1200,
-  COVER_MAX_HEIGHT: 400,
+  COVER_MAX_WIDTH: PROFILE_COVER.width,
+  COVER_MAX_HEIGHT: PROFILE_COVER.height,
   POST_IMAGE_MAX_WIDTH: 1200,
   POST_IMAGE_MAX_HEIGHT: 1200,
   TUS_THRESHOLD: 100 * 1024 * 1024,

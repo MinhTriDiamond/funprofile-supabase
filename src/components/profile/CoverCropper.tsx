@@ -1,3 +1,4 @@
+import { PROFILE_COVER } from '@/config/profileCover';
 import { useState, useCallback } from 'react';
 import Cropper from 'react-easy-crop';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -35,9 +36,9 @@ async function getCroppedImg(
     throw new Error('No 2d context');
   }
 
-  // Set canvas size to cropped area (max 1920x640 for cover)
-  const maxWidth = 1920;
-  const maxHeight = 640;
+  // Keep the shared cover ratio without upscaling small images.
+  const maxWidth = PROFILE_COVER.width;
+  const maxHeight = PROFILE_COVER.height;
   
   let targetWidth = pixelCrop.width;
   let targetHeight = pixelCrop.height;
@@ -85,7 +86,7 @@ async function getCroppedImg(
 }
 
 export function CoverCropper({ image, onCropComplete, onCancel }: CoverCropperProps) {
-  const { t } = useLanguage();
+  const { t, tDynamic } = useLanguage();
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -123,13 +124,13 @@ export function CoverCropper({ image, onCropComplete, onCancel }: CoverCropperPr
           <DialogTitle className="text-xl font-bold">{t('cropCoverTitle')}</DialogTitle>
         </DialogHeader>
         
-        {/* Cropper Area - 3:1 aspect ratio for cover */}
-        <div className="relative w-full h-[300px] sm:h-[400px] bg-black">
+        {/* Cropper frame matches profile display on every screen. */}
+        <div className="relative w-full h-[300px] sm:h-[400px] bg-muted">
           <Cropper
             image={image}
             crop={crop}
             zoom={zoom}
-            aspect={3 / 1}
+            aspect={PROFILE_COVER.aspect}
             onCropChange={onCropChange}
             onZoomChange={onZoomChange}
             onCropComplete={onCropCompleteCallback}
@@ -139,6 +140,7 @@ export function CoverCropper({ image, onCropComplete, onCancel }: CoverCropperPr
           />
         </div>
         
+        <p className="px-6 pt-3 text-xs text-muted-foreground">{tDynamic({vi: 'Khuyên dùng 1702 × 630 px. Kéo ảnh để căn chỉnh; giữ chữ và khuôn mặt cách mép ảnh.', en: 'Recommended: 1702 × 630 px. Drag to frame your image; keep text and faces away from the edges.'})}</p>
         {/* Controls */}
         <div className="px-6 py-4 flex-shrink-0 border-t bg-background">
           {/* Zoom Slider */}

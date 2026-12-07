@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { PROFILE_COVER } from '@/config/profileCover';
 import { LazyImage } from '@/components/ui/LazyImage';
 
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
@@ -98,33 +99,23 @@ export const ProfileHeader = ({
         </div>
       )}
 
-      {/* Mobile: Honor Board only (no cover photo) */}
-      <div className="block md:hidden max-w-[1100px] mx-auto px-4">
-        <div className="pt-2 pb-[70px]">
-          <MobileStats userId={profile.id} username={profile?.username} avatarUrl={profile?.avatar_url ?? undefined} />
-        </div>
-      </div>
-
-      {/* Desktop: Cover Photo with Honor Board overlay */}
-      <div className="hidden md:block max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative">
-          <div className="h-[280px] relative rounded-2xl">
-            <div className="absolute inset-0 overflow-hidden rounded-2xl">
-              <LazyImage
-                src={profile?.cover_url || 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1920&h=1080&fit=crop'}
-                alt="Cover"
-                className="w-full h-full object-cover"
-                transformPreset="cover"
-                priority
-              />
-              <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-black/30 to-transparent" />
-            </div>
-
-            {/* Honor Board Desktop */}
-            <div className="absolute z-20 top-3 right-3 lg:top-4 lg:right-4 rounded-2xl p-1.5 bg-white/30 backdrop-blur-sm" style={{ width: 'clamp(320px, 34vw, 460px)' }}>
-              <CoverHonorBoard userId={profile.id} username={profile?.username} avatarUrl={profile?.avatar_url ?? undefined} />
-            </div>
-          </div>
+      {/* The cover has the same frame on mobile and desktop; stats never cover it. */}
+      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-2xl bg-muted" style={{ aspectRatio: PROFILE_COVER.cssAspect }}>
+          <LazyImage
+            src={profile?.cover_url || 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1702&h=630&fit=crop'}
+            alt={t('editCoverBtn')}
+            className="w-full h-full object-cover"
+            transformPreset="cover"
+            priority
+          />
+          {showPrivateElements && (
+            <Button type="button" size="sm" variant="secondary" className="absolute bottom-2 right-2 shadow-sm"
+              onClick={() => onNavigateToTab('edit')}>
+              <PenSquare className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{t('editCoverBtn')}</span>
+              <span className="sr-only sm:hidden">{t('editCoverBtn')}</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -132,9 +123,9 @@ export const ProfileHeader = ({
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
-            <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar */}
-              <div className="-mt-12 md:-mt-[217px] relative z-20 flex justify-center md:justify-start flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 mt-20 md:mt-16 relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -174,13 +165,18 @@ export const ProfileHeader = ({
                 </AvatarOrbit>
               </div>
 
+              <div className="order-4 lg:order-2 min-w-0 lg:mt-4">
+                <div className="md:hidden"><MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
+                <div className="hidden md:block"><CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
+              </div>
+
               {/* Name & Info */}
-              <div className="flex-1 text-center md:text-left md:ml-4 relative z-30">
+              <div className="order-2 lg:order-3 min-w-0 text-center lg:text-left relative z-30 [overflow-wrap:anywhere]">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1 text-xs font-black uppercase text-white shadow-sm">
                       <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                       LIVE
@@ -203,7 +199,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-center md:justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-center lg:justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -218,7 +214,7 @@ export const ProfileHeader = ({
 
                 {/* Identity badges (DID + Trust Tier + KYC) — public */}
                 {(identityBadge?.did_id || identityBadge?.identity_verified) && (
-                  <div className="flex items-center justify-center md:justify-start gap-1.5 mt-1.5 flex-wrap">
+                  <div className="flex items-center justify-center lg:justify-start gap-1.5 mt-1.5 flex-wrap">
                     {identityBadge?.did_id && (
                       <DIDBadge level={identityBadge.did_level} status={identityBadge.did_status} compact />
                     )}
@@ -287,7 +283,7 @@ export const ProfileHeader = ({
                   <p className="text-xs sm:text-sm text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
                   <div className="flex items-center gap-1.5"><MapPin className="w-5 h-5 flex-shrink-0" /><span>{t('countryVietnam')}</span></div>
                   <div className="flex items-center gap-1.5"><Briefcase className="w-5 h-5 flex-shrink-0" /><span>FUN Ecosystem</span></div>
                 </div>
@@ -316,7 +312,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="flex flex-wrap justify-center md:justify-end gap-2 pb-2">
+                <div className="order-3 lg:order-4 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
