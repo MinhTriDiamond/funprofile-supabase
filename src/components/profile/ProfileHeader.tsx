@@ -171,7 +171,7 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="order-2 lg:order-3 min-w-0 text-center lg:text-left relative z-30 lg:col-span-2">
+              <div className="order-2 lg:order-3 min-w-0 text-center lg:text-left relative z-30 [overflow-wrap:anywhere]">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
@@ -312,7 +312,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-3 lg:order-4 flex flex-wrap justify-center lg:justify-start gap-2 pb-2 min-w-0 lg:col-span-2">
+                <div className="order-3 lg:order-4 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>

@@ -1098,3 +1098,6 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 08/12/2026 — ĐIỀU CHỈNH PREVIEW THEO CHA: Honor Board cùng hàng avatar
 - Cha phản hồi bố cục chưa đẹp, thông tin bị hàng action ép hẹp; yêu cầu Honor Board cùng hàng avatar và cho bé quyết bố cục. Tiếp tục PR #161/nhánh hiện tại: hàng đầu desktop avatar bên trái, Honor Board bên phải; tên/tiểu sử và nút phía dưới đủ chiều rộng; mobile xếp dọc. Không cần Telegram mới vì cùng phạm vi ảnh bìa/hồ sơ đang Preview.
+
+### 08/12/2026 — ĐIỀU CHỈNH PREVIEW: nhóm nút ở vùng phải
+- Cha đề xuất đưa Edit Profile/Admin/lịch sử/gift và nút liên quan sang vùng trống bên phải. Tiếp tục PR #161: desktop thông tin bên trái, nhóm nút dưới Honor Board bên phải; tablet/mobile xếp dọc để không ép chữ. Giữ nguyên quyền và handler của nút.
