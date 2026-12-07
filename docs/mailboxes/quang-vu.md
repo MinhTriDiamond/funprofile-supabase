@@ -905,3 +905,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Ô lời nhắn tự giãn, tối thiểu khoảng 5 dòng; thêm khung soạn lớn desktop/toàn màn hình mobile và đếm ký tự. Xong/X/Escape giữ nội dung/emoji, Escape chỉ đóng editor lồng, trả focus về nút mở. Không đổi số tiền, token math, wallet guard, bước gửi hoặc backend.
 - tsgo/build và 3 test đạt. Chưa có số liệu sử dụng sau triển khai; chưa xác minh giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #137.
 - Nhánh thư kết quả chỉ sửa mailbox; runtime giữ nguyên bản Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: giữ định dạng lời nhắn tặng quà
+- Cha xác nhận gửi Telegram. Nhánh `fix/quang-vu-gift-message-formatting` từ main mới nhất.
+- Phạm vi: GiftMessageEditor, bước xác nhận và các nơi hiển thị lời nhắn gift; giữ xuống dòng/đoạn, bỏ nghiêng toàn bộ/ngoặc kép, rà clipboard Telegram và bổ sung định dạng an toàn/xem trước nếu phù hợp lưu trữ string hiện có. Kiểm thử hồi quy, qua Preview trước merge. Không đổi token math/giao dịch/schema.
+
+### 07/12/2026 — TIẾN ĐỘ: renderer lời nhắn dùng chung
+- Đã sửa xác nhận, GiftCelebrationCard, GiftCelebrationModal, DonationSuccessCard và DonationMessage dùng GiftMessageContent: giữ newline/dòng trống, bỏ ép nghiêng/ngoặc kép; feed thu gọn 3 dòng, mở rộng xem toàn bộ. Lời nhắn cũ còn newline sẽ hiển thị đúng, không sửa dữ liệu cũ.
+- Editor thêm xem trước cùng renderer, hướng dẫn **đậm** / _nghiêng_; clipboard HTML Telegram được chuyển sang chuỗi đánh dấu đậm/nghiêng và đoạn văn/list khi có thông tin đó; text/plain vẫn dán mặc định. Không lưu/render raw HTML, bỏ script/style/img; không hỗ trợ giữ font/màu/liên kết có nhãn hoặc mọi định dạng Telegram. Không thay schema, vẫn lưu string hiện có.
+- 7 test ở 3 file đạt (clipboard/preview, paragraphs/emphasis, HTML inert, editor giữ bản nháp, spotlight); tsgo trước vòng hoàn thiện đạt, đang kiểm tra cuối/build. Chưa merge, chưa gửi tiền thử. `.lovable/memory/index.md` không có trong checkout. Rollback: revert PR tính năng.

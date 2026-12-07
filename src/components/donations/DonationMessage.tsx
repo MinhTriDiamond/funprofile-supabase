@@ -1,3 +1,4 @@
+import { GiftMessageContent } from './GiftMessageContent';
 import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DonationSuccessCard, DonationCardData } from './DonationSuccessCard';
@@ -97,9 +98,7 @@ export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
 
         {/* Message */}
         {metadata.message && (
-          <p className="mt-3 text-sm italic text-muted-foreground border-l-2 border-gold/50 pl-2">
-            "{metadata.message}"
-          </p>
+          <GiftMessageContent message={metadata.message} className="mt-3 text-sm text-muted-foreground border-l-2 border-gold/50 pl-2" />
         )}
 
         {/* Footer */}
