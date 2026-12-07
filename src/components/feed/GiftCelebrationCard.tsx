@@ -6,6 +6,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useDateLocale } from '@/hooks/useDateLocale';
 import { CommentSection } from './CommentSection';
+import { PostCommentSpotlight } from './PostCommentSpotlight';
+import { RetainedPostContent } from './RetainedPostContent';
 import { ReactionButton } from './ReactionButton';
 import { ReactionSummary } from './ReactionSummary';
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
@@ -119,6 +121,8 @@ const GiftCelebrationCardComponent = ({
   const hasPlayedRef = useRef(false);
   const hasConfettiFiredRef = useRef(false);
   const [showComments, setShowComments] = useState(false);
+  const [hasOpenedComments, setHasOpenedComments] = useState(false);
+  const openComments = () => { setHasOpenedComments(true); setShowComments(true); };
   const [commentCount, setCommentCount] = useState(initialStats?.commentCount || 0);
   const [likeCount, setLikeCount] = useState(initialStats?.reactions?.length || 0);
   const [currentReaction, setCurrentReaction] = useState<string | null>(null);
@@ -293,9 +297,11 @@ const GiftCelebrationCardComponent = ({
     : post.gift_message;
 
   return (
+    <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
+      {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`mb-3 overflow-hidden rounded-xl animate-fade-in relative ${isNew ? 'animate-pulse' : ''}`}
+      className={`overflow-hidden relative ${showComments ? 'h-full rounded-none' : `mb-3 rounded-xl animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         background: 'linear-gradient(135deg, #0d4a2a 0%, #166534 25%, #1a7d45 50%, #166534 75%, #0d4a2a 100%)',
         border: isNew
@@ -308,6 +314,7 @@ const GiftCelebrationCardComponent = ({
             : '0 2px 10px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.08)',
       }}
     >
+      <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
       {/* Metallic overlay */}
       <div className="absolute inset-0 pointer-events-none z-0" style={{
         background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0.03) 70%, rgba(255,255,255,0.06) 100%)',
@@ -516,7 +523,7 @@ const GiftCelebrationCardComponent = ({
           totalCount={likeCount}
           commentCount={commentCount}
           shareCount={shareCount}
-          onCommentClick={() => setShowComments(prev => !prev)}
+          onCommentClick={openComments}
         />
       </div>
 
@@ -531,7 +538,7 @@ const GiftCelebrationCardComponent = ({
             onReactionChange={handleReactionChange}
           />
           <button
-            onClick={() => setShowComments(prev => !prev)}
+            onClick={openComments}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 min-h-[40px] rounded-lg transition-colors hover:bg-secondary text-muted-foreground"
           >
             <MessageCircle className="w-[18px] h-[18px]" />
@@ -550,16 +557,21 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       {/* Comments */}
-      {showComments && (
-        <div className="border-t border-white/10 px-4 py-3 bg-white dark:bg-gray-900 rounded-b-xl">
+      {hasOpenedComments && (
+        <div data-post-comments hidden={!showComments} className="relative border-t border-border px-4 py-3 bg-card text-card-foreground">
           <CommentSection
             postId={post.id}
             onCommentAdded={() => setCommentCount(prev => prev + 1)}
-            disableRealtime={disableRealtime}
+            disableRealtime={disableRealtime || !showComments}
+            composerContainer={composer}
+            spotlight={showComments}
           />
         </div>
       )}
+      </div>
     </div>
+      </RetainedPostContent>}
+    </PostCommentSpotlight>
   );
 };
 
