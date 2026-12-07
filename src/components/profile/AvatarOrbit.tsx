@@ -315,11 +315,12 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     return { platform: p, label: preset.label, url: '', color: preset.color, favicon: preset.favicon };
   });
 
-  // Use default icons when user has no links configured or all links have empty URLs
+  // Owners can add any missing platform directly, even after saving only one
+  // empty slot. These placeholders are display-only and are never persisted.
   const hasAnyUrl = localLinks.some(l => l.url && l.url.trim() !== '');
-  const displayLinks = (localLinks.length === 0 || (!hasAnyUrl && !isOwner))
-    ? defaultLinks
-    : localLinks.length > 0 ? localLinks : defaultLinks;
+  const displayLinks = isOwner
+    ? [...localLinks, ...defaultLinks.filter(link => !usedPlatforms.has(link.platform))]
+    : (localLinks.length === 0 || !hasAnyUrl) ? defaultLinks : localLinks;
 
   const allLinks: (SocialLink & { isPending?: boolean; isEmpty?: boolean })[] = [
     ...displayLinks
@@ -510,7 +511,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
   return (
     <div
       className="relative"
-      style={{ width: `${AVATAR_SIZE}px`, height: `${AVATAR_SIZE}px`, flexShrink: 0, overflow: 'visible' }}
+      style={{ width: `${AVATAR_SIZE}px`, height: `${AVATAR_SIZE}px`, marginBottom: '48px', flexShrink: 0, overflow: 'visible' }}
     >
       {/* Kim cương - phía trên avatar, đặt trong wrapper 486px để không bị clip */}
       <div
@@ -638,10 +639,10 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        onClick={() => { removeLink(link.platform); setPromptingPlatform(null); setPromptUrl(''); }}
+                        onClick={() => { if (usedPlatforms.has(link.platform)) removeLink(link.platform); setPromptingPlatform(null); setPromptUrl(''); }}
                         className="flex-1 text-sm px-3 py-1.5 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors"
                       >
-                        Xoá
+                        {usedPlatforms.has(link.platform) ? 'Xoá' : 'Hủy'}
                       </button>
                       <button
                         type="button"
@@ -762,7 +763,8 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                   /* Empty-url slot — show favicon with dashed border */
                   <button
                     type="button"
-                    onClick={() => { if (isOwner) { setPromptingPlatform(link.platform); setPromptUrl(''); } }}
+                    aria-label={isOwner ? `Thêm liên kết ${link.label}` : link.label}
+                    onClick={(event) => { event.stopPropagation(); if (isOwner) { setPromptingPlatform(link.platform); setPromptUrl(''); } }}
                     className="w-full h-full rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden transition-transform duration-200 hover:scale-110"
                     style={{ border: `2.5px dashed ${link.color}`, boxShadow: `0 0 8px ${link.color}44` }}
                   >

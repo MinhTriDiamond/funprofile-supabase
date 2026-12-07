@@ -1021,3 +1021,13 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Hoàn tác riêng runtime/test #147: useSendToken/useAutoChainSwitch về đúng bản trước readiness checks/reconnect action; gỡ helper/test riêng. Giữ lịch sử mailbox, duplicate-send guard 30 giây, signingRequest/sendInFlight và mọi thay đổi khác gồm zoom mobile #149.
 - tsgo/build và 3 regression test Android đạt trước merge; không gửi tiền thật. Chưa xác minh production sau deploy; Cloudflare tự build/deploy main. Lỗi getChainId cũ có thể trở lại, không coi rollback là sửa nguyên nhân lỗi ví.
 - Nếu cần khôi phục readiness: revert PR #151 qua nhánh/PR/Preview. Nhánh thư kết quả chỉ sửa mailbox, không đổi runtime đã duyệt.
+
+### 08/12/2026 — TRƯỚC: nút thêm mạng xã hội hồ sơ Amos
+- Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-profile-social-links` từ main mới nhất.
+- Phạm vi: avatar/social links orbit và nút thêm/sửa khi chưa có liên kết, đường Edit Profile/lưu/hiển thị và responsive desktop/Android/iPhone. Không sửa dữ liệu tài khoản thật để thử. Kiểm trình duyệt/viewport khi có công cụ, phân biệt với thiết bị thật; qua Preview trước merge. Không đổi backend/schema nếu chưa ghi nhận thêm.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: bổ sung nút mạng xã hội, chờ Preview
+- Code cũ chỉ hiện các slot đã lưu khi chủ hồ sơ có dữ liệu một phần; phù hợp hiện tượng ảnh Amos nhưng chưa truy vấn dữ liệu tài khoản để kết luận. Chủ hồ sơ nay thấy đủ 9 nền tảng để bấm thêm trực tiếp; slot gợi ý chỉ ở UI, không tự lưu DB. Giữ kiểm tra chủ tài khoản khi ghi.
+- Chừa khoảng dưới vòng avatar để icon không đè tên. Edit Profile tự chọn nền tảng còn thiếu, tránh thêm trùng Facebook khi Facebook đã tồn tại.
+- 4 test mô phỏng kiểm tra hiển thị/lưu đúng chủ hồ sơ/khách/không trùng nền tảng đạt; tsgo và build đạt (23,21 giây). Kiểm tra trình duyệt Chrome bằng mẫu dữ liệu giả ở 320/390/430px: 9 nút đủ, tên không bị đè; ô Facebook mở trong khung 320px. Đã xóa fixture cục bộ; không lưu dữ liệu thật.
+- Chưa thử máy Android/iPhone thật hoặc bàn phím cảm ứng. Cần Cha kiểm tra Preview trên thiết bị trước merge. Không đổi backend/schema/file sinh tự động. Memory index không có trong checkout. Chưa merge.

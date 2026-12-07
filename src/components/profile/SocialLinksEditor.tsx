@@ -65,13 +65,15 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
   const [inputUrl, setInputUrl] = useState('');
 
   const usedPlatforms = new Set(value.map((l) => l.platform));
+  const availablePlatforms = PLATFORM_ORDER.filter((p) => !usedPlatforms.has(p));
+  const activePlatform = availablePlatforms.includes(selectedPlatform) ? selectedPlatform : availablePlatforms[0] || '';
 
   const handleAdd = () => {
     const url = inputUrl.trim();
-    if (!url || !selectedPlatform) return;
+    if (!url || !activePlatform) return;
     if (value.length >= 9) return;
 
-    const preset = PLATFORM_PRESETS[selectedPlatform];
+    const preset = PLATFORM_PRESETS[activePlatform];
     if (!preset) return;
 
     // Normalize URL
@@ -80,7 +82,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
     onChange([
       ...value,
       {
-        platform: selectedPlatform,
+        platform: activePlatform,
         label: preset.label,
         url: normalized,
         color: preset.color,
@@ -89,15 +91,13 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
     ]);
     setInputUrl('');
     // Auto-select next available platform
-    const next = PLATFORM_ORDER.find((p) => p !== selectedPlatform && !usedPlatforms.has(p) && p !== selectedPlatform);
+    const next = PLATFORM_ORDER.find((p) => p !== activePlatform && !usedPlatforms.has(p));
     if (next) setSelectedPlatform(next);
   };
 
   const handleRemove = (platform: string) => {
     onChange(value.filter((l) => l.platform !== platform));
   };
-
-  const availablePlatforms = PLATFORM_ORDER.filter((p) => !usedPlatforms.has(p));
 
   return (
     <div className="space-y-3">
@@ -156,7 +156,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
           <div className="grid grid-cols-3 gap-1.5">
             {availablePlatforms.map((p) => {
               const preset = PLATFORM_PRESETS[p];
-              const isSelected = selectedPlatform === p;
+              const isSelected = activePlatform === p;
               return (
                 <button
                   key={p}
@@ -189,7 +189,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
             <Input
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
-              placeholder={`Link trang cá nhân ${PLATFORM_PRESETS[selectedPlatform]?.label || ''}`}
+              placeholder={`Link trang cá nhân ${PLATFORM_PRESETS[activePlatform]?.label || ''}`}
               className="text-sm h-8"
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
             />
