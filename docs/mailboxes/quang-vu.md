@@ -932,3 +932,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - DonationReceivedCard dùng bởi WalletTransactionHistory và DonationReceivedNotification vẫn render string thô, ép font-semibold italic và justify. PR #139 đã sửa DonationSuccessCard nhưng bỏ sót component này; nhận lỗi và sửa đúng chỗ.
 - Đổi phần message sang GiftMessageContent, chữ thường/căn trái/cỡ text-sm và giữ đoạn/đậm/nghiêng có chủ đích. Component receipt này không có luồng xuất ảnh riêng (chỉ copy link giao dịch); không thêm chức năng xuất ảnh ngoài phạm vi.
 - tsgo và 3 test ở 2 file đạt, gồm test render DonationReceivedCard thực tế (mock hiệu ứng/audio) với nội dung nhiều đoạn và **đậm**, kiểm không có ancestor italic/dấu ** thô. Build đang chạy; chưa merge.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: receipt chờ Preview
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/141, runtime `5a39595`. Production build đạt (36,66 giây), tsgo và 3 test liên quan đạt. Không chạy lại full suite ngoài phạm vi. Chưa kiểm chứng receipt production hoặc sửa dữ liệu/gửi giao dịch thử.
+- Chưa merge; chờ Cloudflare Preview để Cha mở receipt từ lịch sử/thông báo đối chiếu với trang chủ. Rollback: revert PR #141. Memory index `.lovable/memory/index.md` không có trong checkout.
