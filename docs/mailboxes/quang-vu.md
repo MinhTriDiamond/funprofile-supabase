@@ -1101,3 +1101,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 08/12/2026 — ĐIỀU CHỈNH PREVIEW: nhóm nút ở vùng phải
 - Cha đề xuất đưa Edit Profile/Admin/lịch sử/gift và nút liên quan sang vùng trống bên phải. Tiếp tục PR #161: desktop thông tin bên trái, nhóm nút dưới Honor Board bên phải; tablet/mobile xếp dọc để không ép chữ. Giữ nguyên quyền và handler của nút.
+
+### 08/12/2026 — SAU: ảnh bìa và bố cục hồ sơ #161 đã merge
+- Cha duyệt Preview cuối https://f66e4091.funprofile-supabase.pages.dev/angelquangvu và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/161 đã squash merge; commit `8f5f9c745ad8ea754b18a15b38b046d05ec3cfc9`, nhánh sửa đã xóa. Cloudflare Preview SUCCESS, không xung đột.
+- Đồng bộ cover/crop/export/CDN/nén theo 1702:630, hiện ảnh bìa trên mobile. Desktop avatar trái/Honor Board phải; thông tin trái/nhóm nút phải ở hàng dưới. Mobile/tablet xếp dọc, nút tự xuống hàng. Giữ nguyên quyền và handler các nút.
+- Edit Profile mở cropper trước upload; hủy không ghi dữ liệu, kiểm tra tài khoản khi lưu, chỉ xóa ảnh cũ sau khi cập nhật DB thành công; refresh nền không chuyển tab làm mất bản nháp.
+- Typecheck/build cuối (36,31 giây) đạt; 2 test crop/upload/hủy/giữ ảnh cũ khi lưu lỗi đạt. Preview đầu đã kiểm khung desktop/768px, phát hiện và sửa ép chữ. Kiểm trực quan bản cuối bị giới hạn do công cụ timeout/phiên khách ảnh fallback; Cha đã xem và duyệt. Không thay dữ liệu ảnh thật để thử, chưa thử Android/iPhone thật. Chưa xác minh production sau deploy.
+- Cloudflare tự triển khai main. Thư kết quả chỉ đổi mailbox, runtime giữ nguyên Preview đã duyệt. Khôi phục bằng PR revert #161 qua Preview nếu cần.
