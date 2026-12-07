@@ -879,3 +879,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Xác nhận FacebookPostCard đã có spotlight từ PR #112, GiftCelebrationCard còn toggle bình luận inline. Đã đưa GiftCelebrationCard vào PostCommentSpotlight/RetainedPostContent dùng chung: cả nút và số bình luận mở modal, giữ một subtree/composer/bản nháp qua đóng mở, tắt realtime bình luận khi đóng. Mobile dùng viewport và ô soạn cố định từ spotlight hiện có.
 - tsgo đạt; 6 test ở 3 file GiftCelebrationSpotlight, PostCommentSpotlight, CommentMediaUpload.pickers đạt. Test mới kiểm cả hai điểm mở, Escape/trả focus, giữ bản nháp, chỉ mount một composer và dừng realtime khi đóng. Build đang chạy; chưa merge. Không thay backend/token math hoặc giao diện màu quà tặng ngoài phạm vi.
 - `.lovable/memory/index.md` không tồn tại trong checkout. Rollback dự kiến: revert PR tính năng; không có thay đổi production data cần khôi phục.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: chờ cổng Preview
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/135; runtime `4a72fde`. Production build local đạt (Vite 29,17 giây), tsgo và 6 test liên quan đạt; chưa chạy lại toàn bộ suite vì lần gần nhất có 22 lỗi kết nối DNS Supabase ngoài phạm vi.
+- Chưa merge. Cloudflare đang dựng Preview; cần Cha xem thử bài quà tặng và bài thường, cả số bình luận/nút Bình luận, đóng/mở giữ bản nháp và mobile. Không gửi bình luận/giao dịch thử trên production.
