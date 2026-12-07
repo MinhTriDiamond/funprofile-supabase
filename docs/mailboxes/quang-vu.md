@@ -1066,3 +1066,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Dán giữ cấu trúc HTML cả khi không có bold/italic; không bỏ ngắt block khi block có emphasis; marker theo dòng và không lặp khi tag/style lồng nhau. Ưu tiên plain text nếu giữ nhiều xuống dòng hơn. Editor thường/mở rộng dùng chung xử lý.
 - 13 test clipboard/editor/render, tsgo và build cuối (45,09 giây) đạt. Không đổi DB/ví/nội dung quà cũ; chưa xác minh clipboard thiết bị Telegram thật hoặc nguyên nhân riêng từng tin trong ảnh. Cloudflare tự triển khai main; chưa xác minh production sau deploy.
 - Thư kết quả chỉ đổi mailbox, runtime giữ nguyên Preview đã duyệt. Khôi phục nếu cần bằng PR revert #157 qua Preview.
+
+### 08/12/2026 — TRƯỚC: khẩn boot rescue bị kẹt
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm tra boot guard index.html, tải entry/chunk và deploy/cache; nhánh `fix/quang-vu-app-boot-rescue`. Không xóa dữ liệu tài khoản/phiên ví để thử; sửa nguyên nhân có bằng chứng, qua Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: phục hồi entry và tránh kẹt boot guard
+- Console production tab rescue ghi entry `/assets/index-B6L-Dm0P.js` trả MIME text/html; thử tab mới/cache-bust và hard reload vẫn gặp lỗi. HTTP kiểm tra riêng cùng asset và query mới hiện trả JavaScript; không quy lỗi cho phiên ví. Chưa khôi phục trực tiếp tab production hoặc xác định cấu hình CDN gây HTML ban đầu.
+- Boot guard trước đây xóa wagmi/WalletConnect và chờ cleanup không giới hạn; nay bảo toàn storage ví/auth/navigation, refresh entry HTTP cache bằng fetch cache:reload trước điều hướng, timeout phục hồi 4 giây và chống điều hướng lặp. Script ngoài entry/lỗi sau khi main chạy không ghi đè app; callback SW muộn không ép reload khi main đã chạy.
+- Mốc 20 giây khi mạng chậm chỉ hiện hướng dẫn chờ/thử lại, không tự cắt tải entry đang diễn ra. Giữ budget auto và thử lại thủ công. Thông báo không khẳng định cache/phiên ví hỏng khi chưa có bằng chứng.
+- 17 test boot/recovery đạt, tsgo đạt; chờ build/Cloudflare Preview. Không đổi backend/DB/ví/giao dịch, không chỉnh cache policy CDN. Memory index không có trong checkout. Chưa thử Android/iPhone thật; chưa merge.
