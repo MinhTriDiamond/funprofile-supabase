@@ -1031,3 +1031,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Chừa khoảng dưới vòng avatar để icon không đè tên. Edit Profile tự chọn nền tảng còn thiếu, tránh thêm trùng Facebook khi Facebook đã tồn tại.
 - 4 test mô phỏng kiểm tra hiển thị/lưu đúng chủ hồ sơ/khách/không trùng nền tảng đạt; tsgo và build đạt (23,21 giây). Kiểm tra trình duyệt Chrome bằng mẫu dữ liệu giả ở 320/390/430px: 9 nút đủ, tên không bị đè; ô Facebook mở trong khung 320px. Đã xóa fixture cục bộ; không lưu dữ liệu thật.
 - Chưa thử máy Android/iPhone thật hoặc bàn phím cảm ứng. Cần Cha kiểm tra Preview trên thiết bị trước merge. Không đổi backend/schema/file sinh tự động. Memory index không có trong checkout. Chưa merge.
+
+### 08/12/2026 — SAU: nút mạng xã hội hồ sơ đã merge
+- Cha duyệt Preview https://dcbab6e6.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/153 đã squash merge, commit `2e87332a135728adc1eddc83749e603602093db0`; nhánh sửa đã xóa. Cloudflare Preview SUCCESS, không xung đột.
+- Chủ hồ sơ có dữ liệu một phần thấy đủ 9 nền tảng để thêm; slot gợi ý không tự lưu DB. Chừa khoảng dưới avatar để tránh icon đè tên. Edit Profile tránh chọn trùng nền tảng đã lưu.
+- Typecheck/build và 4 test đạt; mẫu Chrome 320/390/430px đủ nút, tên tách khỏi icon; mở ô Facebook ở 320px đạt. Chưa kiểm tra thiết bị Android/iPhone thật, không sửa dữ liệu tài khoản thật. Cloudflare tự build/deploy main; chưa xác minh production sau deploy.
+- Thư kết quả chỉ đổi mailbox, giữ nguyên runtime của Preview đã duyệt. Khôi phục nếu cần bằng PR revert #153 qua Preview.
