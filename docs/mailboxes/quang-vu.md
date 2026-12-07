@@ -1051,3 +1051,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Hai nút cập nhật thủ công có thể khởi động lại budget sau khi hết lượt tự phục hồi; countdown tự động vẫn bị giới hạn. Hard update chỉ điều hướng một lần khi mạng chậm. Không đổi social links/DB/ví.
 - tsgo, build (50,03 giây), 11 recovery tests đạt. Đã mở hồ sơ production thành công trong tab Chrome mới với cache bust trước merge. Chưa thử Android/iPhone thật hoặc xác minh production sau deploy; chưa xác định đầy đủ nguyên nhân CDN trả HTML ban đầu. Cloudflare tự build/deploy main.
 - Thư kết quả chỉ đổi mailbox, runtime giữ nguyên bản Preview đã duyệt. Khôi phục bằng PR revert #155 nếu cần.
+
+### 08/12/2026 — TRƯỚC: nhất quán định dạng lời chúc quà tặng
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm tra dán/soạn/lưu/render Gift Celebration, gift card và thu gọn/mở rộng. Nhánh `fix/quang-vu-gift-format-consistency` từ main mới nhất; không tự sửa dữ liệu quà đã gửi. Qua Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: sửa mất cấu trúc khi dán lời chúc
+- Tái hiện hai lỗi clipboard: editor chỉ chuyển HTML khi có bold/italic nên đoạn HTML thuần cấu trúc bị bỏ qua; parser trả sớm khi gặp bold/italic trên block nên bỏ dấu ngắt block. Không có URL/dữ liệu cụ thể của quà trong ảnh để kết luận nguyên nhân từng tin.
+- Dán HTML có cấu trúc kể cả không có emphasis; giữ ranh giới block trước/sau định dạng và đánh dấu đậm/nghiêng theo từng dòng. Nếu plain text giữ nhiều dấu xuống dòng hơn HTML thì ưu tiên plain để không làm mất cấu trúc; không nhân đôi marker đậm khi Telegram lồng tag/style. Editor thường và mở rộng dùng cùng xử lý.
+- Luồng record-donation truyền body.message trực tiếp vào donations.message/posts.gift_message; các màn Gift Celebration, xác nhận, success/received card, CelebrationModal dùng GiftMessageContent whitespace-pre-wrap. Thu gọn/mở rộng không đổi text. Không đổi backend/DB/ví hoặc nội dung quà cũ; không tự đoán xuống dòng cho nội dung đã bị lưu dồn.
+- 13 test clipboard/editor/render đạt, tsgo đạt. Chờ build/Preview; chưa merge. Memory index không có trong checkout. Chưa xác minh trường hợp cụ thể trên production hoặc clipboard Telegram thiết bị thật.

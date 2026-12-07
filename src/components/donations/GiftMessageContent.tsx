@@ -14,22 +14,34 @@ export function GiftMessageContent({ message, className = '' }: { message: strin
 /** Read clipboard markup as inert text; only bold/italic and line structure survive. */
 export function giftClipboardText(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  // Apply emphasis per line: the renderer deliberately accepts inline markers only.
+  const emphasize = (text: string, marker: string) => text.split('\n').map(line =>
+    line.trim() && !(line.startsWith(marker) && line.endsWith(marker)) ? `${marker}${line}${marker}` : line).join('\n');
   const walk = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
     if (!(node instanceof Element)) return '';
     const tag = node.tagName.toLowerCase();
     if (['script', 'style', 'iframe', 'object', 'img'].includes(tag)) return '';
     if (tag === 'br') return '\n';
-    const text = Array.from(node.childNodes).map(walk).join('');
+    let text = Array.from(node.childNodes).map(walk).join('');
     const style = node instanceof HTMLElement ? node.style : null;
-    if (style?.fontWeight === 'bold' || /^[6-9]00$/.test(style?.fontWeight || '')) return `**${text}**`;
-    if (style?.fontStyle === 'italic') return `_${text}_`;
-    if (tag === 'b' || tag === 'strong') return `**${text}**`;
-    if (tag === 'i' || tag === 'em') return `_${text}_`;
+    if (tag === 'b' || tag === 'strong' || style?.fontWeight === 'bold' || /^[6-9]00$/.test(style?.fontWeight || '')) {
+      text = emphasize(text, '**');
+    }
+    if (tag === 'i' || tag === 'em' || style?.fontStyle === 'italic') text = emphasize(text, '_');
     if (tag === 'li') return `• ${text}\n`;
     if (tag === 'p') return text + '\n\n';
-    if (['div', 'blockquote', 'ul', 'ol'].includes(tag)) return text + '\n';
+    if (['div', 'blockquote', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'].includes(tag)) return text + '\n';
     return text;
   };
   return Array.from(doc.body.childNodes).map(walk).join('').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** Prefer clipboard structure, falling back to plain text if it retains more lines. */
+export function giftClipboardMessage(html: string, plain: string): string {
+  if (!html) return plain;
+  const formatted = giftClipboardText(html);
+  if (!formatted) return plain;
+  const breaks = (text: string) => (text.match(/\r\n|[\n\r\u2028\u2029]/g) || []).length;
+  return breaks(plain) > breaks(formatted) ? plain : formatted;
 }
