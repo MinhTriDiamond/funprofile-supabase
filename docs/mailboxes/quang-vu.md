@@ -923,3 +923,16 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Giữ newline/dòng trống trong xác nhận và các gift card; bỏ nghiêng/ngoặc kép bao toàn bộ, feed thu gọn 3 dòng. Editor có xem trước, hỗ trợ đậm/nghiêng dạng đánh dấu và chuyển clipboard HTML Telegram khi có thông tin tương ứng. Không giữ font/màu/liên kết có nhãn, không render raw HTML. Lời nhắn cũ còn newline được hiển thị đúng; không sửa dữ liệu cũ.
 - tsgo/build và 7 test liên quan đạt. Không đổi giao dịch/token/wallet guard/schema. Chưa có số liệu tác động sau triển khai; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #139.
 - Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: sửa tiếp định dạng gift receipt bị bỏ sót
+- Cha phản hồi trang chủ đạt nhưng gift receipt vẫn dồn đoạn/nghiêng/lộ **. Tiếp tục cùng phạm vi định dạng đã thông báo Telegram, không yêu cầu báo lại.
+- Nhánh `fix/quang-vu-gift-receipt-formatting`: kiểm DonationReceivedCard và đường xuất ảnh/chia sẻ receipt, áp dụng renderer dùng chung và test đường hiển thị thực tế. Không đổi giao dịch/backend. Qua Preview trước merge.
+
+### 07/12/2026 — TIẾN ĐỘ: xác định đường receipt bị sót
+- DonationReceivedCard dùng bởi WalletTransactionHistory và DonationReceivedNotification vẫn render string thô, ép font-semibold italic và justify. PR #139 đã sửa DonationSuccessCard nhưng bỏ sót component này; nhận lỗi và sửa đúng chỗ.
+- Đổi phần message sang GiftMessageContent, chữ thường/căn trái/cỡ text-sm và giữ đoạn/đậm/nghiêng có chủ đích. Component receipt này không có luồng xuất ảnh riêng (chỉ copy link giao dịch); không thêm chức năng xuất ảnh ngoài phạm vi.
+- tsgo và 3 test ở 2 file đạt, gồm test render DonationReceivedCard thực tế (mock hiệu ứng/audio) với nội dung nhiều đoạn và **đậm**, kiểm không có ancestor italic/dấu ** thô. Build đang chạy; chưa merge.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: receipt chờ Preview
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/141, runtime `5a39595`. Production build đạt (36,66 giây), tsgo và 3 test liên quan đạt. Không chạy lại full suite ngoài phạm vi. Chưa kiểm chứng receipt production hoặc sửa dữ liệu/gửi giao dịch thử.
+- Chưa merge; chờ Cloudflare Preview để Cha mở receipt từ lịch sử/thông báo đối chiếu với trang chủ. Rollback: revert PR #141. Memory index `.lovable/memory/index.md` không có trong checkout.
