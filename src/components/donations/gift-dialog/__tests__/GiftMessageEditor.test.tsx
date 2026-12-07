@@ -14,7 +14,11 @@ function Harness() {
 it('keeps edits and emoji when returning from expanded editor with Done or Escape', async () => {
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
-  expect(screen.getByRole('dialog', {name: 'Lời nhắn'})).toBeTruthy();
+  const dialog = screen.getByRole('dialog', {name: 'Lời nhắn'});
+  expect(dialog.classList.contains('sm:left-1/2')).toBe(true);
+  expect(dialog.classList.contains('sm:top-1/2')).toBe(true);
+  expect(dialog.classList.contains('sm:-translate-x-1/2')).toBe(true);
+  expect(dialog.classList.contains('sm:-translate-y-1/2')).toBe(true);
   fireEvent.change(screen.getByRole('textbox'), {target: {value: 'Lời chúc dài\nDòng thứ hai'}});
   fireEvent.click(screen.getByRole('button', {name: 'Emoji'}));
   fireEvent.click(screen.getByRole('button', {name: 'Xong'}));
