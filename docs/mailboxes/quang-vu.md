@@ -951,3 +951,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Nguyên nhân LazyCreatePost.PlaceholderShell dùng !compact để ẩn nhóm Live/Ảnh/Cảm xúc khi Feed chuyển isCompact do cuộn. Đã giữ nhóm nút ở mọi chế độ; compact chỉ giảm khoảng cách/ẩn avatar. Ô mở composer có min-w-0 để co giãn trên viewport hẹp, kể cả sau khi composer thật mount. Giữ callback initialAction hiện có; khóa nút trong Suspense loading. Màu nhóm placeholder dùng semantic tokens.
 - tsgo đạt; production build đạt (35,21 giây); 7 test ở 2 file compact/lazy đạt: chuyển compact không mất nút, mỗi nút mở đúng action, lazy exports không lỗi. Chưa xem desktop/mobile trên trình duyệt thật; gửi Cloudflare Preview để Cha thử cuộn và thao tác. Không thay backend/route hoặc tạo post/live thử. Không chạy full suite ngoài phạm vi; memory index không có trong checkout.
 - Chưa merge. Rollback: revert PR sửa thanh tạo bài.
+
+### 07/12/2026 — SAU: giữ nút tạo bài khi cuộn đã merge
+- Cha xác nhận Preview https://6118313a.funprofile-supabase.pages.dev đạt và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/143 đã squash merge lúc 15:59:40 Kuala Lumpur, commit `cdb0f5b9b5d08ce9402f915c9ccf9cb85c610eae`; nhánh tính năng đã xóa. Cloudflare check SUCCESS trước merge, không xung đột.
+- Thanh thu gọn giữ Live/Ảnh/Cảm xúc, ô mở composer co giãn trên màn hình hẹp; giữ callback các action và khóa nút khi tải. Không thay backend/route, không phát live/tạo post thử.
+- tsgo/build và 7 test liên quan đạt. Chưa có số liệu sử dụng sau triển khai; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #143.
+- Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
