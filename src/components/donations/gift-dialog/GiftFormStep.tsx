@@ -6,12 +6,11 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { GiftMessageEditor } from './GiftMessageEditor';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TokenSelector } from '@/components/donations/TokenSelector';
 import { NetworkSelector } from '@/components/donations/NetworkSelector';
 import { QuickGiftPicker, MESSAGE_TEMPLATES } from '@/components/donations/QuickGiftPicker';
-import { EmojiPicker } from '@/components/feed/EmojiPicker';
 import {
   Loader2, Wallet, AlertCircle, Send, Copy, AlertTriangle,
   ArrowRight, Search, User, X, Shield, Users,
@@ -415,22 +414,14 @@ export function GiftFormStep(props: GiftFormStepProps) {
           </div>
 
           {/* 7-8. Message */}
-          <div>
-            <label className="text-sm font-medium text-muted-foreground mb-2 block">Lời nhắn:</label>
-            <div className="relative">
-              <Textarea
-                value={customMessage}
-                onChange={(e) => {
-                  onMessageChange(e.target.value);
-                  if (selectedTemplate?.id !== 'custom') onSelectTemplate(MESSAGE_TEMPLATES.find(t => t.id === 'custom')!);
-                }}
-                placeholder="Nhập lời nhắn của bạn..."
-                rows={2}
-                className="pr-12"
-              />
-              <div className="absolute right-2 bottom-2"><EmojiPicker onEmojiSelect={onEmojiSelect} /></div>
-            </div>
-          </div>
+          <GiftMessageEditor
+            value={customMessage}
+            onChange={(value) => {
+              onMessageChange(value);
+              if (selectedTemplate?.id !== 'custom') onSelectTemplate(MESSAGE_TEMPLATES.find(t => t.id === 'custom')!);
+            }}
+            onEmojiSelect={onEmojiSelect}
+          />
 
           {/* Warnings */}
           {isLargeAmount && (
