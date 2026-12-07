@@ -1075,3 +1075,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Boot guard trước đây xóa wagmi/WalletConnect và chờ cleanup không giới hạn; nay bảo toàn storage ví/auth/navigation, refresh entry HTTP cache bằng fetch cache:reload trước điều hướng, timeout phục hồi 4 giây và chống điều hướng lặp. Script ngoài entry/lỗi sau khi main chạy không ghi đè app; callback SW muộn không ép reload khi main đã chạy.
 - Mốc 20 giây khi mạng chậm chỉ hiện hướng dẫn chờ/thử lại, không tự cắt tải entry đang diễn ra. Giữ budget auto và thử lại thủ công. Thông báo không khẳng định cache/phiên ví hỏng khi chưa có bằng chứng.
 - 17 test boot/recovery đạt, tsgo đạt; chờ build/Cloudflare Preview. Không đổi backend/DB/ví/giao dịch, không chỉnh cache policy CDN. Memory index không có trong checkout. Chưa thử Android/iPhone thật; chưa merge.
+
+### 08/12/2026 — SAU: hotfix boot rescue #159 đã merge
+- Cha duyệt Preview https://3158252b.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/159 đã squash merge; commit `9be224e43dcffce69f2d4bcbdfd590a0f3a28b75`, nhánh sửa đã xóa. Cloudflare Preview SUCCESS, không xung đột.
+- Refresh entry HTTP cache trước điều hướng; giới hạn chờ phục hồi 4 giây, chống điều hướng lặp. Giữ storage ví/auth/navigation; không ghi đè app đã boot vì lỗi script khác/callback SW muộn. Mốc tải chậm 20 giây cho chờ/thử lại thay vì tự cắt tải; giữ budget auto.
+- 17 boot/recovery tests, tsgo và build (45,34 giây) đạt. Bé mở trang chủ Preview trong Chrome thành công, feed khách hiển thị. Không thao tác đăng nhập hoặc ví trên Preview; chưa kiểm Android/iPhone thật.
+- Cloudflare tự triển khai main; chưa xác minh production sau deploy hoặc xác định đầy đủ nguyên nhân CDN trả HTML ban đầu. Thư kết quả chỉ đổi mailbox, runtime giữ nguyên bản Preview được duyệt. Khôi phục bằng PR revert #159 qua Preview nếu cần.
