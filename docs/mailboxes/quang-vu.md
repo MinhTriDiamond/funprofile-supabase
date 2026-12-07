@@ -870,3 +870,16 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Hoàn tất thẻ tên/avatar bình luận và trả lời, kết bạn theo trạng thái hiện có, mở chat, xem hồ sơ; hỗ trợ chạm/bàn phím/Escape, hover trễ 350ms, cache 60 giây. Không thêm follow độc lập; không thay backend/schema.
 - Kiểm chứng: tsgo/build đạt, 4 test tính năng/spotlight đạt. Full suite 777 đạt, 30 skip, 22 lỗi DNS Supabase; không coi suite xanh hoàn toàn. Chưa có số liệu tác động sau triển khai. Rollback: revert PR #133.
 - Nhánh `docs/quang-vu-profile-card-result` chỉ ghi hồ sơ sau merge; không thay runtime đã được Cha duyệt.
+
+### 07/12/2026 — TRƯỚC: thống nhất spotlight bình luận
+- Cha đã xác nhận gửi Telegram. Quang Vũ triển khai trên nhánh `feat/quang-vu-comment-spotlight-unify` từ main mới nhất.
+- Phạm vi: rà soát FacebookPostCard/PostCommentSpotlight và đưa GiftCelebrationCard sang spotlight dùng chung, giữ composer/bản nháp, cuộn/đóng/focus và responsive; kiểm thử hồi quy. Không đổi backend/schema. Gửi Preview trước merge.
+
+### 07/12/2026 — TIẾN ĐỘ: spotlight bài quà tặng
+- Xác nhận FacebookPostCard đã có spotlight từ PR #112, GiftCelebrationCard còn toggle bình luận inline. Đã đưa GiftCelebrationCard vào PostCommentSpotlight/RetainedPostContent dùng chung: cả nút và số bình luận mở modal, giữ một subtree/composer/bản nháp qua đóng mở, tắt realtime bình luận khi đóng. Mobile dùng viewport và ô soạn cố định từ spotlight hiện có.
+- tsgo đạt; 6 test ở 3 file GiftCelebrationSpotlight, PostCommentSpotlight, CommentMediaUpload.pickers đạt. Test mới kiểm cả hai điểm mở, Escape/trả focus, giữ bản nháp, chỉ mount một composer và dừng realtime khi đóng. Build đang chạy; chưa merge. Không thay backend/token math hoặc giao diện màu quà tặng ngoài phạm vi.
+- `.lovable/memory/index.md` không tồn tại trong checkout. Rollback dự kiến: revert PR tính năng; không có thay đổi production data cần khôi phục.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: chờ cổng Preview
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/135; runtime `4a72fde`. Production build local đạt (Vite 29,17 giây), tsgo và 6 test liên quan đạt; chưa chạy lại toàn bộ suite vì lần gần nhất có 22 lỗi kết nối DNS Supabase ngoài phạm vi.
+- Chưa merge. Cloudflare đang dựng Preview; cần Cha xem thử bài quà tặng và bài thường, cả số bình luận/nút Bình luận, đóng/mở giữ bản nháp và mobile. Không gửi bình luận/giao dịch thử trên production.
