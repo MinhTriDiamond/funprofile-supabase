@@ -889,3 +889,13 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/135 đã squash merge lúc 13:18:07 Kuala Lumpur, commit `206f54000069ec92fb9ebac6821bc95b8f060319`; nhánh tính năng đã xóa. Cloudflare tự build/deploy main; chưa xác minh giao diện production sau deploy tại thời điểm ghi.
 - Bài quà tặng nay dùng spotlight chung với bài thường: nút/số bình luận mở modal, nội dung cuộn riêng, ô soạn cố định, đóng/mở giữ bản nháp và chỉ một composer; ngừng realtime bình luận khi đóng. Không đổi backend/schema/token math.
 - Kiểm chứng: tsgo/build và 6 test liên quan đạt; chưa có số liệu tác động sử dụng sau triển khai. Rollback: revert PR #135. Nhánh kết quả chỉ sửa mailbox, runtime giữ nguyên Preview đã duyệt.
+
+### 07/12/2026 — TRƯỚC: mở rộng soạn lời nhắn tặng quà
+- Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-gift-message-editor` từ main mới nhất.
+- Phạm vi: ô lời nhắn trong hộp tặng quà, tự giãn và khung soạn mở rộng desktop/mobile, giữ bản nháp/emoji và kiểm thử tương tác, nhãn i18n cần thiết. Không đổi token math, số tiền, wallet guard hoặc luồng giao dịch/backend. Qua Preview trước merge.
+
+### 07/12/2026 — KẾT QUẢ NHÁNH: soạn lời nhắn rộng hơn, chờ Preview
+- Thực tế luồng UnifiedGiftSendDialog dùng GiftFormStep, ô lời nhắn cũ rows=2. Đã tách GiftMessageEditor: tối thiểu khoảng 5 dòng, tự giãn theo nội dung tới 45dvh, có nút mở rộng thành khung soạn lớn desktop/toàn màn hình mobile. Nội dung controlled dùng chung, giữ emoji/bản nháp khi Xong/X/Escape; trả focus nút mở. Hiển thị số ký tự, không tự đặt giới hạn mới.
+- Chỉ sửa GiftFormStep và component/test mới, nhãn Việt/Anh qua tDynamic. Không đổi số tiền/token math, xác nhận gửi, wallet/duplicate guard hoặc backend. Không thu gọn các trường giao dịch tự động: chế độ mở rộng đã dành riêng toàn bộ diện tích cho lời nhắn.
+- tsgo đạt; 3 test đạt: giữ nội dung/emoji/Xong/Escape, tự giãn, Escape ở dialog lồng không đóng hộp tặng quà cha. Production build đạt. Không chạy lại full suite ngoài phạm vi (lần trước có 22 lỗi DNS Supabase). Chưa thử giao dịch hoặc gửi tiền thật.
+- `.lovable/memory/index.md` không có trong checkout. Chưa merge; chờ Cloudflare Preview và Cha xem thử desktop/mobile. Rollback: revert PR tính năng, không có thay đổi dữ liệu production.

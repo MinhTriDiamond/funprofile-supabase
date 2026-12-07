@@ -1,0 +1,48 @@
+/** @vitest-environment jsdom */
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { GiftMessageEditor } from '../GiftMessageEditor';
+vi.mock('@/i18n/LanguageContext', () => ({ useLanguage: () => ({ tDynamic: (value: {vi: string}) => value.vi }) }));
+vi.mock('@/components/feed/EmojiPicker', () => ({ EmojiPicker: ({onEmojiSelect}: {onEmojiSelect: (emoji: string) => void}) => <button type="button" onClick={() => onEmojiSelect('❤️')}>Emoji</button> }));
+afterEach(cleanup);
+function Harness() {
+  const [value, setValue] = useState('Lời chúc ban đầu');
+  return <GiftMessageEditor value={value} onChange={setValue} onEmojiSelect={emoji => setValue(v => v + emoji)} />;
+}
+it('keeps edits and emoji when returning from expanded editor with Done or Escape', async () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
+  expect(screen.getByRole('dialog', {name: 'Lời nhắn'})).toBeTruthy();
+  fireEvent.change(screen.getByRole('textbox'), {target: {value: 'Lời chúc dài\nDòng thứ hai'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Emoji'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Xong'}));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Lời chúc dài\nDòng thứ hai❤️');
+  expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
+  fireEvent.change(screen.getByRole('textbox'), {target: {value: 'Nội dung mới'}});
+  fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Nội dung mới');
+});
+it('resizes inline input when controlled text changes', () => {
+  const height = vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockReturnValue(240);
+  render(<Harness />);
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).style.height).toBe('240px');
+  height.mockReturnValue(360);
+  fireEvent.change(screen.getByRole('textbox'), {target: {value: 'Dài hơn'}});
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).style.height).toBe('360px');
+  height.mockRestore();
+});
+
+it('Escape closes only the expanded editor inside the gift dialog', async () => {
+  const closeParent = vi.fn();
+  render(<Dialog open onOpenChange={closeParent}><DialogContent><DialogTitle>Tặng quà</DialogTitle><DialogDescription>Thông tin quà</DialogDescription><Harness /></DialogContent></Dialog>);
+  fireEvent.click(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
+  fireEvent.keyDown(screen.getByRole('dialog', {name: 'Lời nhắn'}), {key: 'Escape'});
+  await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Lời nhắn'})).toBeNull());
+  expect(screen.getByRole('dialog', {name: 'Tặng quà'})).toBeTruthy();
+  expect(closeParent).not.toHaveBeenCalled();
+});
