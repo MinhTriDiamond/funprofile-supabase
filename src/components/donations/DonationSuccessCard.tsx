@@ -1,3 +1,4 @@
+import { GiftMessageContent } from './GiftMessageContent';
 import { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
@@ -261,16 +262,16 @@ export const DonationSuccessCard = ({
               <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
               {data.message && (
                 <div
-                  className="mt-2 text-xs font-bold italic px-3 py-2 rounded-xl"
+                  className="mt-2 text-xs px-3 py-2 rounded-xl"
                   style={{
                     background: '#ffffff',
                     border: '1px solid #fde68a',
                     color: '#d97706',
                     wordBreak: 'break-word',
-                    textAlign: 'justify',
+                    textAlign: 'left',
                   }}
                 >
-                  "{data.message}"
+                  <GiftMessageContent message={data.message} className="text-sm" />
                 </div>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { GiftMessageContent } from '../GiftMessageContent';
 /**
  * SR-2: Gift Dialog — Confirm Step (Step 2)
  * Extracted from UnifiedGiftSendDialog.
@@ -178,7 +179,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         {customMessage && (
           <div className="bg-white/80 rounded-lg p-2 sm:p-3 border">
             <p className="text-sm text-muted-foreground mb-1">{t('messageNoteLabel')}</p>
-            <p className="text-sm italic">"{customMessage}"</p>
+            <GiftMessageContent message={customMessage} className="text-sm" />
           </div>
         )}
 

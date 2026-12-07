@@ -1,3 +1,4 @@
+import { GiftMessageContent } from '@/components/donations/GiftMessageContent';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAbsolutePostShareUrl } from '@/lib/slug';
@@ -291,10 +292,7 @@ const GiftCelebrationCardComponent = ({
     ? (isBtcGift ? getExplorerTxUrl(post.tx_hash, BTC_MAINNET) : giftChainId != null ? getExplorerTxUrl(post.tx_hash, giftChainId) : getBscScanTxUrl(post.tx_hash, token))
     : '#';
   const [showFullMessage, setShowFullMessage] = useState(false);
-  const isLongMessage = post.gift_message && post.gift_message.length > 120;
-  const displayMessage = isLongMessage && !showFullMessage
-    ? post.gift_message!.slice(0, 120) + '...'
-    : post.gift_message;
+
 
   return (
     <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
@@ -463,33 +461,14 @@ const GiftCelebrationCardComponent = ({
           </p>
         </div>
 
-        {/* Gift message — gọn 1 dòng, "Xem thêm" cùng dòng */}
+        {/* Preserve message paragraphs and optional emphasis. */}
         {post.gift_message && (
           <div className="bg-white/15 backdrop-blur-sm rounded-lg px-2 py-1.5 mb-2">
-            {showFullMessage ? (
-              <p className="text-sm text-white/90 italic">
-                "{post.gift_message}"{' '}
-                <button
-                  onClick={() => setShowFullMessage(false)}
-                  className="text-xs text-yellow-200 hover:text-yellow-100 font-medium not-italic align-middle"
-                >
-                  {t('collapseText')} ▲
-                </button>
-              </p>
-            ) : (
-              <div className="flex items-center gap-1 min-w-0">
-                <p className="text-sm text-white/90 italic truncate flex-1 min-w-0">
-                  "{post.gift_message}"
-                </p>
-                {post.gift_message.length > 60 && (
-                  <button
-                    onClick={() => setShowFullMessage(true)}
-                    className="shrink-0 text-xs text-yellow-200 hover:text-yellow-100 font-medium"
-                  >
-                    {t('showMoreText')} ▼
-                  </button>
-                )}
-              </div>
+            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-sm text-primary-foreground' : 'text-sm text-primary-foreground line-clamp-3'} />
+            {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
+              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-2 text-xs font-medium text-gold hover:underline">
+                {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
+              </button>
             )}
           </div>
         )}

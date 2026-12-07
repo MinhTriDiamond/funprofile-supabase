@@ -1,3 +1,4 @@
+import { GiftMessageContent } from './GiftMessageContent';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -360,7 +361,7 @@ export const GiftCelebrationModal = ({
                   <div className="flex items-start gap-2">
                     <MessageCircle className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
                     <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Lời nhắn:</span>
-                    <p className={`${selectedTheme.textColor} italic flex-1 text-sm`}>"{data.message}"</p>
+                    <GiftMessageContent message={data.message} className={`${selectedTheme.textColor} flex-1 min-w-0 text-sm`} />
                   </div>
                 )}
 

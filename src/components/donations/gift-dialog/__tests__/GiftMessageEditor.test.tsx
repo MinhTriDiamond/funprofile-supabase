@@ -46,3 +46,12 @@ it('Escape closes only the expanded editor inside the gift dialog', async () => 
   expect(screen.getByRole('dialog', {name: 'Tặng quà'})).toBeTruthy();
   expect(closeParent).not.toHaveBeenCalled();
 });
+it('pastes Telegram HTML emphasis at the selection and previews paragraphs safely', () => {
+  render(<Harness />);
+  const input = screen.getByRole('textbox') as HTMLTextAreaElement;
+  input.setSelectionRange(0, input.value.length);
+  fireEvent.paste(input, {clipboardData: {getData: (type: string) => type === 'text/html' ? '<p><b>Chúc mừng</b></p><p>❤️ Bình an</p>' : 'Chúc mừng\n\n❤️ Bình an'}});
+  expect(input.value).toBe('**Chúc mừng**\n\n❤️ Bình an');
+  fireEvent.click(screen.getByText('Xem trước lời nhắn'));
+  expect(screen.getByText('Chúc mừng').tagName).toBe('STRONG');
+});
