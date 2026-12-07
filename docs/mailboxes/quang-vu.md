@@ -936,3 +936,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 07/12/2026 — KẾT QUẢ NHÁNH: receipt chờ Preview
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/141, runtime `5a39595`. Production build đạt (36,66 giây), tsgo và 3 test liên quan đạt. Không chạy lại full suite ngoài phạm vi. Chưa kiểm chứng receipt production hoặc sửa dữ liệu/gửi giao dịch thử.
 - Chưa merge; chờ Cloudflare Preview để Cha mở receipt từ lịch sử/thông báo đối chiếu với trang chủ. Rollback: revert PR #141. Memory index `.lovable/memory/index.md` không có trong checkout.
+
+### 07/12/2026 — SAU: gift receipt giữ định dạng đã merge
+- Cha xác nhận Preview https://3f36895b.funprofile-supabase.pages.dev đạt và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/141 đã squash merge lúc 15:47:14 Kuala Lumpur, commit `e7b96c5521e077e3b04fdf2360142c345856705d`; nhánh tính năng đã xóa. Cloudflare check SUCCESS trước merge, không xung đột.
+- DonationReceivedCard mở từ lịch sử/thông báo đã dùng renderer chung: giữ dòng trống/đoạn và đậm/nghiêng có chủ đích, bỏ dấu ** thô/ngoặc kép/nghiêng toàn bộ/căn đều. Không sửa dữ liệu cũ hoặc giao dịch/token math.
+- tsgo/build và 3 test liên quan đạt, có regression test trực tiếp receipt. Chưa có số liệu tác động sử dụng; chưa kiểm chứng giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main. Rollback: revert PR #141.
+- Nhánh thư kết quả chỉ sửa mailbox; runtime giữ nguyên Preview Cha đã duyệt.
