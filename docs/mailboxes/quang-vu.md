@@ -1091,3 +1091,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - EditProfile mở cropper kéo/zoom trước khi upload, có hướng dẫn kích thước/giữ nội dung cách mép. Hủy không upload; xác minh tài khoản khi lưu; ảnh cũ chỉ xóa sau khi DB cập nhật thành công. Refresh cover nền, không chuyển tab làm mất bản nháp form.
 - tsgo, build (24,51 giây), 2 test crop/upload/hủy/giữ ảnh cũ khi lưu lỗi đạt. Không sửa ảnh/dữ liệu thật để thử; chưa thử thiết bị Android/iPhone thật. Chờ kiểm tra trực quan Preview, chưa merge. Memory index không có trong checkout.
 - Đối chiếu: 1702×630 là gấp đôi 851×315 (khuyến nghị phổ biến), không khẳng định mọi profile/Page Facebook có cùng khung. Facebook Help chặn truy cập; tham khảo https://blog.hootsuite.com/social-media-image-sizes-guide/ .
+
+### 08/12/2026 — KIỂM TRA PREVIEW: ảnh bìa và tablet
+- Preview đầu 09ebc624 mở được hồ sơ khách; khung cover rộng/cao đúng khoảng 2,70:1, avatar/Honor Board ở dưới. Ảnh bìa/đại diện hiển thị fallback trên phiên khách, chưa xác minh ảnh thật hoặc upload thật. Console có request profile 401; không khẳng định CDN hay thay đổi tỷ lệ gây lỗi ảnh. Public REST kiểm tra riêng chưa kết nối được (URLError), không ghi dữ liệu.
+- Quan sát viewport 768px: hàng avatar/info/action chật. Đổi sang xếp dọc dưới lg để tránh tràn tablet, thêm min-w-0 cho thông tin. Chưa hoàn tất 390px do cửa sổ Chrome được người dùng chuyển trong lúc kiểm tra. Cần Cha kiểm tra Preview đăng nhập trên mobile/desktop trước merge.

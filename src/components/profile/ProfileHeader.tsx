@@ -123,9 +123,9 @@ export const ProfileHeader = ({
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
-            <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-16">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-16">
               {/* Avatar */}
-              <div className="mt-20 md:mt-16 relative z-20 flex justify-center md:justify-start flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="mt-20 md:mt-16 relative z-20 flex justify-center lg:justify-start flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -166,12 +166,12 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="flex-1 text-center md:text-left relative z-30">
+              <div className="flex-1 min-w-0 text-center lg:text-left relative z-30">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1 text-xs font-black uppercase text-white shadow-sm">
                       <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                       LIVE
@@ -194,7 +194,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-center md:justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-center lg:justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -209,7 +209,7 @@ export const ProfileHeader = ({
 
                 {/* Identity badges (DID + Trust Tier + KYC) — public */}
                 {(identityBadge?.did_id || identityBadge?.identity_verified) && (
-                  <div className="flex items-center justify-center md:justify-start gap-1.5 mt-1.5 flex-wrap">
+                  <div className="flex items-center justify-center lg:justify-start gap-1.5 mt-1.5 flex-wrap">
                     {identityBadge?.did_id && (
                       <DIDBadge level={identityBadge.did_level} status={identityBadge.did_status} compact />
                     )}
@@ -278,7 +278,7 @@ export const ProfileHeader = ({
                   <p className="text-xs sm:text-sm text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
                   <div className="flex items-center gap-1.5"><MapPin className="w-5 h-5 flex-shrink-0" /><span>{t('countryVietnam')}</span></div>
                   <div className="flex items-center gap-1.5"><Briefcase className="w-5 h-5 flex-shrink-0" /><span>FUN Ecosystem</span></div>
                 </div>
@@ -307,7 +307,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="flex flex-wrap justify-center md:justify-end gap-2 pb-2">
+                <div className="flex flex-wrap justify-center lg:justify-end gap-2 pb-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
