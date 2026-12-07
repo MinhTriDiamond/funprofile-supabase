@@ -47,6 +47,7 @@ type EmergencyRecoveryState = {
 };
 
 type HardUpdateOptions = {
+  userInitiated?: boolean;
   fallbackToHome?: boolean;
   resetRecovery?: boolean;
   rescue?: boolean;
@@ -582,6 +583,8 @@ export function applyHardUpdate(options: HardUpdateOptions = {}) {
     resetRecovery: options.resetRecovery ?? false,
     rescue: options.rescue ?? false,
   });
+  // Only an explicit user action can renew the automatic reload budget.
+  if (options.userInitiated) clearReloadBudget();
   hardUpdateInProgress = true;
   const rescue = options.rescue ?? options.fallbackToHome === true;
   if (options.resetRecovery) {
@@ -592,9 +595,13 @@ export function applyHardUpdate(options: HardUpdateOptions = {}) {
     rememberCurrentRouteForFallback();
   }
 
-  const fallbackTimer = window.setTimeout(() => {
+  let reloaded = false;
+  const reloadOnce = () => {
+    if (reloaded) return;
+    reloaded = true;
     reloadWithCacheBust({ fallbackToHome: options.fallbackToHome, rescue, hard: true });
-  }, HARD_UPDATE_FALLBACK_RELOAD_MS);
+  };
+  const fallbackTimer = window.setTimeout(reloadOnce, HARD_UPDATE_FALLBACK_RELOAD_MS);
 
   clearAppCaches()
     .then(warmFreshAppShell)
@@ -606,7 +613,7 @@ export function applyHardUpdate(options: HardUpdateOptions = {}) {
     })
     .finally(() => {
       window.clearTimeout(fallbackTimer);
-      reloadWithCacheBust({ fallbackToHome: options.fallbackToHome, rescue, hard: true });
+      reloadOnce();
     });
 }
 
