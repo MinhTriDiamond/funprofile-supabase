@@ -1095,3 +1095,6 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 08/12/2026 — KIỂM TRA PREVIEW: ảnh bìa và tablet
 - Preview đầu 09ebc624 mở được hồ sơ khách; khung cover rộng/cao đúng khoảng 2,70:1, avatar/Honor Board ở dưới. Ảnh bìa/đại diện hiển thị fallback trên phiên khách, chưa xác minh ảnh thật hoặc upload thật. Console có request profile 401; không khẳng định CDN hay thay đổi tỷ lệ gây lỗi ảnh. Public REST kiểm tra riêng chưa kết nối được (URLError), không ghi dữ liệu.
 - Quan sát viewport 768px: hàng avatar/info/action chật. Đổi sang xếp dọc dưới lg để tránh tràn tablet, thêm min-w-0 cho thông tin. Chưa hoàn tất 390px do cửa sổ Chrome được người dùng chuyển trong lúc kiểm tra. Cần Cha kiểm tra Preview đăng nhập trên mobile/desktop trước merge.
+
+### 08/12/2026 — ĐIỀU CHỈNH PREVIEW THEO CHA: Honor Board cùng hàng avatar
+- Cha phản hồi bố cục chưa đẹp, thông tin bị hàng action ép hẹp; yêu cầu Honor Board cùng hàng avatar và cho bé quyết bố cục. Tiếp tục PR #161/nhánh hiện tại: hàng đầu desktop avatar bên trái, Honor Board bên phải; tên/tiểu sử và nút phía dưới đủ chiều rộng; mobile xếp dọc. Không cần Telegram mới vì cùng phạm vi ảnh bìa/hồ sơ đang Preview.

@@ -123,9 +123,9 @@ export const ProfileHeader = ({
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
-            <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-16">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar */}
-              <div className="mt-20 md:mt-16 relative z-20 flex justify-center lg:justify-start flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 mt-20 md:mt-16 relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -165,8 +165,13 @@ export const ProfileHeader = ({
                 </AvatarOrbit>
               </div>
 
+              <div className="order-4 lg:order-2 min-w-0 lg:mt-4">
+                <div className="md:hidden"><MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
+                <div className="hidden md:block"><CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
+              </div>
+
               {/* Name & Info */}
-              <div className="flex-1 min-w-0 text-center lg:text-left relative z-30">
+              <div className="order-2 lg:order-3 min-w-0 text-center lg:text-left relative z-30 lg:col-span-2">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
@@ -307,7 +312,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="flex flex-wrap justify-center lg:justify-end gap-2 pb-2">
+                <div className="order-3 lg:order-4 flex flex-wrap justify-center lg:justify-start gap-2 pb-2 min-w-0 lg:col-span-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
@@ -342,11 +347,6 @@ export const ProfileHeader = ({
               )}
             </div>
           </div>
-        </div>
-
-        <div className="mt-4">
-          <div className="md:hidden"><MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
-          <div className="hidden md:block"><CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
         </div>
 
         {/* Banner quay lại nhiệm vụ (khi đến từ Đôi bạn cùng tiến) */}
