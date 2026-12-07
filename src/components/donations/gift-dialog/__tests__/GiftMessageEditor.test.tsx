@@ -59,3 +59,19 @@ it('pastes Telegram HTML emphasis at the selection and previews paragraphs safel
   fireEvent.click(screen.getByText('Xem trước lời nhắn'));
   expect(screen.getByText('Chúc mừng').tagName).toBe('STRONG');
 });
+
+it('keeps paragraph-only HTML when the plain clipboard payload has no line breaks', () => {
+  render(<Harness />);
+  const input = screen.getByRole('textbox') as HTMLTextAreaElement;
+  input.setSelectionRange(0, input.value.length);
+  fireEvent.paste(input, {clipboardData: {getData: (type: string) => type === 'text/html' ? '<p>🎁 Chúc mừng</p><p>Bình an</p>' : '🎁 Chúc mừng Bình an'}});
+  expect(input.value).toBe('🎁 Chúc mừng\n\nBình an');
+});
+it('applies the same paste conversion in the expanded editor', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', {name: 'Mở rộng soạn lời nhắn'}));
+  const input = screen.getByRole('textbox') as HTMLTextAreaElement;
+  input.setSelectionRange(0, input.value.length);
+  fireEvent.paste(input, {clipboardData: {getData: (type: string) => type === 'text/html' ? '<div style="font-weight:700">🎁 Chúc mừng</div><div>Bình an</div>' : '🎁 Chúc mừng Bình an'}});
+  expect(input.value).toBe('**🎁 Chúc mừng**\nBình an');
+});

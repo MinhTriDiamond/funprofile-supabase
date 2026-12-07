@@ -1,4 +1,4 @@
-import { GiftMessageContent, giftClipboardText } from '../GiftMessageContent';
+import { GiftMessageContent, giftClipboardMessage } from '../GiftMessageContent';
 import { type ClipboardEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,8 +25,8 @@ export function GiftMessageEditor({ value, onChange, onEmojiSelect }: Props) {
   const count = tDynamic({ vi: `${Array.from(value).length} ký tự`, en: `${Array.from(value).length} characters` });
   const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const html = event.clipboardData.getData('text/html');
-    if (!html || !/(<(strong|b|em|i)(\s|>)|font-weight\s*:|font-style\s*:)/i.test(html)) return;
-    const text = giftClipboardText(html);
+    if (!html) return;
+    const text = giftClipboardMessage(html, event.clipboardData.getData('text/plain'));
     if (!text) return;
     event.preventDefault();
     const element = event.currentTarget;
