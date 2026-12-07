@@ -1,3 +1,4 @@
+import { WALLET_NOT_READY_MESSAGE } from '@/lib/walletConnectionReady';
 import { useEffect, useRef, useCallback } from 'react';
 import { useAccount, useSwitchChain } from 'wagmi';
 import { bsc, bscTestnet } from 'wagmi/chains';
@@ -16,7 +17,8 @@ export function useAutoChainSwitch(
   targetChainId: number = bsc.id,
   allowedChainIds: number[] = [bsc.id, bscTestnet.id]
 ) {
-  const { isConnected, chainId } = useAccount();
+  const { isConnected: accountConnected, chainId, status, connector } = useAccount();
+  const isConnected = accountConnected && status === 'connected' && typeof connector?.getChainId === 'function';
   const { switchChain } = useSwitchChain();
   const hasSwitchedRef = useRef(false);
   const isSwitchingRef = useRef(false);
@@ -68,6 +70,7 @@ export function useAutoChainSwitch(
   const isWrongChain = isConnected && chainId ? !allowedChainIds.includes(chainId) : false;
 
   const manualSwitch = useCallback(() => {
+    if (!isConnected) { toast.info(WALLET_NOT_READY_MESSAGE); return; }
     if (!switchChain) return;
     switchChain(
       { chainId: targetChainId },
@@ -76,7 +79,7 @@ export function useAutoChainSwitch(
         onError: () => toast.error('Không thể chuyển chain. Vui lòng chuyển thủ công trong ví.'),
       }
     );
-  }, [switchChain, targetChainId]);
+  }, [isConnected, switchChain, targetChainId]);
 
   return { isOnAllowedChain, isWrongChain, manualSwitch, isSwitching: isSwitchingRef.current };
 }

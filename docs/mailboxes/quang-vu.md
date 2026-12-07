@@ -972,3 +972,14 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Khai báo rõ vị trí desktop sau inset reset để không mất left/top khi tailwind-merge, giữ khung mở rộng giữa viewport trang, giới hạn chiều rộng; không đổi Dialog dùng chung, nội dung/giao dịch. Giữ bản nháp/focus/Escape.
 - tsgo, production build (1 phút 16 giây) và 4 test đạt. Chrome local đã xem editor thật lồng trong Dialog cha với sidebar MetaMask mở, đầy đủ textarea/Done/X; Escape giữ nội dung. Chưa thử điện thoại thật hoặc xác minh giao diện production sau deploy tại thời điểm ghi. Cloudflare tự build/deploy main.
 - Chưa có số liệu sử dụng sau triển khai. Rollback: revert PR #145. Nhánh thư kết quả chỉ sửa mailbox, runtime giữ nguyên Preview Cha đã duyệt.
+
+### 07/12/2026 — TRƯỚC: lỗi connector.getChainId khi tặng quà
+- Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-wallet-connector-chain` từ main mới nhất.
+- Phạm vi: truy nguyên lỗi connector.getChainId is not a function trong kết nối ví/đọc/chuyển mạng và xác nhận tặng quà, sửa tương thích lifecycle connector, kiểm thử mô phỏng. Giữ duplicate-send guard 30 giây và string/BigInt token math. Không gửi tiền thật hoặc thay backend/schema; qua Preview trước merge.
+
+### 07/12/2026 — TIẾN ĐỘ: chặn connector chưa khôi phục trước ký
+- Đối chiếu code Wagmi đang cài: persist chỉ giữ id/name/type/uid connector; getAccount trong trạng thái reconnecting có thể isConnected=true nếu còn address. getConnectorClient gọi connector.getChainId trước gửi. Đây là đường lỗi tái hiện được từ metadata-only connector; chưa có log production để kết luận mọi lần lỗi đều cùng nguyên nhân.
+- useSendToken đọc config.state hiện tại trước chuyển mạng/ký, yêu cầu status connected và đủ getChainId/getAccounts/getProvider, kiểm account trong connection và connector không đổi sau chuyển mạng; truyền connector đã xác minh vào mutation. Trạng thái chưa sẵn sàng hiện thông báo tiếng Việt + nút reconnect, không tự phát lại giao dịch; người dùng phải kiểm tra/xác nhận lại. useAutoChainSwitch đợi phiên ví thật sự sẵn sàng, gồm cả chuyển mạng thủ công.
+- 11 test ở 3 file đạt: chặn reconnecting/metadata-only connector, mismatch account, phục hồi rồi xác nhận mới gửi đúng một lần, chuyển mạng chờ readiness; regression Android hash muộn và duplicate-send guard vẫn đạt. tsgo đạt. Không đổi token math hoặc duplicate guard. Gửi nhiều người theo luồng tuần tự dùng useSendToken nên được bảo vệ; không sửa nhánh contract disperse chưa kích hoạt.
+- Chỉ gửi giao dịch mô phỏng; chưa kiểm MetaMask production hoặc gửi tiền thật. Memory index không có trong checkout. Chờ build và Preview, chưa merge. Rollback: revert PR sửa connector.
+- Production build cuối đạt; chưa merge hoặc tái hiện trên ví thật. Không chạy full suite ngoài phạm vi do các test live REST từng lỗi DNS Supabase; đã chạy đủ nhóm regression gửi tiền/chuyển mạng liên quan.
