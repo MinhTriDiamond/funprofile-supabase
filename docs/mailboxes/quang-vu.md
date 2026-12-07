@@ -1060,3 +1060,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Dán HTML có cấu trúc kể cả không có emphasis; giữ ranh giới block trước/sau định dạng và đánh dấu đậm/nghiêng theo từng dòng. Nếu plain text giữ nhiều dấu xuống dòng hơn HTML thì ưu tiên plain để không làm mất cấu trúc; không nhân đôi marker đậm khi Telegram lồng tag/style. Editor thường và mở rộng dùng cùng xử lý.
 - Luồng record-donation truyền body.message trực tiếp vào donations.message/posts.gift_message; các màn Gift Celebration, xác nhận, success/received card, CelebrationModal dùng GiftMessageContent whitespace-pre-wrap. Thu gọn/mở rộng không đổi text. Không đổi backend/DB/ví hoặc nội dung quà cũ; không tự đoán xuống dòng cho nội dung đã bị lưu dồn.
 - 13 test clipboard/editor/render đạt, tsgo đạt. Chờ build/Preview; chưa merge. Memory index không có trong checkout. Chưa xác minh trường hợp cụ thể trên production hoặc clipboard Telegram thiết bị thật.
+
+### 08/12/2026 — SAU: nhất quán định dạng clipboard lời chúc đã merge
+- Cha duyệt Preview https://d81fa715.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/157 đã squash merge; commit `1cac9d372d00f570c347abeff4126f9474d633e7`, nhánh sửa đã xóa. Cloudflare Preview SUCCESS, không xung đột.
+- Dán giữ cấu trúc HTML cả khi không có bold/italic; không bỏ ngắt block khi block có emphasis; marker theo dòng và không lặp khi tag/style lồng nhau. Ưu tiên plain text nếu giữ nhiều xuống dòng hơn. Editor thường/mở rộng dùng chung xử lý.
+- 13 test clipboard/editor/render, tsgo và build cuối (45,09 giây) đạt. Không đổi DB/ví/nội dung quà cũ; chưa xác minh clipboard thiết bị Telegram thật hoặc nguyên nhân riêng từng tin trong ảnh. Cloudflare tự triển khai main; chưa xác minh production sau deploy.
+- Thư kết quả chỉ đổi mailbox, runtime giữ nguyên Preview đã duyệt. Khôi phục nếu cần bằng PR revert #157 qua Preview.
