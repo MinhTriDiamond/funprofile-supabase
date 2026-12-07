@@ -12,7 +12,7 @@ import { useLongPress } from '@/hooks/useLongPress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
+import { CommentProfileCard } from './CommentProfileCard';
 import { formatRelativeTime } from '@/lib/formatters';
 import { deleteVideoByUrl } from '@/utils/streamHelpers';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -144,7 +144,7 @@ export const CommentItem = ({
       className={`space-y-2 ${level > 0 ? `${level >= 2 ? 'ml-4 sm:ml-8' : 'ml-4 sm:ml-10'} pl-3 border-l-2 border-yellow-400/30 hover:border-yellow-400/60 transition-colors duration-300` : ''}`}
     >
       <div className="flex gap-3 group animate-fade-in">
-        <Link to={`/profile/${comment.user_id}`}>
+        <CommentProfileCard userId={comment.user_id} username={comment.profiles?.username || t('anonymous')} avatarUrl={comment.profiles?.avatar_url}>
           <Avatar className="w-9 h-9 ring-2 ring-primary/20 transition-all duration-300 group-hover:ring-primary/40 shrink-0 cursor-pointer hover:scale-105">
             <AvatarImage 
               src={comment.profiles?.avatar_url} 
@@ -155,18 +155,18 @@ export const CommentItem = ({
               {comment.profiles?.username?.[0]?.toUpperCase() || 'U'}
             </AvatarFallback>
           </Avatar>
-        </Link>
+        </CommentProfileCard>
         
         <div className="flex-1 min-w-0 space-y-1">
           {/* Username-only header when content is empty + gif/sticker */}
           {!comment.content.trim() && (mediaType === 'gif' || mediaType === 'sticker') && (
             <div className="px-1">
-              <Link 
-                to={`/profile/${comment.user_id}`}
+              <CommentProfileCard
+                userId={comment.user_id} username={comment.profiles?.username || t('anonymous')} avatarUrl={comment.profiles?.avatar_url}
                 className="font-semibold text-sm text-primary hover:underline cursor-pointer"
               >
                 {comment.profiles?.username || t('anonymous')}
-              </Link>
+              </CommentProfileCard>
             </div>
           )}
 
@@ -179,12 +179,12 @@ export const CommentItem = ({
               style={selectMode ? { WebkitUserSelect: 'text', userSelect: 'text' } : undefined}
             >
               <div className="flex items-center gap-2 mb-0.5">
-                <Link 
-                  to={`/profile/${comment.user_id}`}
+                <CommentProfileCard
+                  userId={comment.user_id} username={comment.profiles?.username || t('anonymous')} avatarUrl={comment.profiles?.avatar_url}
                   className="font-semibold text-sm text-primary hover:underline cursor-pointer"
                 >
                   {comment.profiles?.username || t('anonymous')}
-                </Link>
+                </CommentProfileCard>
               </div>
               
               {comment.content.trim() && (

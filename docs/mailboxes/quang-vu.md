@@ -847,3 +847,19 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã sửa header hẹp, search overlay và hộp cắt avatar; typecheck/build đạt, kiểm Chrome local 320/412/768px. Không thay backend.
 - Cha xác nhận “ok rồi cha, cha có thể merge” cho Preview https://8c8c1142.funprofile-supabase.pages.dev, runtime commit `d68949b`. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/129; build Cloudflare đạt, không xung đột.
 - Ghi nhận trước thao tác merge: được phép merge PR #129 và xóa nhánh; trạng thái merge chính thức theo PR. Commit bổ sung này chỉ là hồ sơ xác nhận, không đổi runtime đã duyệt.
+
+### 07/12/2026 — TRƯỚC: thẻ xem nhanh hồ sơ tại bình luận
+- Cha xác nhận đã gửi Telegram. Nhánh `feat/quang-vu-comment-profile-card` từ origin/main mới nhất.
+- Phạm vi: CommentItem (tên/avatar, cả trả lời), component thẻ hồ sơ dùng chung, tái sử dụng trạng thái kết bạn/nhắn tin hiện hữu, kiểm thử tương tác. Thẻ mở trễ khi hover, truy cập bàn phím/mobile, tải hồ sơ khi cần; không đổi backend/schema hoặc tự tạo cơ chế follow giả. Qua Preview trước merge.
+
+### 07/12/2026 — TIẾN ĐỘ: thẻ hồ sơ bình luận
+- Đã thêm thẻ cho tên/avatar bình luận và trả lời: hover trễ 350ms, chạm/click hoặc bàn phím để mở, Escape đóng, portal tránh bị cắt trong modal; hồ sơ cache 60 giây và chỉ tải khi mở. Tái sử dụng FriendRequestButton, chat RPC hiện hữu; ẩn kết nối trên hồ sơ của mình, khách vẫn xem được hồ sơ.
+- Không thêm Follow độc lập: schema hiện không có quan hệ follow, nút Follow ở Reels hiện gửi friendship; đã giải thích với Cha để tránh hai nút cùng một tác dụng. Memory index không tồn tại trong checkout này.
+- tsgo đạt; test mới lazy-load/hồ sơ bản thân/Escape và 3 test spotlight đạt. Full suite đang chạy; các test tích hợp admin-backfill đang lỗi kết nối môi trường. Chưa merge, đang chuẩn bị PR/Preview.
+- Bổ sung phạm vi i18n: thêm nhãn Xem hồ sơ còn thiếu trong từ điển Việt/Anh; dùng errorOccurred hiện có cho lỗi mở chat.
+
+### 07/12/2026 — KẾT QUẢ TRIỂN KHAI, chờ xem thử trước merge
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/133; runtime mới nhất `ae1ad91`. Không merge, không deploy main.
+- tsgo cuối đạt; production build local đạt (4 phút, prebuild đọc Supabase lỗi DNS nhưng cascade test 5/5 và Vite build đạt). Full suite: 110 file đạt, 9 file lỗi; 777 test đạt, 30 skip, 22 lỗi fetch ENOTFOUND Supabase. Test thẻ mới và spotlight đều đạt.
+- Cloudflare build `71b1aee` đạt tại https://ccf2935f.funprofile-supabase.pages.dev; đang đợi Preview mới cho nhãn Việt/Anh. Đã mở được Preview qua Chrome native ở chế độ khách, chưa xác minh tương tác thẻ/tài khoản thật/mobile. Browser host unavailable, không tuyên bố đã kiểm chứng end-to-end. Không gửi lời mời/chat/bình luận thử trên production.
+- Rollback nếu cần sau merge: revert PR #133. Không thay database/Edge Function/route. Bước tiếp theo: lấy đúng Preview cuối gửi Cha thử tên/avatar bình luận, rồi merge khi cổng Preview đạt; báo Telegram hoàn tất sau merge.
