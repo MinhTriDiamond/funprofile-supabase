@@ -863,3 +863,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - tsgo cuối đạt; production build local đạt (4 phút, prebuild đọc Supabase lỗi DNS nhưng cascade test 5/5 và Vite build đạt). Full suite: 110 file đạt, 9 file lỗi; 777 test đạt, 30 skip, 22 lỗi fetch ENOTFOUND Supabase. Test thẻ mới và spotlight đều đạt.
 - Cloudflare build `71b1aee` đạt tại https://ccf2935f.funprofile-supabase.pages.dev; đang đợi Preview mới cho nhãn Việt/Anh. Đã mở được Preview qua Chrome native ở chế độ khách, chưa xác minh tương tác thẻ/tài khoản thật/mobile. Browser host unavailable, không tuyên bố đã kiểm chứng end-to-end. Không gửi lời mời/chat/bình luận thử trên production.
 - Rollback nếu cần sau merge: revert PR #133. Không thay database/Edge Function/route. Bước tiếp theo: lấy đúng Preview cuối gửi Cha thử tên/avatar bình luận, rồi merge khi cổng Preview đạt; báo Telegram hoàn tất sau merge.
+
+### 07/12/2026 — SAU: thẻ hồ sơ bình luận đã merge
+- Cha xác nhận đã xem Preview https://6dae99a5.funprofile-supabase.pages.dev (runtime `ae1ad91`) đạt và yêu cầu merge. Commit tiếp theo `dcc1249` chỉ bổ sung mailbox, không đổi runtime; Cloudflare check SUCCESS, PR không xung đột.
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/133 đã squash merge lúc 11:48:34 Kuala Lumpur, commit `e27cbfc76504d9d4dee9ab5a68ed396cf1f79745`; nhánh tính năng đã xóa. Main được Cloudflare tự build/deploy; chưa xác minh giao diện production sau deploy tại thời điểm ghi.
+- Hoàn tất thẻ tên/avatar bình luận và trả lời, kết bạn theo trạng thái hiện có, mở chat, xem hồ sơ; hỗ trợ chạm/bàn phím/Escape, hover trễ 350ms, cache 60 giây. Không thêm follow độc lập; không thay backend/schema.
+- Kiểm chứng: tsgo/build đạt, 4 test tính năng/spotlight đạt. Full suite 777 đạt, 30 skip, 22 lỗi DNS Supabase; không coi suite xanh hoàn toàn. Chưa có số liệu tác động sau triển khai. Rollback: revert PR #133.
+- Nhánh `docs/quang-vu-profile-card-result` chỉ ghi hồ sơ sau merge; không thay runtime đã được Cha duyệt.
