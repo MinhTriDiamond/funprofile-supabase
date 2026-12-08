@@ -1116,3 +1116,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Thay hai trigger +/… mobile/tablet bằng một Menu 9 ô vuông nhỏ. HeaderGridMenu nhóm Tạo mới (post/story/reel/live) và Khám phá & công cụ (gift/wallet/music), giữ route/callback và điều kiện đăng nhập hiện có. Bỏ cụm quà/ví/nhạc tablet khỏi navbar vì đã nằm trong Menu; desktop giữ các điều khiển sẵn có.
 - Popover giới hạn theo viewport, cuộn dọc, icon kèm tên, focus-visible; tự đóng khi chọn route/live và hỗ trợ Escape. forceMount giữ các control gift/music để tránh unmount hộp thoại con khi menu đóng.
 - tsgo và 6 test route/live/gift quyền/nhạc/Escape đạt; chờ build/Preview. Không đổi route registry/backend/ví hoặc dữ liệu thật. Chưa kiểm Android/iPhone thật. Memory index không có trong checkout; chưa merge.
+
+### 08/12/2026 — SAU: Menu 9 ô #163 đã merge
+- Cha duyệt Preview https://f0f7f8ec.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/163 đã squash merge, commit `2ff4efcfcf7f23a845b3727b1ea78372fae63010`; nhánh tính năng đã xóa. Head Preview `96b4a628d293ceb0ed8b6aca97e8daae6f610fe6`, Cloudflare SUCCESS.
+- Mobile/tablet gộp + và … thành một Menu 9 ô, giữ bốn chức năng tạo nội dung và các công cụ quà/ví/nhạc. Giảm hai trigger xuống một, tên chức năng rõ ràng; menu tự cuộn theo chiều cao màn hình. Desktop giữ các điều khiển hiện có.
+- tsgo, 6 test và build (22,99 giây) đạt. Chưa thử Android/iPhone thật hoặc xác minh production sau deploy. Cloudflare tự triển khai main.
+- Nhánh `docs/quang-vu-header-grid-menu-result` chỉ ghi thư kết quả, không thay runtime đã duyệt. Khôi phục bằng PR revert #163 qua Preview nếu cần.
