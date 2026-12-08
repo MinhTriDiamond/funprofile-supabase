@@ -186,7 +186,15 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 ## #17
 - Tiêu đề: Đổi ngôn ngữ mặc định của FUN Profile sang tiếng Anh (giữ nhận diện trình duyệt)
 - Ngày bắt đầu: 08/12/2026
-- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 08/12/2026).
+- Trạng thái: đã xong ngày 08/12/2026.
+- Kết quả:
+  - Sửa 2 file trên nhánh fix/default-language-en (commit 6fe128b7): src/i18n/LanguageContext.tsx (đổi cả hai `return 'vi'` trong detectBrowserLanguage() thành `return 'en'`, dòng 37 và 42; không đụng tDynamic hay t() fallback) và supabase/migrations/20261208055700_default_language_en.sql (đổi DEFAULT của profiles.preferred_language từ 'vi' sang 'en'). Quét TypeScript: 0 lỗi TS2304.
+  - Mailbox #17 ghi qua PR #166 (merge squash acfb11a3).
+  - Bản xem trước pass: deployment 93606ec5, kiểm chứng bằng trình duyệt thật thấy UI mặc định tiếng Anh (navigation "Daily Quests", "Friends", "Reels", "Wallet", "Mint FUN Money", "ANGEL AI", "Sign In"; headings "FUN ECOSYSTEM", "HONOR BOARD", "LIGHT COMMUNITY", "Gift Celebration"; nút chọn ngôn ngữ hiện "English"), feed dữ liệu thật, Honor Board 1,43 triệu USD, boot bình thường, không rescue screen.
+  - PR #167 đã gộp (squash 7f75d7059a2371f145307c9f84d99ec756932517).
+  - Migration đã chạy lên production, kiểm chứng profiles.preferred_language column_default = 'en'::text (trước đó 'vi'::text). Chỉ đổi DEFAULT cho tài khoản mới; tài khoản hiện có giữ nguyên giá trị đã lưu.
+  - Production kiểm chứng bằng trình duyệt sạch (14:12 MYT 08/12): fun.rich boot bình thường, không rescue screen; UI tiếng Anh ("Sign In", "Search", "Daily Quests", "Friends", "Reels", "Wallet", "Mint FUN Money", "FUN ECOSYSTEM", "HONOR BOARD", "LIGHT COMMUNITY", "Gift Celebration", "Load More Posts"); nút chọn ngôn ngữ hiện "English"; feed dữ liệu thật, Honor Board 1,43 triệu USD; không lỗi hiển thị. Production khớp bản xem trước.
+  - Lưu ý nhỏ ngoài phạm vi: tiêu đề mục live-stream vẫn là tiếng Việt ("DANG PHAT TRUC TIEP") - chuỗi chưa dịch sẵn có từ trước, không phải do đổi này gây ra. Chỉ ghi nhận, không sửa trong vòng này.
 - Nội dung:
   - Hiện trạng: tiếng Việt đang là mặc định ở hai chỗ: (1) hàm detectBrowserLanguage() trong src/i18n/LanguageContext.tsx trả về 'vi' khi trình duyệt dùng ngôn ngữ không được hỗ trợ (và khi navigator không có); (2) cột profiles.preferred_language trong database có DEFAULT 'vi' nên tài khoản mới tạo mặc định tiếng Việt.
   - Thay đổi: (1) đổi cả hai `return 'vi'` trong detectBrowserLanguage() thành `return 'en'`; (2) migration mới đổi DEFAULT của profiles.preferred_language từ 'vi' sang 'en' (chỉ áp dụng cho tài khoản mới tạo; tài khoản cũ giữ nguyên giá trị đã lưu). Giữ nguyên nhận diện trình duyệt: trình duyệt tiếng Việt vẫn mở tiếng Việt, tiếng Anh mở tiếng Anh. Người dùng đã chọn ngôn ngữ hoặc đã lưu trong hồ sơ không bị ảnh hưởng. Không đụng logic t() fallback (đã là tiếng Anh) và không đụng LanguageSwitcher.
