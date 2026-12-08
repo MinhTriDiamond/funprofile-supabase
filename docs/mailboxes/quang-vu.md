@@ -1108,3 +1108,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Edit Profile mở cropper trước upload; hủy không ghi dữ liệu, kiểm tra tài khoản khi lưu, chỉ xóa ảnh cũ sau khi cập nhật DB thành công; refresh nền không chuyển tab làm mất bản nháp.
 - Typecheck/build cuối (36,31 giây) đạt; 2 test crop/upload/hủy/giữ ảnh cũ khi lưu lỗi đạt. Preview đầu đã kiểm khung desktop/768px, phát hiện và sửa ép chữ. Kiểm trực quan bản cuối bị giới hạn do công cụ timeout/phiên khách ảnh fallback; Cha đã xem và duyệt. Không thay dữ liệu ảnh thật để thử, chưa thử Android/iPhone thật. Chưa xác minh production sau deploy.
 - Cloudflare tự triển khai main. Thư kết quả chỉ đổi mailbox, runtime giữ nguyên Preview đã duyệt. Khôi phục bằng PR revert #161 qua Preview nếu cần.
+
+### 08/12/2026 — TRƯỚC: Menu 9 ô trên navbar
+- Cha xác nhận đã gửi Telegram. Quang Vũ gộp nút + và … hiện có trên mobile/tablet vào Menu 9 ô; giữ các lối tạo bài/story/reel/live và quà/ví/nhạc. Nhánh `feat/quang-vu-header-grid-menu` từ main mới nhất. Không đổi route/backend/quyền, kiểm responsive và Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: Menu 9 ô, chờ Preview
+- Thay hai trigger +/… mobile/tablet bằng một Menu 9 ô vuông nhỏ. HeaderGridMenu nhóm Tạo mới (post/story/reel/live) và Khám phá & công cụ (gift/wallet/music), giữ route/callback và điều kiện đăng nhập hiện có. Bỏ cụm quà/ví/nhạc tablet khỏi navbar vì đã nằm trong Menu; desktop giữ các điều khiển sẵn có.
+- Popover giới hạn theo viewport, cuộn dọc, icon kèm tên, focus-visible; tự đóng khi chọn route/live và hỗ trợ Escape. forceMount giữ các control gift/music để tránh unmount hộp thoại con khi menu đóng.
+- tsgo và 6 test route/live/gift quyền/nhạc/Escape đạt; chờ build/Preview. Không đổi route registry/backend/ví hoặc dữ liệu thật. Chưa kiểm Android/iPhone thật. Memory index không có trong checkout; chưa merge.
