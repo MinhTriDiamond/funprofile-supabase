@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PROFILE_COVER } from '@/config/profileCover';
 import { LazyImage } from '@/components/ui/LazyImage';
 
+import { ProfileCoverEditor } from './ProfileCoverEditor';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { CoverHonorBoard, MobileStats } from '@/components/profile/CoverHonorBoard';
 import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
@@ -110,11 +111,8 @@ export const ProfileHeader = ({
             priority
           />
           {showPrivateElements && (
-            <Button type="button" size="sm" variant="secondary" className="absolute bottom-2 right-2 shadow-sm"
-              onClick={() => onNavigateToTab('edit')}>
-              <PenSquare className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{t('editCoverBtn')}</span>
-              <span className="sr-only sm:hidden">{t('editCoverBtn')}</span>
-            </Button>
+            <ProfileCoverEditor key={profile.id} userId={currentUserId} coverUrl={profile.cover_url}
+              onCoverUpdated={(newUrl) => onSetProfile(prev => prev && prev.id === profile.id ? { ...prev, cover_url: newUrl } : prev)} />
           )}
         </div>
       </div>

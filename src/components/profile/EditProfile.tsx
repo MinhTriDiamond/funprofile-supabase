@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { OWN_PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { uploadToR2, deleteFromR2 } from '@/utils/r2Upload';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import { Upload, AlertTriangle, Wallet, Bitcoin } from 'lucide-react';
-import { PROFILE_COVER } from '@/config/profileCover';
-import { CoverCropper } from './CoverCropper';
-import { AvatarCropper } from './AvatarCropper';
-import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { Wallet, Bitcoin } from 'lucide-react';
 import { z } from 'zod';
-import { compressImage, FILE_LIMITS } from '@/utils/imageCompression';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { SocialLinksEditor } from './SocialLinksEditor';
 import type { SocialLink } from './AvatarOrbit';
 
-import { validateUsername, normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
+import { normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
 import { WALLET_TOKENS } from '@/lib/tokens';
 
 const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) => string) =>
@@ -48,21 +41,15 @@ const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) =
  */
 const BTC_ADDRESS_LOCKED = true;
 
-export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void; onCoverUpdated?: () => void }) => {
+export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
 
   const { userId: authUserId } = useCurrentUser();
   const queryClient = useQueryClient();
-  const activeUserId = useRef(authUserId);
-  activeUserId.current = authUserId;
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadingCover, setUploadingCover] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [fullName, setFullName] = useState('');
   const [bio, setBio] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
-  const [coverUrl, setCoverUrl] = useState('');
   const [publicWalletAddress, setPublicWalletAddress] = useState('');
   const [btcAddress, setBtcAddress] = useState('');
   const [location, setLocation] = useState('');
@@ -71,10 +58,8 @@ export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void;
   const [relationshipStatus, setRelationshipStatus] = useState('');
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [socialLinksDirty, setSocialLinksDirty] = useState(false);
-  const [coverCrop, setCoverCrop] = useState<{image: string; userId: string} | null>(null);
-  const [cropImage, setCropImage] = useState<string | null>(null);
   const [userId, setUserId] = useState<string>('');
-  const { t, tDynamic } = useLanguage();
+  const { t } = useLanguage();
 
   // Reset all form state immediately when switching accounts
   useEffect(() => {
@@ -84,9 +69,6 @@ export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void;
     setDisplayName('');
     setFullName('');
     setBio('');
-    setAvatarUrl('');
-    setCoverUrl('');
-    setCoverCrop(null);
     setPublicWalletAddress('');
     setBtcAddress('');
     setLocation('');
@@ -127,8 +109,6 @@ export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void;
       setDisplayName(row.display_name || '');
       setFullName(row.full_name || '');
       setBio(row.bio || '');
-      setAvatarUrl(row.avatar_url || '');
-      setCoverUrl(row.cover_url || '');
       setPublicWalletAddress(row.public_wallet_address || '');
       const profileWithBtc = row as typeof row & { btc_address?: string };
       setBtcAddress(profileWithBtc.btc_address || '');
@@ -147,138 +127,6 @@ export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void;
       setSocialLinks(Array.isArray(profileData.social_links) ? profileData.social_links : []);
     } catch (error) {
       // Error fetching profile - silent fail for security
-    }
-  };
-
-  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    try {
-      if (!event.target.files || event.target.files.length === 0) {
-        return;
-      }
-
-      const file = event.target.files[0];
-
-      // Validate file size (max 100MB)
-      const MAX_SIZE = 100 * 1024 * 1024;
-      if (file.size > MAX_SIZE) {
-        toast.error(t('fileTooLarge'));
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        setCropImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      toast.error(t('errorLoadingImage'));
-    }
-  };
-
-  const handleCropComplete = async (croppedImageBlob: Blob) => {
-    try {
-      setUploading(true);
-      setCropImage(null);
-
-      if (!userId) throw new Error('No user found');
-
-      // Get session for access token
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error(t('loginToUpload'));
-        setUploading(false);
-        return;
-      }
-
-      const file = new File([croppedImageBlob], 'avatar.jpg', { type: 'image/jpeg' });
-      const result = await uploadToR2(file, 'avatars', `${userId}/avatar-${Date.now()}.jpg`, session.access_token);
-
-      // Delete old avatar from R2 if exists
-      if (avatarUrl) {
-        try {
-          const oldKey = avatarUrl.split('/').slice(-2).join('/');
-          await deleteFromR2(oldKey);
-        } catch (error) {
-          console.error('Error deleting old avatar:', error);
-        }
-      }
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ avatar_url: result.url })
-        .eq('id', userId);
-
-      if (updateError) throw updateError;
-
-      setAvatarUrl(result.url);
-      toast.success(t('avatarUpdated'));
-    } catch (error) {
-      toast.error(t('avatarUploadFailed'));
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  useEffect(() => () => { if (coverCrop) URL.revokeObjectURL(coverCrop.image); }, [coverCrop]);
-
-  const handleCoverUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !userId) return;
-    if (!file.type.startsWith('image/')) { toast.error(t('coverEditor_chooseFile')); return; }
-    if (file.size > FILE_LIMITS.IMAGE_MAX_SIZE) { toast.error(t('fileTooLarge')); return; }
-    setCoverCrop({ image: URL.createObjectURL(file), userId });
-  };
-
-  const handleCoverCropComplete = async (blob: Blob) => {
-    if (!coverCrop || coverCrop.userId !== userId || userId !== authUserId) return;
-    const targetUserId = coverCrop.userId;
-    setCoverCrop(null);
-    try {
-      setUploadingCover(true);
-
-      if (!userId) throw new Error('No user found');
-
-      // Get session for access token
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session || session.user.id !== targetUserId) {
-        toast.error(t('loginToUpload'));
-        setUploadingCover(false);
-        return;
-      }
-
-      // Compress cover image
-      toast.loading(t('compressing'));
-      const compressed = await compressImage(new File([blob], 'cover.jpg', {type: 'image/jpeg'}), {
-        maxWidth: FILE_LIMITS.COVER_MAX_WIDTH,
-        maxHeight: FILE_LIMITS.COVER_MAX_HEIGHT,
-        quality: 0.85,
-      });
-      toast.dismiss();
-
-      const coverFile = new File([compressed], 'cover.jpg', { type: 'image/jpeg' });
-      const result = await uploadToR2(coverFile, 'avatars', `${targetUserId}/cover-${Date.now()}.jpg`, session.access_token);
-
-      if (activeUserId.current !== targetUserId) return;
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ cover_url: result.url })
-        .eq('id', targetUserId);
-      if (updateError) throw updateError;
-      if (activeUserId.current !== targetUserId) return;
-      setCoverUrl(result.url);
-      // Only remove the replaced image after the new cover is saved successfully.
-      if (coverUrl) {
-        try { await deleteFromR2(coverUrl.split('/').slice(-2).join('/')); }
-        catch (error) { console.error('Error deleting old cover:', error); }
-      }
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
-      onCoverUpdated?.();
-      toast.success(t('coverUpdated'));
-    } catch (error) {
-      toast.error(t('coverUploadFailed'));
-    } finally {
-      setUploadingCover(false);
     }
   };
 
@@ -405,84 +253,13 @@ export const EditProfile = ({ onSaved, onCoverUpdated }: { onSaved?: () => void;
 
   return (
     <>
-      {coverCrop && <CoverCropper image={coverCrop.image} onCropComplete={handleCoverCropComplete} onCancel={() => setCoverCrop(null)} />}
-      {cropImage && (
-        <AvatarCropper
-          image={cropImage}
-          onCropComplete={handleCropComplete}
-          onCancel={() => setCropImage(null)}
-        />
-      )}
       <Card className="overflow-visible mx-3 sm:mx-0 rounded-xl shadow-sm">
         <CardHeader className="pb-2">
           <CardTitle className="text-base sm:text-lg">{t('editProfileTitle')}</CardTitle>
         </CardHeader>
-        <div className="relative">
-          <div className="w-full bg-gradient-to-r from-primary/20 to-primary-glow/20 overflow-hidden" style={{aspectRatio: PROFILE_COVER.cssAspect}}>
-            {coverUrl && (
-              <img
-                src={coverUrl}
-                alt="Cover"
-                className="w-full h-full object-cover"
-              />
-            )}
-          </div>
-          <div className="absolute top-3 right-3">
-            <Label htmlFor="cover" className="cursor-pointer">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={uploadingCover}
-                asChild
-                className="shadow-md"
-              >
-                <span>
-                  <Upload className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">
-                    {uploadingCover ? t('loadingShort') : t('editCoverBtn')}
-                  </span>
-                </span>
-              </Button>
-            </Label>
-            <Input
-              id="cover"
-              type="file"
-              accept="image/*"
-              onChange={handleCoverUpload}
-              className="hidden"
-              disabled={uploadingCover}
-            />
-          </div>
-        </div>
-        <p className="px-4 sm:px-6 py-3 text-xs text-muted-foreground">{tDynamic({vi: 'Ảnh bìa khuyên dùng 1702 × 630 px; có thể kéo và phóng to để căn chỉnh trước khi lưu.', en: 'Recommended cover: 1702 × 630 px. Drag and zoom to frame it before saving.'})}</p>
         <CardContent className="px-4 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="flex flex-col items-center gap-4">
-              <Avatar className="w-28 h-28 md:w-32 md:h-32 mt-4 border-4 border-background">
-                {avatarUrl && <AvatarImage src={avatarUrl} />}
-                <AvatarFallback className="text-4xl">
-                  {username?.[0]?.toUpperCase() || 'U'}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col items-center gap-2">
-                <Label htmlFor="avatar" className="cursor-pointer">
-                  <Button type="button" variant="outline" disabled={uploading} asChild>
-                    <span>
-                      <Upload className="w-4 h-4 mr-2" />
-                      {uploading ? t('loadingShort') : t('uploadAvatarBtn')}
-                    </span>
-                  </Button>
-                </Label>
-                <Input
-                  id="avatar"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                  disabled={uploading}
-                />
-              </div>
               <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 w-full">
                 <p className="text-sm font-medium text-foreground">@{username || 'username'}</p>
                 <span className="text-muted-foreground">·</span>

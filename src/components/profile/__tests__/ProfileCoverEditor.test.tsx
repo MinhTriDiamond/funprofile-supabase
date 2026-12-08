@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {EditProfile} from '../EditProfile';
-const m = vi.hoisted(() => ({upload: vi.fn(), remove: vi.fn(), update: vi.fn(), save: vi.fn(), compress: vi.fn(), blob: new Blob(['cropped'], {type:'image/jpeg'})}));
+import {ProfileCoverEditor} from '../ProfileCoverEditor';
+const m = vi.hoisted(() => ({changed: vi.fn(), upload: vi.fn(), remove: vi.fn(), update: vi.fn(), save: vi.fn(), compress: vi.fn(), blob: new Blob(['cropped'], {type:'image/jpeg'})}));
 vi.mock('@/hooks/useCurrentUser', () => ({useCurrentUser: () => ({userId: 'owner'})}));
 vi.mock('@tanstack/react-query', () => ({useQueryClient: () => ({invalidateQueries: vi.fn()})}));
 vi.mock('@/integrations/supabase/client', () => ({supabase: {auth: {getSession: async () => ({data: {session: {user: {id:'owner'}, access_token:'test'}}})}, from: () => ({select: () => ({eq: () => ({single: async () => ({data:{username:'owner',cover_url:'https://media.fun.rich/owner/old.jpg'}})})}), update: m.update})}}));
@@ -23,9 +23,8 @@ beforeEach(() => {
 });
 afterEach(() => {cleanup();vi.clearAllMocks();vi.unstubAllGlobals();});
 async function chooseCover() {
-  const result=render(<EditProfile />);
-  await waitFor(() => expect(screen.getByDisplayValue('owner')).toBeTruthy());
-  fireEvent.change(result.container.querySelector('#cover')!, {target:{files:[new File(['original'], 'cover.png', {type:'image/png'})]}});
+  const result=render(<ProfileCoverEditor userId="owner" coverUrl="https://media.fun.rich/owner/old.jpg" onCoverUpdated={m.changed} />);
+  fireEvent.change(result.container.querySelector('input[type=file]')!, {target:{files:[new File(['original'], 'cover.png', {type:'image/png'})]}});
   return result;
 }
 it('opens framing first; cancelling never uploads or updates the profile', async () => {
@@ -42,4 +41,19 @@ it('uploads the cropped image and keeps the old cover if profile saving fails', 
   await waitFor(() => expect(m.save).toHaveBeenCalledWith('id','owner'));
   expect((m.compress.mock.calls[0][0] as File).size).toBe(m.blob.size);
   expect(m.remove).not.toHaveBeenCalled();
+});
+
+it('saves a cropped cover and notifies the header after saving', async () => {
+  await chooseCover();
+  fireEvent.click(screen.getByText('Apply crop'));
+  await waitFor(() => expect(m.changed).toHaveBeenCalledWith('https://media.fun.rich/owner/new.jpg'));
+  expect(m.update).toHaveBeenCalledWith({cover_url:'https://media.fun.rich/owner/new.jpg'});
+  expect(m.remove).toHaveBeenCalledWith('owner/old.jpg');
+  expect(m.save.mock.invocationCallOrder[0]).toBeLessThan(m.remove.mock.invocationCallOrder[0]);
+});
+it('does not offer cropping or upload for another account', () => {
+  const result=render(<ProfileCoverEditor userId="other" onCoverUpdated={m.changed} />);
+  fireEvent.change(result.container.querySelector('input[type=file]')!, {target:{files:[new File(['original'],'cover.png',{type:'image/png'})]}});
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(m.upload).not.toHaveBeenCalled();
 });
