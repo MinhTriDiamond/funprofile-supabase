@@ -1144,3 +1144,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Bỏ ảnh bìa/avatar, input upload và handler ảnh bị lặp khỏi EditProfile; giữ các trường thông tin và cơ chế lưu hiện có. Nút cover cũ chỉ chuyển tab edit nên chuyển luồng chọn/cắt/nén/lưu cover sang ProfileCoverEditor đặt ngay trên ảnh bìa. AvatarEditor đầu trang giữ nguyên.
 - Giữ crop 1702:630, kiểm phiên/tài khoản, chỉ xóa cover cũ sau lưu DB thành công, cập nhật header và invalidation profile. Không đổi dữ liệu thật khi thử. Memory index không có trong checkout.
 - tsgo, build và 4 test luồng cover đạt: hủy không ghi, lưu/callback thành công, giữ ảnh cũ khi DB lỗi, từ chối tài khoản khác. Chưa kiểm thiết bị Android/iPhone thật; chờ Preview, chưa merge.
+
+### 08/12/2026 — SAU: tinh gọn Edit Profile #170 đã merge
+- Cha duyệt Preview https://af48dff3.funprofile-supabase.pages.dev/angelquangvu và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/170 đã squash merge, commit `42ddfbae035358882e00312b01cbce30f767068d`; nhánh sửa đã xóa. Head được duyệt `3a60fc9e75e276aa5661278491faf615352f4457`, Cloudflare Preview SUCCESS.
+- Bỏ ảnh bìa/avatar và upload bị lặp khỏi Edit Profile; giữ các trường thông tin và cơ chế lưu. Nút ảnh bìa đầu trang mở trực tiếp chọn/cắt/nén/lưu ảnh thay vì chuyển tab edit. Camera avatar đầu trang giữ nguyên. Biểu mẫu ngắn hơn, thao tác ảnh tập trung đúng vị trí ảnh.
+- Giữ tỷ lệ cover 1702:630, kiểm tài khoản/phiên, chỉ xóa ảnh cũ sau lưu DB thành công và cập nhật header. tsgo/build (30,91 giây)/4 test cover đạt; chưa đổi ảnh thật hoặc kiểm thiết bị Android/iPhone thật. Chưa xác minh production sau deploy; Cloudflare tự triển khai main.
+- Nhánh `docs/quang-vu-profile-edit-simplify-result` chỉ ghi thư kết quả, runtime giữ nguyên bản đã duyệt. Khôi phục bằng PR revert #170 qua Preview nếu cần.
