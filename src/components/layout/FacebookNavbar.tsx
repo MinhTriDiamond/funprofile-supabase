@@ -61,6 +61,7 @@ export const AppNavbar = () => {
   const location = useLocation();
   const { t, language, setLanguage } = useLanguage();
   const isMobileOrTablet = useIsMobileOrTablet();
+  const [showLanguages, setShowLanguages] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAngelChatOpen, setIsAngelChatOpen] = useState(false);
   const [showStartLiveDialog, setShowStartLiveDialog] = useState(false);
@@ -237,37 +238,21 @@ export const AppNavbar = () => {
           {/* Notification for mobile/tablet */}
           {isMobileOrTablet && <NotificationDropdown />}
 
-          {/* Avatar button - mobile/tablet - go to profile like Facebook */}
-          {isMobileOrTablet && isLoggedIn && currentUserId && (
-            <button
-              onClick={() => navigate(`/profile/${currentUserId}`)}
-              aria-label={t('navMyProfile')}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Avatar className="w-8 h-8 border-2 border-gold/40 hover:border-gold transition-colors">
-                <AvatarImage src={profile?.avatar_url || ''} sizeHint="sm" />
-                <AvatarFallback className="bg-primary/20 text-primary text-xs font-bold">
-                  {profile?.username?.[0]?.toUpperCase() || 'U'}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          )}
-
-
-
           {/* Desktop only: Music button for all users */}
           {!isMobileOrTablet && (
             <ValentineMusicButton variant="desktop" />
           )}
 
-          {/* Desktop only: Gift + Notification Bell + Avatar with Dropdown */}
-          {!isMobileOrTablet && isLoggedIn && (
+          {/* Shared account menu on desktop, tablet and mobile */}
+          {isLoggedIn && currentUserId && (
             <div className="flex items-center gap-3">
-              <GiftNavButton variant="desktop" />
-              <NotificationDropdown />
+              {!isMobileOrTablet && <>
+                <GiftNavButton variant="desktop" />
+                <NotificationDropdown />
+              </>}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex-shrink-0" aria-label={t('navProfileMenu')}>
+                  <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('navProfileMenu')}>
                     <Avatar className="w-9 h-9 border-2 border-gold/30 hover:border-gold transition-colors cursor-pointer">
                       <AvatarImage src={profile?.avatar_url || ''} />
                       <AvatarFallback className="bg-primary/20 text-primary text-sm">
@@ -276,11 +261,11 @@ export const AppNavbar = () => {
                     </Avatar>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 bg-card border border-border shadow-lg z-50">
+                <DropdownMenuContent align="end" collisionPadding={8} className="w-72 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain bg-card border border-border shadow-lg z-50">
                   {/* Go to Profile - with user avatar and name */}
                   <DropdownMenuItem 
                     onClick={() => navigate(`/profile/${currentUserId}`)}
-                    className="cursor-pointer gap-3 p-3"
+                    className="cursor-pointer gap-3 p-3 min-h-11"
                   >
                     <Avatar className="w-10 h-10 border-2 border-gold/30">
                       <AvatarImage src={profile?.avatar_url || ''} />
@@ -288,15 +273,14 @@ export const AppNavbar = () => {
                         {profile?.username?.[0]?.toUpperCase() || 'U'}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-semibold text-foreground">{profile?.display_name || profile?.username || t('notifGenericUser')}</span>
+                    <span className="min-w-0 truncate font-semibold text-foreground">{profile?.display_name || profile?.username || t('notifGenericUser')}</span>
                   </DropdownMenuItem>
                   
                   <DropdownMenuSeparator />
                   
                   {/* Language Switcher - Collapsible */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="flex items-center justify-between w-full px-2 py-2 text-sm hover:bg-accent rounded-md transition-colors">
+                  <div>
+                      <button type="button" aria-expanded={showLanguages} onClick={() => setShowLanguages(value => !value)} className="flex min-h-11 items-center justify-between w-full px-2 py-2 text-sm hover:bg-accent rounded-md transition-colors">
                         <div className="flex items-center gap-2">
                           <Globe className="w-4 h-4" />
                           <span>{t('language')}</span>
@@ -310,14 +294,15 @@ export const AppNavbar = () => {
                           <span className="text-xs text-muted-foreground">{language.toUpperCase()}</span>
                         </div>
                       </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="left" align="start" className="min-w-[200px]">
+                    {showLanguages && (
                       <div className="grid grid-cols-2 gap-1 p-2">
                         {languageOptions.map((lang) => (
                           <button
                             key={lang.code}
+                            type="button"
+                            aria-pressed={language === lang.code}
                             onClick={() => setLanguage(lang.code)}
-                            className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-sm transition-colors ${
+                            className={`flex items-center gap-2 min-h-11 px-2 py-1.5 rounded-md text-sm transition-colors ${
                               language === lang.code
                                 ? 'bg-primary/10 text-primary font-medium'
                                 : 'hover:bg-accent text-foreground'
@@ -332,15 +317,15 @@ export const AppNavbar = () => {
                           </button>
                         ))}
                       </div>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    )}
+                  </div>
                   
                   <DropdownMenuSeparator />
                   
                   {/* Settings */}
                   <DropdownMenuItem
                     onClick={() => navigate('/settings')}
-                    className="cursor-pointer gap-2"
+                    className="cursor-pointer gap-2 min-h-11"
                   >
                     <Settings className="w-4 h-4" />
                     <span>{t('settings')}</span>
@@ -348,7 +333,7 @@ export const AppNavbar = () => {
 
                   <DropdownMenuItem
                     onClick={forceAppUpdate}
-                    className="cursor-pointer gap-2"
+                    className="cursor-pointer gap-2 min-h-11"
                   >
                     <RefreshCw className="w-4 h-4" />
                     <span>{t('navUpdateApp')}</span>
@@ -382,7 +367,7 @@ export const AppNavbar = () => {
                       await supabase.auth.signOut();
                       navigate('/auth');
                     }}
-                    className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                    className="cursor-pointer gap-2 min-h-11 text-destructive focus:text-destructive"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{t('signOut')}</span>

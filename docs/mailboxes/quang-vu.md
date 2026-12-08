@@ -1122,3 +1122,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Mobile/tablet gộp + và … thành một Menu 9 ô, giữ bốn chức năng tạo nội dung và các công cụ quà/ví/nhạc. Giảm hai trigger xuống một, tên chức năng rõ ràng; menu tự cuộn theo chiều cao màn hình. Desktop giữ các điều khiển hiện có.
 - tsgo, 6 test và build (22,99 giây) đạt. Chưa thử Android/iPhone thật hoặc xác minh production sau deploy. Cloudflare tự triển khai main.
 - Nhánh `docs/quang-vu-header-grid-menu-result` chỉ ghi thư kết quả, không thay runtime đã duyệt. Khôi phục bằng PR revert #163 qua Preview nếu cần.
+
+### 08/12/2026 — TRƯỚC: menu avatar mobile
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm tra và sửa avatar navbar mobile/tablet mở menu tài khoản dùng chung desktop: hồ sơ, ngôn ngữ, cài đặt, cập nhật app, đăng xuất; giữ quyền quản trị. Nhánh `fix/quang-vu-mobile-avatar-menu`. Phạm vi navbar và kiểm chứng responsive, không đổi backend/route/auth logic; qua Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: menu avatar mobile, chờ Preview
+- Nguyên nhân: mobile/tablet dùng nút chuyển thẳng tới hồ sơ, dropdown tài khoản chỉ render desktop. Dùng chung dropdown trên mọi kích thước khi đã đăng nhập; giữ lối tới hồ sơ, settings, forceAppUpdate và signOut hiện có, giữ điều kiện quyền admin/founder.
+- Ngôn ngữ mở inline trong menu thay vì popup con bên trái; giới hạn rộng theo viewport và cuộn theo chiều cao, vùng chạm tối thiểu 40px trigger/44px mục chính. Không tạo route/backend mới. Memory index không có trong checkout.
+- tsgo/build (24,27 giây) và 14 test (8 avatar + 6 Menu 9 ô) đạt: mobile/desktop, điều hướng, quyền, ngôn ngữ, cập nhật, đăng xuất mock, pointer và bàn phím. Chưa thử thiết bị Android/iPhone thật, chưa merge; chờ Cha xem Cloudflare Preview.
