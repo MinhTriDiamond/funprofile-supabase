@@ -15,14 +15,8 @@ import {
   Users,
   MessageCircle,
   Menu,
-  MoreHorizontal,
   Wallet,
   Film,
-  Plus,
-  PencilLine,
-  CirclePlus,
-  Clapperboard,
-  Video,
   User,
   LogOut,
   Globe,
@@ -37,7 +31,7 @@ import { AngelChatWidget } from '@/components/angel-ai';
 import { PetNavHoverButton } from '@/modules/pet/components/PetNavHoverButton';
 import { GiftNavButton } from '@/components/donations/GiftNavButton';
 import { ValentineMusicButton } from '@/components/layout/ValentineMusicButton';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { HeaderGridMenu } from './HeaderGridMenu';
 import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -238,108 +232,7 @@ export const AppNavbar = () => {
             <InlineSearch />
           </div>
 
-          {isMobileOrTablet && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="fun-icon-btn group relative"
-                  aria-label={t('navCreateContent')}
-                  title={t('navCreateContent')}
-                >
-                  <Plus className="w-5 h-5 text-primary group-hover:text-white group-hover:drop-shadow-[0_0_8px_hsl(142_76%_36%/0.6)] transition-all duration-300" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8} className="w-64 bg-card border border-border shadow-xl z-50 p-1.5">
-                <DropdownMenuItem
-                  onClick={() => navigate('/?compose=post')}
-                  className="cursor-pointer gap-3 px-3 py-3 text-base font-medium"
-                >
-                  <PencilLine className="w-5 h-5" />
-                  <span>{t('navCreatePostMenu')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => navigate('/?compose=story_media')}
-                  className="cursor-pointer gap-3 px-3 py-3 text-base font-medium"
-                >
-                  <CirclePlus className="w-5 h-5" />
-                  <span>{t('navCreateStoryMenu')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => navigate('/reels?create=1')}
-                  className="cursor-pointer gap-3 px-3 py-3 text-base font-medium"
-                >
-                  <Clapperboard className="w-5 h-5" />
-                  <span>{t('navCreateReelMenu')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setShowStartLiveDialog(true)}
-                  className="cursor-pointer gap-3 px-3 py-3 text-base font-medium"
-                >
-                  <Video className="w-5 h-5" />
-                  <span>{t('navGoLiveMenu')}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          {/* Gift button for mobile/tablet */}
-          {isMobileOrTablet && isLoggedIn && (
-            <div className="hidden sm:block">
-              <GiftNavButton variant="desktop" />
-            </div>
-          )}
-
-          {isMobileOrTablet && (
-            <div className="hidden sm:block">
-            <button 
-              className="fun-icon-btn-gold group" 
-              aria-label={t('navWallet')}
-              onClick={() => navigate('/wallet')}
-            >
-              <Wallet className="w-5 h-5 text-gold drop-shadow-[0_0_6px_hsl(48_96%_53%/0.5)] group-hover:drop-shadow-[0_0_12px_hsl(48_96%_53%/0.8)] transition-all duration-300" />
-            </button>
-            </div>
-          )}
-
-          {/* Music button for mobile/tablet */}
-          {isMobileOrTablet && (
-            <div className="hidden sm:block">
-              <ValentineMusicButton variant="mobile" />
-            </div>
-          )}
-
-          {/* Keep secondary actions reachable without pushing the profile off-screen. */}
-          {isMobileOrTablet && (
-            <div className="sm:hidden shrink-0">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="fun-icon-btn" aria-label={t('more')}>
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent forceMount align="end" className="w-64 max-w-[calc(100vw-1rem)] p-3 data-[state=closed]:hidden sm:hidden">
-                  <div className="flex items-start justify-around gap-2 text-center text-xs">
-                    {isLoggedIn && (
-                      <div className="flex min-w-0 flex-col items-center gap-2">
-                        <GiftNavButton variant="desktop" />
-                        <span className="break-words">{t('gift')}</span>
-                      </div>
-                    )}
-                    <div className="flex min-w-0 flex-col items-center gap-2">
-                      <button className="fun-icon-btn-gold" aria-label={t('navWallet')} onClick={() => navigate('/wallet')}>
-                        <Wallet className="w-5 h-5 text-gold" />
-                      </button>
-                      <span className="break-words">{t('navWallet')}</span>
-                    </div>
-                    <div className="flex min-w-0 flex-col items-center gap-2">
-                      <ValentineMusicButton variant="desktop" />
-                      <span className="break-words">{t('musicControl')}</span>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
+          {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
           {/* Notification for mobile/tablet */}
           {isMobileOrTablet && <NotificationDropdown />}
