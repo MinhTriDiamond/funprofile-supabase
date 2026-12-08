@@ -1130,3 +1130,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Nguyên nhân: mobile/tablet dùng nút chuyển thẳng tới hồ sơ, dropdown tài khoản chỉ render desktop. Dùng chung dropdown trên mọi kích thước khi đã đăng nhập; giữ lối tới hồ sơ, settings, forceAppUpdate và signOut hiện có, giữ điều kiện quyền admin/founder.
 - Ngôn ngữ mở inline trong menu thay vì popup con bên trái; giới hạn rộng theo viewport và cuộn theo chiều cao, vùng chạm tối thiểu 40px trigger/44px mục chính. Không tạo route/backend mới. Memory index không có trong checkout.
 - tsgo/build (24,27 giây) và 14 test (8 avatar + 6 Menu 9 ô) đạt: mobile/desktop, điều hướng, quyền, ngôn ngữ, cập nhật, đăng xuất mock, pointer và bàn phím. Chưa thử thiết bị Android/iPhone thật, chưa merge; chờ Cha xem Cloudflare Preview.
+
+### 08/12/2026 — SAU: menu avatar mobile #165 đã merge
+- Cha duyệt Preview https://74c4a553.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/165 đã squash merge, commit `1b666c7e1f373fce4ac2848e38bbf3a4bf431d2d`; nhánh sửa đã xóa. Head được duyệt `b8932d2e1268ae519a87f28120a8d9ba316b888a`, Cloudflare Preview SUCCESS.
+- Avatar mobile/tablet trước đây chỉ chuyển tới hồ sơ; nay mở menu dùng chung desktop gồm Hồ sơ, Ngôn ngữ, Cài đặt, Cập nhật ứng dụng và Đăng xuất. Giữ quyền quản trị; ngôn ngữ mở inline, menu giới hạn viewport và cuộn dọc để dùng trên màn hình nhỏ.
+- tsgo, build (24,27 giây), 14 test (8 avatar + 6 Menu 9 ô) đạt; thao tác update/signOut được mock, không dùng phiên thật. Chưa thử thiết bị Android/iPhone thật, chưa xác minh production sau deploy. Cloudflare tự triển khai main.
+- Nhánh `docs/quang-vu-mobile-avatar-menu-result` chỉ cập nhật thư kết quả, không thay runtime. Khôi phục phạm vi thay đổi bằng PR revert #165 qua Preview nếu cần.
