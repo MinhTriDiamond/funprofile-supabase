@@ -34,12 +34,12 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const STORAGE_KEY = 'fun_profile_language';
 
 const detectBrowserLanguage = (): Language => {
-  if (typeof navigator === 'undefined') return 'vi';
+  if (typeof navigator === 'undefined') return 'en';
   const browserLang = navigator.language.toLowerCase();
   for (const lang of SUPPORTED_LANGUAGES) {
     if (browserLang.startsWith(lang)) return lang;
   }
-  return 'vi';
+  return 'en';
 };
 
 const getInitialLanguage = (): Language => {
