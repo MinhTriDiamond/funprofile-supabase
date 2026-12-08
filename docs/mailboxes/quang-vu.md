@@ -1166,3 +1166,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Mục hiện ít nhất 50% liên tục 1 giây khi app đang mở được ghi đọc theo lô; không tính phần ngoài màn hình, lướt nhanh hoặc nền. Nút đánh dấu tất cả xử lý cả lịch sử; trang giải thích giới hạn 100 mục. Nếu còn hơn 99 mục cũ chưa đọc thì huy hiệu 99+ vẫn đúng.
 - tsgo/build (1 phút 6 giây)/22 test đạt: 8 bộ đếm/seen và 14 hồi quy menu. Không đổi thông báo thật để thử, chưa kiểm thiết bị thật hoặc xác minh riêng tài khoản production. Cloudflare tự triển khai main; chưa xác minh sau deploy.
 - Nhánh `docs/quang-vu-notification-unread-result` chỉ ghi thư kết quả, không thay runtime đã duyệt. Có thể khôi phục hành vi bằng PR revert #172 qua Preview; thao tác đã đọc của người dùng không tự hoàn lại khi revert code.
+
+### 08/12/2026 — TRƯỚC: bấm Trang chủ về đầu và làm mới
+- Cha xác nhận Telegram. Quang Vũ kiểm tra/sửa nút Home thanh dưới: từ trang khác về đầu bảng tin, bấm lại tại Home về đầu và tải nội dung mới; nhánh `fix/quang-vu-home-refresh` từ main mới nhất. Phạm vi MobileBottomNav, trang bảng tin/hook cuộn/làm mới liên quan và test. Không reload toàn app, không đổi route/backend; Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: Home về đầu và làm mới, chờ Preview
+- Nút Home thanh dưới trước đây chỉ navigate('/') nên cùng route không cuộn/làm mới. Nay gửi intent qua location state: bấm từ trang khác hoặc ngay tại Home đều cuộn đúng main data-app-scroll về 0 và làm mới feed. Cùng Home dùng replace để không chồng lịch sử; POP/Back không làm mới theo intent cũ.
+- Reset cache phân trang về trang đầu chỉ cho user hiện tại, hủy lượt fetch cũ rồi refetch trang đầu và highlighted posts; giữ cache trang đầu khi lỗi mạng. Bấm lặp gom cùng lượt đang chạy; tạm chặn tải trang kế và hiện trạng thái tải trong lúc Home refresh. Không reload toàn app, không đổi route/backend/phiên ví hay draft composer.
+- tsgo và 6 test đạt: Home cùng/khác trang, Back, bấm lặp, chỉ fetch trang đầu/không đụng user khác, giữ nội dung khi lỗi mạng. Build đạt (25,81 giây); chờ Cloudflare Preview, chưa merge; chưa thử Android/iPhone thật. Memory index không có trong checkout.

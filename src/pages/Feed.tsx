@@ -14,6 +14,7 @@ import { FacebookLeftSidebar } from '@/components/feed/FacebookLeftSidebar';
 import { FacebookRightSidebar } from '@/components/feed/FacebookRightSidebar';
 import { StoriesBar } from '@/components/feed/StoriesBar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useHomeButtonRefresh } from '@/hooks/useHomeButtonRefresh';
 import { useFeedPosts } from '@/hooks/useFeedPosts';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import ScrollToTopButton from '@/components/common/ScrollToTopButton';
@@ -67,6 +68,8 @@ MemoRightSidebar.displayName = 'MemoRightSidebar';
 const Feed = () => {
   const { userId: currentUserId } = useCurrentUser();
   const { t } = useLanguage();
+  const feedScrollRef = useRef<HTMLElement>(null);
+  const refreshingHome = useHomeButtonRefresh(feedScrollRef, currentUserId);
   const { isCompact, isReadingMode, reducedMotion } = useHomeFeedLayout();
   const [isLovehubHiddenMobile, setIsLovehubHiddenMobile] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -98,12 +101,12 @@ const Feed = () => {
   const loadingMoreRef = useRef(false);
 
   const loadNextPage = useCallback(() => {
-    if (!hasNextPage || isFetchingNextPage || loadingMoreRef.current) return;
+    if (refreshingHome || !hasNextPage || isFetchingNextPage || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     fetchNextPage().finally(() => {
       loadingMoreRef.current = false;
     });
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [refreshingHome, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-app-scroll]');
@@ -204,8 +207,9 @@ const Feed = () => {
       <div className="relative z-[1]">
         <FacebookNavbar />
       
-      <main data-app-scroll className="app-main app-pb-nav">
+      <main ref={feedScrollRef} data-app-scroll aria-busy={refreshingHome} className="app-main app-pb-nav">
         <PullToRefreshContainer onRefresh={handlePullRefresh}>
+          {refreshingHome && <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-primary"><Loader2 className="h-4 w-4 animate-spin" />{t('loadingShort')}</div>}
           <div className="w-full max-w-screen-2xl mx-auto px-0 sm:px-6 lg:px-2">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-2 md:gap-4 pt-0 pb-2 md:pb-4">
               {/* Left Sidebar - Hidden on mobile/tablet */}

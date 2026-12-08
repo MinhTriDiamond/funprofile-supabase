@@ -59,7 +59,7 @@ export const MobileBottomNav = memo(() => {
   }, [navigate]);
 
   const navItems = [
-    { icon: Home, label: 'Home', path: '/', action: () => handleNavigate('/') },
+    { icon: Home, label: 'Home', path: '/', action: () => navigate('/', { replace: location.pathname === '/', state: { refreshHome: true } }) },
     { icon: Film, label: t('reels'), path: '/reels', action: () => handleNavigate('/reels') },
     { icon: Award, label: t('navHonorBoard'), isCenter: true, action: () => setHonorBoardOpen(true) },
     { icon: MessageCircle, label: t('chat'), path: '/chat', action: () => handleNavigate('/chat') },
