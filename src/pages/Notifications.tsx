@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -25,6 +25,9 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { PullToRefreshContainer } from "@/components/common/PullToRefreshContainer";
+
+import { useNotificationReadState } from '@/hooks/useNotificationReadState';
+import { useSeenNotifications } from '@/hooks/useSeenNotifications';
 
 type NotificationFilter = "all" | "reactions" | "comments" | "shares" | "friends" | "donations" | "pet" | "system";
 
@@ -75,9 +78,11 @@ const FraudDetails = ({ type, metadata: m, formatWithEmails }: { type: string; m
 const Notifications = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { t } = useLanguage();
+  const { t, tDynamic } = useLanguage();
   const dateLocale = useDateLocale();
   const { userId, isLoading: authLoading } = useCurrentUser();
+  const { unreadCount, markRead } = useNotificationReadState(userId);
+  const listRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const [expandedNotifications, setExpandedNotifications] = useState<Set<string>>(new Set());
 
@@ -119,31 +124,6 @@ const Notifications = () => {
     },
     enabled: !!userId,
   });
-
-  // Real-time subscription
-  useEffect(() => {
-    if (!userId) return;
-
-    const channel = supabase
-      .channel(`notifications-page-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["notifications-page", userId] });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId, queryClient]);
 
   const filterNotifications = (notifs: NotificationWithActor[]) => {
     switch (filter) {
@@ -328,28 +308,8 @@ const Notifications = () => {
 
   };
 
-  const markAsRead = async (notificationId: string) => {
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("id", notificationId);
-    
-    queryClient.invalidateQueries({ queryKey: ["notifications-page", userId] });
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-  };
-
-  const markAllAsRead = async () => {
-    if (!userId) return;
-    
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("user_id", userId)
-      .eq("read", false);
-    
-    queryClient.invalidateQueries({ queryKey: ["notifications-page", userId] });
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-  };
+  const markAsRead = (notificationId: string) => markRead([notificationId]);
+  const markAllAsRead = () => markRead();
 
   const handleNotificationClick = async (notification: NotificationWithActor) => {
     if (!notification.read) {
@@ -364,7 +324,8 @@ const Notifications = () => {
   const allFiltered = filterNotifications(notifications);
   const fraudNotifications = allFiltered.filter(n => FRAUD_TYPES.includes(n.type));
   const filteredNotifications = allFiltered.filter(n => !FRAUD_TYPES.includes(n.type));
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const seenRevision = useMemo(() => ({notifications, filter}), [notifications, filter]);
+  useSeenNotifications(listRef, seenRevision, !isLoading, markRead);
 
   const filterOptions = [
     { value: "all", label: t("benAll"), icon: Bell },
@@ -446,9 +407,15 @@ const Notifications = () => {
       </div>
 
       {/* Notifications List */}
-      <div data-app-scroll className="fixed inset-x-0 overflow-y-auto" style={{ top: 'calc(var(--header-h) + var(--safe-top) + 100px)', bottom: 0, paddingBottom: 'calc(var(--mbn-h) + var(--safe-bottom) + 8px)' }}>
+      <div ref={listRef} data-app-scroll className="fixed inset-x-0 overflow-y-auto" style={{ top: 'calc(var(--header-h) + var(--safe-top) + 100px)', bottom: 0, paddingBottom: 'calc(var(--mbn-h) + var(--safe-bottom) + 8px)' }}>
         <div className="max-w-3xl mx-auto">
         <PullToRefreshContainer onRefresh={handlePullRefresh}>
+          {notifications.length >= 100 && (
+            <p className="px-4 py-2 text-xs text-muted-foreground">{tDynamic({
+              vi: 'Đang hiển thị 100 thông báo gần nhất. Số chưa đọc bao gồm cả thông báo cũ; dùng “Đánh dấu tất cả đã đọc” nếu đã xem xong.',
+              en: 'Showing the latest 100 notifications. The unread count includes older notifications; use “Mark all as read” when you are done.',
+            })}</p>
+          )}
           <div className="divide-y divide-border">
             {isLoading ? (
               <div className="p-3 space-y-3" aria-label={t("notLoadingLabel")}>
@@ -488,6 +455,7 @@ const Notifications = () => {
                   {fraudNotifications.map((notification) => (
                     <div
                       key={notification.id}
+                      data-unread-notification={!notification.read ? notification.id : undefined}
                       onClick={() => handleNotificationClick(notification)}
                       className={cn(
                         "flex items-start gap-3 p-4 cursor-pointer transition-all duration-300",
@@ -547,6 +515,7 @@ const Notifications = () => {
               {filteredNotifications.map((notification) => (
                 <div
                   key={notification.id}
+                      data-unread-notification={!notification.read ? notification.id : undefined}
                   onClick={() => handleNotificationClick(notification)}
                   className={cn(
                     "flex items-start gap-3 p-4 cursor-pointer transition-all duration-300",

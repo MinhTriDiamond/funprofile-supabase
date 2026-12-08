@@ -3,7 +3,8 @@
  */
 
 import { Bell, CheckCheck, Shield } from 'lucide-react';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +16,8 @@ import type { NotificationWithDetails } from '@/components/layout/notifications/
 import { formatDistanceToNow } from 'date-fns';
 import { useDateLocale } from '@/hooks/useDateLocale';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useNotificationReadState } from '@/hooks/useNotificationReadState';
+import { useSeenNotifications } from '@/hooks/useSeenNotifications';
 import funLogo from '@/assets/fun-profile-logo.png';
 
 import {
@@ -37,9 +40,9 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
   const { userId } = useCurrentUser();
   const { t, language } = useLanguage();
   const dateLocale = useDateLocale();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { unreadCount, markRead } = useNotificationReadState(userId);
+  const listRef = useRef<HTMLDivElement>(null);
   const [hasNewNotification, setHasNewNotification] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationWithDetails[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
   const [open, setOpen] = useState(false);
   const prevCountRef = useRef(0);
@@ -49,78 +52,40 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
     isMobileRef.current = window.innerWidth < 768;
   }, []);
 
-  const fetchNotifications = useCallback(async () => {
-    if (!userId) return;
-    const { data } = await supabase
-      .from('notifications')
-      .select(`
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['notifications-preview', userId, activeTab],
+    enabled: !!userId && open, staleTime: 0,
+    queryFn: async () => {
+      let request = supabase.from('notifications').select(`
         id, type, read, created_at, post_id, metadata,
         actor:profiles!notifications_actor_id_fkey (id, username, avatar_url, full_name),
         post:posts!notifications_post_id_fkey (id, content)
-      `)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(10);
+      `).eq('user_id', userId!);
+      if (activeTab === 'unread') request = request.eq('read', false);
+      const { data, error } = await request.order('created_at', { ascending: false }).limit(10);
+      if (error) throw error;
+      return (data ?? []) as unknown as NotificationWithDetails[];
+    },
+  });
 
-    if (data) {
-      setNotifications(data as unknown as NotificationWithDetails[]);
-      const count = data.filter(n => !n.read).length;
-      if (count > prevCountRef.current) {
-        setHasNewNotification(true);
-        setTimeout(() => setHasNewNotification(false), 3000);
-      }
-      prevCountRef.current = count;
-      setUnreadCount(count);
+  useEffect(() => {
+    if (unreadCount > prevCountRef.current) {
+      setHasNewNotification(true);
+      const timer = setTimeout(() => setHasNewNotification(false), 3000);
+      prevCountRef.current = unreadCount;
+      return () => clearTimeout(timer);
     }
-  }, [userId]);
+    setHasNewNotification(false);
+    prevCountRef.current = unreadCount;
+  }, [unreadCount]);
 
-  // Fetch unread count always; fetch full list when popover opens
-  useEffect(() => {
-    if (!userId) return;
-    let isMounted = true;
-
-    const fetchCount = async () => {
-      const { count } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('read', false);
-      if (isMounted && count !== null) {
-        if (count > prevCountRef.current) {
-          setHasNewNotification(true);
-          setTimeout(() => setHasNewNotification(false), 3000);
-        }
-        prevCountRef.current = count;
-        setUnreadCount(count);
-      }
-    };
-
-    fetchCount();
-
-    const channel = supabase
-      .channel(`notif-count-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        () => { if (isMounted) { fetchCount(); if (open) fetchNotifications(); } })
-      .subscribe();
-
-    return () => {
-      isMounted = false;
-      supabase.removeChannel(channel);
-    };
-  }, [userId, open, fetchNotifications]);
-
-  useEffect(() => {
-    if (open) fetchNotifications();
-  }, [open, fetchNotifications]);
-
-  const markAllAsRead = async () => {
-    if (!userId) return;
-    await supabase.from('notifications').update({ read: true }).eq('user_id', userId).eq('read', false);
-    fetchNotifications();
-  };
+  useEffect(() => { setOpen(false); }, [userId]);
+  const seenRevision = useMemo(() => ({notifications, activeTab}), [notifications, activeTab]);
+  useSeenNotifications(listRef, seenRevision, open, markRead);
+  const markAllAsRead = () => markRead();
 
   const handleNotificationClick = async (notification: NotificationWithDetails) => {
-    await supabase.from('notifications').update({ read: true }).eq('id', notification.id);
+    if (!notification.read) await markRead([notification.id]);
     setOpen(false);
 
     // Live đang phát → vào phòng live, đã kết thúc → vào bài đăng
@@ -202,7 +167,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
       </div>
 
       {/* Notification list */}
-      <div className="flex-1 overflow-y-auto">
+      <div ref={listRef} className="flex-1 overflow-y-auto">
         {displayedNotifications.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground text-sm">
             {t('notifEmpty')}
@@ -222,6 +187,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
             return (
               <button
                 key={notification.id}
+                data-unread-notification={!notification.read ? notification.id : undefined}
                 onClick={() => handleNotificationClick(notification)}
                 className={cn(
                   "w-full flex items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/50",
