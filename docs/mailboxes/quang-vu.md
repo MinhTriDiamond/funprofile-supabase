@@ -1136,3 +1136,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Avatar mobile/tablet trước đây chỉ chuyển tới hồ sơ; nay mở menu dùng chung desktop gồm Hồ sơ, Ngôn ngữ, Cài đặt, Cập nhật ứng dụng và Đăng xuất. Giữ quyền quản trị; ngôn ngữ mở inline, menu giới hạn viewport và cuộn dọc để dùng trên màn hình nhỏ.
 - tsgo, build (24,27 giây), 14 test (8 avatar + 6 Menu 9 ô) đạt; thao tác update/signOut được mock, không dùng phiên thật. Chưa thử thiết bị Android/iPhone thật, chưa xác minh production sau deploy. Cloudflare tự triển khai main.
 - Nhánh `docs/quang-vu-mobile-avatar-menu-result` chỉ cập nhật thư kết quả, không thay runtime. Khôi phục phạm vi thay đổi bằng PR revert #165 qua Preview nếu cần.
+
+### 08/12/2026 — TRƯỚC: tinh gọn Edit Profile
+- Cha xác nhận đã gửi Telegram. Quang Vũ bỏ phần ảnh bìa/avatar và nút upload bị lặp trong Edit Profile, giữ đổi ảnh tại đầu trang hồ sơ; kiểm tra liên kết chọn/cắt/lưu ảnh và responsive. Phạm vi EditProfile, các điểm đổi ảnh đầu trang và test liên quan; nhánh `fix/quang-vu-profile-edit-simplify` từ main mới nhất. Không đổi backend/route; Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: tinh gọn Edit Profile, chờ Preview
+- Bỏ ảnh bìa/avatar, input upload và handler ảnh bị lặp khỏi EditProfile; giữ các trường thông tin và cơ chế lưu hiện có. Nút cover cũ chỉ chuyển tab edit nên chuyển luồng chọn/cắt/nén/lưu cover sang ProfileCoverEditor đặt ngay trên ảnh bìa. AvatarEditor đầu trang giữ nguyên.
+- Giữ crop 1702:630, kiểm phiên/tài khoản, chỉ xóa cover cũ sau lưu DB thành công, cập nhật header và invalidation profile. Không đổi dữ liệu thật khi thử. Memory index không có trong checkout.
+- tsgo, build và 4 test luồng cover đạt: hủy không ghi, lưu/callback thành công, giữ ảnh cũ khi DB lỗi, từ chối tài khoản khác. Chưa kiểm thiết bị Android/iPhone thật; chờ Preview, chưa merge.
