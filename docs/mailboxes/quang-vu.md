@@ -1150,3 +1150,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Bỏ ảnh bìa/avatar và upload bị lặp khỏi Edit Profile; giữ các trường thông tin và cơ chế lưu. Nút ảnh bìa đầu trang mở trực tiếp chọn/cắt/nén/lưu ảnh thay vì chuyển tab edit. Camera avatar đầu trang giữ nguyên. Biểu mẫu ngắn hơn, thao tác ảnh tập trung đúng vị trí ảnh.
 - Giữ tỷ lệ cover 1702:630, kiểm tài khoản/phiên, chỉ xóa ảnh cũ sau lưu DB thành công và cập nhật header. tsgo/build (30,91 giây)/4 test cover đạt; chưa đổi ảnh thật hoặc kiểm thiết bị Android/iPhone thật. Chưa xác minh production sau deploy; Cloudflare tự triển khai main.
 - Nhánh `docs/quang-vu-profile-edit-simplify-result` chỉ ghi thư kết quả, runtime giữ nguyên bản đã duyệt. Khôi phục bằng PR revert #170 qua Preview nếu cần.
+
+### 08/12/2026 — TRƯỚC: bộ đếm thông báo 99+
+- Cha xác nhận Telegram. Quang Vũ kiểm tra đánh dấu đã đọc, bộ đếm và đồng bộ realtime desktop/mobile; nhánh `fix/quang-vu-notification-unread-count` từ main mới nhất. Phạm vi NotificationDropdown, useNotifications, trang thông báo và test liên quan; không sửa dữ liệu thật để thử, qua Preview trước merge.
+
+### 08/12/2026 — KẾT QUẢ NHÁNH: thông báo đã xem và bộ đếm, chờ Preview
+- Trong code: chuông đếm toàn bộ chưa đọc nhưng fetch preview ghi đè bằng số của 10 mục, trang chỉ đếm trong 100 mục; mở/xem danh sách không đánh dấu đã đọc, update không xử lý lỗi và các cache không đồng bộ. Chưa truy vấn dữ liệu production để kết luận riêng tài khoản Cha.
+- Dùng chung exact count theo user qua React Query, cập nhật count/page/preview ngay sau lưu thành công và từ realtime singleton notificationService, refresh khi trở lại app. Popup/tab Chưa đọc truy vấn đúng read=false trước limit; lỗi ghi giữ nguyên badge và báo thử lại. Không giả lập count=0 khi request thất bại, thao tác all cập nhật cả lịch sử theo user.
+- Tự ghi đọc theo lô chỉ những hàng hiển thị ít nhất 50% liên tục 1 giây khi app đang mở; không đánh dấu phần ngoài màn hình, cuộn lướt hay nền. Trang giải thích giới hạn 100 mục và số chưa đọc gồm lịch sử cũ. Không đổi route/backend/schema hay dữ liệu thật; hook useNotifications cũ không có caller nên không mở rộng sửa.
+- tsgo và 22 test đạt (8 bộ đếm/quan sát hiển thị, 14 hồi quy menu). Build đạt; chờ Cloudflare Preview trước merge. Chưa kiểm thiết bị thật hoặc production; memory index không có trong checkout.
