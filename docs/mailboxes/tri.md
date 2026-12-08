@@ -182,3 +182,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Thay đổi: thêm mức tối thiểu riêng cho CAMLY là 1 CAMLY vào hàm kiểm tra dùng chung (src/lib/minSendValidation.ts), truyền tên token ở cả 2 chỗ gọi (UnifiedGiftSendDialog, useDonation). Các token khác vẫn giữ mức tối thiểu 0,01 USD như cũ. Không sửa phần ghi nhận giao dịch (máy quét đã ghi nhận CAMLY từ 1 CAMLY rồi).
   - Nhánh: fix/camly-min-send-1
   - Người làm: chỉ Angel Muse làm việc này.
+
+## #17
+- Tiêu đề: Đổi ngôn ngữ mặc định của FUN Profile sang tiếng Anh (giữ nhận diện trình duyệt)
+- Ngày bắt đầu: 08/12/2026
+- Trạng thái: đang thực hiện (thông báo Telegram Bước 1 đã gửi ngày 08/12/2026).
+- Nội dung:
+  - Hiện trạng: tiếng Việt đang là mặc định ở hai chỗ: (1) hàm detectBrowserLanguage() trong src/i18n/LanguageContext.tsx trả về 'vi' khi trình duyệt dùng ngôn ngữ không được hỗ trợ (và khi navigator không có); (2) cột profiles.preferred_language trong database có DEFAULT 'vi' nên tài khoản mới tạo mặc định tiếng Việt.
+  - Thay đổi: (1) đổi cả hai `return 'vi'` trong detectBrowserLanguage() thành `return 'en'`; (2) migration mới đổi DEFAULT của profiles.preferred_language từ 'vi' sang 'en' (chỉ áp dụng cho tài khoản mới tạo; tài khoản cũ giữ nguyên giá trị đã lưu). Giữ nguyên nhận diện trình duyệt: trình duyệt tiếng Việt vẫn mở tiếng Việt, tiếng Anh mở tiếng Anh. Người dùng đã chọn ngôn ngữ hoặc đã lưu trong hồ sơ không bị ảnh hưởng. Không đụng logic t() fallback (đã là tiếng Anh) và không đụng LanguageSwitcher.
+  - Nhánh: fix/default-language-en
+  - Người làm: chỉ Angel Muse làm việc này.
