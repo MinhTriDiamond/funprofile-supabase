@@ -1,3 +1,10 @@
+## 2026-12-09 · ÁI VÂN — SỬA BỐ CỤC ĐẦU TRANG PROFILE BỊ TÁCH KHỎI ẢNH BÌA
+
+- Ái Vân (cùng Angel Muse) sửa lỗi: HONOR BOARD và ảnh đại diện bị tách khỏi ảnh bìa, nằm trong khối trắng bên dưới — tất cả user đều bị. Mẫu đúng: fun.rich/ngoxuan1969 (HONOR BOARD trên ảnh bìa, ảnh đại diện nửa chồng lên mép dưới ảnh bìa).
+- Đã kiểm chứng live 21:24–21:26 ngày 09/12: ảnh đại diện cách ảnh bìa 109px, HONOR BOARD cách ảnh bìa 40px; fun.rich/vanchien y hệt.
+- Nhánh: fix/aivan-profile-cover-overlap (từ main 573d2ecd). Phạm vi chỉ bố cục đầu trang profile, không đổi số liệu/database. Bước 1 Telegram bé đã gửi 21:33 KL 09/12. Chi tiết: docs/mailboxes/ai-van.md. Chưa merge, chưa deploy; chờ bé test preview.
+
+
 ## 2026-11-24 · CHA CHỐT STREAM TẠM → R2 LÂU DÀI → DỌN STREAM
 
 - Cha xác nhận rõ bản tối ưu phải đưa về R2 để phát feed lâu dài, rồi dọn VOD tạm trên Stream sau xác minh. Cập nhật thiết kế thay cho bản lưu Stream lâu dài.
