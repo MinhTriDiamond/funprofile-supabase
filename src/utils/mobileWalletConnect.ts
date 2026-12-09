@@ -189,7 +189,16 @@ function getCurrentDappUrl(): string {
 export function getMetaMaskDeepLink(): string {
   if (typeof window === 'undefined') return '';
   const url = new URL(getCurrentDappUrl());
-  return `https://metamask.app.link/dapp/${url.host}${url.pathname}${url.search}${url.hash}`;
+  const dappPath = `${url.host}${url.pathname}${url.search}${url.hash}`;
+  const universalLink = `https://metamask.app.link/dapp/${dappPath}`;
+  if (!/Android/i.test(navigator.userAgent)) return universalLink;
+
+  // Launch MetaMask's BROWSABLE activity directly, carrying the /dapp/ target.
+  // Keep any DApp fragment before the final #Intent marker (Android URI syntax).
+  // Trigger this href synchronously from a tap; do not retry via timers/popups.
+  const fallback = encodeURIComponent(`https://link.metamask.io/dapp/${dappPath}`);
+  return `intent://metamask.app.link/dapp/${dappPath}#Intent;scheme=https;package=io.metamask;S.browser_fallback_url=${fallback};end`;
+
 }
 
 export function getTrustWalletDeepLink(): string {

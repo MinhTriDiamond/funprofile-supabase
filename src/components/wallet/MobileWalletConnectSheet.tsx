@@ -28,6 +28,8 @@ import {
   getMetaMaskDeepLink,
   getTrustWalletDeepLink,
   isInjectedMobileBrowser,
+  isTrustWalletMobileBrowser,
+  isBitgetMobileBrowser,
 } from '@/utils/mobileWalletConnect';
 
 export interface MobileWalletConnectSheetProps {
@@ -90,8 +92,14 @@ export const MobileWalletConnectSheet = ({
             </Button>
           )}
 
-          <button
-            onClick={() => openWalletDeepLink(getMetaMaskDeepLink())}
+          <a
+            href={getMetaMaskDeepLink()}
+            onClick={(event) => {
+              if (injectedType === 'metamask' && !isTrustWalletMobileBrowser() && !isBitgetMobileBrowser() && onInjectedConnect) {
+                event.preventDefault();
+                onInjectedConnect();
+              }
+            }}
             className="flex w-full items-center justify-between rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left transition-colors hover:bg-orange-100"
           >
             <span>
@@ -99,7 +107,7 @@ export const MobileWalletConnectSheet = ({
               <span className="text-xs text-orange-700/75">{t('mwcMetaMaskDesc')}</span>
             </span>
             <ExternalLink className="h-4 w-4 text-orange-600" />
-          </button>
+          </a>
 
           <button
             onClick={() => openWalletDeepLink(getTrustWalletDeepLink())}
