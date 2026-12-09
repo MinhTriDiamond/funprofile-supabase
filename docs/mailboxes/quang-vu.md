@@ -1180,3 +1180,13 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Home thanh dưới từ trang khác hoặc tại Home đều về đầu khung bảng tin và tải nội dung mới. Reset phân trang đúng feed user hiện tại, refetch trang đầu và highlighted posts; giữ nội dung cũ khi mạng lỗi, gom bấm lặp và tạm chặn tải trang kế trong lúc làm mới. Back/POP không kích hoạt lại intent; không reload toàn app.
 - tsgo/build (25,81 giây)/6 test đạt: Home cùng/khác trang, Back, bấm lặp, fetch trang đầu/không đụng cache user khác, giữ nội dung khi lỗi. Chưa kiểm Android/iPhone thật hoặc production sau deploy. Cloudflare tự triển khai main.
 - Nhánh `docs/quang-vu-home-refresh-result` chỉ ghi thư kết quả, không thay runtime đã duyệt. Khôi phục hành vi bằng PR revert #174 qua Preview nếu cần.
+
+### 10/12/2026 — TRƯỚC: mở MetaMask DApp trực tiếp trên Android
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm tra/tối ưu Open in MetaMask từ Wallet: ưu tiên mở trực tiếp DApp trong MetaMask trên Android, giữ luồng iPhone và dự phòng khi trình duyệt không mở được. Nhánh `fix/quang-vu-android-metamask-deeplink` từ main mới nhất. Phạm vi helper deeplink, các nút gọi và test; không đổi luồng ký/chuyển token/auth. Preview trước merge.
+
+### 10/12/2026 — KẾT QUẢ NHÁNH: Android MetaMask DApp, chờ Preview
+- Trong code, Open in MetaMask dùng HTTPS metamask.app.link/dapp nên có thể qua landing/chooser trên Android. Chưa có ảnh Android hoặc thiết bị thật để xác minh riêng màn hình Open Chrome/Open Wallet; không khẳng định đó là UI FUN.Rich.
+- Android: getMetaMaskDeepLink tạo Intent chỉ định io.metamask, scheme https, data metamask.app.link/dapp kèm đầy đủ host/path/query/hash; fallback tới universal link chính thức link.metamask.io/dapp. iPhone/desktop giữ URL cũ. Không tự retry theo timer/popup, không yêu cầu ký hoặc chuyển token.
+- Sheet dùng anchor cùng tab để launch từ user gesture; nếu đã ở MetaMask và có callback injected thì kết nối tại chỗ, loại trừ Trust/Bitget cũng có thể mang cờ isMetaMask. Các anchor đăng nhập dùng chung helper nên nhận đúng liên kết Android. Luồng mở ví để ký giao dịch mobileWalletDeepLink không đổi.
+- Đối chiếu Chrome Android Intents https://developer.chrome.com/docs/android/intents ; MetaMask deeplink https://docs.metamask.com/metamask-connect/evm/guides/metamask-exclusive/use-deeplinks/ ; AndroidManifest MetaMask có BROWSABLE https metamask.app.link và link.metamask.io. AOSP Intent.parseUri dùng dấu # cuối để tách extras nên giữ fragment DApp trước #Intent.
+- tsgo, build và 11 test helper/sheet đạt; chờ Preview. Chưa thử MetaMask trên Android/iPhone thật; OS/browser có thể vẫn hỏi xác nhận hoặc chặn app link, fallback không phải bảo đảm phát hiện cài ví. Memory index không có trong checkout; chưa merge.
