@@ -3,7 +3,7 @@
  * Extracted from UnifiedGiftSendDialog to eliminate God Component.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useDebounce } from '@/hooks/useDebounce';
 import { toast } from 'sonner';
@@ -30,9 +30,10 @@ interface UseRecipientSearchParams {
   isOpen: boolean;
   isPresetMode: boolean;
   senderUserId: string | null;
+  allowExternal?: boolean;
 }
 
-export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRecipientSearchParams) {
+export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowExternal = false }: UseRecipientSearchParams) {
   const [searchTab, setSearchTab] = useState<'username' | 'address' | 'bulk'>('username');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ResolvedRecipient[]>([]);
@@ -40,10 +41,13 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRe
   const [searchError, setSearchError] = useState('');
   const [resolvedRecipients, setResolvedRecipients] = useState<ResolvedRecipient[]>([]);
 
+  const searchVersion = useRef(0);
   const debouncedQuery = useDebounce(searchQuery, 300);
 
   const performSearch = useCallback(async (query: string, tab: 'username' | 'address') => {
-    if (!query.trim()) { setSearchResults([]); setSearchError(''); return; }
+    const version = ++searchVersion.current;
+    if (!query.trim()) { setSearchResults([]); setSearchError(''); setIsSearching(false); return; }
+    setSearchResults([]);
     setIsSearching(true);
     setSearchError('');
     try {
@@ -56,6 +60,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRe
           .select(selectFields)
           .or(`username_normalized.ilike.%${cleanQuery}%,full_name.ilike.%${cleanQuery}%`)
           .limit(20);
+        if (version !== searchVersion.current) return;
         if (error) throw error;
         if (data && data.length > 0) {
           setSearchResults(data.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
@@ -65,7 +70,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRe
         }
       } else {
         const addr = query.trim();
-        if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
+        if (!/^0x[a-fA-F0-9]{40}$/.test(addr) || /^0x0{40}$/i.test(addr)) {
           setSearchResults([]);
           if (addr.length > 3) setSearchError('Địa chỉ ví không hợp lệ');
           setIsSearching(false);
@@ -76,26 +81,32 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRe
           .select(selectFields)
           .or(`wallet_address.ilike.${addr},public_wallet_address.ilike.${addr},external_wallet_address.ilike.${addr}`)
           .limit(1);
+        if (version !== searchVersion.current) return;
         if (error) throw error;
         if (data && data.length > 0) {
-          setSearchResults(data.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
+          setSearchResults(data.map((p) => ({ ...mapProfileToRecipient(p as unknown as Record<string, unknown>), walletAddress: addr.toLowerCase() })));
         } else {
           setSearchResults([]);
-          setSearchError('Không tìm thấy FUN username cho địa chỉ này.');
+          if (allowExternal && !/^0x0{40}$/i.test(addr)) {
+            const walletAddress = addr.toLowerCase();
+            setSearchResults([{ id: `external:${walletAddress}`, username: '', displayName: 'Ví ngoài FUN.Rich', avatarUrl: null, walletAddress, isExternal: true }]);
+          } else setSearchError('Không tìm thấy FUN username cho địa chỉ này.');
         }
       }
     } catch (err) {
+      if (version !== searchVersion.current) return;
       logger.error('[GIFT] Search error:', err);
       setSearchError('Lỗi khi tìm kiếm');
     } finally {
-      setIsSearching(false);
+      if (version === searchVersion.current) setIsSearching(false);
     }
-  }, []);
+  }, [allowExternal]);
 
   useEffect(() => {
     if (!isOpen || isPresetMode) return;
     if (searchTab === 'bulk') { setSearchResults([]); setSearchError(''); return; }
-    performSearch(debouncedQuery, searchTab);
+    void performSearch(debouncedQuery, searchTab);
+    return () => { ++searchVersion.current; };
   }, [debouncedQuery, searchTab, isOpen, isPresetMode, performSearch]);
 
   const handleSelectRecipient = useCallback((recipient: ResolvedRecipient) => {
@@ -159,7 +170,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId }: UseRe
     isSearching,
     searchError,
     resolvedRecipients,
-    setSearchQuery,
+    setSearchQuery: (value: string) => { ++searchVersion.current; setSearchQuery(value); setSearchResults([]); },
     handleChangeTab,
     handleSelectRecipient,
     handleRemoveRecipient,

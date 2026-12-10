@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TokenBalance } from '@/hooks/useTokenBalances';
 import { WalletCard } from '../WalletCard';
 import { AlertTriangle, Copy, Check, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -33,6 +34,7 @@ interface AssetTabProps {
   onHideCustomToken?: (tokenId: string) => void;
   onReceive: () => void;
   onSend: () => void;
+  onTokenSend?: (token: TokenBalance) => void;
   onSwap: () => void;
   onBuy: () => void;
 }
@@ -61,6 +63,7 @@ export function AssetTab({
   onHideCustomToken,
   onReceive,
   onSend,
+  onTokenSend,
   onSwap,
   onBuy,
 }: AssetTabProps) {
@@ -275,6 +278,7 @@ export function AssetTab({
         onHideCustomToken={onHideCustomToken}
         onReceive={onReceive}
         onSend={onSend}
+        onTokenSend={onTokenSend}
         onSwap={onSwap}
         onBuy={onBuy}
       />

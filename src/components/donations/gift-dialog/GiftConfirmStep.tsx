@@ -179,6 +179,11 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           </div>
         )}
 
+        {selectedToken.isCustom && selectedToken.address && <div className="text-xs">
+          <p className="text-muted-foreground">Hợp đồng token tùy chỉnh</p>
+          <p className="break-all font-mono">{selectedToken.address}</p>
+        </div>}
+
         {/* Chain info */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Shield className="w-4 h-4" />

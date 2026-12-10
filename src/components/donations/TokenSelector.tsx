@@ -11,6 +11,7 @@ import btcbLogo from '@/assets/tokens/btcb-logo.png';
 import btcLogo from '@/assets/tokens/btc-logo.png';
 
 export interface TokenOption {
+  isCustom?: boolean;
   symbol: string;
   name: string;
   address: string | null; // null for native BNB

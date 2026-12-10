@@ -34,6 +34,7 @@ interface WalletCardProps {
   onHideCustomToken?: (tokenId: string) => void;
   onReceive: () => void;
   onSend: () => void;
+  onTokenSend?: (token: TokenBalance) => void;
   onSwap: () => void;
   onBuy: () => void;
 }
@@ -91,6 +92,7 @@ export const WalletCard = ({
   onHideCustomToken,
   onReceive,
   onSend,
+  onTokenSend,
   onSwap,
   onBuy,
 }: WalletCardProps) => {
@@ -293,7 +295,7 @@ export const WalletCard = ({
 
         {tokens.map((token) => (
           <div key={`${token.symbol}-${token.contractAddress || 'native'}`} className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors">
-            <div className="flex items-center gap-3">
+            <button type="button" onClick={() => onTokenSend?.(token)} disabled={!onTokenSend} aria-label={`${t('walletSend')} ${token.symbol}`} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
               <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center">
                   <img 
@@ -323,9 +325,9 @@ export const WalletCard = ({
                   <span>{token.change24h >= 0 ? '+' : ''}{token.change24h.toFixed(2)}%</span>
                 </div>
               </div>
-            </div>
+            </button>
             
-            <div className="text-right">
+            <button type="button" onClick={() => onTokenSend?.(token)} disabled={!onTokenSend} aria-label={`${t('walletSend')} ${token.symbol} — ${t('walletTotalAssets')}`} className="text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
               {token.isLoading ? (
                 <>
                   <span className="animate-pulse bg-gray-200 rounded w-14 h-4 inline-block mb-1" />
@@ -347,7 +349,7 @@ export const WalletCard = ({
                   </p>
                 </>
               )}
-            </div>
+            </button>
             {token.isCustomToken && token.customTokenId && onHideCustomToken && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
