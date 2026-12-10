@@ -10,7 +10,6 @@
  * Dùng ở Wallet Center, dialog Tặng quà, và bất kỳ luồng "Kết nối" nào trên mobile.
  */
 
-import { useCallback } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { ExternalLink, RefreshCw, Smartphone, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,8 +21,10 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { toast } from 'sonner';
+import { copyToClipboard } from '@/utils/clipboard';
 import {
   getBitgetDeepLink,
+  getCurrentDappUrl,
   getInjectedMobileBrowserType,
   getMetaMaskDeepLink,
   getTrustWalletDeepLink,
@@ -50,7 +51,7 @@ export const MobileWalletConnectSheet = ({
   onOpenWalletConnect,
   onReset,
 }: MobileWalletConnectSheetProps) => {
-  const { t } = useLanguage();
+  const { t, tDynamic } = useLanguage();
   const injectedType = getInjectedMobileBrowserType();
   const injectedName =
     injectedType === 'metamask' ? 'MetaMask'
@@ -58,11 +59,6 @@ export const MobileWalletConnectSheet = ({
     : injectedType === 'bitget' ? 'Bitget Wallet'
     : t('mwcCurrentWallet');
 
-  const openWalletDeepLink = useCallback((url: string) => {
-    if (!url) return;
-    toast.info(t('mwcOpeningWalletApp'));
-    window.location.href = url;
-  }, [t]);
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -109,8 +105,14 @@ export const MobileWalletConnectSheet = ({
             <ExternalLink className="h-4 w-4 text-orange-600" />
           </a>
 
-          <button
-            onClick={() => openWalletDeepLink(getTrustWalletDeepLink())}
+          <a
+            href={getTrustWalletDeepLink()}
+            onClick={(event) => {
+              if (isTrustWalletMobileBrowser() && onInjectedConnect) {
+                event.preventDefault();
+                onInjectedConnect();
+              }
+            }}
             className="flex w-full items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-left transition-colors hover:bg-blue-100"
           >
             <span>
@@ -118,10 +120,16 @@ export const MobileWalletConnectSheet = ({
               <span className="text-xs text-blue-700/75">{t('mwcTrustDesc')}</span>
             </span>
             <ExternalLink className="h-4 w-4 text-blue-600" />
-          </button>
+          </a>
 
-          <button
-            onClick={() => openWalletDeepLink(getBitgetDeepLink())}
+          <a
+            href={getBitgetDeepLink()}
+            onClick={(event) => {
+              if (isBitgetMobileBrowser() && onInjectedConnect) {
+                event.preventDefault();
+                onInjectedConnect();
+              }
+            }}
             className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left transition-colors hover:bg-slate-100"
           >
             <span>
@@ -129,7 +137,21 @@ export const MobileWalletConnectSheet = ({
               <span className="text-xs text-slate-600">{t('mwcBitgetDesc')}</span>
             </span>
             <ExternalLink className="h-4 w-4 text-slate-600" />
-          </button>
+          </a>
+
+          <details className="rounded-xl border border-border p-3 text-sm text-muted-foreground">
+            <summary className="cursor-pointer font-medium text-foreground">{tDynamic({vi:'Ví chưa mở đúng trang?',en:'Wallet did not open the page?'})}</summary>
+            <p className="mt-2">{tDynamic({vi:'Sao chép địa chỉ rồi mở Browser/DApp trong ví và dán vào thanh địa chỉ. Nếu chưa cài ví, dùng liên kết tải chính thức.',en:'Copy the address, open Browser/DApp in your wallet, and paste it into the address bar. If the wallet is not installed, use its official download link.'})}</p>
+            <Button type="button" variant="outline" className="mt-2 h-11 w-full" onClick={async () => {
+              const copied = await copyToClipboard(getCurrentDappUrl());
+              if (copied) toast.success(tDynamic({vi:'Đã sao chép địa chỉ FUN.Rich',en:'FUN.Rich address copied'}));
+              else toast.error(tDynamic({vi:'Chưa sao chép được. Hãy sao chép địa chỉ từ thanh trình duyệt.',en:'Could not copy. Please copy the address from your browser address bar.'}));
+            }}>{tDynamic({vi:'Sao chép địa chỉ FUN.Rich',en:'Copy FUN.Rich address'})}</Button>
+            <div className="mt-2 flex flex-wrap gap-4">
+              <a className="text-primary underline" href="https://trustwallet.com/download">Trust Wallet</a>
+              <a className="text-primary underline" href="https://web3.bitget.com/en/wallet-download">Bitget Wallet</a>
+            </div>
+          </details>
 
           {onOpenWalletConnect && (
             <div className="grid grid-cols-1 gap-2 pt-1">
