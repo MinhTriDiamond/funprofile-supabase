@@ -19,6 +19,7 @@ import { GiftCardData } from './GiftCelebrationModal';
 import { DonationSuccessCard, DonationCardData } from './DonationSuccessCard';
 import { rememberPendingDonation } from '@/utils/pendingDonation';
 import { useSendToken } from '@/hooks/useSendToken';
+import { walletBalanceQuery, useWalletBalanceRefresh } from '@/hooks/useWalletBalanceRefresh';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
 import { validateMinSendValue } from '@/lib/minSendValidation';
 import { useAccount, useBalance, useReadContract, useChainId, useSwitchChain, usePublicClient, useConnect } from 'wagmi';
@@ -111,7 +112,6 @@ export const UnifiedGiftSendDialog = ({
   const { openConnectModal } = useConnectModal();
   const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
-  const { tokens: tokenBalanceList, prices } = useTokenBalances();
   const { sendToken, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
   const { disperseSend } = useDisperseSend();
   const publicClient = usePublicClient();
@@ -150,6 +150,7 @@ export const UnifiedGiftSendDialog = ({
   // ── Network selection ──
   const defaultChainId = (chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET;
   const [selectedChainId, setSelectedChainId] = useState(defaultChainId);
+  const { tokens: tokenBalanceList, prices } = useTokenBalances({ customAddress: effectiveAddress as `0x${string}` | undefined, enabled: isOpen });
   const disabledTokens = useMemo(() => getDisabledTokens(selectedChainId), [selectedChainId]);
   const walletCustomTokenOptions = useMemo<TokenOption[]>(() => {
     if (mode !== 'wallet' || selectedChainId !== BSC_MAINNET) return [];
@@ -235,14 +236,24 @@ export const UnifiedGiftSendDialog = ({
     return addr ? (addr as `0x${string}`) : undefined;
   }, [selectedToken.symbol, selectedToken.address, selectedChainId]);
 
-  const { data: bnbBalance } = useBalance({ address: effectiveAddress as `0x${string}` | undefined, chainId: selectedChainId });
-  const { data: tokenBalance } = useReadContract({
+  const balanceAddress = effectiveAddress?.toLowerCase() as `0x${string}` | undefined;
+  const evmBalanceEnabled = isOpen && !!balanceAddress && selectedChainId !== BTC_MAINNET;
+  const { data: bnbBalance, refetch: refetchBnbBalance } = useBalance({
+    address: balanceAddress, chainId: selectedChainId,
+    query: walletBalanceQuery(evmBalanceEnabled),
+  });
+  const { data: tokenBalance, refetch: refetchTokenBalance } = useReadContract({
     address: resolvedTokenAddress,
     abi: ERC20_BALANCE_ABI,
     functionName: 'balanceOf',
-    args: effectiveAddress ? [effectiveAddress as `0x${string}`] : undefined,
+    args: balanceAddress ? [balanceAddress] : undefined,
     chainId: selectedChainId,
+    query: walletBalanceQuery(evmBalanceEnabled && !!resolvedTokenAddress),
   });
+  useWalletBalanceRefresh(evmBalanceEnabled, () => Promise.all([
+    refetchBnbBalance(),
+    ...(resolvedTokenAddress ? [refetchTokenBalance()] : []),
+  ]));
 
   // BTC balance
   const senderBtcAddress = senderProfile?.btc_address || null;
@@ -256,16 +267,10 @@ export const UnifiedGiftSendDialog = ({
   const formattedBalance = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) return btcBalance;
     if (selectedToken.symbol === 'BNB') return bnbBalance ? parseFloat(bnbBalance.formatted) : 0;
-    if (selectedToken.address) {
-      const found = tokenBalanceList.find(t =>
-        t.contractAddress?.toLowerCase() === selectedToken.address?.toLowerCase()
-      );
-      if (found) return found.balance;
-    }
-    if (!isTokenAvailableOnChain(selectedToken.symbol, selectedChainId)) return 0;
+    if (!selectedToken.address && !isTokenAvailableOnChain(selectedToken.symbol, selectedChainId)) return 0;
     if (tokenBalance) return parseFloat(formatUnits(tokenBalance as bigint, selectedToken.decimals));
     return 0;
-  }, [selectedToken, bnbBalance, tokenBalance, selectedChainId, btcBalance, tokenBalanceList]);
+  }, [selectedToken, bnbBalance, tokenBalance, selectedChainId, btcBalance]);
 
   const bnbBalanceNum = useMemo(() => bnbBalance ? parseFloat(bnbBalance.formatted) : 0, [bnbBalance]);
 
