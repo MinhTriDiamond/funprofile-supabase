@@ -72,9 +72,10 @@ export function isInjectedMobileBrowser(): boolean {
 export function getInjectedMobileBrowserType(): 'metamask' | 'trustwallet' | 'bitget' | 'unknown' {
   const provider = getInjectedProvider();
   if (!provider) return 'unknown';
-  if (provider.isMetaMask) return 'metamask';
-  if (provider.isTrust || provider.isTrustWallet) return 'trustwallet';
+  // Some wallets also expose isMetaMask; prefer their specific flags.
   if (provider.isBitKeep || provider.isBitget) return 'bitget';
+  if (provider.isTrust || provider.isTrustWallet) return 'trustwallet';
+  if (provider.isMetaMask) return 'metamask';
   return 'unknown';
 }
 
@@ -181,7 +182,7 @@ export async function ensureBscNetwork(params: EnsureBscParams): Promise<{ ok: b
 
 // ─── Deep Links ───
 
-function getCurrentDappUrl(): string {
+export function getCurrentDappUrl(): string {
   if (typeof window === 'undefined') return '';
   return `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
@@ -204,13 +205,19 @@ export function getMetaMaskDeepLink(): string {
 export function getTrustWalletDeepLink(): string {
   if (typeof window === 'undefined') return '';
   const url = encodeURIComponent(getCurrentDappUrl());
-  return `https://link.trustwallet.com/open_url?coin_id=20000714&url=${url}`;
+  const universalLink = `https://link.trustwallet.com/open_url?coin_id=20000714&url=${url}`;
+  if (!/Android/i.test(navigator.userAgent)) return universalLink;
+  return `intent://open_url?coin_id=20000714&url=${url}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${encodeURIComponent(universalLink)};end`;
 }
 
 export function getBitgetDeepLink(): string {
   if (typeof window === 'undefined') return '';
   const url = encodeURIComponent(getCurrentDappUrl());
-  return `https://bkcode.vip/kLine?url=${url}`;
+  // BKConnect's DApp action opens the browser; /kLine is not the DApp action.
+  const universalLink = `https://bkcode.vip?action=dapp&url=${url}&version=1`;
+  if (!/Android/i.test(navigator.userAgent)) return universalLink;
+  // Bitget documents the HTTPS route for Android browser handoff.
+  return `intent://${universalLink.slice('https://'.length)}#Intent;scheme=https;package=com.bitkeep.wallet;S.browser_fallback_url=${encodeURIComponent(universalLink)};end`;
 }
 
 export function getWalletAppLinks() {
@@ -224,8 +231,8 @@ export function getWalletAppLinks() {
       ios: 'https://apps.apple.com/app/trust-crypto-bitcoin-wallet/id1288339409',
     },
     bitget: {
-      android: 'https://play.google.com/store/apps/details?id=com.bitget.wallet',
-      ios: 'https://apps.apple.com/app/bitget-wallet-formerly-bitkeep/id1395301bindung',
+      android: 'https://play.google.com/store/apps/details?id=com.bitkeep.wallet',
+      ios: 'https://web3.bitget.com/en/wallet-download',
     },
   };
 }
