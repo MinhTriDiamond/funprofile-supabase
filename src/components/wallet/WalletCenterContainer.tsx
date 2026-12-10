@@ -33,6 +33,7 @@ import { ClaimFunDialog } from './ClaimFunDialog';
 import { AddCustomTokenDialog } from './AddCustomTokenDialog';
 import { SwapTab } from './SwapTab';
 import { useFunBalance } from '@/hooks/useFunBalance';
+import { getTokenSendSelection, type TokenSendSelection } from './tokenSendSelection';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
 import { useCustomTokenActions } from '@/hooks/useCustomTokens';
 import { useCamlyPrice } from '@/hooks/useCamlyPrice';
@@ -100,6 +101,7 @@ const WalletCenterContainer = () => {
   const [isRewardLoading, setIsRewardLoading] = useState(true);
   const [showReceive, setShowReceive] = useState(false);
   const [showSend, setShowSend] = useState(false);
+  const [sendSelection, setSendSelection] = useState<TokenSendSelection | undefined>();
   const [showClaimDialog, setShowClaimDialog] = useState(false);
   const [showActivateDialog, setShowActivateDialog] = useState(false);
   const [showClaimFunDialog, setShowClaimFunDialog] = useState(false);
@@ -582,7 +584,12 @@ const WalletCenterContainer = () => {
               hideToken.mutate(tokenId, { onSuccess: () => refetchExternal() });
             }}
             onReceive={() => setShowReceive(true)}
-            onSend={() => setShowSend(true)}
+            onSend={() => { setSendSelection(undefined); setShowSend(true); }}
+            onTokenSend={(token) => {
+              const selection = getTokenSendSelection(token, chainId || bsc.id);
+              if (!selection) { toast.error('Token hoặc mạng này chưa hỗ trợ gửi trong hộp thoại. Vui lòng kiểm tra mạng của ví.'); return; }
+              setSendSelection(selection); setShowSend(true);
+            }}
             onSwap={() => setShowSwap(true)}
             onBuy={() => window.open('https://www.moonpay.com/buy', '_blank')}
           />
@@ -739,6 +746,7 @@ const WalletCenterContainer = () => {
           isOpen={showSend}
           onClose={() => setShowSend(false)}
           mode="wallet"
+          initialAsset={sendSelection}
           onSuccess={() => { refetchExternal(); fetchClaimableReward(); }}
         />
       )}

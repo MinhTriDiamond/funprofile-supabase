@@ -333,6 +333,11 @@ export function GiftFormStep(props: GiftFormStepProps) {
         walletChainId={walletChainId}
       />
 
+      {selectedToken.isCustom && selectedToken.address && <div className="rounded-lg border p-3 text-xs">
+        <p className="text-muted-foreground">Hợp đồng token tùy chỉnh</p>
+        <p className="break-all font-mono">{selectedToken.address}</p>
+      </div>}
+
       {/* 4. Token */}
       <div>
         <label className="text-sm font-medium text-muted-foreground mb-2 block">Chọn token:</label>

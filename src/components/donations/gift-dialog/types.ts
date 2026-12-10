@@ -3,6 +3,7 @@
  */
 
 export interface ResolvedRecipient {
+  isExternal?: boolean;
   id: string;
   username: string;
   displayName: string | null;

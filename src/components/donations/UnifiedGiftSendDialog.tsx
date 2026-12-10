@@ -52,6 +52,7 @@ import { useBtcTransactionPolling } from '@/hooks/useBtcTransactionPolling';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRecipientSearch } from './gift-dialog/useRecipientSearch';
+import type { TokenSendSelection } from '@/components/wallet/tokenSendSelection';
 import { GiftFormStep } from './gift-dialog/GiftFormStep';
 import { GiftConfirmStep } from './gift-dialog/GiftConfirmStep';
 import type { ResolvedRecipient, MultiSendResult } from './gift-dialog/types';
@@ -87,6 +88,7 @@ export interface UnifiedGiftSendDialogProps {
   isOpen: boolean;
   onClose: () => void;
   mode: 'wallet' | 'post' | 'navbar';
+  initialAsset?: TokenSendSelection;
   presetRecipient?: {
     id?: string;
     username?: string;
@@ -100,7 +102,7 @@ export interface UnifiedGiftSendDialogProps {
 }
 
 export const UnifiedGiftSendDialog = ({
-  isOpen, onClose, mode, presetRecipient, postId, onSuccess,
+  isOpen, onClose, mode, presetRecipient, postId, onSuccess, initialAsset,
 }: UnifiedGiftSendDialogProps) => {
   const { t } = useLanguage();
   // ── Wallet hooks ──
@@ -126,6 +128,8 @@ export const UnifiedGiftSendDialog = ({
   const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplate | null>(null);
   const [customMessage, setCustomMessage] = useState('');
   const [showCelebration, setShowCelebration] = useState(false);
+  const [externalTransferRecipients, setExternalTransferRecipients] = useState<ResolvedRecipient[]>([]);
+  const [externalTransferResults, setExternalTransferResults] = useState<MultiSendResult[]>([]);
   const [celebrationData, setCelebrationData] = useState<GiftCardData | null>(null);
   const [isSendingReminder, setIsSendingReminder] = useState(false);
   const [isConnectingWallet, setIsConnectingWallet] = useState(false);
@@ -162,7 +166,8 @@ export const UnifiedGiftSendDialog = ({
         address: token.contractAddress!,
         decimals: token.decimals,
         logo: token.icon,
-        color: 'from-amber-500 to-yellow-400',
+        color: 'from-primary to-primary/80',
+        isCustom: true,
       }));
   }, [mode, selectedChainId, tokenBalanceList]);
 
@@ -171,7 +176,7 @@ export const UnifiedGiftSendDialog = ({
   // ── Recipient search hook ──
   const isPresetMode = mode === 'post' || ((mode === 'navbar' || mode === 'wallet') && !!presetRecipient?.id);
   // Allow searching/bulk-adding extra recipients even in preset mode → hook should always run
-  const search = useRecipientSearch({ isOpen, isPresetMode: false, senderUserId });
+  const search = useRecipientSearch({ isOpen, isPresetMode: false, senderUserId, allowExternal: mode === 'wallet' });
 
   // ── Re-fetch recipient wallet if preset has no wallet (stale prop fix) ──
   const [freshWallet, setFreshWallet] = useState<{ walletAddress: string | null; btcAddress: string | null } | null>(null);
@@ -230,7 +235,7 @@ export const UnifiedGiftSendDialog = ({
 
   // ── Balances — use selectedChainId ──
   const resolvedTokenAddress = useMemo(() => {
-    if (selectedToken.symbol === 'BNB') return undefined;
+    if (selectedToken.symbol === 'BNB' && !selectedToken.isCustom) return undefined;
     if (selectedToken.address) return selectedToken.address as `0x${string}`;
     const addr = getTokenAddress(selectedToken.symbol, selectedChainId);
     return addr ? (addr as `0x${string}`) : undefined;
@@ -266,7 +271,7 @@ export const UnifiedGiftSendDialog = ({
 
   const formattedBalance = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) return btcBalance;
-    if (selectedToken.symbol === 'BNB') return bnbBalance ? parseFloat(bnbBalance.formatted) : 0;
+    if (selectedToken.symbol === 'BNB' && !selectedToken.isCustom) return bnbBalance ? parseFloat(bnbBalance.formatted) : 0;
     if (!selectedToken.address && !isTokenAvailableOnChain(selectedToken.symbol, selectedChainId)) return 0;
     if (tokenBalance) return parseFloat(formatUnits(tokenBalance as bigint, selectedToken.decimals));
     return 0;
@@ -278,7 +283,9 @@ export const UnifiedGiftSendDialog = ({
     if (selectedChainId === BTC_MAINNET) {
       return prices?.BTC?.usd ?? 100000;
     }
-    const found = tokenBalanceList.find(t => t.symbol === selectedToken.symbol);
+    const found = tokenBalanceList.find(t => selectedToken.isCustom
+      ? t.contractAddress?.toLowerCase() === selectedToken.address?.toLowerCase()
+      : !t.isCustomToken && t.symbol === selectedToken.symbol);
     return found?.price ?? null;
   }, [tokenBalanceList, selectedToken, selectedChainId, prices]);
 
@@ -286,9 +293,7 @@ export const UnifiedGiftSendDialog = ({
   const parsedAmountNum = parseFloat(amount) || 0;
   const totalAmount = parsedAmountNum * recipientsWithWallet.length;
   const isBtcNetwork = selectedChainId === BTC_MAINNET;
-  const isWalletCustomToken = mode === 'wallet' && !!selectedToken.address && tokenBalanceList.some(t =>
-    t.isCustomToken && t.contractAddress?.toLowerCase() === selectedToken.address?.toLowerCase()
-  );
+  const isWalletCustomToken = mode === 'wallet' && !!selectedToken.address && !!selectedToken.isCustom;
   const minSendCheck = parsedAmountNum > 0
     ? (selectedChainId === BSC_TESTNET || isBtcNetwork || isWalletCustomToken
         ? { valid: true }
@@ -299,7 +304,7 @@ export const UnifiedGiftSendDialog = ({
   const isValidAmount = minSendCheck.valid;
   const hasEnoughBalance = formattedBalance >= totalAmount;
   const isWrongNetwork = isBtcNetwork ? false : chainId !== selectedChainId;
-  const needsGasWarning = !isBtcNetwork && selectedToken.symbol !== 'BNB' && bnbBalanceNum < estimatedGasPerTx * recipientsWithWallet.length && parsedAmountNum > 0;
+  const needsGasWarning = !isBtcNetwork && !!resolvedTokenAddress && bnbBalanceNum < estimatedGasPerTx * recipientsWithWallet.length && parsedAmountNum > 0;
   const isLargeAmount = totalAmount > formattedBalance * 0.8 && totalAmount > 0;
   const effectiveTxStep = isBtcNetwork ? btcTxStep : txStep;
   const isInProgress = ['signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep);
@@ -369,15 +374,15 @@ export const UnifiedGiftSendDialog = ({
   useEffect(() => {
     if (isOpen) {
       setAmount(''); setSelectedTemplate(null); setCustomMessage('');
-      setSelectedToken(defaultToken); setShowCelebration(false); setCelebrationData(null);
+      setSelectedToken(initialAsset?.token || defaultToken); setExternalTransferRecipients([]); setExternalTransferResults([]); setShowCelebration(false); setCelebrationData(null);
       setMultiSendProgress(null); setIsMultiSending(false); setFlowStep('form');
       setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
-      setSelectedChainId((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET);
+      setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
       search.resetSearch(); resetState();
 
       // Khôi phục pending intent nếu user vừa quay lại từ MetaMask
       const pending = readPendingGiftIntent();
-      if (pending) {
+      if (pending && !initialAsset) {
         if (pending.amount) setAmount(pending.amount);
         if (pending.message) setCustomMessage(pending.message);
         if (pending.tokenSymbol) {
@@ -407,9 +412,9 @@ export const UnifiedGiftSendDialog = ({
     if (!giftTx.current || giftTx.current.step === 'idle' || giftTx.current.step === 'success' || giftTx.current.step === 'error') {
       if (effective === 'signing') {
         giftTx.start({
-          recipientUsername: recipient?.username,
+          recipientUsername: recipient?.isExternal ? undefined : recipient?.username,
           recipientAvatarUrl: recipient?.avatarUrl ?? null,
-          recipientId: recipient?.id,
+          recipientId: recipient?.isExternal ? undefined : recipient?.id,
           tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId),
           amount,
           chainId: selectedChainId,
@@ -440,7 +445,7 @@ export const UnifiedGiftSendDialog = ({
 
   const handleMaxAmount = () => {
     if (formattedBalance > 0 && recipientsWithWallet.length > 0) {
-      const perPerson = selectedToken.symbol === 'BNB'
+      const perPerson = !resolvedTokenAddress
         ? Math.max(0, (formattedBalance - estimatedGasPerTx * recipientsWithWallet.length) / recipientsWithWallet.length)
         : formattedBalance / recipientsWithWallet.length;
       setAmount(perPerson.toString());
@@ -485,8 +490,8 @@ export const UnifiedGiftSendDialog = ({
         // Lưu pending intent để khôi phục form khi user quay về Fun.Rich từ MetaMask
         const recipient = recipientsWithWallet[0] || effectiveRecipients[0];
         rememberPendingGiftIntent({
-          recipientId: recipient?.id,
-          recipientUsername: recipient?.username,
+          recipientId: recipient?.isExternal ? undefined : recipient?.id,
+          recipientUsername: recipient?.isExternal ? undefined : recipient?.username,
           tokenSymbol: selectedToken.symbol,
           amount,
           message: customMessage,
@@ -574,6 +579,7 @@ export const UnifiedGiftSendDialog = ({
   }, []);
 
   const recordDonationWithRetry = useCallback(async (hash: string, recipient: ResolvedRecipient, session: { user: { id: string } }): Promise<boolean> => {
+    if (recipient.isExternal) return true; // External transfers never create FUN.Rich gifts or pending donations.
     // GUARD: kiểm tra recipient snapshot có đầy đủ thông tin trước khi ghi DB
     if (!recipient?.id || (!recipient.walletAddress && !recipient.btcAddress)) {
       logger.error('[GIFT] Invalid recipient snapshot — abort record', { recipient });
@@ -622,6 +628,7 @@ export const UnifiedGiftSendDialog = ({
   }, [amount, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken]);
 
   const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient) => {
+    if (recipient.isExternal) { invalidateDonationCache(); return; }
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -630,7 +637,9 @@ export const UnifiedGiftSendDialog = ({
     } catch (err) { logger.error('[GIFT] recordDonationBackground error:', err); }
   }, [recordDonationWithRetry, invalidateDonationCache]);
 
-  const recordMultiDonationsSequential = useCallback(async (successResults: MultiSendResult[]) => {
+  const recordMultiDonationsSequential = useCallback(async (results: MultiSendResult[]) => {
+    const successResults = results.filter(result => !result.recipient.isExternal);
+    if (!successResults.length) { invalidateDonationCache(); return; }
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -680,6 +689,9 @@ export const UnifiedGiftSendDialog = ({
   }, [publicClient]);
 
   const handleSend = async () => {
+    if (isSendDisabled) return;
+    setExternalTransferResults([]);
+    setExternalTransferRecipients(recipientsWithWallet.some(r => r.isExternal) ? recipientsWithWallet.map(r => ({ ...r })) : []);
     // BTC send via BIP21 deep link with full confirm flow
     if (isBtcNetwork) {
       const recipient = recipientsWithWallet[0];
@@ -710,9 +722,10 @@ export const UnifiedGiftSendDialog = ({
       try {
         const hash = await sendToken({ token: walletToken, recipient: frozenRecipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
         if (hash) {
+          if (frozenRecipient.isExternal) setExternalTransferResults([{ recipient: frozenRecipient, success: true, txHash: hash }]);
           // Android may suspend/unmount this dialog while the receipt is pending.
           // Save recovery data before presenting the card or awaiting the network.
-          if (frozenRecipient.id) {
+          if (frozenRecipient.id && !frozenRecipient.isExternal) {
             rememberPendingDonation({
               txHash: hash, recipientId: frozenRecipient.id,
               senderId: senderUserId || currentUserId || undefined,
@@ -801,6 +814,7 @@ export const UnifiedGiftSendDialog = ({
               }
             }
           }
+          setExternalTransferResults(allResults);
           setMultiSendProgress({ current: payload.length, total: payload.length, results: allResults });
           // Ghi DB tuần tự (mỗi recipient = 1 donation row, share tx_hash)
           recordMultiDonationsSequential(allResults);
@@ -850,7 +864,7 @@ export const UnifiedGiftSendDialog = ({
             // SAFETY NET: lưu pending NGAY khi có hash (đề phòng unmount giữa chừng)
             try {
               const { data: { session } } = await supabase.auth.getSession();
-              if (session?.user) {
+              if (session?.user && !recipient.isExternal) {
                 localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
                   txHash: hash, recipientId: recipient.id, senderId: session.user.id,
                   amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
@@ -872,6 +886,7 @@ export const UnifiedGiftSendDialog = ({
       resetState();
       setCurrentSendingIndex(-1); setIsMultiSending(false);
       giftTx.dismiss();
+      setExternalTransferResults(results);
       const successResults = results.filter(r => r.success);
       if (successResults.length > 0) {
         const cardData = buildMultiCardData(successResults, results, parsedAmountNum);
@@ -902,7 +917,7 @@ export const UnifiedGiftSendDialog = ({
     senderWalletAddress: effectiveAddress,
     recipientUsername: recipient.username || shortenAddr(recipient.walletAddress || recipient.btcAddress),
     recipientDisplayName: recipient.displayName || recipient.username || shortenAddr(recipient.walletAddress || recipient.btcAddress),
-    recipientAvatarUrl: recipient.avatarUrl, recipientId: recipient.id,
+    recipientAvatarUrl: recipient.avatarUrl, recipientId: recipient.isExternal ? undefined : recipient.id,
     recipientWalletAddress: recipient.walletAddress, message: customMessage, txHash: hash,
     lightScoreEarned: Math.floor(parsedAmount / 100), createdAt: new Date().toISOString(),
   });
@@ -967,10 +982,11 @@ export const UnifiedGiftSendDialog = ({
   };
 
   const dialogTitle = useMemo(() => {
+    if (effectiveRecipients.length === 1 && effectiveRecipients[0].isExternal) return `Gửi ${selectedToken.symbol} tới ví ngoài FUN.Rich`;
     if (effectiveRecipients.length === 1) return `${t('giftDialogTitle')} @${effectiveRecipients[0].username} 🎁❤️🎉`;
     if (effectiveRecipients.length > 1) return `${t('giftDialogTitle')} ${effectiveRecipients.length} ${t('giftDialogTitlePeople')}`;
     return t('giftDialogTitleGeneric');
-  }, [effectiveRecipients, t]);
+  }, [effectiveRecipients, selectedToken.symbol, t]);
 
   const showMainDialog = isOpen && flowStep !== 'celebration';
 
@@ -1215,7 +1231,23 @@ export const UnifiedGiftSendDialog = ({
         onOpenWalletConnect={handleSheetWalletConnect}
       />
 
-      {celebrationData && (
+      {celebrationData && externalTransferRecipients.length > 0 && (
+        <Dialog open={showCelebration} onOpenChange={(open) => { if (!open) handleCloseCelebration(); }}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Đã gửi giao dịch lên mạng</DialogTitle></DialogHeader>
+            <p className="text-sm text-muted-foreground">Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.</p>
+            <p className="text-sm font-medium">{celebrationData.amount} {celebrationData.tokenSymbol}</p>
+            {externalTransferResults.map(({recipient, txHash: receiptHash, error}) => <div key={recipient.id} className="break-all rounded-lg border p-3 text-sm">
+              <p>{recipient.isExternal ? 'Ví ngoài FUN.Rich' : `@${recipient.username}`}</p>
+              <p className="font-mono">{recipient.walletAddress}</p>
+              {receiptHash && <a className="text-primary underline" href={getBscScanTxUrlByChain(receiptHash, selectedChainId)} target="_blank" rel="noopener noreferrer">{receiptHash}</a>}
+              {error && <p className="text-destructive">{error}</p>}
+            </div>)}
+            <Button onClick={handleCloseCelebration}>Đóng</Button>
+          </DialogContent>
+        </Dialog>
+      )}
+      {celebrationData && externalTransferRecipients.length === 0 && (
         <DonationSuccessCard
           isOpen={showCelebration}
           onClose={handleCloseCelebration}
