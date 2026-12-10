@@ -301,13 +301,13 @@ function App() {
             <UpdateNotification />
             <AuthSessionKeeper />
             <BrowserRouter>
+              <LawOfLightGuard>
               <ConditionalWeb3Provider>
                 <ScrollToTop />
                 <NavigationHistoryTracker />
                 <AuthenticatedOnlyBackground />
                 <CallProvider>
                   <Suspense fallback={<PageLoader />}>
-                    <LawOfLightGuard>
                       <Routes>
                         <Route path="/begin" element={<Navigate to="/law-of-light" replace />} />
                         <Route path="/auth" element={<Auth />} />
@@ -381,11 +381,11 @@ function App() {
                         <Route path="/:username" element={<Profile />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
-                    </LawOfLightGuard>
                     <AuthenticatedOnlyOverlays />
                   </Suspense>
                 </CallProvider>
               </ConditionalWeb3Provider>
+              </LawOfLightGuard>
             </BrowserRouter>
           </TooltipProvider>
           </GiftTransactionProvider>

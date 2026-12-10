@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface LawOfLightGuardProps {
@@ -15,6 +16,7 @@ const RECHECK_INTERVAL_MS = 60_000;
 /** Số lần thử lại khi chưa thấy dòng profiles (trigger handle_new_user chưa commit). */
 const PROFILE_FETCH_ATTEMPTS = 3;
 const PROFILE_RETRY_DELAY_MS = 700;
+const CHECK_TIMEOUT_MS = 8000;
 
 const isPublicPath = (pathname: string) =>
   PUBLIC_PATHS.some((p) => pathname.startsWith(p));
@@ -27,13 +29,20 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const { t, tDynamic } = useLanguage();
 
   const [initialCheckDone, setInitialCheckDone] = useState(false);
   const [isAllowed, setIsAllowed] = useState(false);
   const [isBanned, setIsBanned] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const checkGenerationRef = useRef(0);
+  const checkControllerRef = useRef<AbortController | null>(null);
+  const authUserIdRef = useRef<string | null>(null);
+  const pathRef = useRef(location.pathname);
+  pathRef.current = location.pathname;
 
-  const wasAuthenticatedRef = useRef(false);
   const signOutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkInFlightRef = useRef(false);
   /**
@@ -44,13 +53,15 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
   const lawStatusRef = useRef<'unknown' | 'accepted'>('unknown');
 
   /** Đọc profiles với retry ngắn để không kết luận sai khi trigger chưa commit. */
-  const fetchProfileGate = useCallback(async (userId: string) => {
+  const fetchProfileGate = useCallback(async (userId: string, signal: AbortSignal) => {
     let lastError: unknown = null;
     for (let attempt = 1; attempt <= PROFILE_FETCH_ATTEMPTS; attempt++) {
+      if (signal.aborted) throw new Error('Gate check cancelled');
       const { data, error } = await supabase
         .from('profiles')
         .select('law_of_light_accepted, is_banned')
         .eq('id', userId)
+        .abortSignal(signal)
         .maybeSingle();
 
       if (!error && data) return data;
@@ -58,7 +69,7 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
       if (attempt < PROFILE_FETCH_ATTEMPTS) await sleep(PROFILE_RETRY_DELAY_MS);
     }
     if (lastError) {
-      console.warn('[LawOfLightGuard] profile fetch failed', lastError);
+      throw lastError;
     }
     // Không đọc được / chưa có dòng profiles → fail-closed
     return null;
@@ -67,8 +78,26 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
   const runFullCheck = useCallback(async (pathname: string): Promise<void> => {
     if (checkInFlightRef.current) return;
     checkInFlightRef.current = true;
+    const generation = ++checkGenerationRef.current;
+    const controller = new AbortController();
+    checkControllerRef.current = controller;
+    const isCurrent = () => generation === checkGenerationRef.current && !controller.signal.aborted;
+    setCheckFailed(false);
+    const timeout = setTimeout(() => {
+      if (!isCurrent()) return;
+      ++checkGenerationRef.current;
+      controller.abort();
+      checkInFlightRef.current = false;
+      setInitialCheckDone(true);
+      setIsAllowed(false);
+      setCheckFailed(true);
+    }, CHECK_TIMEOUT_MS);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (!isCurrent()) return;
+      if (sessionError) throw sessionError;
+      pathname = pathRef.current;
+      authUserIdRef.current = session?.user.id ?? null;
 
       if (!session) {
         lawStatusRef.current = 'unknown';
@@ -77,20 +106,22 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
           setIsAllowed(true);
           return;
         }
-        navigate('/auth', { replace: true });
+        navigateRef.current('/auth', { replace: true });
         setIsAllowed(false);
         return;
       }
 
-      wasAuthenticatedRef.current = true;
 
-      const profile = await fetchProfileGate(session.user.id);
+      const profile = await fetchProfileGate(session.user.id, controller.signal);
+      if (!isCurrent()) return;
+      pathname = pathRef.current;
 
       if (profile?.is_banned) {
         console.warn('[LawOfLightGuard] User is banned, signing out');
-        await supabase.auth.signOut();
         setIsBanned(true);
+        setInitialCheckDone(true);
         setIsAllowed(false);
+        void supabase.auth.signOut().catch(() => undefined);
         return;
       }
 
@@ -101,7 +132,8 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
           const { error: updateError } = await supabase.from('profiles').update({
             law_of_light_accepted: true,
             law_of_light_accepted_at: new Date().toISOString(),
-          }).eq('id', session.user.id);
+          }).eq('id', session.user.id).abortSignal(controller.signal);
+          if (!isCurrent()) return;
           if (!updateError) {
             localStorage.removeItem('law_of_light_accepted_pending');
             lawStatusRef.current = 'accepted';
@@ -124,26 +156,26 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
         setIsAllowed(true);
         return;
       }
-      navigate('/law-of-light', { replace: true });
+      navigateRef.current('/law-of-light', { replace: true });
       setIsAllowed(false);
     } catch (error) {
-      console.error('[LawOfLightGuard] Error:', error);
-      // FAIL-CLOSED: cổng pháp lý — không chắc chắn thì CHẶN.
+      if (!isCurrent()) return;
+      console.warn('[LawOfLightGuard] Verification unavailable');
       lawStatusRef.current = 'unknown';
-      if (isPublicPath(pathname) || !wasAuthenticatedRef.current) {
-        setIsAllowed(true);
-      } else {
-        navigate('/law-of-light', { replace: true });
-        setIsAllowed(false);
-      }
+      setIsAllowed(isPublicPath(pathRef.current));
+      setCheckFailed(!isPublicPath(pathRef.current));
     } finally {
-      checkInFlightRef.current = false;
-      setInitialCheckDone(true);
+      clearTimeout(timeout);
+      if (isCurrent()) {
+        checkInFlightRef.current = false;
+        setInitialCheckDone(true);
+      }
     }
-  }, [navigate, fetchProfileGate]);
+  }, [fetchProfileGate]);
 
   // Effect 1: Auth listener
   useEffect(() => {
+    let authCheckTimer: ReturnType<typeof setTimeout> | null = null;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (
         event === 'SIGNED_IN' ||
@@ -156,61 +188,59 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
           signOutTimerRef.current = null;
         }
         if (session) {
-          const changedUser = wasAuthenticatedRef.current === false;
-          wasAuthenticatedRef.current = true;
+          const changedUser = authUserIdRef.current !== session.user.id;
+          authUserIdRef.current = session.user.id;
           // Đăng nhập mới → phải xác thực lại cổng Luật Ánh Sáng
           if (changedUser || event === 'SIGNED_IN') {
             lawStatusRef.current = 'unknown';
-            void runFullCheck(window.location.pathname);
+            if (changedUser) {
+              ++checkGenerationRef.current;
+              checkControllerRef.current?.abort();
+              checkInFlightRef.current = false;
+              setIsAllowed(false);
+              setInitialCheckDone(false);
+              setIsBanned(false);
+            }
+            if (authCheckTimer) clearTimeout(authCheckTimer);
+            // Supabase auth callbacks must return before further SDK calls.
+            authCheckTimer = setTimeout(() => { authCheckTimer = null; void runFullCheck(pathRef.current); }, 0);
           }
         }
       } else if (event === 'SIGNED_OUT') {
+        ++checkGenerationRef.current;
+        checkControllerRef.current?.abort();
+        checkInFlightRef.current = false;
         lawStatusRef.current = 'unknown';
-        if (wasAuthenticatedRef.current) {
-          if (signOutTimerRef.current) clearTimeout(signOutTimerRef.current);
-          signOutTimerRef.current = setTimeout(async () => {
-            signOutTimerRef.current = null;
-            const { data: { session: currentSession } } = await supabase.auth.getSession();
-            if (!currentSession) {
-              wasAuthenticatedRef.current = false;
-              if (isProtectedPath(window.location.pathname)) {
-                navigate('/auth', { replace: true });
-              }
-            }
-          }, 1500);
-        }
+        if (signOutTimerRef.current) clearTimeout(signOutTimerRef.current);
+        // Verification also uses the bounded checker, never an unbounded getSession.
+        signOutTimerRef.current = setTimeout(() => {
+          signOutTimerRef.current = null;
+          void runFullCheck(pathRef.current);
+        }, 1500);
       }
     });
 
     return () => {
       subscription.unsubscribe();
+      if (authCheckTimer) clearTimeout(authCheckTimer);
       if (signOutTimerRef.current) clearTimeout(signOutTimerRef.current);
     };
-  }, [navigate, runFullCheck]);
+  }, [runFullCheck]);
 
-  // Effect 2: Mount-once initial check (safety net KHÔNG mở cổng pháp lý)
+  // Initial check is bounded inside runFullCheck; timeout never grants access.
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      // Check treo > 8s: bỏ spinner để không khoá màn hình trắng,
-      // nhưng KHÔNG kết luận đã ký — Effect 3 + interval sẽ chặn ngay khi biết.
-      setInitialCheckDone(true);
-      setIsAllowed(true);
-      void runFullCheck(window.location.pathname);
-    }, 8000);
-
-    runFullCheck(window.location.pathname).finally(() => {
-      clearTimeout(timeout);
-    });
-
-    return () => clearTimeout(timeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void runFullCheck(pathRef.current);
+    return () => {
+      ++checkGenerationRef.current;
+      checkControllerRef.current?.abort();
+      checkInFlightRef.current = false;
+    };
+  }, [runFullCheck]);
 
   // Effect 3: Mỗi lần chuyển route — re-check cổng pháp lý nếu chưa xác nhận.
-  // KHÔNG tin `wasAuthenticatedRef` (chỉ set bởi sự kiện auth) — runFullCheck
-  // tự đọc session hiện có, nên bắt được cả trường hợp login ở tab khác.
+  // runFullCheck tự đọc session hiện có để bắt cả login ở tab khác.
   useEffect(() => {
-    if (!initialCheckDone) return;
+    if (!initialCheckDone || checkFailed) return;
     const path = location.pathname;
 
     // Đã xác nhận đã ký → tin luôn, KHÔNG gọi DB.
@@ -228,7 +258,7 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
 
     // Chưa xác nhận được đã ký → kiểm tra lại ngay (fail-closed)
     void runFullCheck(path);
-  }, [location.pathname, initialCheckDone, navigate, runFullCheck]);
+  }, [location.pathname, initialCheckDone, checkFailed, navigate, runFullCheck]);
 
   // Effect 4: Re-check định kỳ + khi tab được focus lại, CHỈ khi chưa xác nhận.
   useEffect(() => {
@@ -249,6 +279,20 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
     };
   }, [runFullCheck]);
 
+
+  // Public auth/recovery pages remain reachable even if session restoration stalls.
+  if (isPublicPath(location.pathname) && !isBanned) return <>{children}</>;
+
+  if (checkFailed && !isBanned) {
+    return <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div role="alert" className="flex max-w-md flex-col items-center gap-4 text-center">
+        <h1 className="text-xl font-semibold text-foreground">{tDynamic({vi:'Chưa thể xác minh phiên đăng nhập',en:'Could not verify your session'})}</h1>
+        <p className="text-muted-foreground">{tDynamic({vi:'Kết nối đang chậm hoặc phiên đăng nhập chưa phản hồi. Vui lòng thử lại; ứng dụng không xóa phiên ví của bạn.',en:'The connection is slow or your session is not responding. Please retry; your wallet session has not been cleared.'})}</p>
+        <Button onClick={() => { setInitialCheckDone(false); void runFullCheck(pathRef.current); }}>{tDynamic({vi:'Thử lại',en:'Try again'})}</Button>
+        <Button variant="outline" onClick={() => navigate('/auth')}>{tDynamic({vi:'Mở trang đăng nhập',en:'Open sign-in page'})}</Button>
+      </div>
+    </div>;
+  }
 
   if (!initialCheckDone) {
     return (
