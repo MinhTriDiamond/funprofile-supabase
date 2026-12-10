@@ -1229,3 +1229,16 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Wallet và khung Tặng quà đọc lại số dư native/EVM token mỗi 15 giây ở foreground, khi mount/mở query, reconnect và quay về qua focus/visibility/pageshow. Không polling nền/query disabled. Gift đọc đúng ví đang chọn, mạng/token đang chọn; giữ amount/recipient/message, không reload ứng dụng.
 - tsgo/build (22,64 giây)/12 test đạt: 7 test refresh/tích hợp mô phỏng nạp 100 USDT (6,22 lên 106,22), đóng/mở, nền/foreground, đổi ví và giữ draft; 5 hồi quy gửi token Android/giá không khả dụng. Không giao dịch tiền thật; chưa kiểm thiết bị thật hoặc production sau deploy. Số dư phụ thuộc dữ liệu RPC/on-chain, không cam kết phát hiện ngay lập tức; BTC native/FUN allocation giữ cơ chế riêng hiện có.
 - Không đổi useSendToken hoặc duplicate-send guard 30 giây, không bổ sung phép toán token mất precision. Cloudflare tự triển khai main. Nhánh `docs/quang-vu-wallet-balance-result` chỉ ghi thư kết quả, không đổi runtime đã duyệt. Khôi phục bằng PR revert #181 qua Preview nếu cần.
+
+### 10/12/2026 — TRƯỚC: Wallet kẹt Checking
+- Cha xác nhận Telegram. Quang Vũ điều tra màn hình Wallet kẹt Checking, luồng xác thực và cập nhật balance gần nhất; nhánh `fix/quang-vu-wallet-checking-stuck` từ main mới nhất. Không xóa dữ liệu/phiên ví thật để thử, giữ guard xác thực và duplicate-send guard; Preview trước merge.
+
+- Cập nhật điều tra: authChecking thuộc LawOfLightGuard trước Wallet; guard nằm dưới ConditionalWeb3Provider có thể remount khi Web3 lazy mount. Phạm vi sửa thêm App.tsx để nâng guard ra ngoài vòng đời Web3, bổ sung deadline/retry fail-closed và hoãn recheck khỏi auth callback; không kết luận polling #181 là nguyên nhân production, không gỡ cập nhật balance.
+
+- Bổ sung phạm vi an toàn khi nâng guard: sửa fallback của ConditionalWeb3Provider để không render Wallet/consumer Wagmi trước khi provider tải xong hoặc sau lỗi provider; fallback có trạng thái chờ và thử tải lại bằng thao tác người dùng, không tự xóa auth/wallet storage.
+
+### 10/12/2026 — KẾT QUẢ NHÁNH: Wallet kẹt Checking (chờ Preview)
+- Đưa LawOfLightGuard ra ngoài ConditionalWeb3Provider; giữ callback kiểm tra ổn định khi chuyển route (useNavigate đổi identity từng route làm effect khởi tạo chạy lại). Deadline 8 giây, giao diện thử lại/trang đăng nhập, abort profile và bỏ qua kết quả cũ khi timeout/đổi user. Không fail-open khi xác minh lỗi.
+- Auth callback chỉ lên lịch kiểm tra; Web3 loading/error không render consumer trước provider, có lựa chọn tải lại thủ công. Không xóa phiên/storage, không đổi send guard hay auto-refresh balance #181.
+- tsgo và 18 test đạt: session treo/retry/late response/account switch, banned/chưa chấp thuận, guest/admin, chuyển route, lazy Web3 và refresh balance. Chưa tái hiện trên production/thiết bị thật; không khẳng định nguyên nhân duy nhất từ ảnh. Chờ build và Cloudflare Preview, chưa merge.
+- Build cuối đạt (3 phút 59 giây); cảnh báo chunk lớn/circular vendor hiện có. Bản sửa sẵn sàng tạo PR/Cloudflare Preview để Cha thử Wallet trước merge.
