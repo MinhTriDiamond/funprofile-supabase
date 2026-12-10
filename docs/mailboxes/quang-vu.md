@@ -1242,3 +1242,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Auth callback chỉ lên lịch kiểm tra; Web3 loading/error không render consumer trước provider, có lựa chọn tải lại thủ công. Không xóa phiên/storage, không đổi send guard hay auto-refresh balance #181.
 - tsgo và 18 test đạt: session treo/retry/late response/account switch, banned/chưa chấp thuận, guest/admin, chuyển route, lazy Web3 và refresh balance. Chưa tái hiện trên production/thiết bị thật; không khẳng định nguyên nhân duy nhất từ ảnh. Chờ build và Cloudflare Preview, chưa merge.
 - Build cuối đạt (3 phút 59 giây); cảnh báo chunk lớn/circular vendor hiện có. Bản sửa sẵn sàng tạo PR/Cloudflare Preview để Cha thử Wallet trước merge.
+
+### 10/12/2026 — SAU: Wallet Checking #183 đã merge
+- Cha duyệt Preview https://557bbf33.funprofile-supabase.pages.dev/wallet và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/183 đã squash merge, commit `c8b4681e66a3117a0f25efa8bbf6d0429b8bc01b`; nhánh sửa đã xóa. Head được duyệt `222ee4d4f04566919fa14ca628efbebd4f245ecb`, Cloudflare Preview SUCCESS.
+- Cổng phiên/Luật độc lập vòng đời Web3, callback ổn định khi chuyển route. Chờ tối đa 8 giây rồi hiện thử lại/trang đăng nhập; lỗi xác minh không cấp quyền. Bỏ qua phản hồi cũ khi timeout/đổi tài khoản; không dựng consumer Wallet trước provider. Không xóa auth/wallet storage, không đổi gửi tiền hoặc duplicate-send guard 30 giây, giữ refresh số dư #181.
+- tsgo/build (3 phút 59 giây)/18 test đạt. Chưa tái hiện trên thiết bị thật hoặc xác minh production sau deploy, không khẳng định một nguyên nhân duy nhất từ ảnh. Cloudflare tự triển khai main; khôi phục bằng PR revert #183 qua Preview nếu cần.
+- Nhánh `docs/quang-vu-wallet-checking-result` chỉ bổ sung thư kết quả, không thay đổi runtime đã được duyệt.
