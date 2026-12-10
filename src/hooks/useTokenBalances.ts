@@ -3,6 +3,7 @@ import { useAccount, useBalance, useReadContracts } from 'wagmi';
 import { formatUnits } from 'viem';
 import { bsc, mainnet, polygon } from 'wagmi/chains';
 import { useReadContract } from 'wagmi';
+import { walletBalanceQuery, useWalletBalanceRefresh } from './useWalletBalanceRefresh';
 import { useTokenPrices, type PriceData } from './useTokenPrices';
 import { useCustomTokens, CUSTOM_TOKEN_CHAIN_ID } from './useCustomTokens';
 
@@ -51,6 +52,7 @@ export interface TokenBalance {
 
 interface UseTokenBalancesOptions {
   customAddress?: `0x${string}` | null;
+  enabled?: boolean;
 }
 
 export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
@@ -73,7 +75,8 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
   };
   const pricesUnavailable = !isPriceLoading && (!prices || Object.keys(prices).length === 0);
 
-  const address = options?.customAddress || connectedAddress;
+  const address = (options?.customAddress || connectedAddress)?.toLowerCase() as `0x${string}` | undefined;
+  const balanceEnabled = (options?.enabled ?? true) && !!address;
   const activeChainId = chainId || bsc.id;
   const { data: customTokens = [], refetch: refetchCustomTokens, isLoading: isCustomTokensLoading } = useCustomTokens(activeChainId);
 
@@ -85,6 +88,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
   const { data: nativeBalance, refetch: refetchNative, isLoading: isNativeLoading } = useBalance({
     address,
     chainId: activeChainId,
+    query: walletBalanceQuery(balanceEnabled),
   });
 
   // ── BSC ERC-20 balances ──
@@ -94,7 +98,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     chainId: activeChainId,
-    query: { enabled: isBsc },
+    query: walletBalanceQuery(balanceEnabled && isBsc),
   });
 
   const { data: btcbBalance, refetch: refetchBtcb, isLoading: isBtcbLoading } = useReadContract({
@@ -103,7 +107,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     chainId: activeChainId,
-    query: { enabled: isBsc },
+    query: walletBalanceQuery(balanceEnabled && isBsc),
   });
 
   const { data: camlyBalance, refetch: refetchCamly, isLoading: isCamlyLoading } = useReadContract({
@@ -112,7 +116,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     chainId: activeChainId,
-    query: { enabled: isBsc },
+    query: walletBalanceQuery(balanceEnabled && isBsc),
   });
 
   const { data: funBalance, refetch: refetchFun, isLoading: isFunLoading } = useReadContract({
@@ -121,7 +125,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     chainId: activeChainId,
-    query: { enabled: isBsc },
+    query: walletBalanceQuery(balanceEnabled && isBsc),
   });
 
   const customBalanceContracts = useMemo(() => {
@@ -141,9 +145,7 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
     isLoading: isCustomBalancesLoading,
   } = useReadContracts({
     contracts: customBalanceContracts,
-    query: {
-      enabled: customBalanceContracts.length > 0,
-    },
+    query: walletBalanceQuery(balanceEnabled && customBalanceContracts.length > 0),
   });
 
   // ── Parse balances ──
@@ -217,17 +219,16 @@ export const useTokenBalances = (options?: UseTokenBalancesOptions) => {
   const totalUsdValue = tokens.reduce((sum, token) => sum + token.usdValue, 0);
   const isLoading = isNativeLoading || (isBsc && (isUsdtLoading || isBtcbLoading || isCamlyLoading || isFunLoading || isCustomBalancesLoading || isCustomTokensLoading)) || isPriceLoading;
 
-  const refetch = useCallback(() => {
-    refetchNative();
+  const refetch = useCallback(async () => {
+    if (!balanceEnabled) return;
+    const requests: Promise<unknown>[] = [refetchNative()];
     if (isBsc) {
-      refetchUsdt();
-      refetchBtcb();
-      refetchCamly();
-      refetchFun();
-      refetchCustomTokens();
-      refetchCustomBalances();
+      requests.push(refetchUsdt(), refetchBtcb(), refetchCamly(), refetchFun(), refetchCustomTokens());
+      if (customBalanceContracts.length) requests.push(refetchCustomBalances());
     }
-  }, [refetchNative, refetchUsdt, refetchBtcb, refetchCamly, refetchFun, refetchCustomTokens, refetchCustomBalances, isBsc]);
+    await Promise.all(requests);
+  }, [balanceEnabled, refetchNative, refetchUsdt, refetchBtcb, refetchCamly, refetchFun, refetchCustomTokens, refetchCustomBalances, isBsc, customBalanceContracts.length]);
+  useWalletBalanceRefresh(balanceEnabled, refetch);
 
   return {
     tokens,
