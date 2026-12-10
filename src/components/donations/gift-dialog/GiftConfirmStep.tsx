@@ -16,6 +16,7 @@ import { getChainDisplayName, BTC_MAINNET } from '@/lib/chainTokenMapping';
 import type { TokenOption } from '@/components/donations/TokenSelector';
 import type { ResolvedRecipient, MultiSendResult } from './types';
 import { BtcWalletPanel } from './BtcWalletPanel';
+import { RecipientDetails } from './RecipientDetails';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface SenderProfile {
@@ -153,13 +154,8 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                     result && !result.success ? 'bg-destructive/5 border-destructive/20' :
                     isSendingNow ? 'bg-primary/5 border-primary/30' : 'bg-muted/30'
                   }`}>
-                    <Avatar className="w-8 h-8 border border-gold/20">
-                      <AvatarImage src={recipient.avatarUrl || ''} />
-                      <AvatarFallback className="bg-primary/20 text-primary text-xs">{recipient.username[0]?.toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{recipient.displayName || recipient.username}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">@{recipient.username}</p>
+                    <div className="min-w-0 flex-1">
+                      <RecipientDetails recipient={recipient} selectedChainId={selectedChainId} onCopyAddress={onCopyAddress} />
                       {result?.txHash && <p className="text-[10px] text-emerald-600 font-mono truncate">{result.txHash.slice(0, 10)}...</p>}
                       {result?.error && <p className="text-[10px] text-destructive truncate">{result.error}</p>}
                     </div>
@@ -172,7 +168,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
             </div>
           </div>
         ) : (
-          <SingleRecipientDisplay recipient={recipientsWithWallet[0]} onCopyAddress={onCopyAddress} isBtc={isBtcConfirm} />
+          recipientsWithWallet[0] && <RecipientDetails recipient={recipientsWithWallet[0]} selectedChainId={selectedChainId} onCopyAddress={onCopyAddress} />
         )}
 
         {/* Message */}
@@ -337,29 +333,6 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
               )}
             </div>
           </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SingleRecipientDisplay({ recipient, onCopyAddress, isBtc }: { recipient?: ResolvedRecipient; onCopyAddress: (a: string) => void; isBtc?: boolean }) {
-  if (!recipient) return null;
-  const displayAddr = isBtc ? recipient.btcAddress : recipient.walletAddress;
-  return (
-    <div className="flex items-center gap-3">
-      <Avatar className="w-10 h-10 border-2 border-gold/30">
-        <AvatarImage src={recipient.avatarUrl || ''} />
-        <AvatarFallback className="bg-primary/20 text-primary">{recipient.username?.[0]?.toUpperCase() || '?'}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm">{recipient.displayName || recipient.username}</p>
-        <p className="text-xs text-muted-foreground">@{recipient.username}</p>
-        {displayAddr && (
-          <div className="flex items-center gap-1">
-            <span className="text-xs text-muted-foreground font-mono break-all">{displayAddr.slice(0, 8)}...{displayAddr.slice(-6)}</span>
-            <button type="button" onClick={() => onCopyAddress(displayAddr)} className="p-0.5 hover:bg-muted rounded shrink-0"><Copy className="w-3 h-3 text-muted-foreground" /></button>
-          </div>
         )}
       </div>
     </div>

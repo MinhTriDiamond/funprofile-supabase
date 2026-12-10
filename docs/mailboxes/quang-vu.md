@@ -1248,3 +1248,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cổng phiên/Luật độc lập vòng đời Web3, callback ổn định khi chuyển route. Chờ tối đa 8 giây rồi hiện thử lại/trang đăng nhập; lỗi xác minh không cấp quyền. Bỏ qua phản hồi cũ khi timeout/đổi tài khoản; không dựng consumer Wallet trước provider. Không xóa auth/wallet storage, không đổi gửi tiền hoặc duplicate-send guard 30 giây, giữ refresh số dư #181.
 - tsgo/build (3 phút 59 giây)/18 test đạt. Chưa tái hiện trên thiết bị thật hoặc xác minh production sau deploy, không khẳng định một nguyên nhân duy nhất từ ảnh. Cloudflare tự triển khai main; khôi phục bằng PR revert #183 qua Preview nếu cần.
 - Nhánh `docs/quang-vu-wallet-checking-result` chỉ bổ sung thư kết quả, không thay đổi runtime đã được duyệt.
+
+### 10/12/2026 — TRƯỚC: chi tiết người nhận Gift
+- Cha xác nhận Telegram. Nhánh `fix/quang-vu-gift-recipient-details` từ origin/main: bổ sung họ tên, @username, avatar và ví đầy đủ có copy trong tìm kiếm/chọn/xác nhận Gift, mobile tự xuống dòng; báo thiếu ví theo mạng hiện có. Phạm vi gift-dialog và component liên quan; không đổi gửi token, token math hay duplicate guard. Preview trước merge.
+
+### 10/12/2026 — KẾT QUẢ NHÁNH: thông tin người nhận Gift (chờ Preview)
+- Luồng đang dùng RecipientSearchSection trong GiftFormStep, không dùng RecipientSearch.tsx cũ. Thay chip tên bằng thẻ đầy đủ, dùng chung RecipientDetails cho tìm kiếm/chọn/preset và xác nhận một/nhiều người. Địa chỉ đầy đủ break-all, copy riêng không chọn nhầm người, đúng BTC/EVM theo selectedChainId; thiếu ví báo rõ. Search lấy thêm full_name, fallback display_name/username; giữ nguyên ưu tiên public/external/wallet và logic gửi.
+- tsgo và 8 test đạt: identity/copy, copy không select, đổi mạng, thiếu ví BTC không lấy nhầm EVM, trùng tên, tìm username giữ đúng ví, hồi quy gửi token Android. Không thay đổi token math/useSendToken/duplicate guard. Chưa giao dịch hoặc thử thiết bị thật; chờ build và Preview kiểm tra desktop/mobile. `.lovable/memory/` không có trong checkout.
+- Build đạt 37,79 giây; diff check sạch. Sẵn sàng PR/Cloudflare Preview, chưa merge.
