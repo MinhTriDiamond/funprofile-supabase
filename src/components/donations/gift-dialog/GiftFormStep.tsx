@@ -21,6 +21,7 @@ import type { TokenOption } from '@/components/donations/TokenSelector';
 import type { MessageTemplate } from '@/components/donations/QuickGiftPicker';
 import type { ResolvedRecipient } from './types';
 import { BulkRecipientInput } from './BulkRecipientInput';
+import { RecipientDetails } from './RecipientDetails';
 
 interface SenderProfile {
   username: string;
@@ -200,6 +201,8 @@ export function GiftFormStep(props: GiftFormStepProps) {
             <div className="p-3 pt-1 border-t border-primary/20">
               <RecipientSearchSection
                 resolvedRecipients={resolvedRecipients}
+                selectedChainId={selectedChainId}
+                onCopyAddress={onCopyAddress}
                 searchTab={searchTab}
                 searchQuery={searchQuery}
                 searchResults={searchResults}
@@ -219,6 +222,8 @@ export function GiftFormStep(props: GiftFormStepProps) {
       ) : (
         <RecipientSearchSection
           resolvedRecipients={resolvedRecipients}
+          selectedChainId={selectedChainId}
+          onCopyAddress={onCopyAddress}
           searchTab={searchTab}
           searchQuery={searchQuery}
           searchResults={searchResults}
@@ -458,34 +463,17 @@ export function GiftFormStep(props: GiftFormStepProps) {
 
 function PresetRecipientDisplay({ recipient, onCopyAddress, selectedChainId }: { recipient?: ResolvedRecipient; onCopyAddress: (a: string) => void; selectedChainId: number }) {
   if (!recipient) return null;
-  const isBtc = selectedChainId === BTC_MAINNET;
-  const displayAddress = isBtc ? recipient.btcAddress : recipient.walletAddress;
-  return (
-    <div>
-      <label className="text-sm font-medium text-muted-foreground mb-2 block">Người nhận:</label>
-      <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
-        <Avatar className="w-10 h-10 border-2 border-gold/30">
-          <AvatarImage src={recipient.avatarUrl || ''} />
-          <AvatarFallback className="bg-primary/20 text-primary">{recipient.username?.[0]?.toUpperCase() || '?'}</AvatarFallback>
-        </Avatar>
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{recipient.displayName || recipient.username}</p>
-          <p className="text-xs text-muted-foreground truncate">@{recipient.username}</p>
-          {displayAddress && (
-            <div className="flex items-center gap-1">
-              <p className="text-xs text-muted-foreground font-mono truncate">{displayAddress.slice(0, 8)}...{displayAddress.slice(-6)}</p>
-              <button type="button" onClick={() => onCopyAddress(displayAddress)} className="p-0.5 hover:bg-muted rounded">
-                <Copy className="w-3 h-3 text-muted-foreground" />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+  return <div>
+    <label className="text-sm font-medium text-muted-foreground mb-2 block">Người nhận:</label>
+    <div className="rounded-lg border bg-muted/50 p-3">
+      <RecipientDetails recipient={recipient} selectedChainId={selectedChainId} onCopyAddress={onCopyAddress} />
     </div>
-  );
+  </div>;
 }
 
-interface RecipientSearchSectionProps {
+export interface RecipientSearchSectionProps {
+  selectedChainId: number;
+  onCopyAddress: (address: string) => void;
   resolvedRecipients: ResolvedRecipient[];
   searchTab: 'username' | 'address' | 'bulk';
   searchQuery: string;
@@ -501,11 +489,11 @@ interface RecipientSearchSectionProps {
   senderUserId?: string | null;
 }
 
-function RecipientSearchSection(props: RecipientSearchSectionProps) {
+export function RecipientSearchSection(props: RecipientSearchSectionProps) {
   const {
     resolvedRecipients, searchTab, searchQuery, searchResults, isSearching, searchError,
     onSearchTabChange, onSearchQueryChange, onSelectRecipient, onRemoveRecipient, onClearAll,
-    onBulkAdd, senderUserId = null,
+    onBulkAdd, senderUserId = null, selectedChainId, onCopyAddress,
   } = props;
 
   return (
@@ -514,25 +502,17 @@ function RecipientSearchSection(props: RecipientSearchSectionProps) {
         Người nhận {resolvedRecipients.length > 0 && <span className="text-primary">({resolvedRecipients.length} đã chọn)</span>}:
       </label>
 
-      {/* Selected chips */}
       {resolvedRecipients.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {resolvedRecipients.map((r) => (
-            <div key={r.id} className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-primary/10 border border-primary/20 text-sm">
-              <Avatar className="w-5 h-5">
-                <AvatarImage src={r.avatarUrl || ''} />
-                <AvatarFallback className="bg-primary/20 text-primary text-[10px]">{r.username[0]?.toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <span className="font-medium truncate max-w-[100px]">{r.displayName || r.username}</span>
-              {!r.walletAddress && <AlertCircle className="w-3 h-3 text-destructive shrink-0" />}
-              <button type="button" onClick={() => onRemoveRecipient(r.id)} className="p-0.5 rounded-full hover:bg-destructive/10 transition-colors">
-                <X className="w-3 h-3 text-muted-foreground" />
+        <div className="mb-3 max-h-80 space-y-2 overflow-y-auto">
+          {resolvedRecipients.map((recipient) => (
+            <div key={recipient.id} className="flex min-w-0 items-start gap-2 rounded-lg border bg-primary/5 p-3">
+              <RecipientDetails recipient={recipient} selectedChainId={selectedChainId} onCopyAddress={onCopyAddress} />
+              <button type="button" onClick={() => onRemoveRecipient(recipient.id)} aria-label={`Bỏ @${recipient.username}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-destructive/10">
+                <X className="h-4 w-4 text-muted-foreground" />
               </button>
             </div>
           ))}
-          {resolvedRecipients.length > 1 && (
-            <button type="button" onClick={onClearAll} className="text-xs text-destructive hover:underline px-2 py-1">Xóa tất cả</button>
-          )}
+          {resolvedRecipients.length > 1 && <button type="button" onClick={onClearAll} className="px-2 py-1 text-xs text-destructive hover:underline">Xóa tất cả</button>}
         </div>
       )}
 
@@ -573,24 +553,9 @@ function RecipientSearchSection(props: RecipientSearchSectionProps) {
             {searchResults
               .filter(result => !resolvedRecipients.some(r => r.id === result.id))
               .map((result) => (
-              <button key={result.id} type="button" onClick={() => onSelectRecipient(result)} className="w-full flex items-center gap-3 p-2.5 hover:bg-accent transition-colors text-left">
-                <Avatar className="w-8 h-8">
-                  <AvatarImage src={result.avatarUrl || ''} />
-                  <AvatarFallback className="bg-primary/20 text-primary text-xs">{result.username[0]?.toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="font-medium text-sm truncate">{result.displayName || result.username}</p>
-                    {result.hasVerifiedWallet && <Shield className="w-3 h-3 text-emerald-500 shrink-0" />}
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate">@{result.username}</p>
-                  {result.walletAddress && (
-                    <p className="text-[10px] text-muted-foreground/70 font-mono truncate">
-                      {result.walletAddress.slice(0, 6)}...{result.walletAddress.slice(-4)}
-                    </p>
-                  )}
-                </div>
-              </button>
+              <div key={result.id} className="min-w-0 p-3">
+                <RecipientDetails recipient={result} selectedChainId={selectedChainId} onCopyAddress={onCopyAddress} onSelect={() => onSelectRecipient(result)} />
+              </div>
             ))}
           </div>
         )}
