@@ -1248,3 +1248,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cổng phiên/Luật độc lập vòng đời Web3, callback ổn định khi chuyển route. Chờ tối đa 8 giây rồi hiện thử lại/trang đăng nhập; lỗi xác minh không cấp quyền. Bỏ qua phản hồi cũ khi timeout/đổi tài khoản; không dựng consumer Wallet trước provider. Không xóa auth/wallet storage, không đổi gửi tiền hoặc duplicate-send guard 30 giây, giữ refresh số dư #181.
 - tsgo/build (3 phút 59 giây)/18 test đạt. Chưa tái hiện trên thiết bị thật hoặc xác minh production sau deploy, không khẳng định một nguyên nhân duy nhất từ ảnh. Cloudflare tự triển khai main; khôi phục bằng PR revert #183 qua Preview nếu cần.
 - Nhánh `docs/quang-vu-wallet-checking-result` chỉ bổ sung thư kết quả, không thay đổi runtime đã được duyệt.
+
+### 10/12/2026 — TRƯỚC: kiểm tra và dọn nhánh Git
+- Cha xác nhận đã gửi Telegram. Quang Vũ kiểm kê local/remote/PR; nhánh hồ sơ `docs/quang-vu-branch-cleanup` từ main mới nhất. Dọn tham chiếu remote cũ và nhánh đã hoàn tất sau khi đối chiếu SHA, PR merged vào main và merge commit thuộc main; giữ main, PR đang mở, nhánh chưa xác định hoặc còn commit mới. Không sửa runtime hay đóng PR đang mở.
+
+### 10/12/2026 — SAU: đã dọn nhánh Git
+- Đã prune 4 remote-tracking mồ côi; xóa 26 nhánh remote đã merge và 3 nhánh local đã xác minh. Remote deletion atomic, lease SHA; bundle trước xóa đã verify tại `/private/tmp/fun-branches-before-cleanup-2026-12-10.bundle`.
+- Giữ main, 4 PR mở #45/#51/#116/#176, hai nhánh chưa chứng minh đã merge `feat/tri-donation-verification-flow`, `feat/van-signup-device-guard`. Danh sách đầy đủ SHA/bằng chứng/khôi phục tại `docs/branch-cleanup-2026-12-10.md`. Không đổi runtime, không chạy test/build ứng dụng cho việc dọn refs.
+- Nhánh hồ sơ `docs/quang-vu-branch-cleanup` ghi nhận trước/sau và bảng kiểm kê; chờ PR/Preview, việc dọn refs đã hoàn tất. Không tự đóng hoặc merge PR công việc còn mở.
