@@ -215,9 +215,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 ## #19
 - Tiêu đề: Dọn giao diện tặng Bitcoin - bỏ nút "Tôi đã gửi xong" và nút "Đóng"
 - Ngày bắt đầu: 11/12/2026
-- Trạng thái: đang làm.
+- Trạng thái: hoàn thành.
 - Nội dung:
   - Hiện trạng: Khung tặng Bitcoin (BtcWalletPanel, QR + chờ giao dịch) hiện 4 nút: "Huỷ", "Tôi đã gửi xong", "Quay lại", "Đóng". Nút "Tôi đã gửi xong" đang bị khóa (disabled) vì btc_manual_confirm_enabled='false' theo quyết định vòng #18, nhưng vẫn hiện nên gây hiểu lầm cho người dùng. Hai nút "Huỷ" và "Đóng" trùng nhau.
   - Thay đổi: (1) Bỏ hẳn nút "Tôi đã gửi xong" khỏi giao diện tặng Bitcoin. (2) Bỏ nút "Đóng", giữ lại nút "Huỷ" và nút "Quay lại". Chỉ sửa giao diện, không đổi logic, không đổi backend, không đổi flag btc_manual_confirm_enabled (vẫn 'false').
   - Nhánh: fix/btc-gift-ui-cleanup
   - Người làm: chỉ Angel Muse làm việc này.
+  - Kết quả: Hoàn thành ngày 12/12/2026. PR code #196 đã merge (nhánh fix/btc-gift-ui-cleanup, squash e6b4046a). 2 file sửa (src/components/donations/gift-dialog/BtcWalletPanel.tsx, GiftConfirmStep.tsx): bỏ nút "Tôi đã gửi xong" (cả lúc thường và lúc hết 20 phút chờ) và nút "Đóng", chỉ còn nút "Huỷ" và "Quay lại". Quét TypeScript: 0 lỗi trong 2 file đã sửa. Preview gate PASSED lúc 00:52 ngày 12/12/2026 (preview 485c2f16 boot bình thường, dữ liệu thật, không màn hình lỗi). Production đã deploy bản mới (bundle index-DPpDomSP.js, HTTP 200) và kiểm chứng bằng trình duyệt sạch lúc 01:00 ngày 12/12/2026: fun.rich boot bình thường, dữ liệu thật (Honor Board 1.985 thành viên, $1.44M, 168 gifts), không màn hình lỗi, 0 ảnh hỏng trong các khung đã kiểm tra. Không đổi logic, backend, hay flag btc_manual_confirm_enabled (vẫn 'false').
