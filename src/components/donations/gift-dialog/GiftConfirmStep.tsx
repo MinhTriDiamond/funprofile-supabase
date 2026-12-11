@@ -248,8 +248,6 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           amount={props.btcAmount || ''}
           pollingStatus={props.btcPollingStatus || 'idle'}
           txid={props.btcTxid || null}
-          onMarkManualSend={props.onBtcMarkManualSend || (() => {})}
-          manualConfirmEnabled={props.btcManualConfirmEnabled ?? false}
           onCancel={props.onBtcCancelPolling || (() => {})}
         />
       )}
@@ -276,14 +274,11 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
       {/* Actions — sticky bottom để luôn hiển thị trên mobile dù nội dung dài */}
       <div className="sticky bottom-0 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t z-10 space-y-2">
         {props.isBtcSigning ? (
-          // BTC native: BtcWalletPanel ở trên đã có nút Huỷ + Tôi đã gửi xong.
-          // Chỉ giữ 2 nút điều hướng để tránh rối UI.
+          // BTC native: BtcWalletPanel ở trên đã có nút Huỷ.
+          // Chỉ giữ nút Quay lại để tránh rối UI (vòng #19: bỏ nút Đóng và nút "Tôi đã gửi xong").
           <div className="flex gap-3">
             <Button variant="outline" onClick={onGoBack} className="flex-1 gap-2">
               <ArrowLeft className="w-4 h-4" />{t('goBackLabel')}
-            </Button>
-            <Button variant="outline" onClick={onClose} className="flex-1">
-              {t('closeLabel')}
             </Button>
           </div>
         ) : (
