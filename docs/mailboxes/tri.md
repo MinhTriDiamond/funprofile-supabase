@@ -211,3 +211,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Nhánh: fix/btc-send-reenable
   - Người làm: chỉ Angel Muse làm việc này.
   - Kết quả: Hoàn thành ngày 11/12/2026. PR code #193 đã merge (nhánh fix/btc-send-reenable, commit 7202a9c). Migration 20261211090000_btc_address_lock_verified.sql đã chạy lên production và kiểm chứng (btc_address_updates_enabled='true', btc_manual_confirm_enabled='false' giữ khóa, trigger trg_btc_address_lock bật, hàm enforce_btc_address_lock bản mới). 3 edge function đã deploy lên v100 và ACTIVE (record-donation, manual-create-donation, wallet-reconciliation-cron, verify_jwt False). Production fun.rich đã kiểm chứng bằng trình duyệt sạch lúc 17:19 ngày 11/12/2026: boot bình thường, feed thật, Honor Board thật (1.981 thành viên, $1.44M), không có màn hình lỗi/rescue. Lịch sử BTC cũ giữ nguyên (551 món, 536 confirmed). Ghi chú: kiểm thử gửi thật số nhỏ end-to-end là bước tiếp theo do Trí thực hiện khi sẵn sàng (cần ví BTC thật).
+
+## #19
+- Tiêu đề: Dọn giao diện tặng Bitcoin - bỏ nút "Tôi đã gửi xong" và nút "Đóng"
+- Ngày bắt đầu: 11/12/2026
+- Trạng thái: đang làm.
+- Nội dung:
+  - Hiện trạng: Khung tặng Bitcoin (BtcWalletPanel, QR + chờ giao dịch) hiện 4 nút: "Huỷ", "Tôi đã gửi xong", "Quay lại", "Đóng". Nút "Tôi đã gửi xong" đang bị khóa (disabled) vì btc_manual_confirm_enabled='false' theo quyết định vòng #18, nhưng vẫn hiện nên gây hiểu lầm cho người dùng. Hai nút "Huỷ" và "Đóng" trùng nhau.
+  - Thay đổi: (1) Bỏ hẳn nút "Tôi đã gửi xong" khỏi giao diện tặng Bitcoin. (2) Bỏ nút "Đóng", giữ lại nút "Huỷ" và nút "Quay lại". Chỉ sửa giao diện, không đổi logic, không đổi backend, không đổi flag btc_manual_confirm_enabled (vẫn 'false').
+  - Nhánh: fix/btc-gift-ui-cleanup
+  - Người làm: chỉ Angel Muse làm việc này.
