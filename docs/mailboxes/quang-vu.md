@@ -1277,3 +1277,13 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Ví ngoài không gọi record-donation/pending donation hoặc tạo gift post/điểm/link profile giả; biên nhận thể hiện broadcast và liên kết hash. Username giữ luồng Gift cũ. Không sửa useSendToken/duplicate guard 30 giây, không thêm phép toán token Number/parseFloat.
 - tsgo/build (28,68 giây)/24 test đạt. Chưa thử ví/thiết bị/giao dịch thật hoặc kiểm chứng production sau deploy. Cloudflare tự triển khai main; khôi phục qua PR revert #188 có Preview nếu cần.
 - Nhánh `docs/quang-vu-wallet-token-result` chỉ bổ sung thư kết quả, không thay runtime đã được duyệt.
+
+### 11/12/2026 — TRƯỚC: dọn thủ công 5 Stream recording
+- Cha xác nhận đã báo Telegram và cho phép xóa 5 video trong ảnh: UID 059b201aebab0f2cb6ed22538cb82983, c4bde9dc3664814b7b614ed229386144, f763c6d1bef6353d9a9479307ae90f03, fc1abd929a839826721d4b3cb3982234, 7f89459ecc124ba9c96e2081ab960395.
+- Nhánh docs/quang-vu-stream-manual-cleanup. Kiểm tra lại tham chiếu, sao lưu và xác minh trước khi xóa đúng UID; không xóa Live Input/video khác. Không đổi runtime.
+
+- Tiến độ dọn: đã SELECT lại 5 UID lúc 15:10 UTC+8; chưa đủ backup/guard để xóa. Chrome đổi sang cửa sổ Zoom/profile khác nên dừng UI; HEAD MP4 UID 059b trả 404. Chưa xóa video nào; hồ sơ `docs/stream-manual-cleanup-2026-12-11/`. Chờ mở lại Cloudflare.
+
+### 11/12/2026 — SAU: đã dọn đúng 5 recording Stream
+- Cha chỉ thị bỏ sao lưu và xác nhận xóa vĩnh viễn ngay trước thao tác. Đã xóa 5 UID trong hồ sơ `docs/stream-manual-cleanup-2026-12-11/result.json` qua dashboard Cloudflare đúng account, kiểm tra từng UID biến mất sau Delete. Danh sách cuối không còn cả 5 UID, usage 466 video / 389 phút; không quy toàn bộ quota delta cho thao tác vì cron nền đang chạy.
+- Không đụng Live Input/video khác/runtime/DB. Không có bản sao lưu theo chỉ thị Cha; không thể khôi phục qua dashboard. Hồ sơ trên nhánh riêng, chưa merge; kiểm tra diff đạt.
