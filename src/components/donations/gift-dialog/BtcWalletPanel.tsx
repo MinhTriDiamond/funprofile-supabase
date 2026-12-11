@@ -18,14 +18,8 @@ interface BtcWalletPanelProps {
   amount: string;
   pollingStatus: 'idle' | 'polling' | 'found' | 'timeout';
   txid: string | null;
-  onMarkManualSend: () => void;
-  /** BTC_MANUAL_CONFIRM_LOCK: cho phép user tự bấm "Tôi đã gửi xong" hay không */
-  manualConfirmEnabled?: boolean;
   onCancel: () => void;
 }
-
-const MANUAL_LOCK_TOOLTIP =
-  'Đang chờ xác nhận tự động từ blockchain, vui lòng đợi (thường vài phút tới ~1 giờ).';
 
 function detectAddressKind(addr: string): { label: string; isNative: boolean } {
   // Không lowercase địa chỉ: legacy Base58 case-SENSITIVE. Chỉ so prefix case-insensitive.
@@ -45,9 +39,7 @@ export function BtcWalletPanel({
   amount,
   pollingStatus,
   txid,
-  onMarkManualSend,
   onCancel,
-  manualConfirmEnabled = false,
 }: BtcWalletPanelProps) {
   const isMobile = useMemo(
     () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent),
@@ -199,15 +191,6 @@ export function BtcWalletPanel({
               <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
                 Hủy
               </Button>
-              <Button
-                size="sm"
-                className="flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white"
-                onClick={onMarkManualSend}
-                disabled={!manualConfirmEnabled}
-                title={manualConfirmEnabled ? undefined : MANUAL_LOCK_TOOLTIP}
-              >
-                Tôi đã gửi
-              </Button>
             </div>
           </div>
         )}
@@ -217,16 +200,6 @@ export function BtcWalletPanel({
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
               Huỷ
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1 border-amber-300 text-amber-700 hover:bg-amber-50"
-              onClick={onMarkManualSend}
-              disabled={!manualConfirmEnabled}
-              title={manualConfirmEnabled ? undefined : MANUAL_LOCK_TOOLTIP}
-            >
-              Tôi đã gửi xong
             </Button>
           </div>
         )}
