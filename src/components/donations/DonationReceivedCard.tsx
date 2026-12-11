@@ -59,7 +59,6 @@ export const DonationReceivedCard = ({
   data,
 }: DonationReceivedCardProps) => {
   const { t, language } = useLanguage();
-  const [isCelebrationActive, setIsCelebrationActive] = useState(true);
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -94,7 +93,6 @@ export const DonationReceivedCard = ({
   }, []);
 
   const handleClose = () => {
-    setIsCelebrationActive(false);
     // Audio fade được xử lý bởi effect [isOpen] khi parent set isOpen=false.
     onClose();
   };
@@ -138,7 +136,7 @@ export const DonationReceivedCard = ({
 
   return (
     <>
-      <DonationCelebration isActive={isOpen && isCelebrationActive} showRichText={false} />
+      <DonationCelebration isActive={isOpen} celebrationId={data.id} showRichText={false} />
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>

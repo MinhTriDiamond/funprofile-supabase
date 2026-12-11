@@ -62,7 +62,6 @@ export const DonationSuccessCard = ({
   data,
 }: DonationSuccessCardProps) => {
   const { t, language } = useLanguage();
-  const [isCelebrationActive, setIsCelebrationActive] = useState(true);
   const cardRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -107,7 +106,6 @@ export const DonationSuccessCard = ({
 
   const handleClose = () => {
     try {
-      setIsCelebrationActive(false);
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -169,7 +167,7 @@ export const DonationSuccessCard = ({
 
   return (
     <>
-      <DonationCelebration isActive={isOpen && isCelebrationActive} showRichText={false} />
+      <DonationCelebration isActive={isOpen} celebrationId={data.id} showRichText={false} />
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>

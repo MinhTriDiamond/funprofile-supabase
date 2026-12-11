@@ -79,7 +79,6 @@ export const GiftCelebrationModal = ({
   const navigate = useNavigate();
   const dateLocale = useDateLocale();
   const { t } = useLanguage();
-  const [isCelebrationActive, setIsCelebrationActive] = useState(true);
   const cardRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -110,7 +109,6 @@ export const GiftCelebrationModal = ({
   }, [isOpen]);
 
   const handleClose = () => {
-    setIsCelebrationActive(false);
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -197,7 +195,7 @@ export const GiftCelebrationModal = ({
 
   return (
     <>
-      <DonationCelebration isActive={isOpen && isCelebrationActive} showRichText={false} />
+      <DonationCelebration isActive={isOpen} celebrationId={data.id} showRichText={false} />
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>

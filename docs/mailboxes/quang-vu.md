@@ -1285,3 +1285,6 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Xác định DonationCelebration phát liên tục 100 hạt/giây, không deadline/visibility/reset canvas khi dừng. Trang history dùng DonationReceivedCard; khác luồng Feed bắn một lần.
 - Tái hiện local: 2 test lifecycle đạt; 1 giờ phát tổng 360.170 hạt. Thư viện thật + RAF giả lập pause 60 giây cho 6.170 hạt ở frame tiếp theo. Không kết luận tất cả hạt còn sống ở FPS bình thường hoặc đã đo đúng browser trong ảnh.
 - Hồ sơ `docs/gift-card-confetti-investigation-2026-12-12/README.md`, có script tái hiện và giới hạn. Chưa sửa runtime/production; đề xuất finite 5–8 giây, canvas riêng, reset deadline/hidden/unmount. Một lần cấu hình test ban đầu kéo rộng suite đã ngắt và ghi giới hạn trong hồ sơ; cấu hình cô lập cuối đạt 2/2. Chưa merge; PR điều tra #198: https://github.com/MinhTriDiamond/funprofile-supabase/pull/198.
+
+### 12/12/2026 — CẬP NHẬT: triển khai sửa Gift Card confetti
+- Cha đồng ý tiến hành trên cùng nhánh/PR #198 sau điều tra. Phạm vi DonationCelebration và 3 caller: giới hạn 8 giây, canvas riêng/reset, hidden/pagehide/reduced-motion, mở lại đúng lifecycle; regression test, typecheck/build và Preview trước merge. Không thay logic tài chính/production backend.

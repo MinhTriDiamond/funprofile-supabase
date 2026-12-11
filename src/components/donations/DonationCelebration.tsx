@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import funMoneyCoin from '@/assets/tokens/fun-money-coin.png';
 
@@ -11,11 +11,11 @@ const RAINBOW_COLORS = [
 interface DonationCelebrationProps {
   isActive: boolean;
   showRichText?: boolean;
+  celebrationId?: string;
 }
 
-export const DonationCelebration = ({ isActive, showRichText = false }: DonationCelebrationProps) => {
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const fireworkRef = useRef<NodeJS.Timeout | null>(null);
+export const DonationCelebration = ({ isActive, showRichText = false, celebrationId }: DonationCelebrationProps) => {
+  const [isAnimating, setIsAnimating] = useState(false);
 
   const richItems = useMemo(() => 
     [...Array(15)].map((_, i) => ({
@@ -29,45 +29,73 @@ export const DonationCelebration = ({ isActive, showRichText = false }: Donation
     })), []);
 
   useEffect(() => {
-    if (!isActive) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (fireworkRef.current) clearInterval(fireworkRef.current);
-      intervalRef.current = null;
-      fireworkRef.current = null;
-      return;
-    }
+    setIsAnimating(false);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!isActive || document.hidden || motion.matches) return;
 
-    const fireConfetti = () => {
-      confetti({ particleCount: 45, spread: 80, origin: { x: 0.15, y: 0.6 }, colors: RAINBOW_COLORS, ticks: 150, zIndex: 9998 });
-      confetti({ particleCount: 45, spread: 80, origin: { x: 0.85, y: 0.6 }, colors: RAINBOW_COLORS, ticks: 150, zIndex: 9998 });
-      confetti({ particleCount: 30, spread: 120, origin: { x: 0.5, y: 0.2 }, colors: RAINBOW_COLORS, scalar: 1.3, ticks: 150, zIndex: 9998 });
+    // Own the canvas so cleanup never resets another card/feed's particles.
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fixed inset-0 w-full h-full pointer-events-none z-[9998]';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const fire = confetti.create(canvas, { resize: true, disableForReducedMotion: true });
+    const deadline = Date.now() + 8_000;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      timers.forEach(clearTimeout);
+      fire.reset();
+      canvas.remove();
+      setIsAnimating(false);
     };
-
+    const canFire = () => {
+      if (stopped) return false;
+      if (Date.now() >= deadline || document.hidden || motion.matches) {
+        stop();
+        return false;
+      }
+      return true;
+    };
+    const fireConfetti = () => {
+      if (!canFire()) return;
+      const common = { colors: RAINBOW_COLORS, ticks: 150, disableForReducedMotion: true };
+      const mobile = window.innerWidth < 768;
+      fire({ ...common, particleCount: mobile ? 15 : 45, spread: 80, origin: { x: 0.15, y: 0.6 } });
+      fire({ ...common, particleCount: mobile ? 15 : 45, spread: 80, origin: { x: 0.85, y: 0.6 } });
+      fire({ ...common, particleCount: mobile ? 10 : 30, spread: 120, origin: { x: 0.5, y: 0.2 }, scalar: 1.3 });
+    };
     const fireFirework = () => {
-      confetti({
-        particleCount: 50,
-        spread: 360,
-        startVelocity: 50,
-        gravity: 1.2,
-        ticks: 150,
+      if (!canFire()) return;
+      fire({
+        particleCount: window.innerWidth < 768 ? 15 : 50,
+        spread: 360, startVelocity: 50, gravity: 1.2, ticks: 150,
         origin: { x: 0.1 + Math.random() * 0.8, y: 0.9 + Math.random() * 0.1 },
-        colors: RAINBOW_COLORS,
-        zIndex: 9998,
+        colors: RAINBOW_COLORS, disableForReducedMotion: true,
       });
     };
-
+    const onVisibility = () => { if (document.hidden) stop(); };
+    const onMotion = () => { if (motion.matches) stop(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', stop);
+    motion.addEventListener('change', onMotion);
+    setIsAnimating(true);
     fireConfetti();
     fireFirework();
-    intervalRef.current = setInterval(fireConfetti, 1500);
-    fireworkRef.current = setInterval(fireFirework, 2500);
-
+    // Finite schedule; no interval can keep emitting while a card stays open.
+    for (let ms = 1500; ms < 8000; ms += 1500) timers.push(setTimeout(fireConfetti, ms));
+    for (let ms = 2500; ms < 8000; ms += 2500) timers.push(setTimeout(fireFirework, ms));
+    timers.push(setTimeout(stop, 8000));
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (fireworkRef.current) clearInterval(fireworkRef.current);
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', stop);
+      motion.removeEventListener('change', onMotion);
     };
-  }, [isActive]);
+  }, [isActive, celebrationId]);
 
-  if (!isActive) return null;
+  if (!isActive || !isAnimating) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[9999]">

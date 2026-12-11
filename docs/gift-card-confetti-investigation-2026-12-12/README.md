@@ -22,18 +22,17 @@ Cha đã báo Telegram. Nhánh `fix/quang-vu-gift-card-confetti-lifecycle`. Ch�
 
 Chưa tái hiện trực quan bằng Chrome trên tab xảy ra lỗi, chưa profile heap/FPS hoặc xác minh bundle production đúng phiên bản. Tác nhân cụ thể (tab nền, máy sleep, CPU/GPU nghẽn, nhiều tab) chưa xác định từ screenshot. Không xem cấu hình MetaMask hay nội dung ví.
 
-### Chạy lại local
+### Kiểm chứng sau sửa
+
+Characterization test phát vô hạn đã được thay bằng regression test trong `src/components/donations/__tests__/DonationCelebration.lifecycle.test.tsx`. Các số liệu điều tra ở trên mô tả mã trước sửa. Script paused-frames còn giữ để minh họa cơ chế thư viện riêng lẻ, không mô tả lifecycle đã sửa.
 
 ```sh
-bunx vitest run --configLoader runner --config docs/gift-card-confetti-investigation-2026-12-12/vitest.config.ts docs/gift-card-confetti-investigation-2026-12-12/lifecycle.test.tsx
-node docs/gift-card-confetti-investigation-2026-12-12/reproduce-paused-frames.cjs
+bunx vitest run --configLoader runner src/components/donations/__tests__/DonationCelebration.lifecycle.test.tsx src/components/donations/__tests__/DonationReceivedCard.formatting.test.tsx src/components/donations/__tests__/GiftMessageContent.test.tsx
 ```
-
-Test là characterization của hành vi lỗi hiện tại, đặt riêng trong docs để không biến hành vi này thành yêu cầu regression của suite mặc định. Khi sửa cần thay bằng regression test kỳ vọng tự dừng/reset, không giữ assertion phát vô hạn.
 
 Một lần cấu hình thử dùng mergeConfig đã nối include ngoài ý muốn, khởi động cả test suite sẵn có; đã ngắt ngay, không dùng các lỗi guard/network đó làm bằng chứng cho Gift Card. Đã sửa cấu hình chỉ chọn đúng hai test điều tra, chạy lại đạt 2/2. Không chủ động gọi endpoint hoặc giao dịch production; chưa xác minh mọi tác động của suite bị ngắt. Không chạy build/typecheck vì không đổi runtime.
 
-## Hướng sửa đề xuất, chưa triển khai
+## Hướng sửa (đã triển khai trên nhánh, chưa deploy)
 
 1. Tách thời gian card khỏi hiệu ứng: card vẫn mở để đọc/lưu/chia sẻ; pháo giấy chỉ chạy tối đa 5–8 giây, có deadline thực để tab resume không tiếp tục phần quá hạn.
 2. Mỗi celebration sở hữu canvas/instance riêng; reset và tháo canvas khi hết hạn, đóng, unmount hoặc tab ẩn/pagehide. Tránh reset singleton chung làm dừng hiệu ứng của phần khác.
@@ -42,3 +41,7 @@ Một lần cấu hình thử dùng mergeConfig đã nối include ngoài ý mu�
 5. Regression: mở lâu 1 giờ không còn timer/canvas sau deadline, hidden→visible không backlog, unmount/reset và 2 card không dừng nhầm nhau. Preview desktop/mobile trước merge. Không cần đổi transaction, balance, DB hoặc quyền ví.
 
 Hồ sơ chưa merge, không có bản sửa đã deploy. Đã kiểm tra `git diff --check`.
+
+## Triển khai sau khi Cha đồng ý
+
+Giới hạn 8 giây, lịch phát hữu hạn có kiểm tra deadline wall-clock; canvas/instance riêng; reset/remove khi hết hạn, hidden/pagehide, reduced-motion hoặc unmount. Không tự chạy lại khi visible. Ba caller dùng isOpen + data.id, đóng/mở lại không còn bị state false cũ giữ tắt hiệu ứng. Giảm hạt mobile. Card không tự đóng và không thay logic giao dịch.
