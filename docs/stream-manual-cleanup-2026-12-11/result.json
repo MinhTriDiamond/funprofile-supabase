@@ -1,0 +1,22 @@
+{
+  "recorded_at": "2026-12-11T08:34:32Z",
+  "account_id": "c94ab2ffb5381cac3177eec3734467b4",
+  "method": "Cloudflare dashboard Settings/Delete Video + exact-name confirmation",
+  "user_waived_backup": true,
+  "user_confirmed_permanent_deletion": true,
+  "deleted_uids": [
+    "059b201aebab0f2cb6ed22538cb82983",
+    "c4bde9dc3664814b7b614ed229386144",
+    "f763c6d1bef6353d9a9479307ae90f03",
+    "fc1abd929a839826721d4b3cb3982234",
+    "7f89459ecc124ba9c96e2081ab960395"
+  ],
+  "verification": "Each delete returned to listing and target disappeared; final latest listing contains none of the five UIDs.",
+  "final_dashboard_usage": {
+    "videos": 466,
+    "minutes": 389
+  },
+  "usage_delta_caveat": "Other background archive/cleanup continued; do not attribute the total dashboard change exclusively to this operation.",
+  "changed_live_inputs": false,
+  "changed_application_code": false
+}

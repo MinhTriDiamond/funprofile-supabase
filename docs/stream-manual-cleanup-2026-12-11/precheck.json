@@ -1,0 +1,42 @@
+{
+  "observed_at": "2026-12-11T07:10:09.094074+00:00",
+  "references": [
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "059b201aebab0f2cb6ed22538cb82983"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "c4bde9dc3664814b7b614ed229386144"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "fc1abd929a839826721d4b3cb3982234"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "7f89459ecc124ba9c96e2081ab960395"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 1,
+      "uid": "f763c6d1bef6353d9a9479307ae90f03"
+    }
+  ],
+  "deleted": false,
+  "backup_completed": false
+}
