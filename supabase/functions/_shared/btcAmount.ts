@@ -53,3 +53,24 @@ export function satsToBtc(sats: bigint | number | string): string {
   const trimmedFrac = fracPart.replace(/0+$/, "");
   return trimmedFrac === "" ? intPart : `${intPart}.${trimmedFrac}`;
 }
+
+/**
+ * Chuyển chuỗi BTC thập phân (VD "0.001", "1.5") sang satoshi (bigint).
+ * - Chỉ chấp nhận chuỗi số thập phân không âm, tối đa 8 chữ số thập phân.
+ * - Dùng thao tác chuỗi, không dùng Number/parseFloat.
+ *
+ * Ví dụ:
+ *   btcToSats("0.00000001") -> 1n
+ *   btcToSats("1")          -> 100000000n
+ *   btcToSats("0.001")      -> 100000n
+ *   btcToSats("0")          -> 0n
+ */
+export function btcToSats(amountBtc: string): bigint {
+  const s = (amountBtc ?? "").toString().trim();
+  if (!/^\d+(\.\d{1,8})?$/.test(s)) {
+    throw new Error(`btcToSats: expected decimal BTC string (max 8 decimals), got "${amountBtc}"`);
+  }
+  const [intPart, fracPart = ""] = s.split(".");
+  const fracPadded = fracPart.padEnd(8, "0");
+  return BigInt(intPart) * 100000000n + BigInt(fracPadded);
+}

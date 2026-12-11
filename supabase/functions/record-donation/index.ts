@@ -58,25 +58,14 @@ serve(async (req: Request) => {
     const body: DonationRequest = await req.json();
 
     // ────────────────────────────────────────────────────────────────
-    // BTC_FEATURE_FROZEN (03/09/2026) — ĐÓNG tạo giao dịch BTC mới.
-    // Lịch sử BTC cũ KHÔNG bị ảnh hưởng (chỉ chặn ghi mới).
-    // Mở lại: đặt BTC_NEW_TX_DISABLED = false ở đây + src/config/btcFeature.ts
+    // BTC re-enable (vòng #18, 11/12/2026) — cờ đóng băng BTC_NEW_TX_DISABLED
+    // đã bỏ. Mọi giao dịch BTC mới đều phải qua xác minh on-chain phía server
+    // (xem khối BTC_VERIFY bên dưới) trước khi ghi. Lịch sử BTC cũ không đổi.
     // ────────────────────────────────────────────────────────────────
-    const BTC_NEW_TX_DISABLED = true;
     const isBtcRequest =
       body.chain_id === 0 ||
       String(body.token_symbol ?? "").toUpperCase() === "BTC" ||
       (typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"));
-    if (BTC_NEW_TX_DISABLED && isBtcRequest) {
-      console.warn(`[record-donation][BTC_FEATURE_FROZEN] rejected tx=${body.tx_hash} user=${user.id}`);
-      return new Response(
-        JSON.stringify({
-          error: "BTC_FEATURE_FROZEN",
-          message: "Tính năng đang bảo trì: hệ thống tạm ngừng ghi nhận giao dịch BTC mới. Lịch sử BTC cũ vẫn xem được đầy đủ.",
-        }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
 
     // ────────────────────────────────────────────────────────────────
     // BTC_MANUAL_CONFIRM_LOCK (P0) — chặn ghi nhận thủ công "Tôi đã gửi xong".
@@ -264,6 +253,59 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Transaction already recorded", donation: existingDonation }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // BTC server-side verification (vòng #18, 11/12/2026) — BẮT BUỘC trước khi ghi.
+    // Trước đây record-donation tin hoàn toàn tx_hash + amount do client gửi.
+    // Giờ tự kiểm tra on-chain qua mempool.space/blockstream.info: tx phải tồn
+    // tại và tổng vout tới địa chỉ BTC của người nhận phải đúng số tiền (±2 sat,
+    // khớp luồng polling phía client). Không tính tiền thừa (change).
+    // Provider không tới được → fail-closed 503, không ghi.
+    // Ghi thủ công 'btc-manual-' không đi qua đây (vẫn khóa ở khối MANUAL_LOCK trên).
+    // ────────────────────────────────────────────────────────────────
+    if (isBtcRequest && !(typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"))) {
+      const { verifyBtcDonationTx } = await import("../_shared/btcVerifyTx.ts");
+      // Địa chỉ BTC của người nhận: địa chỉ chính + địa chỉ phụ đã biết.
+      const { data: recipientBtc } = await supabase
+        .from("profiles")
+        .select("btc_address")
+        .eq("id", body.recipient_id)
+        .maybeSingle();
+      const { data: recipientAux } = await supabase
+        .from("profile_btc_aux_addresses")
+        .select("address")
+        .eq("user_id", body.recipient_id);
+      const expectedAddresses = [
+        (recipientBtc as { btc_address?: string | null } | null)?.btc_address,
+        ...((recipientAux ?? []).map((a: { address?: string | null }) => a.address)),
+      ].filter((a): a is string => typeof a === "string" && a.length > 0);
+      if (expectedAddresses.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Recipient has no BTC address on file. Ask the recipient to link a verified BTC address first." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const verification = await verifyBtcDonationTx({
+        txid: body.tx_hash,
+        expectedAmountBtc: body.amount,
+        expectedAddresses,
+      });
+      if (!verification.ok) {
+        if (verification.reason === "provider_unavailable") {
+          console.error(`[record-donation][BTC_VERIFY] provider unavailable tx=${body.tx_hash}`);
+          return new Response(
+            JSON.stringify({ error: "BTC_VERIFICATION_UNAVAILABLE", message: "Không kiểm tra được giao dịch trên blockchain lúc này, vui lòng thử lại sau." }),
+            { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        console.warn(`[record-donation][BTC_VERIFY] failed reason=${verification.reason} tx=${body.tx_hash} matched=${verification.matchedSats ?? "?"} expected=${verification.expectedSats ?? "?"}`);
+        return new Response(
+          JSON.stringify({ error: "BTC_VERIFICATION_FAILED", reason: verification.reason, message: "Không xác minh được giao dịch BTC: mã giao dịch không tồn tại hoặc số tiền/địa chỉ nhận không khớp." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      console.log(`[record-donation][BTC_VERIFY] ok tx=${body.tx_hash} matched=${verification.matchedSats} sats confirmed=${verification.confirmed}`);
     }
 
     // Calculate Light Score

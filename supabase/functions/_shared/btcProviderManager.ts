@@ -38,9 +38,17 @@ export interface ProviderMetrics {
   failures_final: number; // exhausted all providers
 }
 
+export interface BtcRawTx {
+  txid: string;
+  status?: { confirmed?: boolean; block_height?: number; block_time?: number };
+  vin?: Array<{ prevout?: { scriptpubkey_address?: string; value?: number } }>;
+  vout?: Array<{ scriptpubkey_address?: string; value?: number }>;
+}
+
 interface ProviderDef {
   name: ProviderName;
   addressUrl: (a: string) => string;
+  txUrl: (txid: string) => string;
   parseAddress: (j: unknown) => { tx_count: number; funded_sat: number };
   enabled: boolean;
 }
@@ -49,6 +57,7 @@ const DEFAULT_PROVIDERS: ProviderDef[] = [
   {
     name: 'mempool',
     addressUrl: (a) => `https://mempool.space/api/address/${a}`,
+    txUrl: (txid) => `https://mempool.space/api/tx/${txid}`,
     parseAddress: (j) => {
       const x = j as { chain_stats?: { tx_count?: number; funded_txo_sum?: number }; mempool_stats?: { tx_count?: number; funded_txo_sum?: number } };
       return {
@@ -61,6 +70,7 @@ const DEFAULT_PROVIDERS: ProviderDef[] = [
   {
     name: 'blockstream',
     addressUrl: (a) => `https://blockstream.info/api/address/${a}`,
+    txUrl: (txid) => `https://blockstream.info/api/tx/${txid}`,
     parseAddress: (j) => {
       const x = j as { chain_stats?: { tx_count?: number; funded_txo_sum?: number }; mempool_stats?: { tx_count?: number; funded_txo_sum?: number } };
       return {
@@ -73,6 +83,7 @@ const DEFAULT_PROVIDERS: ProviderDef[] = [
   {
     name: 'reserved',
     addressUrl: () => '',
+    txUrl: () => '',
     parseAddress: () => ({ tx_count: 0, funded_sat: 0 }),
     enabled: false,
   },
@@ -91,6 +102,7 @@ export interface ProviderManagerOptions {
   backoffMs?: number[];           // default [500, 1500, 3000]
   timeoutMs?: number;             // default 5000
   cacheTtlMs?: number;            // default 5 min for address stats
+  txCacheTtlMs?: number;          // default 60 s for raw tx (mempool tx can still change)
   providers?: ProviderDef[];
 }
 
@@ -101,6 +113,8 @@ export class BtcProviderManager {
   private timeoutMs: number;
   private cacheTtlMs: number;
   private addrCache = new Map<string, { value: AddressStats; expiresAt: number }>();
+  private txCache = new Map<string, { value: BtcRawTx; expiresAt: number }>();
+  private txCacheTtlMs: number;
   private metrics: ProviderMetrics;
 
   constructor(opts: ProviderManagerOptions = {}) {
@@ -109,6 +123,7 @@ export class BtcProviderManager {
     this.backoff = opts.backoffMs ?? [500, 1500, 3000];
     this.timeoutMs = opts.timeoutMs ?? 5000;
     this.cacheTtlMs = opts.cacheTtlMs ?? 5 * 60_000;
+    this.txCacheTtlMs = opts.txCacheTtlMs ?? 60_000;
     this.metrics = {
       cache_hit: 0,
       by_provider: {
@@ -199,6 +214,73 @@ export class BtcProviderManager {
     }
     this.metrics.failures_final += 1;
     this.metrics.total_fetch_ms += performance.now() - t0;
+    throw new Error(`all_providers_failed:${lastErr}`);
+  }
+
+  /**
+   * Fetch raw transaction by txid, cache-first + provider chain + per-provider retry.
+   * Ném `tx_not_found` khi mọi provider đều trả 404 (tx không tồn tại ở đâu cả);
+   * ném `all_providers_failed:<lý do>` khi lỗi mạng/timeout/5xx (để caller fail-closed).
+   * Chấp nhận cả tx trong mempool (chưa confirmed) — khớp hành vi polling phía client.
+   */
+  async getTransaction(txid: string): Promise<BtcRawTx> {
+    const t0 = performance.now();
+    this.metrics.total_requests += 1;
+    const key = (txid ?? "").trim().toLowerCase();
+    const c = this.txCache.get(key);
+    if (c && c.expiresAt > Date.now()) {
+      this.metrics.cache_hit += 1;
+      return c.value;
+    }
+
+    let lastErr = 'no_provider';
+    let saw404 = false;
+    let sawOther = false;
+    let providerIdx = 0;
+    for (const p of this.providers) {
+      if (providerIdx > 0) this.metrics.provider_switch += 1;
+      providerIdx += 1;
+      const stats = this.metrics.by_provider[p.name];
+      for (let attempt = 0; attempt < this.retries; attempt++) {
+        stats.attempts += 1;
+        if (attempt > 0) stats.retry += 1;
+        const attemptT = performance.now();
+        const res = await this.fetchOnce(p.txUrl(key));
+        stats.total_ms += performance.now() - attemptT;
+        if (res.ok) {
+          stats.success += 1;
+          const tx = res.body as BtcRawTx;
+          if (!tx || (tx.txid ?? "").toLowerCase() !== key) {
+            lastErr = 'txid_mismatch';
+            sawOther = true;
+            continue;
+          }
+          this.txCache.set(key, { value: tx, expiresAt: Date.now() + this.txCacheTtlMs });
+          this.metrics.total_fetch_ms += performance.now() - t0;
+          return tx;
+        }
+        if (res.status === 404) {
+          stats.other_error += 1;
+          saw404 = true;
+          lastErr = 'http_404';
+        } else {
+          if (res.timedOut) stats.timeout += 1;
+          else if (res.status === 429) stats.http_429 += 1;
+          else stats.other_error += 1;
+          sawOther = true;
+          lastErr = res.err ?? 'unknown';
+        }
+        // backoff before next retry (not after last)
+        if (attempt < this.retries - 1) {
+          const wait = this.backoff[Math.min(attempt, this.backoff.length - 1)];
+          await new Promise((r) => setTimeout(r, wait));
+        }
+      }
+      // provider exhausted → try next
+    }
+    this.metrics.failures_final += 1;
+    this.metrics.total_fetch_ms += performance.now() - t0;
+    if (saw404 && !sawOther) throw new Error('tx_not_found');
     throw new Error(`all_providers_failed:${lastErr}`);
   }
 }

@@ -116,11 +116,11 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = await req.json(); } catch { /* cron có thể không gửi body */ }
   // ────────────────────────────────────────────────────────────────
-  // BTC_FEATURE_FROZEN (03/09/2026): DỪNG nhánh BTC của cron đối soát.
-  // Nhánh USDT (bep20_usdt) và BNB giữ nguyên hoạt động bình thường.
-  // Lịch sử BTC cũ KHÔNG bị ẩn/xoá — chỉ ngừng quét/backfill BTC mới.
+  // BTC re-enable (vòng #18, 11/12/2026): mở lại nhánh BTC của cron đối soát
+  // để backfill các quà BTC gửi trong app mà polling bỏ lỡ. Nhánh USDT
+  // (bep20_usdt) và BNB giữ nguyên hoạt động bình thường.
   // ────────────────────────────────────────────────────────────────
-  const BTC_RECONCILE_DISABLED = true;
+  const BTC_RECONCILE_DISABLED = false;
   const requestedChains: string[] = Array.isArray(body.chains) ? body.chains : ["btc", "bep20_usdt", "bnb"];
   const chains: string[] = BTC_RECONCILE_DISABLED
     ? requestedChains.filter((c) => c !== "btc")

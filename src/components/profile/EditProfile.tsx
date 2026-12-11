@@ -17,6 +17,7 @@ import type { SocialLink } from './AvatarOrbit';
 
 import { normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
 import { WALLET_TOKENS } from '@/lib/tokens';
+import { normalizeAddressForCompare } from '@/lib/btc/addressNormalize';
 
 const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) => string) =>
   z.object({
@@ -35,12 +36,6 @@ const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) =
       .optional(),
   });
 
-/**
- * BTC_ADDRESS_LOCK — khoá tạm việc user tự đổi địa chỉ BTC (bảo vệ tài sản).
- * Mở lại: đặt false + bật app_settings.btc_address_updates_enabled = true.
- */
-const BTC_ADDRESS_LOCKED = true;
-
 export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
 
   const { userId: authUserId } = useCurrentUser();
@@ -52,6 +47,17 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   const [bio, setBio] = useState('');
   const [publicWalletAddress, setPublicWalletAddress] = useState('');
   const [btcAddress, setBtcAddress] = useState('');
+  // Vòng #18: đổi địa chỉ BTC yêu cầu xác minh sở hữu bằng chữ ký BIP-322.
+  // savedBtcAddress: địa chỉ đang lưu; btcVerifiedFor: địa chỉ (đã chuẩn hoá)
+  // đã xác thực trong phiên này; chỉ địa chỉ đó mới được gửi lên server.
+  const [savedBtcAddress, setSavedBtcAddress] = useState('');
+  const [btcVerifiedFor, setBtcVerifiedFor] = useState<string | null>(null);
+  const [btcVerifyStep, setBtcVerifyStep] = useState<'idle' | 'awaiting' | 'verified'>('idle');
+  const [btcChallengeMessage, setBtcChallengeMessage] = useState<string | null>(null);
+  const [btcChallengeNonce, setBtcChallengeNonce] = useState<string | null>(null);
+  const [btcSignature, setBtcSignature] = useState('');
+  const [btcVerifyBusy, setBtcVerifyBusy] = useState(false);
+  const [btcVerifyError, setBtcVerifyError] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [workplace, setWorkplace] = useState('');
   const [education, setEducation] = useState('');
@@ -71,6 +77,14 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setBio('');
     setPublicWalletAddress('');
     setBtcAddress('');
+    setSavedBtcAddress('');
+    setBtcVerifiedFor(null);
+    setBtcVerifyStep('idle');
+    setBtcChallengeMessage(null);
+    setBtcChallengeNonce(null);
+    setBtcSignature('');
+    setBtcVerifyBusy(false);
+    setBtcVerifyError(null);
     setLocation('');
     setWorkplace('');
     setEducation('');
@@ -112,6 +126,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setPublicWalletAddress(row.public_wallet_address || '');
       const profileWithBtc = row as typeof row & { btc_address?: string };
       setBtcAddress(profileWithBtc.btc_address || '');
+      setSavedBtcAddress(profileWithBtc.btc_address || '');
       /* Fields exist in DB but may not be in generated types — narrow cast once */
       const profileData = row as typeof row & {
         location?: string;
@@ -127,6 +142,79 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setSocialLinks(Array.isArray(profileData.social_links) ? profileData.social_links : []);
     } catch (error) {
       // Error fetching profile - silent fail for security
+    }
+  };
+
+  // ── Xác minh sở hữu địa chỉ BTC (BIP-322, vòng #18) ──
+  // So sánh theo địa chỉ đã chuẩn hoá (bech32 lowercase, Base58 giữ nguyên case).
+  const btcNorm = normalizeAddressForCompare(btcAddress);
+  const btcSavedNorm = normalizeAddressForCompare(savedBtcAddress);
+  const btcChanged = btcNorm !== btcSavedNorm;
+  const btcNeedsVerify =
+    btcChanged && btcAddress.trim() !== '' && btcVerifiedFor !== btcNorm;
+
+  const resetBtcVerification = () => {
+    setBtcVerifiedFor(null);
+    setBtcVerifyStep('idle');
+    setBtcChallengeMessage(null);
+    setBtcChallengeNonce(null);
+    setBtcSignature('');
+    setBtcVerifyError(null);
+  };
+
+  const handleBtcAddressChange = (value: string) => {
+    setBtcAddress(value);
+    // Đổi sang địa chỉ khác thì xác thực cũ không còn giá trị.
+    if (normalizeAddressForCompare(value) !== btcVerifiedFor) {
+      resetBtcVerification();
+    }
+  };
+
+  const requestBtcChallenge = async () => {
+    const address = btcAddress.trim();
+    if (!address) return;
+    setBtcVerifyBusy(true);
+    setBtcVerifyError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
+        body: { action: 'challenge', address },
+      });
+      const payload = data as { nonce?: string; message?: string; error?: string } | null;
+      if (error || payload?.error || !payload?.nonce || !payload?.message) {
+        throw new Error(payload?.error || error?.message || 'challenge failed');
+      }
+      setBtcChallengeNonce(payload.nonce);
+      setBtcChallengeMessage(payload.message);
+      setBtcVerifyStep('awaiting');
+    } catch (e) {
+      console.error('[EditProfile] BTC challenge failed', e);
+      setBtcVerifyError(t('btcChallengeFailed'));
+    } finally {
+      setBtcVerifyBusy(false);
+    }
+  };
+
+  const verifyBtcSignature = async () => {
+    const address = btcAddress.trim();
+    if (!address || !btcChallengeNonce || !btcSignature.trim()) return;
+    setBtcVerifyBusy(true);
+    setBtcVerifyError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
+        body: { action: 'verify', address, nonce: btcChallengeNonce, signature: btcSignature.trim() },
+      });
+      const payload = data as { success?: boolean; error?: string } | null;
+      if (error || payload?.error || payload?.success !== true) {
+        throw new Error(payload?.error || error?.message || 'verify failed');
+      }
+      setBtcVerifiedFor(normalizeAddressForCompare(address));
+      setBtcVerifyStep('verified');
+      toast.success(t('btcVerified'));
+    } catch (e) {
+      console.error('[EditProfile] BTC verify failed', e);
+      setBtcVerifyError(t('btcVerifyFailed'));
+    } finally {
+      setBtcVerifyBusy(false);
     }
   };
 
@@ -210,11 +298,20 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
         relationship_status: relationshipStatus || null,
       };
 
-      // BTC_ADDRESS_LOCK: tính năng tự đổi địa chỉ BTC đang tạm khoá để bảo vệ tài sản.
-      // Không xoá code — chỉ ngừng gửi cột này lên server. Mở lại: bỏ cờ dưới đây
-      // và bật app_settings.btc_address_updates_enabled = true.
-      if (!BTC_ADDRESS_LOCKED) {
-        updateData.btc_address = btcAddress || null;
+      // Đổi địa chỉ BTC (vòng #18): chỉ gửi lên server khi đã xác minh sở hữu
+      // bằng chữ ký BIP-322 trong phiên này; xóa về trống (gỡ ví) thì không cần
+      // xác minh; không đổi thì không gửi cột này. Trigger DB chặn mọi trường
+      // hợp còn lại nên client chặn sớm ở đây để báo lỗi rõ cho người dùng.
+      if (btcChanged) {
+        if (btcAddress.trim() === '') {
+          updateData.btc_address = null;
+        } else if (btcVerifiedFor === btcNorm) {
+          updateData.btc_address = btcAddress.trim();
+        } else {
+          toast.error(t('btcVerifyRequired'));
+          setLoading(false);
+          return;
+        }
       }
 
 
@@ -399,18 +496,75 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
               <Input
                 id="btcWallet"
                 value={btcAddress}
-                onChange={(e) => setBtcAddress(e.target.value)}
+                onChange={(e) => handleBtcAddressChange(e.target.value)}
                 placeholder="bc1q..., 1..., 3..."
                 className="font-mono text-sm"
-                disabled={BTC_ADDRESS_LOCKED}
-                readOnly={BTC_ADDRESS_LOCKED}
               />
               <p className="text-xs text-muted-foreground">
-                {BTC_ADDRESS_LOCKED
-                  ? 'Tính năng đổi địa chỉ BTC đang tạm khoá để bảo trì/bảo vệ tài sản. Nếu cần đổi ví khẩn cấp, vui lòng liên hệ admin.'
-                  : t('btcAddressHelp')}
+                {t('btcAddressHelp')}
               </p>
-
+              {btcNeedsVerify && (
+                <div className="rounded-xl border border-orange-500/40 bg-orange-500/5 p-3 space-y-2">
+                  <p className="text-xs text-muted-foreground">{t('btcVerifyHelp')}</p>
+                  {btcVerifyStep === 'idle' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={requestBtcChallenge}
+                      disabled={btcVerifyBusy}
+                    >
+                      {btcVerifyBusy ? t('updating') : t('btcGetChallenge')}
+                    </Button>
+                  )}
+                  {btcVerifyStep === 'awaiting' && btcChallengeMessage && (
+                    <>
+                      <Label className="text-xs font-medium">{t('btcChallengeMessage')}</Label>
+                      <Textarea
+                        value={btcChallengeMessage}
+                        readOnly
+                        rows={6}
+                        className="font-mono text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            navigator.clipboard.writeText(btcChallengeMessage);
+                            toast.success(t('copyProfileLinkSuccess'));
+                          }}
+                        >
+                          {t('btcCopyMessage')}
+                        </Button>
+                      </div>
+                      <Label className="text-xs font-medium">{t('btcSignatureLabel')}</Label>
+                      <Textarea
+                        value={btcSignature}
+                        onChange={(e) => setBtcSignature(e.target.value)}
+                        placeholder={t('btcSignaturePlaceholder')}
+                        rows={3}
+                        className="font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={verifyBtcSignature}
+                        disabled={btcVerifyBusy || !btcSignature.trim()}
+                      >
+                        {btcVerifyBusy ? t('updating') : t('btcVerifySignature')}
+                      </Button>
+                    </>
+                  )}
+                  {btcVerifyError && (
+                    <p className="text-xs text-red-500">{btcVerifyError}</p>
+                  )}
+                </div>
+              )}
+              {!btcNeedsVerify && btcChanged && btcAddress.trim() !== '' && (
+                <p className="text-xs font-medium text-green-600">{t('btcVerified')}</p>
+              )}
             </div>
             <SocialLinksEditor value={socialLinks} onChange={(links) => { setSocialLinks(links); setSocialLinksDirty(true); }} />
             <Button type="submit" className="w-full" disabled={loading}>

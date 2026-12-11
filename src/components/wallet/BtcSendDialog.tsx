@@ -25,9 +25,11 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
   const [recipientAddress, setRecipientAddress] = useState('');
   const [amount, setAmount] = useState('');
 
-  const btcPrice = prices?.BTC?.usd ?? 100000;
+  // Vòng #18: không dùng giá cứng 100.000 USD nữa — token-prices đã trả giá
+  // BTC thật qua CoinGecko; khi chưa có giá thì hiển thị USD là null (ẩn).
+  const btcPrice = prices?.BTC?.usd ?? null;
   const parsedAmount = parseFloat(amount) || 0;
-  const usdValue = parsedAmount * btcPrice;
+  const usdValue = btcPrice !== null ? parsedAmount * btcPrice : null;
   const hasEnough = parsedAmount <= balance && parsedAmount > 0;
 
   const bip21Uri = useMemo(() => {
@@ -95,9 +97,11 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
               <span className="font-bold text-lg">
                 {isLoading ? '...' : `${balance.toFixed(8)} BTC`}
               </span>
-              <span className="text-sm text-muted-foreground">
-                ≈ ${(balance * btcPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}
-              </span>
+              {btcPrice !== null && (
+                <span className="text-sm text-muted-foreground">
+                  ≈ ${(balance * btcPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </span>
+              )}
             </div>
           </div>
 
@@ -136,7 +140,7 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
                 MAX
               </button>
             </div>
-            {parsedAmount > 0 && (
+            {parsedAmount > 0 && usdValue !== null && (
               <p className="text-xs text-muted-foreground mt-1">
                 ≈ ${usdValue.toLocaleString('en-US', { maximumFractionDigits: 2 })}
               </p>
