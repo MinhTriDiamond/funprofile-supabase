@@ -1288,3 +1288,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 12/12/2026 — CẬP NHẬT: triển khai sửa Gift Card confetti
 - Cha đồng ý tiến hành trên cùng nhánh/PR #198 sau điều tra. Phạm vi DonationCelebration và 3 caller: giới hạn 8 giây, canvas riêng/reset, hidden/pagehide/reduced-motion, mở lại đúng lifecycle; regression test, typecheck/build và Preview trước merge. Không thay logic tài chính/production backend.
+
+### 12/12/2026 — SAU triển khai: Gift Card confetti
+- PR #198 đã có bản sửa hữu hạn 8 giây, instance/canvas riêng, deadline/hidden/pagehide/reduced-motion cleanup, giảm hạt mobile; caller dùng isOpen/data.id để mở lại đúng vòng đời. Card vẫn mở để đọc. Không thay tiền/giao dịch/DB.
+- 14 tests đạt; build local đạt 1m27s; tsgo riêng các tệp sửa + regression/Vite declarations đạt. tsgo toàn repo còn lỗi ngoài phạm vi (Stream tests/Deno/admin), đã ghi rõ.
+- https://github.com/MinhTriDiamond/funprofile-supabase/pull/198. Cloudflare đang dựng Preview commit a1938d6; chưa merge. Chưa kiểm chứng trực quan production.

@@ -30,7 +30,7 @@ Characterization test phát vô hạn đã được thay bằng regression test 
 bunx vitest run --configLoader runner src/components/donations/__tests__/DonationCelebration.lifecycle.test.tsx src/components/donations/__tests__/DonationReceivedCard.formatting.test.tsx src/components/donations/__tests__/GiftMessageContent.test.tsx
 ```
 
-Một lần cấu hình thử dùng mergeConfig đã nối include ngoài ý muốn, khởi động cả test suite sẵn có; đã ngắt ngay, không dùng các lỗi guard/network đó làm bằng chứng cho Gift Card. Đã sửa cấu hình chỉ chọn đúng hai test điều tra, chạy lại đạt 2/2. Không chủ động gọi endpoint hoặc giao dịch production; chưa xác minh mọi tác động của suite bị ngắt. Không chạy build/typecheck vì không đổi runtime.
+Một lần cấu hình thử dùng mergeConfig đã nối include ngoài ý muốn, khởi động cả test suite sẵn có; đã ngắt ngay, không dùng các lỗi guard/network đó làm bằng chứng cho Gift Card. Đã sửa cấu hình chỉ chọn đúng hai test điều tra, chạy lại đạt 2/2. Không chủ động gọi endpoint hoặc giao dịch production; chưa xác minh mọi tác động của suite bị ngắt. Ở giai đoạn điều tra chưa chạy build/typecheck; kết quả sau triển khai ở cuối hồ sơ.
 
 ## Hướng sửa (đã triển khai trên nhánh, chưa deploy)
 
@@ -40,8 +40,12 @@ Một lần cấu hình thử dùng mergeConfig đã nối include ngoài ý mu�
 4. Kiểm tra mở lại card theo ID: mở lại được hiệu ứng hữu hạn, không nhân đôi timer qua re-render/StrictMode; cân nhắc một celebration đang chạy toàn app.
 5. Regression: mở lâu 1 giờ không còn timer/canvas sau deadline, hidden→visible không backlog, unmount/reset và 2 card không dừng nhầm nhau. Preview desktop/mobile trước merge. Không cần đổi transaction, balance, DB hoặc quyền ví.
 
-Hồ sơ chưa merge, không có bản sửa đã deploy. Đã kiểm tra `git diff --check`.
+Hồ sơ và bản sửa chưa merge, chưa deploy production. Đã kiểm tra `git diff --check`.
 
 ## Triển khai sau khi Cha đồng ý
 
 Giới hạn 8 giây, lịch phát hữu hạn có kiểm tra deadline wall-clock; canvas/instance riêng; reset/remove khi hết hạn, hidden/pagehide, reduced-motion hoặc unmount. Không tự chạy lại khi visible. Ba caller dùng isOpen + data.id, đóng/mở lại không còn bị state false cũ giữ tắt hiệu ứng. Giảm hạt mobile. Card không tự đóng và không thay logic giao dịch.
+
+### Validation bản sửa
+
+14 tests đạt (6 lifecycle, 8 formatting/nội dung); build local thành công 1 phút 27 giây. tsgo cô lập 4 component + regression test + src/vite-env.d.ts đạt. tsgo toàn tsconfig.app.json báo lỗi ở test Stream/Deno/admin ngoài phạm vi sửa; không tuyên bố toàn repo typecheck pass. Không sửa file generated hoặc logic tài chính. PR #198 chờ cổng Preview, chưa merge.
