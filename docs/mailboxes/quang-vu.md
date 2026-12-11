@@ -1293,3 +1293,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR #198 đã có bản sửa hữu hạn 8 giây, instance/canvas riêng, deadline/hidden/pagehide/reduced-motion cleanup, giảm hạt mobile; caller dùng isOpen/data.id để mở lại đúng vòng đời. Card vẫn mở để đọc. Không thay tiền/giao dịch/DB.
 - 14 tests đạt; build local đạt 1m27s; tsgo riêng các tệp sửa + regression/Vite declarations đạt. tsgo toàn repo còn lỗi ngoài phạm vi (Stream tests/Deno/admin), đã ghi rõ.
 - https://github.com/MinhTriDiamond/funprofile-supabase/pull/198. Cloudflare đang dựng Preview commit a1938d6; chưa merge. Chưa kiểm chứng trực quan production.
+
+### 12/12/2026 — XÁC NHẬN MERGE: Gift Card confetti
+- Cha đã xem Preview và yêu cầu merge. PR #198 MERGED lúc 07:49:44 UTC+8 ngày 12/12; squash commit 4eb0cb9f7690c9092b13eb8195e751fef4db59a8, nhánh tính năng đã xóa.
+- Preview mã ứng dụng a1938d6: https://41f46ab6.funprofile-supabase.pages.dev, Cloudflare success/HEAD200. Commit effb42f chỉ hồ sơ còn pending check tại thời điểm merge, mã ứng dụng giống preview đã được Cha chấp nhận.
+- 14 tests và build đạt; tsgo riêng phần sửa đạt, typecheck toàn repo còn lỗi ngoài phạm vi. Cloudflare tự build production từ main; chưa xác nhận deploy hoàn tất ở thời điểm ghi này. Hiệu ứng giới hạn 8 giây, cleanup canvas riêng, không sửa logic tài chính. Hồ sơ sau merge trên nhánh docs/quang-vu-gift-confetti-merge-record.

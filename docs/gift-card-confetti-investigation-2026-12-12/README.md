@@ -49,3 +49,7 @@ Giới hạn 8 giây, lịch phát hữu hạn có kiểm tra deadline wall-cloc
 ### Validation bản sửa
 
 14 tests đạt (6 lifecycle, 8 formatting/nội dung); build local thành công 1 phút 27 giây. tsgo cô lập 4 component + regression test + src/vite-env.d.ts đạt. tsgo toàn tsconfig.app.json báo lỗi ở test Stream/Deno/admin ngoài phạm vi sửa; không tuyên bố toàn repo typecheck pass. Không sửa file generated hoặc logic tài chính. PR #198 chờ cổng Preview, chưa merge.
+
+## Kết quả merge
+
+Cha chấp nhận Preview và yêu cầu merge. PR #198 đã squash merge vào main, commit `4eb0cb9f7690c9092b13eb8195e751fef4db59a8`, lúc 07:49:44 UTC+8 ngày 12/12/2026; nhánh tính năng đã xóa. Preview ứng dụng https://41f46ab6.funprofile-supabase.pages.dev build thành công, HEAD200. Commit cuối effb42f chỉ bổ sung tài liệu, check còn pending tại thời điểm merge; không đổi ứng dụng so với a1938d6 đã Preview. Cloudflare tự triển khai main, chưa tuyên bố đã kiểm chứng trực quan production.
