@@ -200,3 +200,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Thay đổi: (1) đổi cả hai `return 'vi'` trong detectBrowserLanguage() thành `return 'en'`; (2) migration mới đổi DEFAULT của profiles.preferred_language từ 'vi' sang 'en' (chỉ áp dụng cho tài khoản mới tạo; tài khoản cũ giữ nguyên giá trị đã lưu). Giữ nguyên nhận diện trình duyệt: trình duyệt tiếng Việt vẫn mở tiếng Việt, tiếng Anh mở tiếng Anh. Người dùng đã chọn ngôn ngữ hoặc đã lưu trong hồ sơ không bị ảnh hưởng. Không đụng logic t() fallback (đã là tiếng Anh) và không đụng LanguageSwitcher.
   - Nhánh: fix/default-language-en
   - Người làm: chỉ Angel Muse làm việc này.
+
+## #18
+- Tiêu đề: Mở lại tính năng gửi Bitcoin trên FUN Profile (có xác minh phía server)
+- Ngày bắt đầu: 11/12/2026
+- Trạng thái: đang làm.
+- Nội dung:
+  - Hiện trạng: Tính năng gửi BTC đã xây xong phần lớn nhưng đang đóng băng toàn diện từ 03/09/2026 theo quyết định của Cha: cờ BTC_NEW_TX_DISABLED=true ở src/config/btcFeature.ts; guard chặn BTC trong supabase/functions/record-donation/index.ts và manual-create-donation/index.ts; BTC_RECONCILE_DISABLED=true trong wallet-reconciliation-cron; BTC_ADDRESS_LOCKED=true trong src/components/profile/EditProfile.tsx + trigger trg_btc_address_lock + app_settings.btc_address_updates_enabled='false'; nút "Tôi đã gửi xong" khóa (btc_manual_confirm_enabled='false'). Lỗ hổng lớn nhất: record-donation tin hoàn toàn tx_hash + amount do client gửi, chưa tự kiểm tra giao dịch trên mempool.space. Hiện có 551 món quà BTC đã ghi (536 confirmed), món mới nhất 06/12/2026. Lịch sử cũ không động vào (132 FAIL và 167 PARTIAL giữ nguyên).
+  - Thay đổi: (1) Vá xác minh phía server trong record-donation: kiểm tra txid/số tiền/địa chỉ qua mempool.space (qua btcProviderManager, cache-first) trước khi ghi donation BTC; dùng BigInt-safe (satsToBtc/btcToSats), không tính tiền thừa, chuẩn hóa địa chỉ bằng btcNormalizeAddress. (2) Mở cờ BTC_NEW_TX_DISABLED và guard BTC trong record-donation và manual-create-donation; giữ cap >1 BTC từ chối và >0,1 BTC gắn cờ large_btc_donation. (3) Nối xác minh BIP-322 (btc-ownership-verify) vào luồng đổi btc_address, mở khóa đổi địa chỉ chỉ cho địa chỉ đã xác minh chữ ký (migration: đổi trigger enforce_btc_address_lock + app_settings.btc_address_updates_enabled='true'). (4) Mức gửi tối thiểu riêng cho BTC là 0,0001 BTC; bỏ fallback giá cứng 100.000 USD (token-prices đã trả giá BTC thật qua CoinGecko). (5) Quyết định: giữ khóa nút "Tôi đã gửi xong" (btc_manual_confirm_enabled='false'); giữ thời gian chờ dò giao dịch 20 phút. (6) Mở lại nhánh BTC của wallet-reconciliation-cron. (7) Kiểm thử end-to-end trên preview bằng giao dịch thật số nhỏ.
+  - Nhánh: fix/btc-send-reenable
+  - Người làm: chỉ Angel Muse làm việc này.
