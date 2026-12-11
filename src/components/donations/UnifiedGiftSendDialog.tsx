@@ -281,7 +281,10 @@ export const UnifiedGiftSendDialog = ({
 
   const selectedTokenPrice = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) {
-      return prices?.BTC?.usd ?? 100000;
+      // Vòng #18: không dùng giá cứng 100.000 USD nữa — token-prices đã trả giá
+      // BTC thật qua CoinGecko; khi chưa có giá thì trả null (mức tối thiểu BTC
+      // là mức riêng theo token nên không cần giá).
+      return prices?.BTC?.usd ?? null;
     }
     const found = tokenBalanceList.find(t => selectedToken.isCustom
       ? t.contractAddress?.toLowerCase() === selectedToken.address?.toLowerCase()
@@ -295,8 +298,10 @@ export const UnifiedGiftSendDialog = ({
   const isBtcNetwork = selectedChainId === BTC_MAINNET;
   const isWalletCustomToken = mode === 'wallet' && !!selectedToken.address && !!selectedToken.isCustom;
   const minSendCheck = parsedAmountNum > 0
-    ? (selectedChainId === BSC_TESTNET || isBtcNetwork || isWalletCustomToken
+    ? (selectedChainId === BSC_TESTNET || isWalletCustomToken
         ? { valid: true }
+        // Vòng #18: mạng BTC đi qua validateMinSendValue để áp mức tối thiểu
+        // riêng 0,0001 BTC (MIN_SEND_AMOUNT_BY_TOKEN); không cần giá.
         : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol))
     : { valid: false } as { valid: boolean; message?: string };
   const estimatedUsd = parsedAmountNum * (selectedTokenPrice || 0);

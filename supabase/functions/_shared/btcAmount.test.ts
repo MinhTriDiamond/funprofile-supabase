@@ -4,7 +4,7 @@
  */
 
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { satsToBtc } from "./btcAmount.ts";
+import { satsToBtc, btcToSats } from "./btcAmount.ts";
 
 Deno.test("satsToBtc: 1 sat → 0.00000001", () => {
   assertEquals(satsToBtc(1), "0.00000001");
@@ -45,4 +45,33 @@ Deno.test("satsToBtc: từ chối float", () => {
 
 Deno.test("satsToBtc: từ chối chuỗi có dấu chấm", () => {
   assertThrows(() => satsToBtc("1.5"), Error);
+});
+
+Deno.test("btcToSats: 0.00000001 → 1n", () => {
+  assertEquals(btcToSats("0.00000001"), 1n);
+});
+
+Deno.test("btcToSats: 1 → 100000000n", () => {
+  assertEquals(btcToSats("1"), 100000000n);
+});
+
+Deno.test("btcToSats: 0.001 → 100000n", () => {
+  assertEquals(btcToSats("0.001"), 100000n);
+});
+
+Deno.test("btcToSats: 0 → 0n", () => {
+  assertEquals(btcToSats("0"), 0n);
+});
+
+Deno.test("btcToSats: round-trip với satsToBtc", () => {
+  assertEquals(satsToBtc(btcToSats("11.60801899")), "11.60801899");
+});
+
+Deno.test("btcToSats: từ chối quá 8 chữ số thập phân", () => {
+  assertThrows(() => btcToSats("0.000000001"), Error);
+});
+
+Deno.test("btcToSats: từ chối số âm và chuỗi rỗng", () => {
+  assertThrows(() => btcToSats("-0.001"), Error);
+  assertThrows(() => btcToSats(""), Error);
 });
