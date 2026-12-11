@@ -1277,3 +1277,19 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Ví ngoài không gọi record-donation/pending donation hoặc tạo gift post/điểm/link profile giả; biên nhận thể hiện broadcast và liên kết hash. Username giữ luồng Gift cũ. Không sửa useSendToken/duplicate guard 30 giây, không thêm phép toán token Number/parseFloat.
 - tsgo/build (28,68 giây)/24 test đạt. Chưa thử ví/thiết bị/giao dịch thật hoặc kiểm chứng production sau deploy. Cloudflare tự triển khai main; khôi phục qua PR revert #188 có Preview nếu cần.
 - Nhánh `docs/quang-vu-wallet-token-result` chỉ bổ sung thư kết quả, không thay runtime đã được duyệt.
+
+### 12/12/2026 — TRƯỚC: điều tra Gift Card confetti để lâu
+- Cha xác nhận Telegram. Nhánh fix/quang-vu-gift-card-confetti-lifecycle từ origin/main. Kiểm tra vòng đời animation/timer/cleanup và tái hiện local; xác định nguyên nhân, đề xuất sửa; không giao dịch hoặc đổi production.
+
+### 12/12/2026 — SAU: điều tra Gift Card confetti
+- Xác định DonationCelebration phát liên tục 100 hạt/giây, không deadline/visibility/reset canvas khi dừng. Trang history dùng DonationReceivedCard; khác luồng Feed bắn một lần.
+- Tái hiện local: 2 test lifecycle đạt; 1 giờ phát tổng 360.170 hạt. Thư viện thật + RAF giả lập pause 60 giây cho 6.170 hạt ở frame tiếp theo. Không kết luận tất cả hạt còn sống ở FPS bình thường hoặc đã đo đúng browser trong ảnh.
+- Hồ sơ `docs/gift-card-confetti-investigation-2026-12-12/README.md`, có script tái hiện và giới hạn. Chưa sửa runtime/production; đề xuất finite 5–8 giây, canvas riêng, reset deadline/hidden/unmount. Một lần cấu hình test ban đầu kéo rộng suite đã ngắt và ghi giới hạn trong hồ sơ; cấu hình cô lập cuối đạt 2/2. Chưa merge; PR điều tra #198: https://github.com/MinhTriDiamond/funprofile-supabase/pull/198.
+
+### 12/12/2026 — CẬP NHẬT: triển khai sửa Gift Card confetti
+- Cha đồng ý tiến hành trên cùng nhánh/PR #198 sau điều tra. Phạm vi DonationCelebration và 3 caller: giới hạn 8 giây, canvas riêng/reset, hidden/pagehide/reduced-motion, mở lại đúng lifecycle; regression test, typecheck/build và Preview trước merge. Không thay logic tài chính/production backend.
+
+### 12/12/2026 — SAU triển khai: Gift Card confetti
+- PR #198 đã có bản sửa hữu hạn 8 giây, instance/canvas riêng, deadline/hidden/pagehide/reduced-motion cleanup, giảm hạt mobile; caller dùng isOpen/data.id để mở lại đúng vòng đời. Card vẫn mở để đọc. Không thay tiền/giao dịch/DB.
+- 14 tests đạt; build local đạt 1m27s; tsgo riêng các tệp sửa + regression/Vite declarations đạt. tsgo toàn repo còn lỗi ngoài phạm vi (Stream tests/Deno/admin), đã ghi rõ.
+- https://github.com/MinhTriDiamond/funprofile-supabase/pull/198. Cloudflare đang dựng Preview commit a1938d6; chưa merge. Chưa kiểm chứng trực quan production.
