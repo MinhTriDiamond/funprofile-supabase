@@ -100,20 +100,32 @@ export const ProfileHeader = ({
         </div>
       )}
 
-      {/* The cover has the same frame on mobile and desktop; stats never cover it. */}
+      {/* Cover keeps the same 1702:630 frame on mobile and desktop. On md+ the
+          Honor Board overlays the cover (right) and the avatar straddles its
+          bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-muted" style={{ aspectRatio: PROFILE_COVER.cssAspect }}>
-          <LazyImage
-            src={profile?.cover_url || 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1702&h=630&fit=crop'}
-            alt={t('editCoverBtn')}
-            className="w-full h-full object-cover"
-            transformPreset="cover"
-            priority
-          />
-          {showPrivateElements && (
-            <ProfileCoverEditor key={profile.id} userId={currentUserId} coverUrl={profile.cover_url}
-              onCoverUpdated={(newUrl) => onSetProfile(prev => prev && prev.id === profile.id ? { ...prev, cover_url: newUrl } : prev)} />
-          )}
+        <div className="relative">
+          <div className="relative overflow-hidden rounded-2xl bg-muted" style={{ aspectRatio: PROFILE_COVER.cssAspect }}>
+            <LazyImage
+              src={profile?.cover_url || 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1702&h=630&fit=crop'}
+              alt={t('editCoverBtn')}
+              className="w-full h-full object-cover"
+              transformPreset="cover"
+              priority
+            />
+            {showPrivateElements && (
+              <ProfileCoverEditor key={profile.id} userId={currentUserId} coverUrl={profile.cover_url}
+                onCoverUpdated={(newUrl) => onSetProfile(prev => prev && prev.id === profile.id ? { ...prev, cover_url: newUrl } : prev)} />
+            )}
+          </div>
+
+          {/* Desktop/tablet: Honor Board overlay on the cover (right). The outer
+              wrapper — not the overflow-hidden cover — is its positioning
+              context, so the board is never clipped if it extends a few px
+              below the cover edge on narrow widths. */}
+          <div className="hidden md:block absolute z-20 top-3 right-3 lg:top-4 lg:right-4 rounded-2xl p-1.5 bg-white/30 backdrop-blur-sm" style={{ width: 'clamp(320px, 34vw, 460px)' }}>
+            <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
+          </div>
         </div>
       </div>
 
@@ -122,8 +134,11 @@ export const ProfileHeader = ({
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
-              {/* Avatar */}
-              <div className="order-1 mt-20 md:mt-16 relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              {/* Avatar — on md+ pulled up so the 176px avatar block's centre
+                  sits on the cover's bottom edge (half above, half below);
+                  the green diamond above it stays on the cover. On mobile the
+                  avatar stays below the cover (mt-20). */}
+              <div className="order-1 mt-20 md:-mt-[112px] relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -163,13 +178,14 @@ export const ProfileHeader = ({
                 </AvatarOrbit>
               </div>
 
-              <div className="order-4 lg:order-2 min-w-0 lg:mt-4">
-                <div className="md:hidden"><MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
-                <div className="hidden md:block"><CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} /></div>
+              {/* Mobile only: stats below the cover. On md+ the Honor Board
+                  overlays the cover (see above) instead of taking a grid cell. */}
+              <div className="order-4 min-w-0 md:hidden">
+                <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
               </div>
 
               {/* Name & Info */}
-              <div className="order-2 lg:order-3 min-w-0 text-center lg:text-left relative z-30 [overflow-wrap:anywhere]">
+              <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-center lg:text-left relative z-30 [overflow-wrap:anywhere]">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
@@ -310,7 +326,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-3 lg:order-4 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
+                <div className="order-3 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>

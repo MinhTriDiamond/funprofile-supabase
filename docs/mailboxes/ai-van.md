@@ -2,6 +2,20 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-09 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: bố cục đầu trang profile bị tách khỏi ảnh bìa (tất cả user)
+
+- **Ngày:** 2026-12-09
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc Ái Vân báo:** bình thường bảng HONOR BOARD nằm đè lên trên ảnh bìa (phía phải), ảnh đại diện nằm nửa trên nửa dưới ở góc dưới ảnh bìa (trái), viên kim cương xanh nằm trên ảnh bìa ngay phía trên ảnh đại diện. Bây giờ cả hai bị tách hẳn ra, nằm trong khối trắng bên dưới ảnh bìa. Tất cả user đều bị, không riêng angelaivan.
+- **Mẫu đúng (bé gửi):** fun.rich/ngoxuan1969 — HONOR BOARD trên ảnh bìa, ảnh đại diện nửa chồng lên mép dưới ảnh bìa, kim cương xanh trên ảnh bìa.
+- **Đã kiểm chứng live 21:24–21:26 ngày 09/12, màn hình máy tính 1920×1000:** ảnh bìa kết thúc y438; ảnh đại diện y547–683, cách mép dưới ảnh bìa 109px, thấp hơn vị trí nửa chồng lên khoảng 177px; HONOR BOARD y479–753, cách mép dưới ảnh bìa 40px, không phần nào đè lên ảnh bìa; khối trắng bắt đầu y439, sát ảnh bìa. Kiểm tra thêm fun.rich/vanchien: bố cục y hệt, số đo trùng khớp. Các số trong HONOR BOARD đều khớp với ảnh bé gửi (không phải lỗi số liệu).
+- **Phạm vi:** CHỈ vị trí bố cục phần đầu trang profile (ảnh bìa / ảnh đại diện / kim cương / HONOR BOARD). Không đổi số liệu, không đổi database, không đổi trang khác, không đổi nội dung.
+- **Nhánh:** `fix/aivan-profile-cover-overlap` (tách từ `main` mới nhất, commit `573d2ecd`).
+- **Quy trình:** Bước 1 Telegram — bé đã xác nhận gửi thông báo lúc 21:33 KL ngày 09/12. Thư này ghi TRƯỚC khi sửa code.
+- **Trạng thái:** đang tìm nguyên nhân gốc trong code; cổng Preview: bé test trên link preview Cloudflare Pages của nhánh trước khi merge. Không merge, không deploy lên production khi chưa có duyệt của bé.
+
+---
+
 ## 2026-11-29 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: lỗi tặng quà trên điện thoại — MetaMask báo đã kết nối nhưng hộp tặng quà vẫn hiện chưa kết nối
 
 - **Ngày:** 2026-11-29
