@@ -1,0 +1,15 @@
+{
+  "archive_phase": "done",
+  "archive_status": "archived",
+  "delete_stream_error": null,
+  "in_creator_library": true,
+  "observed_at": "2026-12-11 06:37:24.410247+00",
+  "playback_provider": "r2",
+  "post_deleted_at": null,
+  "post_uses_exact_r2": true,
+  "r2_verified_at": "2026-12-11 06:35:12.635+00",
+  "replay_post_id": "fe95437f-ada8-4c13-99af-6a0adcfb16fd",
+  "replay_ready": true,
+  "replay_status": "ready_mp4",
+  "stream_deleted_at": "2026-12-11 06:35:13.859+00"
+}

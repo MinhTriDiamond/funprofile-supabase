@@ -1,0 +1,26 @@
+[
+  {
+    "file": "supabase/functions/live-replay-archive-cron/index.ts",
+    "local_sha256": "d040924f4758d46948a566c242d2ea731b752584eb2db183d28201f2c45ee74b",
+    "deployed_sha256": "fef59d250706892966eb14ac9932a0c20b1668ea37d042719498c02a5a38a15c",
+    "identical": false
+  },
+  {
+    "file": "supabase/functions/_shared/archiveReplayService.ts",
+    "local_sha256": "2c0fd240e498ef3d05d4846065d9fe306cd0e7e923b3196735df26c57900ce65",
+    "deployed_sha256": "2c0fd240e498ef3d05d4846065d9fe306cd0e7e923b3196735df26c57900ce65",
+    "identical": true
+  },
+  {
+    "file": "supabase/functions/_shared/r2StorageService.ts",
+    "local_sha256": "9d489e51c710d3f00af154d183ca5ca50a602a9ec7f961dcbf430be306cba1ae",
+    "deployed_sha256": "9d489e51c710d3f00af154d183ca5ca50a602a9ec7f961dcbf430be306cba1ae",
+    "identical": true
+  },
+  {
+    "file": "supabase/functions/_shared/rtmpReplayRecovery.ts",
+    "local_sha256": "2a16fdcc5443dd03b277fc8936c0f87ed0d6e50dced55c150e9d15b3273a53df",
+    "deployed_sha256": "2a16fdcc5443dd03b277fc8936c0f87ed0d6e50dced55c150e9d15b3273a53df",
+    "identical": true
+  }
+]

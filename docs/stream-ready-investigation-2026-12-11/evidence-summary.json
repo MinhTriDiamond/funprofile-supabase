@@ -1,0 +1,304 @@
+{
+  "observed_at": "2026-12-11T06:30:47.511743+00:00",
+  "project_ref": "tljfqavndndfsvtazibe",
+  "stream_account_id": "c94ab2ffb5381cac3177eec3734467b4",
+  "by_uid": [
+    {
+      "uid": "1589538fc89a1d3fe26dcf9e5fffa28d",
+      "sessions": [
+        {
+          "archive_error": null,
+          "archive_status": "stream_ready",
+          "created_at": "2026-12-11T04:16:33.900525+00:00",
+          "ended_at": "2026-12-11T06:09:12.351+00:00",
+          "go_live_clicked_at": "2026-12-11T04:18:32.169+00:00",
+          "has_r2": false,
+          "status": "stream_ready",
+          "stream_deleted_at": null,
+          "has_publication": true
+        }
+      ],
+      "replay_count": 1,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-11T06:10:10.176+00:00",
+          "last_checked_at": "2026-12-11T06:10:10.176+00:00",
+          "last_result": "referenced"
+        }
+      ]
+    },
+    {
+      "uid": "8c65b890391e191990cff14bbc937e32",
+      "sessions": [
+        {
+          "archive_error": null,
+          "archive_status": "pending",
+          "created_at": "2026-12-10T23:58:19.257079+00:00",
+          "ended_at": "2026-12-11T04:12:06.306+00:00",
+          "go_live_clicked_at": null,
+          "has_r2": false,
+          "status": "ended",
+          "stream_deleted_at": null,
+          "has_publication": false
+        }
+      ],
+      "replay_count": 0,
+      "retention": []
+    },
+    {
+      "uid": "059b201aebab0f2cb6ed22538cb82983",
+      "sessions": [],
+      "replay_count": 0,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-10T23:50:14.943+00:00",
+          "last_checked_at": "2026-12-10T23:50:14.943+00:00",
+          "last_result": "referenced"
+        }
+      ]
+    },
+    {
+      "uid": "c4bde9dc3664814b7b614ed229386144",
+      "sessions": [],
+      "replay_count": 0,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-10T08:50:11.231+00:00",
+          "last_checked_at": "2026-12-11T02:20:15.519+00:00",
+          "last_result": "observing"
+        }
+      ]
+    },
+    {
+      "uid": "f763c6d1bef6353d9a9479307ae90f03",
+      "sessions": [
+        {
+          "archive_error": null,
+          "archive_status": "pending",
+          "created_at": "2026-12-08T13:36:51.710083+00:00",
+          "ended_at": "2026-12-08T13:48:11.978+00:00",
+          "go_live_clicked_at": null,
+          "has_r2": false,
+          "status": "ended",
+          "stream_deleted_at": null,
+          "has_publication": false
+        }
+      ],
+      "replay_count": 0,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-11T04:10:12.91+00:00",
+          "last_checked_at": "2026-12-11T04:10:12.91+00:00",
+          "last_result": "referenced"
+        }
+      ]
+    },
+    {
+      "uid": "fc1abd929a839826721d4b3cb3982234",
+      "sessions": [],
+      "replay_count": 0,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-10T11:20:17.124+00:00",
+          "last_checked_at": "2026-12-10T11:20:17.124+00:00",
+          "last_result": "referenced"
+        }
+      ]
+    },
+    {
+      "uid": "7f89459ecc124ba9c96e2081ab960395",
+      "sessions": [],
+      "replay_count": 0,
+      "retention": [
+        {
+          "delete_http_status": null,
+          "delete_started_at": null,
+          "deleted_at": null,
+          "first_ready_at": "2026-12-11T05:20:16.516+00:00",
+          "last_checked_at": "2026-12-11T05:20:16.516+00:00",
+          "last_result": "referenced"
+        }
+      ]
+    },
+    {
+      "uid": "408e2686e666e56faf7eeb4e17dda120",
+      "sessions": [
+        {
+          "archive_error": null,
+          "archive_status": "pending",
+          "created_at": "2026-12-11T04:21:04.098517+00:00",
+          "ended_at": null,
+          "go_live_clicked_at": "2026-12-11T04:33:58.289+00:00",
+          "has_r2": false,
+          "status": "live",
+          "stream_deleted_at": null,
+          "has_publication": true
+        }
+      ],
+      "replay_count": 0,
+      "retention": []
+    }
+  ],
+  "retention_control": {
+    "delete_enabled": true,
+    "enabled": true,
+    "lease_until": null,
+    "updated_at": "2026-12-11T06:30:25.57+00:00"
+  },
+  "retention_totals": [
+    {
+      "count": 1,
+      "last_result": "observing"
+    },
+    {
+      "count": 5,
+      "last_result": "deleted"
+    },
+    {
+      "count": 32,
+      "last_result": "referenced"
+    }
+  ],
+  "recent_retention_deletions": [
+    {
+      "delete_http_status": 200,
+      "deleted_at": "2026-12-06T13:40:25.927+00:00",
+      "duration": "137.33",
+      "first_ready_at": "2026-12-05T12:40:17.269+00:00",
+      "stream_uid": "e9739fbb298b878ba98b8083803a714a",
+      "hours_observed_before_delete": 25.0
+    },
+    {
+      "delete_http_status": 200,
+      "deleted_at": "2026-12-04T12:01:26.688+00:00",
+      "duration": "114",
+      "first_ready_at": "2026-12-03T10:20:17.055+00:00",
+      "stream_uid": "44f197e4d761cd49421b67c49a181e99",
+      "hours_observed_before_delete": 25.69
+    },
+    {
+      "delete_http_status": 200,
+      "deleted_at": "2026-12-04T12:01:01.885+00:00",
+      "duration": "4318.03",
+      "first_ready_at": "2026-12-03T05:40:15.887+00:00",
+      "stream_uid": "55f7e4bbdce1357b275360d3fa34ee61",
+      "hours_observed_before_delete": 30.35
+    },
+    {
+      "delete_http_status": 200,
+      "deleted_at": "2026-12-01T20:50:32.489+00:00",
+      "duration": "7842.78",
+      "first_ready_at": "2026-11-30T12:10:16.967+00:00",
+      "stream_uid": "151e47938757c506a656116a7a129fb1",
+      "hours_observed_before_delete": 32.67
+    },
+    {
+      "delete_http_status": 200,
+      "deleted_at": "2026-12-01T20:50:22.086+00:00",
+      "duration": "9850.74",
+      "first_ready_at": "2026-11-30T12:10:12.684+00:00",
+      "stream_uid": "208786e29cf88dac6ab5117c68ca6ad2",
+      "hours_observed_before_delete": 32.67
+    }
+  ],
+  "reference_counts": [
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "059b201aebab0f2cb6ed22538cb82983"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "c4bde9dc3664814b7b614ed229386144"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "fc1abd929a839826721d4b3cb3982234"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 0,
+      "uid": "7f89459ecc124ba9c96e2081ab960395"
+    },
+    {
+      "library": 0,
+      "posts": 0,
+      "replays": 0,
+      "sessions": 1,
+      "uid": "f763c6d1bef6353d9a9479307ae90f03"
+    }
+  ],
+  "r2_checks": [
+    {
+      "uid": "1589538fc89a1d3fe26dcf9e5fffa28d",
+      "status": "HTTP/2 200",
+      "content-type": "video/mp4",
+      "content-length": "847324028",
+      "accept-ranges": "bytes",
+      "cf-cache-status": "DYNAMIC",
+      "curl_exit": 0
+    },
+    {
+      "uid": "11aa5c4345771e784f397ba2c5cb40c9",
+      "status": "HTTP/2 200",
+      "content-type": "video/mp4",
+      "content-length": "523017166",
+      "accept-ranges": "bytes",
+      "cf-cache-status": "DYNAMIC",
+      "curl_exit": 0
+    },
+    {
+      "uid": "d825c7b65b8d63d46606f4de5b0d4eac",
+      "status": "HTTP/2 200",
+      "content-type": "video/mp4",
+      "content-length": "797060078",
+      "accept-ranges": "bytes",
+      "cf-cache-status": "DYNAMIC",
+      "curl_exit": 0
+    },
+    {
+      "uid": "5f0e148926451f6c6f91de28a3ee818f",
+      "status": "HTTP/2 200",
+      "content-type": "video/mp4",
+      "content-length": "21246810",
+      "accept-ranges": "bytes",
+      "cf-cache-status": "DYNAMIC",
+      "curl_exit": 0
+    }
+  ],
+  "range_check": {
+    "uid": "1589538fc89a1d3fe26dcf9e5fffa28d",
+    "curl_exit": 0,
+    "bytes_received": 32,
+    "mp4_ftyp": true,
+    "status": "HTTP/2 206 ",
+    "content-type": "video/mp4",
+    "content-length": "32",
+    "content-range": "bytes 0-31/847324028"
+  }
+}

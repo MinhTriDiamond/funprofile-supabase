@@ -1277,3 +1277,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Ví ngoài không gọi record-donation/pending donation hoặc tạo gift post/điểm/link profile giả; biên nhận thể hiện broadcast và liên kết hash. Username giữ luồng Gift cũ. Không sửa useSendToken/duplicate guard 30 giây, không thêm phép toán token Number/parseFloat.
 - tsgo/build (28,68 giây)/24 test đạt. Chưa thử ví/thiết bị/giao dịch thật hoặc kiểm chứng production sau deploy. Cloudflare tự triển khai main; khôi phục qua PR revert #188 có Preview nếu cần.
 - Nhánh `docs/quang-vu-wallet-token-result` chỉ bổ sung thư kết quả, không thay runtime đã được duyệt.
+
+### 11/12/2026 — TRƯỚC: điều tra Stream Ready chưa lưu R2/Feed và bị xóa
+- Cha xác nhận Telegram. Nhánh `docs/quang-vu-stream-ready-investigation` từ origin/main. Chỉ đọc code, Stream UID/Live Input, live_sessions/live_replays/posts, job archive và log cleanup; đối chiếu video trong ảnh ngày 09–11/12. Không xóa nguồn, không chạy lại job, không sửa/deploy production. Ghi bằng chứng, giới hạn truy cập và đề xuất xử lý sau điều tra.
+
+### 11/12/2026 — SAU: điều tra Stream Ready/R2/Feed
+- Hoàn tất đối chiếu chỉ đọc production đúng project. Báo cáo: `docs/stream-ready-investigation-2026-12-11/README.md`. Video 1:48:04 tự hoàn tất: R2 847.324.028 byte, verified 14:35:12 UTC+8, post ready_mp4/R2, có Library, rồi mới dọn Stream. Không retry hoặc xóa bằng tay.
+- Phân biệt recording chưa Go Live/không liên kết với replay công khai. Retention đang bật có 5 receipt xóa recording chưa đăng sau hơn 24 giờ, policy không lưu R2/Feed. Không gán 5 receipt này cho 8 UID trong ảnh. Ghi thêm trường hợp cleanup khi xóa bài và giới hạn chưa xác định actor.
+- Chỉ thêm hồ sơ/SELECT kiểm chứng, không đổi runtime/DB/cron/function. Không cần chạy build/test ứng dụng cho tài liệu. PR hồ sơ #190: https://github.com/MinhTriDiamond/funprofile-supabase/pull/190; chưa merge, chưa thay chính sách. Đề xuất lưu Library riêng trước khi dọn nguồn, không tự công khai recording.

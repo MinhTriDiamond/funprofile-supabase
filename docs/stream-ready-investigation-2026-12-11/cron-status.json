@@ -1,0 +1,365 @@
+[
+  {
+    "active": true,
+    "jobid": 2,
+    "jobname": "agora-webcam-replay-reconciler-every-5min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:30:01.052155+00:00",
+        "start_time": "2026-12-11T06:30:01.017832+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:25:00.424141+00:00",
+        "start_time": "2026-12-11T06:25:00.404702+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:20:00.639709+00:00",
+        "start_time": "2026-12-11T06:20:00.61973+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:15:00.584691+00:00",
+        "start_time": "2026-12-11T06:15:00.468721+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:10:00.775323+00:00",
+        "start_time": "2026-12-11T06:10:00.628925+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "*/5 * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 18,
+    "jobname": "concat-replay-webm-a",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:00.3961+00:00",
+        "start_time": "2026-12-11T06:31:00.371693+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:01.102992+00:00",
+        "start_time": "2026-12-11T06:30:01.063275+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:00.178613+00:00",
+        "start_time": "2026-12-11T06:29:00.160349+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.313812+00:00",
+        "start_time": "2026-12-11T06:28:00.297685+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:00.189396+00:00",
+        "start_time": "2026-12-11T06:27:00.162593+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 19,
+    "jobname": "concat-replay-webm-b",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:30.372778+00:00",
+        "start_time": "2026-12-11T06:31:00.330237+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:31.079946+00:00",
+        "start_time": "2026-12-11T06:30:01.02515+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:30.191305+00:00",
+        "start_time": "2026-12-11T06:29:00.159172+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:30.277339+00:00",
+        "start_time": "2026-12-11T06:28:00.265732+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:30.257634+00:00",
+        "start_time": "2026-12-11T06:27:00.222914+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 33,
+    "jobname": "live-replay-archive-every-1min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:00.332922+00:00",
+        "start_time": "2026-12-11T06:31:00.311763+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:01.096062+00:00",
+        "start_time": "2026-12-11T06:30:01.055703+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:00.213753+00:00",
+        "start_time": "2026-12-11T06:29:00.202624+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.302502+00:00",
+        "start_time": "2026-12-11T06:28:00.279592+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:00.240601+00:00",
+        "start_time": "2026-12-11T06:27:00.234513+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 34,
+    "jobname": "live-replay-cleanup-webm-backfill-every-2min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:30:00.636503+00:00",
+        "start_time": "2026-12-11T06:30:00.575101+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.287583+00:00",
+        "start_time": "2026-12-11T06:28:00.262067+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:26:00.305909+00:00",
+        "start_time": "2026-12-11T06:26:00.280205+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:24:00.247255+00:00",
+        "start_time": "2026-12-11T06:24:00.235831+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:22:00.258943+00:00",
+        "start_time": "2026-12-11T06:22:00.242798+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "*/2 * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 35,
+    "jobname": "live-replay-mp4-poll-every-1min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:00.346033+00:00",
+        "start_time": "2026-12-11T06:31:00.264774+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:00.623165+00:00",
+        "start_time": "2026-12-11T06:30:00.546049+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:00.183852+00:00",
+        "start_time": "2026-12-11T06:29:00.161906+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.230803+00:00",
+        "start_time": "2026-12-11T06:28:00.202786+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:00.145577+00:00",
+        "start_time": "2026-12-11T06:27:00.105813+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 36,
+    "jobname": "live-replay-poll-status",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:00.390639+00:00",
+        "start_time": "2026-12-11T06:31:00.325119+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:01.050889+00:00",
+        "start_time": "2026-12-11T06:30:01.013213+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:00.192036+00:00",
+        "start_time": "2026-12-11T06:29:00.171866+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.290774+00:00",
+        "start_time": "2026-12-11T06:28:00.263725+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:00.217882+00:00",
+        "start_time": "2026-12-11T06:27:00.186691+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 37,
+    "jobname": "live-replay-readiness-check-a",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:31:00.285757+00:00",
+        "start_time": "2026-12-11T06:31:00.232963+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:30:00.375301+00:00",
+        "start_time": "2026-12-11T06:30:00.327927+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:29:00.135949+00:00",
+        "start_time": "2026-12-11T06:29:00.121662+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.216893+00:00",
+        "start_time": "2026-12-11T06:28:00.195483+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:27:00.163911+00:00",
+        "start_time": "2026-12-11T06:27:00.141615+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "* * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 38,
+    "jobname": "live-replay-rtmp-pending-rescue-hourly",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:00:01.540027+00:00",
+        "start_time": "2026-12-11T06:00:01.393907+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T05:00:01.296403+00:00",
+        "start_time": "2026-12-11T05:00:01.127378+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T04:00:01.422089+00:00",
+        "start_time": "2026-12-11T04:00:01.274399+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T03:00:01.211753+00:00",
+        "start_time": "2026-12-11T03:00:01.006065+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T02:00:00.998013+00:00",
+        "start_time": "2026-12-11T02:00:00.647543+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "0 * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 39,
+    "jobname": "live-replay-stream-ingest-every-5min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:30:00.828868+00:00",
+        "start_time": "2026-12-11T06:30:00.729978+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:28:00.248544+00:00",
+        "start_time": "2026-12-11T06:28:00.211662+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:26:00.267869+00:00",
+        "start_time": "2026-12-11T06:26:00.233861+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:24:00.225701+00:00",
+        "start_time": "2026-12-11T06:24:00.19675+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:22:00.268336+00:00",
+        "start_time": "2026-12-11T06:22:00.252223+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "*/2 * * * *"
+  },
+  {
+    "active": true,
+    "jobid": 92,
+    "jobname": "unpublished-recording-retention-every-10min",
+    "recent_runs": [
+      {
+        "end_time": "2026-12-11T06:30:00.542724+00:00",
+        "start_time": "2026-12-11T06:30:00.415655+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:20:00.628+00:00",
+        "start_time": "2026-12-11T06:20:00.607025+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:10:00.639401+00:00",
+        "start_time": "2026-12-11T06:10:00.44165+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T06:00:01.122294+00:00",
+        "start_time": "2026-12-11T06:00:00.457742+00:00",
+        "status": "succeeded"
+      },
+      {
+        "end_time": "2026-12-11T05:50:00.392002+00:00",
+        "start_time": "2026-12-11T05:50:00.331601+00:00",
+        "status": "succeeded"
+      }
+    ],
+    "schedule": "*/10 * * * *"
+  }
+]
