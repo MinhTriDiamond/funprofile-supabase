@@ -23,29 +23,38 @@ interface TxLike {
   firstSeen?: number;
 }
 
-async function fetchMempool(addr: string): Promise<TxLike[]> {
+async function fetchJsonList(url: string): Promise<TxLike[]> {
   try {
-    const r = await fetch(`https://mempool.space/api/address/${addr}/txs`);
+    const r = await fetch(url);
     if (!r.ok) return [];
     const data = await r.json();
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
+}
+
+async function fetchMempool(addr: string): Promise<TxLike[]> {
+  // Vòng #21: lấy thêm endpoint /txs/mempool chuyên biệt để giao dịch chưa
+  // xác nhận được thấy chắc chắn, không chỉ trông chờ danh sách /txs gộp có
+  // chứa nó (danh sách này có thể trễ hoặc bị cắt ở 50 giao dịch gần nhất).
+  const [txs, mempoolTxs] = await Promise.all([
+    fetchJsonList(`https://mempool.space/api/address/${addr}/txs`),
+    fetchJsonList(`https://mempool.space/api/address/${addr}/txs/mempool`),
+  ]);
+  return [...txs, ...mempoolTxs];
 }
 
 async function fetchBlockstream(addr: string): Promise<TxLike[]> {
-  try {
-    const r = await fetch(`https://blockstream.info/api/address/${addr}/txs`);
-    if (!r.ok) return [];
-    const data = await r.json();
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
+  // Vòng #21: như trên, lấy thêm /txs/mempool của blockstream.info.
+  const [txs, mempoolTxs] = await Promise.all([
+    fetchJsonList(`https://blockstream.info/api/address/${addr}/txs`),
+    fetchJsonList(`https://blockstream.info/api/address/${addr}/txs/mempool`),
+  ]);
+  return [...txs, ...mempoolTxs];
 }
 
-async function fetchAllTxs(addr: string): Promise<TxLike[]> {
+export async function fetchAllTxs(addr: string): Promise<TxLike[]> {
   const [a, b] = await Promise.all([fetchMempool(addr), fetchBlockstream(addr)]);
   const map = new Map<string, TxLike>();
   for (const tx of [...a, ...b]) {
@@ -168,9 +177,23 @@ export function useBtcTransactionPolling(
     tick();
     intervalRef.current = setInterval(tick, POLL_INTERVAL);
 
+    // Vòng #21: trình duyệt hay giảm tốc setInterval ở tab nền trong lúc user
+    // mở ví để gửi. Khi tab hiện lại (hoặc được focus), quét ngay 1 lần thay
+    // vì chờ tới lượt interval sau, để giao dịch mempool được thấy sớm nhất.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void tick();
+    };
+    const onFocus = () => {
+      void tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+
     return () => {
       cancelled = true;
       stop();
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
     };
   }, [enabled, recipientBtcAddress, expectedAmountBtc, stop]);
 
