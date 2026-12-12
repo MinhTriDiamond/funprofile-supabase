@@ -224,8 +224,8 @@ const Feed = () => {
                 
 
                 
-                {/* Sticky Feed Header: chỉ Composer cố định khi cuộn */}
-                <div className="sticky top-0 z-40 -mx-3 px-3 bg-background/95 backdrop-blur-md border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
+                {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
+                <div className="-mx-3 px-3 bg-background/95 border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
                   {currentUserId && (
                     <FeedCollapsible collapsed={false} reducedMotion={reducedMotion}>
                       <div className={
