@@ -1314,3 +1314,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Bé đã sửa callback giữ userId cũ, nghe cả cập nhật confirmed, tải bù khi kết nối/tab trở lại, queue/dedupe theo tài khoản và hủy tác vụ cũ khi đổi user. Không sửa chuyển tiền/DB/backend; giữ confetti 8 giây.
 - PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/212 — **chưa merge**. Cloudflare đang tạo Preview; gửi link cho Cha kiểm tra từ Feed trước merge.
 - Kiểm chứng: 15 tests đạt; tsgo phạm vi component/test và dependency đạt; production build đạt (1 phút 12 giây). Kiểm thử mock Supabase, chưa truy vết giao dịch production. Hồ sơ: `docs/global-gift-notifications-2026-12-13/README.md`.
+
+### 13/12/2026 — ĐÃ MERGE: nhận quà toàn ứng dụng
+- Cha xác nhận Preview `https://f6453b15.funprofile-supabase.pages.dev` đã hoạt động và yêu cầu merge. Phản hồi ban đầu chưa thấy card đã được Cha cập nhật lại là thấy được; không đưa thay đổi điều tra dở ở `App.tsx` vào bản đã duyệt.
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/212 đã squash merge lúc 02:26 ngày 13/12/2026 (UTC+8), commit `449c7ee6d00e35aa8341a1fad0388a1cea09c3c5`; nhánh chức năng đã xóa.
+- 15 kiểm thử đạt, tsgo phạm vi component/test và dependencies đạt, build đạt. Preview Cloudflare success và HTTP 200. Cloudflare tự triển khai main; chưa khẳng định production thành công khi chưa có kết quả deployment.
+- Kết quả: sửa auth callback cũ và nhận pending → confirmed; tải bù/reconnect/queue/dedupe khi đang ở Feed, giữ confetti 8 giây. Không thay logic chuyển tiền/DB/backend. Hồ sơ sau merge trên nhánh `docs/quang-vu-global-gift-merge-record`.
+- Tin Telegram để Cha copy: “Quang Vũ — Đã merge PR #212: Gift Card nhận quà hoạt động toàn ứng dụng, Cha đã test đạt trên Preview. Sửa trạng thái đăng nhập cũ, nghe confirmed, tải bù kết nối và chống lặp/xếp hàng; giữ confetti 8 giây. 15 tests, tsgo và build đạt. Giúp user ở Feed biết khi nhận quà, không phải mở Wallet. Cloudflare tự deploy từ main. https://github.com/MinhTriDiamond/funprofile-supabase/pull/212”
