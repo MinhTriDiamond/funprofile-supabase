@@ -25,7 +25,14 @@ interface TxLike {
 
 async function fetchJsonList(url: string): Promise<TxLike[]> {
   try {
-    const r = await fetch(url);
+    // Vòng #22: chặn một provider treo làm kẹt cả tick — giới hạn mỗi fetch 8 giây,
+    // và buộc trình duyệt không trả danh sách tx đã cache (cache: 'no-store').
+    // Nếu fetch lỗi, trả [] như trước (caller vẫn chạy tiếp bằng provider còn lại).
+    const signal =
+      typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(8_000)
+        : undefined;
+    const r = await fetch(url, { cache: 'no-store', signal });
     if (!r.ok) return [];
     const data = await r.json();
     return Array.isArray(data) ? data : [];
@@ -73,6 +80,11 @@ export function useBtcTransactionPolling(
   const startTimeRef = useRef<number>(0);
   const startTimeSecRef = useRef<number>(0);
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  // Vòng #22: đếm số tick liên tiếp mà discovery trả về 0 giao dịch.
+  // Nếu fetch tới mempool.space/blockstream.info lỗi trong trình duyệt,
+  // fetchAllTxs trả [] lặng lẽ và tick không bao giờ khớp — cần báo ra console
+  // để lần test sau nhìn thấy ngay, thay vì chờ hết 20 phút không có tín hiệu.
+  const emptyTicksRef = useRef<number>(0);
 
   const stop = useCallback(() => {
     if (intervalRef.current) {
@@ -111,6 +123,7 @@ export function useBtcTransactionPolling(
     startTimeSecRef.current = Math.floor(Date.now() / 1000);
     // Reset baseline mỗi lần bật để tránh kẹt giữa các lần gửi
     baselineTxidsRef.current = new Set<string>();
+    emptyTicksRef.current = 0;
 
     const expectedSat = Math.round((expectedAmountBtc || 0) * 1e8);
 
@@ -141,7 +154,31 @@ export function useBtcTransactionPolling(
         return;
       }
 
-      const txs = await fetchAllTxs(recipientBtcAddress);
+      // Vòng #22: bọc fetch để một lỗi bất ngờ không làm chết lặng tick.
+      let txs: TxLike[] = [];
+      try {
+        txs = await fetchAllTxs(recipientBtcAddress);
+      } catch (err) {
+        console.warn('[useBtcTransactionPolling] fetchAllTxs threw:', err);
+        txs = [];
+      }
+
+      // Vòng #22: nếu discovery trả 0 giao dịch liên tiếp, báo ra console.
+      // Địa chỉ nhận thường đã có lịch sử giao dịch, nên 0 tx liên tiếp trong
+      // 30 giây (6 tick) là dấu hiệu fetch tới các provider đang lỗi, không
+      // phải "chưa có giao dịch". Cảnh báo mỗi 30 giây, không spam từng tick.
+      if (txs.length === 0) {
+        emptyTicksRef.current += 1;
+        if (emptyTicksRef.current >= 6) {
+          console.warn(
+            '[useBtcTransactionPolling] discovery returned 0 txs for 6 consecutive ticks — mempool.space/blockstream.info may be unreachable from this browser',
+            recipientBtcAddress,
+          );
+          emptyTicksRef.current = 0;
+        }
+      } else {
+        emptyTicksRef.current = 0;
+      }
 
       // Lần đầu chạy: ghi nhận txid đã có nhưng KHÔNG match (cũ) — chỉ dùng làm tie-breaker phụ
       const isFirstScan = baselineTxidsRef.current.size === 0;
