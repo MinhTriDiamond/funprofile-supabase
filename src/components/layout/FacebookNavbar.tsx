@@ -145,7 +145,9 @@ export const AppNavbar = () => {
               <Tooltip key={item.path}>
                 <TooltipTrigger asChild>
                   <button
-                    onClick={() => navigate(item.path)}
+                    onClick={() => navigate(item.path, item.path === '/'
+                      ? { replace: location.pathname === '/', state: { refreshHome: true } }
+                      : undefined)}
                     aria-label={item.label}
                     className={`flex-1 h-full max-w-[100px] flex items-center justify-center relative transition-all duration-300 rounded-full border-[0.5px] group ${
                       isActive(item.path)
