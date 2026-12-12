@@ -96,3 +96,41 @@ describe('fetchAllTxs (vòng #21)', () => {
     expect(txs.map((t) => t.txid)).toContain(confirmedTx.txid);
   });
 });
+
+describe('fetchAllTxs (vòng #22)', () => {
+  it('fetch dùng cache no-store để không trả danh sách tx đã cache', async () => {
+    const seenOptions: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opts?: unknown) => {
+        seenOptions.push(opts);
+        if (url.includes('/txs/mempool')) return jsonResponse([mempoolTx]);
+        if (url.includes('/txs')) return jsonResponse([confirmedTx]);
+        return errorResponse();
+      }),
+    );
+
+    await fetchAllTxs(ADDR);
+    expect(seenOptions.length).toBeGreaterThan(0);
+    for (const opts of seenOptions) {
+      expect(opts).toMatchObject({ cache: 'no-store' });
+    }
+  });
+
+  it('fetch ném lỗi (mạng) ở một provider thì vẫn trả kết quả provider còn lại', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('mempool.space')) throw new Error('network down');
+        if (url.includes('/txs/mempool')) return jsonResponse([mempoolTx]);
+        if (url.includes('/txs')) return jsonResponse([confirmedTx]);
+        return errorResponse();
+      }),
+    );
+
+    const txs = await fetchAllTxs(ADDR);
+    const ids = txs.map((t) => t.txid);
+    expect(ids).toContain(mempoolTx.txid);
+    expect(ids).toContain(confirmedTx.txid);
+  });
+});
