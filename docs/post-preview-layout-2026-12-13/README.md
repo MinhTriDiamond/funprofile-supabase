@@ -15,5 +15,7 @@ Cha đã báo Telegram. Nhánh `fix/quang-vu-post-preview-layout`, từ origin/m
 - 9 tests đạt: 6 ExpandableContent và 3 PostCommentSpotlight. Bao phủ overflow dưới 300 ký tự, expand/collapse, giữ URL/emoji/ngắt đoạn, nội dung ngắn không cần nút, resize/hidden→visible, đổi content, không bubble/submit, renderText không cắt.
 - Browser local headless Chrome riêng, không dùng profile của Cha; chặn request ngoài localhost, dữ liệu ảnh SVG giả. Chiều rộng 390 và 1280: expand tăng chiều cao (486→876px, 641→909px trong harness), collapse trở lại; album 6 ảnh hiện 5 tile và +1; mở dialog viewer, Escape đóng; không pageerror.
 - Ảnh local [mobile](local-390.png), [desktop](local-1280.png). Harness tạm đã dọn, không tạo route production. Đây là kiểm chứng component thật + CSS thật, chưa phải phiên đăng nhập feed production.
-- tsgo riêng ExpandableContent + regression/Vite declarations đã đạt. Typecheck cả PostCard dependency và build đang được thu kết quả; sẽ ghi trước bàn giao cuối.
+- tsgo riêng ExpandableContent + FacebookPostCard/dependencies + regression/Vite declarations đạt; build local thành công 3m06s (có cảnh báo chunk/circular chunk sẵn trong build, không lỗi build). Không tuyên bố đã chạy toàn bộ suite hoặc typecheck toàn repo.
 - git diff --check đạt. Chờ Preview Cloudflare, chưa merge.
+
+PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/210. Chưa merge; chờ Cha xem Preview.

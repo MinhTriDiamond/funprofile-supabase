@@ -1296,3 +1296,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 13/12/2026 — TRƯỚC: bố cục preview bài đăng
 - Cha xác nhận Telegram. Nhánh fix/quang-vu-post-preview-layout từ origin/main. Kiểm tra/hoàn thiện thu gọn chữ, Xem thêm/Thu gọn và bố cục ảnh/video/album trên Feed/trang cá nhân desktop/mobile. Giữ nội dung gốc; test và Preview trước merge; không đổi backend.
+
+### 13/12/2026 — SAU: bố cục preview bài đăng
+- Đã xác nhận FUN Profile có See More/album sẵn. Sửa ExpandableContent đo dòng thực tế theo width/line-height, ResizeObserver, giữ nguyên URL/emoji/renderText/ngắt đoạn; toggle không bubble/submit, có aria-expanded/controls. Feed và Profile cùng PostCard xem trước 3 dòng khi có media, 5 dòng text-only. Giữ album/video/viewer hiện có.
+- 9 tests đạt; tsgo phần sửa + PostCard dependencies/regression/Vite declarations đạt; build đạt 3m06s. Local Chrome 390/1280: mở/thu gọn, 6 ảnh→5 ô/+1, mở viewer, không pageerror. Ảnh dữ liệu giả trong docs/post-preview-layout-2026-12-13.
+- PR #210: https://github.com/MinhTriDiamond/funprofile-supabase/pull/210. Chưa merge, chờ cổng Preview. Không đổi nội dung DB, upload hoặc live/replay/backend.
