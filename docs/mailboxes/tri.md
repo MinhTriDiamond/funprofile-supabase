@@ -226,9 +226,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 ## #20
 - Tiêu đề: Hạ mức gửi Bitcoin tối thiểu xuống 0.00001 BTC
 - Ngày bắt đầu: 12/12/2026
-- Trạng thái: đang làm.
+- Trạng thái: hoàn thành.
 - Nội dung:
   - Hiện trạng: Mức gửi Bitcoin tối thiểu đang là 0.0001 BTC (10.000 sats), đặt từ vòng #18 trong MIN_SEND_AMOUNT_BY_TOKEN (src/lib/minSendValidation.ts). Trí đã nạp 0.00030675 BTC vào ví MetaMask (Bridge đổi 15 BSC-USD sang 0.00030675 BTC, đã xác nhận trên blockchain lúc 22:45 ngày 11/12/2026) và muốn gửi thử một món nhỏ cho @funrich_build. Mức tối thiểu hiện tại 0.0001 BTC hơi cao cho test.
   - Thay đổi: Hạ mức gửi Bitcoin tối thiểu từ 0.0001 BTC xuống 0.00001 BTC (1.000 sats, trên ngưỡng dust 546 sats). Chỉ đổi con số mức tối thiểu của Bitcoin, nhất quán ở mọi chỗ dùng nó. Không đổi mức tối thiểu CAMLY (1) hay token khác. Không đổi logic gửi, không đổi backend, không đổi xác minh, không đổi flag nào.
   - Nhánh: fix/btc-min-send-000001
   - Người làm: chỉ Angel Muse làm việc này.
+  - Kết quả: Hoàn thành ngày 12/12/2026. PR code #201 đã merge (nhánh fix/btc-min-send-000001, squash 7c005efb). 2 file sửa (src/lib/minSendValidation.ts, src/components/donations/UnifiedGiftSendDialog.tsx - chỉ cập nhật comment): mức gửi Bitcoin tối thiểu từ 0.0001 BTC xuống 0.00001 BTC (1.000 sats), mức CAMLY giữ nguyên 1. Quét TypeScript: 0 lỗi trong 2 file đã sửa. Preview gate PASSED lúc 12:09 ngày 12/12/2026 (preview fe3d9c2d boot bình thường, dữ liệu thật, không màn hình lỗi; một ảnh hỏng 28x28 ở thanh điều hướng là lỗi có sẵn từ trước, không do PR #201 gây ra). Production đã deploy bản mới (bundle index-Co4WD5_c.js, HTTP 200) và kiểm chứng bằng trình duyệt sạch lúc 12:13 ngày 12/12/2026: fun.rich boot bình thường, dữ liệu thật (Honor Board 1.986 thành viên, $1.44M, 73 gifts), không màn hình lỗi, 0 ảnh hỏng. Chỉ đổi con số mức tối thiểu, không đổi logic, backend, xác minh, hay flag nào.
