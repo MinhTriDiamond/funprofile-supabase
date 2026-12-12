@@ -13,9 +13,9 @@ interface NetworkSelectorProps {
 }
 
 const NETWORKS = [
-  { chainId: BSC_MAINNET, label: 'Mainnet', color: 'from-amber-400 to-yellow-300', logo: bnbLogo },
-  { chainId: BSC_TESTNET, label: 'Testnet', color: 'from-blue-400 to-cyan-300', logo: bnbLogo },
-  { chainId: BTC_MAINNET, label: 'BTC', color: 'from-orange-500 to-amber-400', logo: btcLogo },
+  { chainId: BSC_MAINNET, label: 'BNB Mainnet', color: 'from-amber-400 to-yellow-300', logo: bnbLogo },
+  { chainId: BSC_TESTNET, label: 'BNB Testnet', color: 'from-blue-400 to-cyan-300', logo: bnbLogo },
+  { chainId: BTC_MAINNET, label: 'Bitcoin', color: 'from-orange-500 to-amber-400', logo: btcLogo },
 ];
 
 export function NetworkSelector({ selectedChainId, onChainChange, walletChainId }: NetworkSelectorProps) {

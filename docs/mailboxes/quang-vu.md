@@ -1331,3 +1331,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
 - Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
+
+### 13/12/2026 — TRƯỚC: nâng cấp độ tin cậy gửi BTC
+- Cha xác nhận Telegram. Nhánh `fix/quang-vu-native-btc-reliability` từ main.
+- Phạm vi: khóa cặp mạng/token và BTC một người nhận; string/BigInt satoshi cho intent, polling single-flight/cancel không nhận tx cũ, phân biệt mempool/confirmed/ghi nhận thất bại; recovery đúng chain BTC. Rà soát bổ sung xác minh người gửi phía server theo quyền sở hữu có sẵn, không suy đoán danh tính từ địa chỉ hồ sơ.
+- Không chuyển BTC thật, không sửa lịch sử đóng băng; không thay generated files. Backend cần ghi hồ sơ triển khai rõ, Preview frontend trước merge.
+- Cập nhật phạm vi backend trước khi sửa: `scan-btc-transactions` có đường ghi quà độc lập có thể đi vòng xác minh mới. Bổ sung chặn gán danh tính không verified ở máy quét cho giao dịch sau mốc 2026-12-12T23:17:18Z; không sửa/xác minh lại lịch sử đóng băng. Hàm admin manual-create-donation sẽ giữ vai trò đối soát nhưng phải đợi confirmation. Cần triển khai rõ từng function sử dụng shared helper.

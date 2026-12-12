@@ -1,13 +1,13 @@
 // @ts-ignore Deno types
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders, createAdminClient, json } from "../_shared/httpAuth.ts";
+import { btcNormalizeAddress } from "../_shared/btcAddress.ts";
+import { btcToSats, satsToBtc } from "../_shared/btcAmount.ts";
+import { btcSendBaseline, readBtcSendIntent, signBtcSendIntent } from "../_shared/btcSendIntent.ts";
 
 interface DonationRequest {
+  action?: "prepare_btc_send";
+  btc_intent?: string;
   sender_id: string;
   recipient_id: string;
   amount: string;
@@ -34,9 +34,9 @@ serve(async (req: Request) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = createAdminClient();
+    if (!supabaseServiceKey) return json({ error: "Server configuration unavailable" }, 503);
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
@@ -57,6 +57,95 @@ serve(async (req: Request) => {
 
     const body: DonationRequest = await req.json();
 
+    if (body.action === "prepare_btc_send") {
+      const fail = (message: string, status = 400) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      const { data: allowed, error: rateError } = await supabase.rpc("check_rate_limit", {
+        p_key: `btc-send-intent:${user.id}`,
+        p_limit: 5,
+        p_window_ms: 60000,
+      });
+      if (rateError || allowed?.allowed !== true)
+        return fail("Vui lòng đợi trước khi chuẩn bị lại yêu cầu BTC.", 429);
+      let amount: string;
+      try {
+        const sat = btcToSats(body.amount);
+        if (sat < 1000n || sat > 100000000n) throw new Error();
+        amount = satsToBtc(sat);
+      } catch {
+        return fail("Số lượng BTC phải từ 0.00001 đến 1 BTC, tối đa 8 chữ số thập phân.");
+      }
+      if (!body.recipient_id || body.recipient_id === user.id)
+        return fail("Người nhận BTC không hợp lệ.");
+      const [sender, recipient] = await Promise.all([
+        supabase.from("profiles").select("btc_address, is_banned").eq("id", user.id).maybeSingle(),
+        supabase
+        .from("profiles")
+        .select("btc_address")
+        .eq("id", body.recipient_id)
+        .maybeSingle(),
+      ]);
+      if (sender.data?.is_banned) return fail("Tài khoản đã bị cấm.", 403);
+      const senderAddress = btcNormalizeAddress(sender.data?.btc_address);
+      const recipientAddress = btcNormalizeAddress(recipient.data?.btc_address);
+      if (
+        sender.error ||
+        recipient.error ||
+        !senderAddress ||
+        !recipientAddress ||
+        senderAddress === recipientAddress
+      )
+        return fail("Cần hai địa chỉ Bitcoin gửi và nhận khác nhau.");
+      const at = new Date().toISOString();
+      const owners = await Promise.all(
+        [senderAddress, recipientAddress].map((p_address) =>
+          supabase.rpc("resolve_btc_owner", { p_address, p_at: at }),
+        ),
+      );
+      if (
+        owners[0].error ||
+        owners[1].error ||
+        owners[0].data !== user.id ||
+        owners[1].data !== body.recipient_id
+      )
+        return fail(
+          "Ví Bitcoin gửi và nhận cần được xác minh quyền sở hữu trong hồ sơ trước khi tạo quà.",
+        );
+      const baseline = await btcSendBaseline(recipientAddress);
+      const issuedAt = Date.now(),
+        expiresAt = issuedAt + 86400000;
+      const payload = {
+        v: 1 as const,
+        userId: user.id,
+        recipientId: body.recipient_id,
+        senderAddress,
+        recipientAddress,
+        amount,
+        issuedAt,
+        expiresAt,
+        baseline,
+        nonce: crypto.randomUUID(),
+      };
+      const token = await signBtcSendIntent(payload, supabaseServiceKey);
+      return new Response(
+        JSON.stringify({
+          token,
+          ownerId: user.id,
+          recipientId: body.recipient_id,
+          senderAddress,
+          recipientAddress,
+          amount,
+          issuedAt,
+          expiresAt,
+          baseline,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // ────────────────────────────────────────────────────────────────
     // BTC re-enable (vòng #18, 11/12/2026) — cờ đóng băng BTC_NEW_TX_DISABLED
     // đã bỏ. Mọi giao dịch BTC mới đều phải qua xác minh on-chain phía server
@@ -74,7 +163,7 @@ serve(async (req: Request) => {
     // ────────────────────────────────────────────────────────────────
     if (typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-")) {
       const { data: manualEnabled } = await supabase.rpc("btc_manual_confirm_enabled");
-      if (manualEnabled !== true) {
+      if (manualEnabled !== true || isBtcRequest) {
         console.warn(
           `[record-donation][BTC_MANUAL_LOCK] rejected tx=${body.tx_hash} user=${user.id}`,
         );
@@ -89,7 +178,6 @@ serve(async (req: Request) => {
       }
     }
 
-
     // Defense-in-depth: chain_id=0 hoặc tx_hash 'btc-manual-' luôn là BTC native.
     // Nếu client lỡ truyền BNB/BTCB (do bug auto-switch token cũ) → ép về BTC.
     if (
@@ -100,6 +188,12 @@ serve(async (req: Request) => {
       body.token_symbol = "BTC";
       body.token_address = null;
       body.chain_id = 0;
+    }
+
+    if (isBtcRequest) {
+      body.token_symbol = "BTC";
+      body.chain_id = 0;
+      body.token_address = null;
     }
 
     if (!body.sender_id || !body.recipient_id || !body.amount || !body.tx_hash) {
@@ -134,7 +228,7 @@ serve(async (req: Request) => {
       if (regErr || !match) {
         const reason = regErr
           ? `registry_query_error:${regErr.message}`
-          : (regRows && regRows.length > 0)
+          : regRows && regRows.length > 0
             ? `blocked_or_suspicious:${regRows[0].risk_level}`
             : "no_registry_match";
         console.warn(
@@ -196,22 +290,15 @@ serve(async (req: Request) => {
       console.log(`[record-donation] Admin ${user.id} recovering donation for sender ${body.sender_id}, tx: ${body.tx_hash}`);
     }
 
-    // Sanity check: BTC amount cap (chống nhập sai data inflate UI)
-    const numericAmount = parseFloat(body.amount);
-    if (!isFinite(numericAmount) || numericAmount <= 0) {
-      return new Response(
-        JSON.stringify({ error: "Invalid amount" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    // Native Bitcoin decisions are exact satoshi; never use a float for a cap or receipt.
+    if(isBtcRequest) {
+      try {const sats=btcToSats(body.amount);if(sats<1000n || sats>100000000n)throw new Error();body.amount=satsToBtc(sats);}
+      catch{return json({error:'Số lượng BTC phải từ 0.00001 đến 1 BTC, tối đa 8 chữ số thập phân.'},400);}
+    } else {
+      const value=parseFloat(body.amount);
+      if(!isFinite(value)||value<=0)return json({error:'Invalid amount'},400);
     }
-    if (body.token_symbol === "BTC" && numericAmount > 1) {
-      console.error(`[record-donation] BTC amount cap exceeded: ${numericAmount} from user ${user.id}, tx: ${body.tx_hash}`);
-      return new Response(
-        JSON.stringify({ error: `Số tiền BTC vượt giới hạn an toàn (${numericAmount} BTC). Liên hệ admin nếu hợp lệ.` }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (body.token_symbol === "BTC" && numericAmount > 0.1) {
+    if (isBtcRequest && btcToSats(body.amount) > 10000000n) {
       // Log warning vào audit_logs
       await supabase.from("audit_logs").insert({
         admin_id: user.id,
@@ -243,11 +330,24 @@ serve(async (req: Request) => {
     // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
     const { data: existingDonation } = await supabase
       .from("donations")
-      .select("id")
+      .select("id, sender_id, recipient_id, amount, status")
       .eq("tx_hash", body.tx_hash)
       .eq("recipient_id", body.recipient_id)
       .maybeSingle();
 
+    if (existingDonation && isBtcRequest) {
+      if (
+        existingDonation.sender_id !== body.sender_id ||
+        existingDonation.recipient_id !== body.recipient_id ||
+        btcToSats(String(existingDonation.amount)) !== btcToSats(body.amount) ||
+        existingDonation.status !== "confirmed"
+      ) {
+        return new Response(JSON.stringify({ error: "BTC_ALREADY_RECORDED_DIFFERENT_PARTIES" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      return new Response(JSON.stringify({ donation: existingDonation, already_recorded: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (existingDonation) {
       return new Response(
         JSON.stringify({ error: "Transaction already recorded", donation: existingDonation }),
@@ -264,32 +364,37 @@ serve(async (req: Request) => {
     // Provider không tới được → fail-closed 503, không ghi.
     // Ghi thủ công 'btc-manual-' không đi qua đây (vẫn khóa ở khối MANUAL_LOCK trên).
     // ────────────────────────────────────────────────────────────────
-    if (isBtcRequest && !(typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"))) {
+    if (
+      isBtcRequest && !(typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"))
+    ) {
       const { verifyBtcDonationTx } = await import("../_shared/btcVerifyTx.ts");
-      // Địa chỉ BTC của người nhận: địa chỉ chính + địa chỉ phụ đã biết.
-      const { data: recipientBtc } = await supabase
-        .from("profiles")
-        .select("btc_address")
-        .eq("id", body.recipient_id)
-        .maybeSingle();
-      const { data: recipientAux } = await supabase
-        .from("profile_btc_aux_addresses")
-        .select("address")
-        .eq("user_id", body.recipient_id);
-      const expectedAddresses = [
-        (recipientBtc as { btc_address?: string | null } | null)?.btc_address,
-        ...((recipientAux ?? []).map((a: { address?: string | null }) => a.address)),
-      ].filter((a): a is string => typeof a === "string" && a.length > 0);
-      if (expectedAddresses.length === 0) {
+      const intent = await readBtcSendIntent(body.btc_intent || "", supabaseServiceKey);
+      if (
+        !intent ||
+        intent.userId !== body.sender_id ||
+        intent.recipientId !== body.recipient_id ||
+        body.sender_id !== user.id ||
+        btcToSats(intent.amount) !== btcToSats(body.amount) ||
+        intent.baseline.includes(body.tx_hash.toLowerCase())
+      ) {
         return new Response(
-          JSON.stringify({ error: "Recipient has no BTC address on file. Ask the recipient to link a verified BTC address first." }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({
+            error: "BTC_SEND_INTENT_INVALID",
+            message:
+              "Yêu cầu BTC hết hạn hoặc không khớp. Không gửi lại tiền; kiểm tra txid và liên hệ hỗ trợ để đối soát.",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
+      const expectedAddresses = [intent.recipientAddress];
       const verification = await verifyBtcDonationTx({
         txid: body.tx_hash,
         expectedAmountBtc: body.amount,
         expectedAddresses,
+        toleranceSats: 0n,
+        requireConfirmed: true,
+        notBefore: Math.floor(intent.issuedAt / 1000) - 120,
+        expectedSenderAddress: intent.senderAddress,
       });
       if (!verification.ok) {
         if (verification.reason === "provider_unavailable") {
@@ -305,11 +410,32 @@ serve(async (req: Request) => {
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+      const at = new Date(Math.max(verification.blockTime! * 1000, intent.issuedAt)).toISOString();
+      const owners = await Promise.all(
+        [intent.senderAddress, intent.recipientAddress].map((p_address) =>
+          supabase.rpc("resolve_btc_owner", { p_address, p_at: at }),
+        ),
+      );
+      if (
+        owners[0].error ||
+        owners[1].error ||
+        owners[0].data !== body.sender_id ||
+        owners[1].data !== body.recipient_id
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: "BTC_OWNERSHIP_NOT_VERIFIED",
+            message:
+              "Chưa xác minh được chủ ví tại thời điểm giao dịch. Không gửi lại tiền; liên hệ hỗ trợ để đối soát.",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
       console.log(`[record-donation][BTC_VERIFY] ok tx=${body.tx_hash} matched=${verification.matchedSats} sats confirmed=${verification.confirmed}`);
     }
 
     // Calculate Light Score
-    const amount = parseFloat(body.amount);
+    const amount = isBtcRequest ? 0 : parseFloat(body.amount);
     const lightScoreEarned = Math.floor(amount / 100);
 
     // Create light_action
@@ -377,14 +503,16 @@ serve(async (req: Request) => {
     // Pet event: donation_sent (fire-and-forget)
     try {
       fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/pet-event-hook`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))}`,
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
         },
         body: JSON.stringify({ user_id: body.sender_id, event: 'donation_sent' }),
       }).catch(() => null);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
 
     // Mystery Box: gift_sent (fire-and-forget, idempotent theo tx_hash)
     try {

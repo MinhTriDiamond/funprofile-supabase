@@ -1,3 +1,4 @@
+import { btcSats, canonicalBtc, btcPaymentUri, type BtcSendIntent } from "@/lib/btc/send";
 /**
  * SR-2: UnifiedGiftSendDialog — Orchestrator
  * Refactored from 1293-line God Component into ~200-line orchestrator.
@@ -6,7 +7,7 @@
  * Donation recording remains here (interacts with celebration state).
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,7 +18,7 @@ import { SUPPORTED_TOKENS, TokenOption } from './TokenSelector';
 import { MessageTemplate, MESSAGE_TEMPLATES } from './QuickGiftPicker';
 import { GiftCardData } from './GiftCelebrationModal';
 import { DonationSuccessCard, DonationCardData } from './DonationSuccessCard';
-import { rememberPendingDonation } from '@/utils/pendingDonation';
+import { rememberPendingDonation, clearPendingBtcIntent } from '@/utils/pendingDonation';
 import { useSendToken } from '@/hooks/useSendToken';
 import { walletBalanceQuery, useWalletBalanceRefresh } from '@/hooks/useWalletBalanceRefresh';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
@@ -47,7 +48,7 @@ import { MAX_RECIPIENTS_TOTAL, isDisperseAvailable } from '@/config/disperse';
 import { useDisperseSend, type DisperseRecipientPayload } from '@/hooks/useDisperseSend';
 import { MultiSendModeBanner } from './gift-dialog/MultiSendModeBanner';
 import { useBtcBalance } from '@/hooks/useBtcBalance';
-import { useBtcManualConfirmFlag, BTC_MANUAL_CONFIRM_LOCK_MESSAGE } from '@/hooks/useBtcManualConfirmFlag';
+import { BTC_MANUAL_CONFIRM_LOCK_MESSAGE } from '@/hooks/useBtcManualConfirmFlag';
 import { useBtcTransactionPolling } from '@/hooks/useBtcTransactionPolling';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -141,6 +142,16 @@ export const UnifiedGiftSendDialog = ({
   const [btcTxStep, setBtcTxStep] = useState<string>('idle');
   const [btcPollingEnabled, setBtcPollingEnabled] = useState(false);
   const [btcBip21Url, setBtcBip21Url] = useState<string>('');
+  const [btcIntent, setBtcIntent] = useState<
+    (BtcSendIntent & { recipient: ResolvedRecipient }) | null
+  >(null);
+  const [btcRecordError, setBtcRecordError] = useState(false);
+  const [btcReceiptHash, setBtcReceiptHash] = useState<string | null>(null);
+  const btcRun = useRef(0);
+  const btcPreparing = useRef(false);
+  const btcRetry = useRef<(() => void) | null>(null);
+  const btcRecording = useRef(false);
+
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
 
   // ── Linked wallet (cross-browser fallback) ──
@@ -152,7 +163,7 @@ export const UnifiedGiftSendDialog = ({
 
   
   // ── Network selection ──
-  const defaultChainId = (chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET;
+  const defaultChainId = chainId === BSC_TESTNET ? BSC_TESTNET : BSC_MAINNET;
   const [selectedChainId, setSelectedChainId] = useState(defaultChainId);
   const { tokens: tokenBalanceList, prices } = useTokenBalances({ customAddress: effectiveAddress as `0x${string}` | undefined, enabled: isOpen });
   const disabledTokens = useMemo(() => getDisabledTokens(selectedChainId), [selectedChainId]);
@@ -202,14 +213,17 @@ export const UnifiedGiftSendDialog = ({
 
   // ── Effective recipients (preset + extras merged, dedupe theo id và walletAddress) ──
   const effectiveRecipients = useMemo(() => {
-    const preset = presetRecipient?.id && presetRecipient?.username ? {
+    const preset =
+      presetRecipient?.id && presetRecipient?.username
+        ? ({
       id: presetRecipient.id,
       username: presetRecipient.username,
       displayName: presetRecipient.displayName ?? null,
       avatarUrl: presetRecipient.avatarUrl ?? null,
       walletAddress: freshWallet?.walletAddress ?? presetRecipient.walletAddress ?? null,
       btcAddress: freshWallet?.btcAddress ?? presetRecipient.btcAddress ?? null,
-    } as ResolvedRecipient : null;
+    } as ResolvedRecipient)
+        : null;
 
     const list: ResolvedRecipient[] = preset ? [preset] : [];
     const seenIds = new Set<string>(preset ? [preset.id] : []);
@@ -262,12 +276,16 @@ export const UnifiedGiftSendDialog = ({
 
   // BTC balance
   const senderBtcAddress = senderProfile?.btc_address || null;
-  const { balance: btcBalance } = useBtcBalance(selectedChainId === BTC_MAINNET ? senderBtcAddress : null);
+  const { balance: btcBalance, balanceSats: btcBalanceSats, error: btcBalanceError, isLoading: btcBalanceLoading } = useBtcBalance(selectedChainId === BTC_MAINNET ? senderBtcAddress : null);
 
   // BTC transaction polling (hook called unconditionally, enabled flag controls it)
   const btcRecipientAddr = recipientsWithWallet[0]?.btcAddress || null;
-  const btcPolling = useBtcTransactionPolling(btcRecipientAddr, parseFloat(amount) || 0, btcPollingEnabled);
-  const btcManualConfirm = useBtcManualConfirmFlag();
+  const btcPolling = useBtcTransactionPolling(
+    btcIntent?.recipientAddress || btcRecipientAddr,
+    btcIntent?.amount || amount,
+    btcPollingEnabled,
+    btcIntent || undefined,
+  );
 
   const formattedBalance = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) return btcBalance;
@@ -277,7 +295,10 @@ export const UnifiedGiftSendDialog = ({
     return 0;
   }, [selectedToken, bnbBalance, tokenBalance, selectedChainId, btcBalance]);
 
-  const bnbBalanceNum = useMemo(() => bnbBalance ? parseFloat(bnbBalance.formatted) : 0, [bnbBalance]);
+  const bnbBalanceNum = useMemo(
+    () => (bnbBalance ? parseFloat(bnbBalance.formatted) : 0),
+    [bnbBalance],
+  );
 
   const selectedTokenPrice = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) {
@@ -293,26 +314,54 @@ export const UnifiedGiftSendDialog = ({
   }, [tokenBalanceList, selectedToken, selectedChainId, prices]);
 
   // ── Derived values ──
-  const parsedAmountNum = parseFloat(amount) || 0;
+  const parsedAmountNum = selectedChainId === BTC_MAINNET ? 0 : parseFloat(amount) || 0;
   const totalAmount = parsedAmountNum * recipientsWithWallet.length;
   const isBtcNetwork = selectedChainId === BTC_MAINNET;
   const isWalletCustomToken = mode === 'wallet' && !!selectedToken.address && !!selectedToken.isCustom;
-  const minSendCheck = parsedAmountNum > 0
-    ? (selectedChainId === BSC_TESTNET || isWalletCustomToken
+  const minSendCheck =
+    parsedAmountNum > 0
+      ? selectedChainId === BSC_TESTNET || isWalletCustomToken
         ? { valid: true }
         // Vòng #18: mạng BTC đi qua validateMinSendValue để áp mức tối thiểu
         // riêng 0,00001 BTC từ vòng #20 (MIN_SEND_AMOUNT_BY_TOKEN); không cần giá.
-        : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol))
-    : { valid: false } as { valid: boolean; message?: string };
+        : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol)
+      : ({ valid: false } as { valid: boolean; message?: string });
   const estimatedUsd = parsedAmountNum * (selectedTokenPrice || 0);
   const totalEstimatedUsd = estimatedUsd * recipientsWithWallet.length;
-  const isValidAmount = minSendCheck.valid;
+  const btcAmountValid = (() => {
+    try {
+      const sat = btcSats(amount);
+      return sat >= 1000n && sat <= 100000000n;
+    } catch {
+      return false;
+    }
+  })();
+  const btcSingleRecipient =
+    selectedChainId !== BTC_MAINNET ||
+    (effectiveRecipients.length === 1 &&
+      recipientsWithWallet.length === 1 &&
+      !recipientsWithWallet[0].isExternal);
+  const compatibleAsset = selectedToken.isCustom
+    ? selectedChainId === BSC_MAINNET && selectedToken.symbol.toUpperCase() !== "BTC"
+    : selectedChainId === BTC_MAINNET
+      ? selectedToken.symbol === "BTC"
+      : isTokenAvailableOnChain(selectedToken.symbol, selectedChainId);
+  const isValidAmount =
+    (selectedChainId === BTC_MAINNET ? btcAmountValid : minSendCheck.valid) &&
+    compatibleAsset &&
+    btcSingleRecipient;
   const hasEnoughBalance = formattedBalance >= totalAmount;
   const isWrongNetwork = isBtcNetwork ? false : chainId !== selectedChainId;
   const needsGasWarning = !isBtcNetwork && !!resolvedTokenAddress && bnbBalanceNum < estimatedGasPerTx * recipientsWithWallet.length && parsedAmountNum > 0;
   const isLargeAmount = totalAmount > formattedBalance * 0.8 && totalAmount > 0;
   const effectiveTxStep = isBtcNetwork ? btcTxStep : txStep;
-  const isInProgress = ['signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep);
+  const isInProgress = [
+    "signing",
+    "broadcasted",
+    "confirming",
+    "finalizing",
+    "record_error",
+  ].includes(effectiveTxStep);
   const STEP_CONFIG = useMemo(() => getStepConfig(t), [t]);
   const stepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
   const recipientsExceedLimit = recipientsWithWallet.length > MAX_RECIPIENTS_TOTAL;
@@ -320,32 +369,100 @@ export const UnifiedGiftSendDialog = ({
   const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
   const isSendDisabled = (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit;
 
-  // ── BTC polling effect ──
+  useEffect(()=>{
+    const id=btcPolling.txid;
+    if(!btcIntent || !id || btcIntent.candidateTxid===id) return;
+    const next={...btcIntent,candidateTxid:id};
+    try {const raw=localStorage.getItem(`btc_send_intent:${btcIntent.ownerId}`);if(raw && JSON.parse(raw).token===btcIntent.token)localStorage.setItem(`btc_send_intent:${btcIntent.ownerId}`,JSON.stringify(next));} catch { /* Keep in-memory tracking even when storage is blocked. */ }
+  },[btcPolling.txid,btcIntent]);
+
+  // Only a confirmed candidate can enter record-donation; failures never celebrate.
   useEffect(() => {
-    if (!btcPollingEnabled) return;
-    if (btcPolling.status === 'found' && btcPolling.txid) {
-      const recipient = recipientsWithWallet[0];
-      setBtcTxStep('confirming');
-      setBtcPollingEnabled(false);
-      
-      const finalize = async () => {
-        setBtcTxStep('finalizing');
+    if (
+      !btcPollingEnabled ||
+      btcPolling.status !== "found" ||
+      !btcPolling.confirmed ||
+      !btcPolling.txid ||
+      !btcIntent
+    )
+      return;
+    const run = btcRun.current;
+    const hash = btcPolling.txid;
+    const frozen = btcIntent;
+    setBtcReceiptHash(hash);
+    setBtcPollingEnabled(false);
+    const finalize = async () => {
+      if (btcRecording.current || run !== btcRun.current) return;
+      btcRecording.current = true;
+      setBtcRecordError(false);
+      setBtcTxStep("finalizing");
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session || session.user.id !== (senderUserId || currentUserId))
+          throw new Error("session changed");
+        rememberPendingDonation({
+          txHash: hash,
+          recipientId: frozen.recipientId,
+          senderId: session.user.id,
+          amount: frozen.amount,
+          tokenSymbol: "BTC",
+          chainId: 0,
+          btcIntent: frozen.token,
+          message: frozen.message,
+          postId: frozen.postId,
+          timestamp: Date.now(),
+        });
+        const { data, error } = await supabase.functions.invoke("record-donation", {
+          body: {
+            sender_id: session.user.id,
+            recipient_id: frozen.recipientId,
+            amount: frozen.amount,
+            token_symbol: "BTC",
+            token_address: null,
+            chain_id: 0,
+            tx_hash: hash,
+            btc_intent: frozen.token,
+            message: frozen.message,
+            post_id: frozen.postId,
+            card_theme: "celebration",
+            card_sound: "rich-1",
+          },
+          signal: AbortSignal.timeout(20000),
+        });
+        if (error || !data?.donation?.id) throw new Error("record not acknowledged");
         try {
-          if (recipient?.id) await recordDonationBackground(btcPolling.txid!, recipient);
-        } catch (err) {
-          logger.error('[GIFT] BTC recordDonation error:', (err as Error)?.message);
+          localStorage.removeItem(`pending_donation_${hash}`);
+          clearPendingBtcIntent(session.user.id,frozen.token);
+        } catch {
+          /* optional */
         }
-        setBtcTxStep('success');
-        await new Promise(r => setTimeout(r, 500));
-        const cardData = buildCardData(btcPolling.txid!, recipient, parsedAmountNum);
-        setCelebrationData(cardData);
+        if (run !== btcRun.current) return;
+        invalidateDonationCache();
+        setBtcTxStep("success");
+        const cardData = buildCardData(hash, frozen.recipient, 0);
+        setCelebrationData({ ...cardData, amount: frozen.amount, tokenSymbol: "BTC", chainId:0, senderWalletAddress:frozen.senderAddress, recipientWalletAddress:frozen.recipientAddress });
         setShowCelebration(true);
-        setFlowStep('celebration');
+        setFlowStep("celebration");
         onSuccess?.();
-      };
-      finalize();
-    }
-  }, [btcPolling.status, btcPolling.txid, btcPollingEnabled]);
+      } catch {
+        if (run === btcRun.current) {
+          setBtcRecordError(true);
+          setBtcTxStep("record_error");
+        }
+      } finally {
+        btcRecording.current = false;
+      }
+    };
+    btcRetry.current = () => void finalize();
+    void finalize();
+  }, [btcPolling.status, btcPolling.txid, btcPolling.confirmed, btcPollingEnabled, btcIntent]);
+
+  useEffect(
+    () => () => {
+      ++btcRun.current;
+    },
+    [],
+  );
 
   // ── Effects ──
   useEffect(() => {
@@ -368,8 +485,10 @@ export const UnifiedGiftSendDialog = ({
         const gasPrice = await publicClient.getGasPrice();
         const gasLimit = selectedToken.address ? 65000n : 21000n;
         const totalWei = gasPrice * gasLimit;
-        setEstimatedGasPerTx(Number(totalWei) / 1e18 * 1.2);
-      } catch { setEstimatedGasPerTx(0.0005); }
+        setEstimatedGasPerTx((Number(totalWei) / 1e18) * 1.2);
+      } catch {
+        setEstimatedGasPerTx(0.0005);
+      }
     };
     fetchGasPrice();
     const interval = setInterval(fetchGasPrice, 30000);
@@ -378,12 +497,29 @@ export const UnifiedGiftSendDialog = ({
 
   useEffect(() => {
     if (isOpen) {
-      setAmount(''); setSelectedTemplate(null); setCustomMessage('');
-      setSelectedToken(initialAsset?.token || defaultToken); setExternalTransferRecipients([]); setExternalTransferResults([]); setShowCelebration(false); setCelebrationData(null);
-      setMultiSendProgress(null); setIsMultiSending(false); setFlowStep('form');
-      setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
-      setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
-      search.resetSearch(); resetState();
+      setAmount("");
+      setSelectedTemplate(null);
+      setCustomMessage("");
+      setSelectedToken(initialAsset?.token || defaultToken);
+      setExternalTransferRecipients([]);
+      setExternalTransferResults([]);
+      setShowCelebration(false);
+      setCelebrationData(null);
+      setMultiSendProgress(null);
+      setIsMultiSending(false);
+      setFlowStep("form");
+      ++btcRun.current;
+      setBtcIntent(null);
+      setBtcRecordError(false);
+      setBtcReceiptHash(null);
+      setBtcTxStep("idle");
+      setBtcPollingEnabled(false);
+      setBtcBip21Url("");
+      setSelectedChainId(
+        initialAsset?.chainId ?? (chainId === BSC_TESTNET ? BSC_TESTNET : BSC_MAINNET),
+      );
+      search.resetSearch();
+      resetState();
 
       // Khôi phục pending intent nếu user vừa quay lại từ MetaMask
       const pending = readPendingGiftIntent();
@@ -400,16 +536,74 @@ export const UnifiedGiftSendDialog = ({
     }
   }, [isOpen]);
 
+  useEffect(()=>{
+    if(!isOpen) {++btcRun.current;btcPolling.stop();setBtcPollingEnabled(false);}
+  },[isOpen]);
+
+  const previousBtcOwner = useRef(currentUserId);
+  useEffect(() => {
+    if (previousBtcOwner.current === currentUserId) return;
+    previousBtcOwner.current = currentUserId;
+    ++btcRun.current;
+    btcPolling.stop();
+    setBtcPollingEnabled(false);
+    setBtcIntent(null);
+    setBtcBip21Url("");
+    setBtcTxStep("idle");
+    setBtcRecordError(false);
+    setAmount("");
+  }, [currentUserId]);
+
+  // Resume monitoring the exact saved request; never prepare/open another wallet payment.
+  useEffect(() => {
+    if (!isOpen || !currentUserId) return;
+    try {
+      const raw = localStorage.getItem(`btc_send_intent:${currentUserId}`);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as BtcSendIntent & { recipient: ResolvedRecipient };
+      if (
+        !saved.token ||
+        saved.ownerId !== currentUserId ||
+        !saved.recipient ||
+        saved.recipient.id !== saved.recipientId
+      )
+        return;
+      if (presetRecipient?.id && presetRecipient.id !== saved.recipientId) {
+        toast.info(
+          "Có yêu cầu BTC đang chờ cho người nhận khác. Mở ví và tiếp tục theo dõi trước khi tạo lần gửi mới.",
+        );
+        return;
+      }
+      btcPaymentUri(saved.recipientAddress, saved.amount);
+      setSelectedChainId(BTC_MAINNET);
+      setSelectedToken(SUPPORTED_TOKENS.find(t => t.symbol === 'BTC')!);
+      search.handleClearAll();
+      search.handleBulkAdd([saved.recipient]);
+      setBtcIntent(saved);
+      setCustomMessage(saved.message || '');
+      setAmount(saved.amount);
+      setBtcBip21Url(btcPaymentUri(saved.recipientAddress, saved.amount));
+      setFlowStep("confirm");
+      setBtcTxStep("signing");
+      setBtcPollingEnabled(true);
+      toast.info(
+        "Đang tiếp tục theo dõi yêu cầu BTC trước đó. Nếu đã gửi trong ví, không gửi lại.",
+      );
+    } catch {
+      /* A malformed local draft must never trigger a transfer. */
+    }
+  }, [isOpen, currentUserId]);
+
   // ── Emit txStep → GiftTransactionContext để FloatingBar hiển thị ──
   // QUAN TRỌNG: KHÔNG được early-return khi dialog đóng. GiftTransactionProvider
   // sống ở App.tsx, thanh nổi phải tiếp tục nhận update để không kẹt ở "broadcasted".
   useEffect(() => {
     // Multi-send có UI progress riêng (MultiSendProgress modal). KHÔNG để FloatingBar
     // tự bật theo `txStep` của hook single-send → tránh kẹt "Đã gửi giao dịch — chưa nhận xác nhận".
-    if (isMultiMode || isMultiSending) return;
+    if (isMultiMode || isMultiSending || isBtcNetworkEarly) return;
 
     const effective = isBtcNetworkEarly ? btcTxStep : txStep;
-    if (effective === 'idle') return;
+    if (effective === "idle") return;
 
     const recipient = recipientsWithWallet[0];
     const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
@@ -441,7 +635,6 @@ export const UnifiedGiftSendDialog = ({
     }
   }, [txStep, btcTxStep, txHash, isBtcNetworkEarly, selectedChainId, selectedToken.symbol, amount, recipientsWithWallet, giftTx, isMultiMode, isMultiSending]);
 
-
   // ── Handlers ──
   const handleSelectTemplate = (template: MessageTemplate) => {
     setSelectedTemplate(template);
@@ -449,6 +642,12 @@ export const UnifiedGiftSendDialog = ({
   };
 
   const handleMaxAmount = () => {
+    if (isBtcNetwork) {
+      toast.info(
+        "Phí Bitcoin do ví gửi tính. Hãy chọn MAX trong ví để ví trừ đúng phí; không dùng toàn bộ số dư hồ sơ.",
+      );
+      return;
+    }
     if (formattedBalance > 0 && recipientsWithWallet.length > 0) {
       const perPerson = !resolvedTokenAddress
         ? Math.max(0, (formattedBalance - estimatedGasPerTx * recipientsWithWallet.length) / recipientsWithWallet.length)
@@ -559,7 +758,6 @@ export const UnifiedGiftSendDialog = ({
       });
     }
   }, [connectAsync]);
-
 
   const handleSheetWalletConnect = useCallback(() => {
     setShowMobileConnectGuide(false);
@@ -697,26 +895,83 @@ export const UnifiedGiftSendDialog = ({
     if (isSendDisabled) return;
     setExternalTransferResults([]);
     setExternalTransferRecipients(recipientsWithWallet.some(r => r.isExternal) ? recipientsWithWallet.map(r => ({ ...r })) : []);
-    // BTC send via BIP21 deep link with full confirm flow
+    // Prepare a server-signed immutable intent before exposing a payment request.
     if (isBtcNetwork) {
-      const recipient = recipientsWithWallet[0];
-      const btcAddr = recipient?.btcAddress;
-      if (!btcAddr) { toast.error('Người nhận chưa có địa chỉ ví BTC'); return; }
-      const bip21Url = `bitcoin:${btcAddr}?amount=${amount}`;
-      setBtcBip21Url(bip21Url);
-      setBtcPollingEnabled(true);
-      setBtcTxStep('signing');
-
-      // Mobile: hiện panel QR rồi deep-link ví BTC native sau 350ms.
-      // Desktop: KHÔNG auto deep-link (MetaMask cướp protocol `bitcoin:` gây kẹt).
-      // User tự quét QR hoặc bấm "Mở ví BTC / Copy link" trong panel.
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-      if (isMobile) {
-        setTimeout(() => {
-          try { window.location.href = bip21Url; } catch { /* ignore */ }
-        }, 350);
+      if (btcPreparing.current || !btcSingleRecipient || !btcAmountValid || !compatibleAsset)
+        return;
+      try {
+        const pending = localStorage.getItem(`btc_send_intent:${senderUserId || currentUserId}`);
+        if (pending) {
+          toast.error(
+            "Có yêu cầu BTC đang chờ. Mở lại đúng người nhận để theo dõi; không tạo lần gửi trùng.",
+          );
+          return;
+        }
+      } catch {
+        toast.error(
+          "Không đọc được yêu cầu BTC đã lưu. Kiểm tra lưu trữ trình duyệt trước khi tiếp tục.",
+        );
+        return;
       }
-
+      btcPreparing.current = true;
+      const run = ++btcRun.current;
+      setBtcIntent(null);setBtcBip21Url('');setBtcReceiptHash(null);
+      setBtcTxStep("signing");
+      setBtcRecordError(false);
+      try {
+        const recipient = { ...recipientsWithWallet[0] };
+        const { data, error } = await supabase.functions.invoke("record-donation", {
+          body: {
+            action: "prepare_btc_send",
+            recipient_id: recipient.id,
+            amount: canonicalBtc(amount),
+          },
+          signal: AbortSignal.timeout(20000),
+        });
+        if(error) {
+          let detail='Chuẩn bị BTC chưa thành công. Kiểm tra ví gửi và nhận đã xác minh quyền sở hữu trong hồ sơ.';
+          try {const body=await error.context?.json();if(typeof body?.error==='string')detail=body.error;}catch{ /* safe default */ }
+          throw new Error(detail);
+        }
+        if (
+          error ||
+          !data?.token ||
+          data.ownerId !== (senderUserId || currentUserId) ||
+          !data?.recipientAddress ||
+          !Array.isArray(data.baseline)
+        )
+          throw new Error(
+            "Chuẩn bị BTC chưa thành công. Kiểm tra ví gửi và nhận đã xác minh quyền sở hữu trong hồ sơ.",
+          );
+        if (run !== btcRun.current) return;
+        const prepared = {
+          ...data,
+          message: customMessage, postId,
+          recipient: { ...recipient, btcAddress: data.recipientAddress },
+        } as BtcSendIntent & { recipient: ResolvedRecipient };
+        const uri = btcPaymentUri(prepared.recipientAddress, prepared.amount);
+        // Required for returning from the external wallet without creating a second payment.
+        try {
+          localStorage.setItem(
+            `btc_send_intent:${senderUserId || currentUserId}`,
+            JSON.stringify(prepared),
+          );
+        } catch {
+          throw new Error("Trình duyệt chưa cho lưu yêu cầu BTC. Hãy bật lưu trữ trước khi mở ví.");
+        }
+        setBtcIntent(prepared);
+        setAmount(prepared.amount);
+        setBtcBip21Url(uri);
+        setBtcPollingEnabled(true);
+        // No automatic redirect: the explicit button in the panel opens the wallet.
+      } catch (err) {
+        if (run === btcRun.current) {
+          setBtcTxStep("idle");
+          toast.error((err as Error).message);
+        }
+      } finally {
+        btcPreparing.current = false;
+      }
       return;
     }
 
@@ -847,7 +1102,8 @@ export const UnifiedGiftSendDialog = ({
       // ──────────────────────────────────────────────────────────────
       const frozenRecipients: ResolvedRecipient[] = recipientsWithWallet.map(r => ({ ...r }));
       giftTx.dismiss(); // Xoá state single-send cũ để FloatingBar không tự bật giữa loop
-      setIsMultiSending(true); setCurrentSendingIndex(-1);
+      setIsMultiSending(true);
+      setCurrentSendingIndex(-1);
       const results: MultiSendResult[] = [];
       const backgroundTasks: Array<{ hash: string; recipient: ResolvedRecipient }> = [];
       setMultiSendProgress({ current: 0, total: frozenRecipients.length, results: [] });
@@ -858,7 +1114,7 @@ export const UnifiedGiftSendDialog = ({
           continue;
         }
         setCurrentSendingIndex(i);
-        setMultiSendProgress(prev => prev ? { ...prev, current: i + 1 } : prev);
+        setMultiSendProgress((prev) => (prev ? { ...prev, current: i + 1 } : prev));
         // Bỏ sleep 500ms giữa các tx — wagmi v2 đã tự xếp hàng nonce.
         try {
           const hash = await sendToken({ token: walletToken, recipient: recipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
@@ -884,12 +1140,13 @@ export const UnifiedGiftSendDialog = ({
         } catch (err: unknown) {
           results.push({ recipient, success: false, error: (err as Error)?.message || t('sendError') });
         }
-        setMultiSendProgress(prev => prev ? { ...prev, results: [...results] } : prev);
+        setMultiSendProgress((prev) => (prev ? { ...prev, results: [...results] } : prev));
       }
       // Reset state hook 1 lần duy nhất sau khi loop xong — tránh re-render giữa các tx
       // (re-render có thể disconnect ví mobile trên iOS Safari + MetaMask DApp).
       resetState();
-      setCurrentSendingIndex(-1); setIsMultiSending(false);
+      setCurrentSendingIndex(-1);
+      setIsMultiSending(false);
       giftTx.dismiss();
       setExternalTransferResults(results);
       const successResults = results.filter(r => r.success);
@@ -927,26 +1184,35 @@ export const UnifiedGiftSendDialog = ({
     lightScoreEarned: Math.floor(parsedAmount / 100), createdAt: new Date().toISOString(),
   });
 
-
-  const buildMultiCardData = (successResults: MultiSendResult[], allResults: MultiSendResult[], parsedAmount: number): GiftCardData => {
+  const buildMultiCardData = (
+    successResults: MultiSendResult[],
+    allResults: MultiSendResult[],
+    parsedAmount: number,
+  ): GiftCardData => {
     const first = successResults[0];
     const successNames = successResults.map(r => `@${r.recipient.username}`).join(', ');
     return {
-      id: crypto.randomUUID(), amount: (parsedAmount * successResults.length).toString(),
+      id: crypto.randomUUID(),
+      amount: (parsedAmount * successResults.length).toString(),
       tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId),
       chainId: selectedChainId,
       senderUsername: senderProfile?.username || 'Người gửi',
       senderDisplayName: senderProfile?.display_name || senderProfile?.username || 'Người gửi',
 
-      senderAvatarUrl: senderProfile?.avatar_url, senderId: senderUserId || undefined,
+      senderAvatarUrl: senderProfile?.avatar_url,
+      senderId: senderUserId || undefined,
       senderWalletAddress: address,
       recipientUsername: successResults.length === 1 ? first.recipient.username : successNames,
-      recipientDisplayName: successResults.length === 1 ? (first.recipient.displayName || first.recipient.username) : `${successResults.length} ${t('multiRecipientLabel')}`,
+      recipientDisplayName:
+        successResults.length === 1
+          ? first.recipient.displayName || first.recipient.username
+          : `${successResults.length} ${t('multiRecipientLabel')}`,
       recipientAvatarUrl: successResults.length === 1 ? first.recipient.avatarUrl : null,
       recipientId: first.recipient.id,
       recipientWalletAddress: first.recipient.walletAddress || '',
-      message: customMessage, txHash: first.txHash || '',
-      lightScoreEarned: Math.floor(parsedAmount * successResults.length / 100),
+      message: customMessage,
+      txHash: first.txHash || "",
+      lightScoreEarned: Math.floor((parsedAmount * successResults.length) / 100),
       createdAt: new Date().toISOString(),
       multiRecipients: allResults.map(r => ({
         username: r.recipient.username, avatarUrl: r.recipient.avatarUrl,
@@ -982,6 +1248,13 @@ export const UnifiedGiftSendDialog = ({
   };
 
   const handleDialogClose = () => {
+    if (isBtcNetwork) {
+      ++btcRun.current;
+      btcPolling.stop();
+      setBtcPollingEnabled(false);
+      onClose();
+      return;
+    }
     if (txStep === 'signing' || isMultiSending) return;
     onClose();
   };
@@ -1036,44 +1309,109 @@ export const UnifiedGiftSendDialog = ({
             </DialogHeader>
           </div>
           <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-6 sm:px-6 sm:pb-6 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" style={{ WebkitOverflowScrolling: 'touch' as any }}>
-
-          {IS_MAINTENANCE && (
-            <div className="py-4 space-y-4">
-              <div className="bg-destructive/10 border-2 border-destructive/30 rounded-xl p-5 text-center space-y-3">
-                <div className="text-4xl">🔧</div>
-                <h3 className="font-bold text-destructive text-lg">{t('maintenancePause')}</h3>
-                <p className="text-sm text-muted-foreground">{t('maintenancePauseDesc')}</p>
-              </div>
-              <Button variant="outline" className="w-full" onClick={handleDialogClose}>{t('closeBtnText')}</Button>
-            </div>
-          )}
-
-          {!IS_MAINTENANCE && (<>
-            {/* Step indicator */}
-            <div className="flex items-center gap-2 mb-2">
-              {['form', 'confirm'].map((step, idx) => (
-                <div key={step} className="flex items-center gap-1 flex-1">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                    flowStep === step ? 'bg-primary text-primary-foreground' :
-                    (flowStep === 'confirm' && idx === 0) ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
-                  }`}>{idx + 1}</div>
-                  <span className="text-xs text-muted-foreground hidden sm:inline">{idx === 0 ? t('stepInfoLabel') : t('stepConfirmLabel')}</span>
-                  {idx < 1 && <div className="flex-1 h-px bg-border" />}
+            {IS_MAINTENANCE && (
+              <div className="py-4 space-y-4">
+                <div className="bg-destructive/10 border-2 border-destructive/30 rounded-xl p-5 text-center space-y-3">
+                  <div className="text-4xl">🔧</div>
+                  <h3 className="font-bold text-destructive text-lg">{t('maintenancePause')}</h3>
+                  <p className="text-sm text-muted-foreground">{t('maintenancePauseDesc')}</p>
                 </div>
-              ))}
-            </div>
+                <Button variant="outline" className="w-full" onClick={handleDialogClose}>
+                  {t("closeBtnText")}
+                </Button>
+              </div>
+            )}
 
-            {flowStep === 'form' && (
-              <GiftFormStep
-                senderProfile={senderProfile}
-                effectiveAddress={effectiveAddress}
-                selectedToken={selectedToken}
-                onSelectToken={(t) => { setSelectedToken(t); setAmount(''); }}
-                formattedBalance={formattedBalance}
-                disabledTokens={disabledTokens}
-                extraTokens={walletCustomTokenOptions}
-                selectedChainId={selectedChainId}
-                onChainChange={(id) => {
+            {!IS_MAINTENANCE && (
+              <>
+                {/* Step indicator */}
+                <div className="flex items-center gap-2 mb-2">
+                  {["form", "confirm"].map((step, idx) => (
+                    <div key={step} className="flex items-center gap-1 flex-1">
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    flowStep === step ? 'bg-primary text-primary-foreground' : flowStep === 'confirm' && idx === 0
+                              ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
+                  }`}
+                      >
+                        {idx + 1}
+                      </div>
+                      <span className="text-xs text-muted-foreground hidden sm:inline">
+                        {idx === 0 ? t('stepInfoLabel') : t('stepConfirmLabel')}
+                      </span>
+                      {idx < 1 && <div className="flex-1 h-px bg-border" />}
+                    </div>
+                  ))}
+                </div>
+
+                {isBtcNetwork && btcIntent && !btcPollingEnabled && btcTxStep === "idle" && (
+                  <div className="rounded-lg border p-3 text-sm space-y-2">
+                    <p>
+                      Có yêu cầu BTC đã lưu. Nếu đã gửi trong ví, chỉ tiếp tục theo dõi, không gửi
+                      lại.
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setBtcTxStep("signing");
+                        setBtcPollingEnabled(true);
+                        setFlowStep("confirm");
+                      }}
+                    >
+                      Tiếp tục theo dõi (không gửi BTC)
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            "Chỉ bỏ yêu cầu nếu bạn chắc chắn CHƯA gửi BTC trong ví. Nếu đã gửi, hãy tiếp tục theo dõi hoặc liên hệ hỗ trợ.",
+                          )
+                        )
+                          return;
+                        ++btcRun.current;
+                        btcPolling.stop();
+                        try {
+                          localStorage.removeItem(
+                            `btc_send_intent:${senderUserId || currentUserId}`,
+                          );
+                        } catch {
+                          return;
+                        }
+                        setBtcIntent(null);
+                        setBtcBip21Url("");
+                        setBtcPollingEnabled(false);
+                        setBtcTxStep("idle");
+                        setFlowStep("form");
+                      }}
+                    >
+                      Tôi chưa gửi BTC, bỏ yêu cầu
+                    </Button>
+                  </div>
+                )}
+                {isBtcNetwork && !btcSingleRecipient && (
+                  <p role="alert" className="p-3 text-sm text-destructive">
+                    BTC hiện hỗ trợ một thành viên nhận quà mỗi lần. Vui lòng bỏ các người nhận
+                    khác.
+                  </p>
+                )}
+                {flowStep === "form" && (
+                  <GiftFormStep
+                    senderProfile={senderProfile}
+                    effectiveAddress={effectiveAddress}
+                    selectedToken={selectedToken}
+                    onSelectToken={(t) => {
+                      setSelectedToken(t);
+                      setAmount("");
+                      if (t.symbol === "BTC") setSelectedChainId(BTC_MAINNET);
+                    }}
+                    formattedBalanceExact={isBtcNetwork ? formatUnits(BigInt(btcBalanceSats || '0'),8) : undefined}
+                    balanceUnavailable={isBtcNetwork && (!!btcBalanceError || btcBalanceLoading)}
+                    formattedBalance={formattedBalance}
+                    disabledTokens={disabledTokens}
+                    extraTokens={walletCustomTokenOptions}
+                    selectedChainId={selectedChainId}
+                    onChainChange={(id) => {
                   setSelectedChainId(id);
                   setAmount('');
                   // Auto-switch token theo chain mới:
@@ -1087,110 +1425,132 @@ export const UnifiedGiftSendDialog = ({
                     if (bnbToken) setSelectedToken(bnbToken);
                   }
                 }}
-                walletChainId={chainId}
-                amount={amount}
-                onAmountChange={(v) => {
-                  let sanitized = v;
-                  if (isBtcNetwork && sanitized.length > 1 && sanitized[0] === '0' && sanitized[1] !== '.') {
-                    sanitized = '0.' + sanitized.slice(1);
-                  }
-                  setAmount(sanitized);
-                }}
-                onMaxAmount={handleMaxAmount}
-                onSelectQuickAmount={(n) => setAmount(n.toString())}
-                isMultiMode={isMultiMode}
-                parsedAmountNum={parsedAmountNum}
-                totalAmount={totalAmount}
-                estimatedUsd={estimatedUsd}
-                totalEstimatedUsd={totalEstimatedUsd}
-                minSendCheck={minSendCheck}
-                hasEnoughBalance={hasEnoughBalance}
-                isLargeAmount={isLargeAmount}
-                isPresetMode={isPresetMode}
-                effectiveRecipients={effectiveRecipients}
-                recipientsWithWallet={recipientsWithWallet}
-                recipientsWithoutWallet={recipientsWithoutWallet}
-                hasRecipients={hasRecipients}
-                resolvedRecipients={search.resolvedRecipients}
-                searchTab={search.searchTab}
-                searchQuery={search.searchQuery}
-                searchResults={search.searchResults}
-                isSearching={search.isSearching}
-                searchError={search.searchError}
-                onSearchTabChange={search.handleChangeTab}
-                onSearchQueryChange={search.setSearchQuery}
-                onSelectRecipient={search.handleSelectRecipient}
-                onRemoveRecipient={search.handleRemoveRecipient}
-                onClearAllRecipients={search.handleClearAll}
-                onBulkAddRecipients={search.handleBulkAdd}
-                senderUserId={senderUserId}
-                customMessage={customMessage}
-                onMessageChange={setCustomMessage}
-                selectedTemplate={selectedTemplate}
-                onSelectTemplate={handleSelectTemplate}
-                onEmojiSelect={handleEmojiSelect}
-                isConnected={isConnected}
-                isConnectingWallet={isConnectingWallet}
-                isWrongNetwork={isWrongNetwork}
-                needsGasWarning={needsGasWarning}
-                bnbBalanceNum={bnbBalanceNum}
-                estimatedGasPerTx={estimatedGasPerTx}
-                onConnectWallet={handleConnectWallet}
-                linkedWalletAddress={!isConnected ? linkedWalletAddress : null}
-                onSwitchChain={() => switchChain({ chainId: selectedChainId })}
-                canProceedToConfirm={canProceedToConfirm}
-                isInProgress={isInProgress}
-                onGoToConfirm={() => {
+                    walletChainId={chainId}
+                    amount={amount}
+                    onAmountChange={setAmount}
+                    onMaxAmount={handleMaxAmount}
+                    onSelectQuickAmount={(n) => setAmount(n.toString())}
+                    isMultiMode={isMultiMode}
+                    parsedAmountNum={parsedAmountNum}
+                    totalAmount={totalAmount}
+                    estimatedUsd={estimatedUsd}
+                    totalEstimatedUsd={totalEstimatedUsd}
+                    minSendCheck={minSendCheck}
+                    hasEnoughBalance={hasEnoughBalance}
+                    isLargeAmount={isLargeAmount}
+                    isPresetMode={isPresetMode}
+                    effectiveRecipients={effectiveRecipients}
+                    recipientsWithWallet={recipientsWithWallet}
+                    recipientsWithoutWallet={recipientsWithoutWallet}
+                    hasRecipients={hasRecipients}
+                    resolvedRecipients={search.resolvedRecipients}
+                    searchTab={search.searchTab}
+                    searchQuery={search.searchQuery}
+                    searchResults={search.searchResults}
+                    isSearching={search.isSearching}
+                    searchError={search.searchError}
+                    onSearchTabChange={search.handleChangeTab}
+                    onSearchQueryChange={search.setSearchQuery}
+                    onSelectRecipient={search.handleSelectRecipient}
+                    onRemoveRecipient={search.handleRemoveRecipient}
+                    onClearAllRecipients={search.handleClearAll}
+                    onBulkAddRecipients={search.handleBulkAdd}
+                    senderUserId={senderUserId}
+                    customMessage={customMessage}
+                    onMessageChange={setCustomMessage}
+                    selectedTemplate={selectedTemplate}
+                    onSelectTemplate={handleSelectTemplate}
+                    onEmojiSelect={handleEmojiSelect}
+                    isConnected={isConnected}
+                    isConnectingWallet={isConnectingWallet}
+                    isWrongNetwork={isWrongNetwork}
+                    needsGasWarning={needsGasWarning}
+                    bnbBalanceNum={bnbBalanceNum}
+                    estimatedGasPerTx={estimatedGasPerTx}
+                    onConnectWallet={handleConnectWallet}
+                    linkedWalletAddress={!isConnected ? linkedWalletAddress : null}
+                    onSwitchChain={() => switchChain({ chainId: selectedChainId })}
+                    canProceedToConfirm={canProceedToConfirm}
+                    isInProgress={isInProgress}
+                    onGoToConfirm={() => {
                   if (recipientsExceedLimit) {
                     toast.error(`Vượt giới hạn ${MAX_RECIPIENTS_TOTAL} ví/lần. Vui lòng bớt ${recipientsWithWallet.length - MAX_RECIPIENTS_TOTAL} ví.`);
                     return;
                   }
                   if (canProceedToConfirm) setFlowStep('confirm');
                 }}
-                onClose={handleDialogClose}
-                onSendReminder={handleSendReminder}
-                isSendingReminder={isSendingReminder}
-                onCopyAddress={handleCopyAddress}
-              />
-            )}
+                    onClose={handleDialogClose}
+                    onSendReminder={handleSendReminder}
+                    isSendingReminder={isSendingReminder}
+                    onCopyAddress={handleCopyAddress}
+                  />
+                )}
 
-            {flowStep === 'confirm' && (
-              <>
-                {!isBtcNetwork && (
+                {flowStep === "confirm" && (
+                  <>
+                    {!isBtcNetwork && (
                   <MultiSendModeBanner
                     chainId={selectedChainId}
                     recipientCount={recipientsWithWallet.length}
                   />
                 )}
-              <GiftConfirmStep
-                senderProfile={senderProfile}
-                address={address}
-                selectedToken={selectedToken}
-                amount={amount}
-                parsedAmountNum={parsedAmountNum}
-                totalAmount={totalAmount}
-                totalEstimatedUsd={totalEstimatedUsd}
-                selectedTokenPrice={selectedTokenPrice}
-                isMultiMode={isMultiMode}
-                selectedChainId={selectedChainId}
-                recipientsWithWallet={recipientsWithWallet}
-                customMessage={customMessage}
-                multiSendProgress={multiSendProgress}
-                isMultiSending={isMultiSending}
-                currentSendingIndex={currentSendingIndex}
-                txStep={effectiveTxStep}
-                stepInfo={stepInfo}
-                isInProgress={isInProgress}
-                isPending={isPending}
-                txHash={txHash}
-                scanUrl={scanUrl}
-                isSendDisabled={isSendDisabled}
-                onSend={handleSend}
-                onGoBack={() => !isInProgress && !isMultiSending && setFlowStep('form')}
-                onClose={handleDialogClose}
-                onRecheckReceipt={recheckReceipt}
-                onCopyAddress={handleCopyAddress}
-                onForceCancel={() => {
+                    {btcRecordError && (
+                      <div
+                        role="alert"
+                        className="space-y-2 rounded-lg border border-destructive p-3 text-sm"
+                      >
+                        <p>
+                          BTC đã có xác nhận trên mạng nhưng chưa ghi nhận được quà. Không gửi lại
+                          tiền.
+                        </p>
+                        {btcReceiptHash && (
+                          <a
+                            className="text-primary underline"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            href={`https://mempool.space/tx/${btcReceiptHash}`}
+                          >
+                            Kiểm tra giao dịch Bitcoin
+                          </a>
+                        )}
+                        <Button variant="outline" onClick={() => btcRetry.current?.()}>
+                          Thử ghi nhận lại (không gửi BTC)
+                        </Button>
+                      </div>
+                    )}
+                    <GiftConfirmStep
+                      senderProfile={senderProfile} btcSenderAddress={btcIntent?.senderAddress}
+                      address={address}
+                      selectedToken={selectedToken}
+                      amount={amount}
+                      parsedAmountNum={parsedAmountNum}
+                      totalAmount={totalAmount}
+                      totalEstimatedUsd={totalEstimatedUsd}
+                      selectedTokenPrice={selectedTokenPrice}
+                      isMultiMode={isMultiMode}
+                      selectedChainId={selectedChainId}
+                      recipientsWithWallet={isBtcNetwork && btcIntent ? [btcIntent.recipient] : recipientsWithWallet}
+                      customMessage={isBtcNetwork && btcIntent ? (btcIntent.message || '') : customMessage}
+                      multiSendProgress={multiSendProgress}
+                      isMultiSending={isMultiSending}
+                      currentSendingIndex={currentSendingIndex}
+                      txStep={effectiveTxStep}
+                      stepInfo={stepInfo}
+                      isInProgress={isInProgress}
+                      isPending={isPending}
+                      txHash={txHash}
+                      scanUrl={scanUrl}
+                      isSendDisabled={isSendDisabled}
+                      onSend={handleSend}
+                      onGoBack={() => !isInProgress && !isMultiSending && setFlowStep('form')}
+                      onClose={handleDialogClose}
+                      onRecheckReceipt={recheckReceipt}
+                      onCopyAddress={handleCopyAddress}
+                      onForceCancel={() => {
+                  if(isBtcNetwork) {
+                    ++btcRun.current;btcPolling.stop();setBtcPollingEnabled(false);setBtcTxStep('idle');
+                    toast.info('Đã dừng theo dõi, không hủy giao dịch đã gửi trong ví. Không gửi lại BTC nếu ví đã broadcast.');return;
+                  }
                   if (!isBtcNetwork && txStep === 'signing') {
                     reopenWalletApp();
                     toast.info('Hãy huỷ yêu cầu ngay trong app ví. FUN vẫn chờ kết quả để tránh gửi trùng.');
@@ -1202,30 +1562,40 @@ export const UnifiedGiftSendDialog = ({
                   setBtcPollingEnabled(false);
                   toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
                 }}
-                onReopenWallet={reopenWalletApp}
-                isBtcSigning={isBtcNetwork && btcTxStep === 'signing'}
-                btcBip21Url={btcBip21Url}
-                btcRecipientAddress={btcRecipientAddr || ''}
-                btcAmount={amount}
-                btcPollingStatus={btcPolling.status}
-                btcTxid={btcPolling.txid}
-                btcManualConfirmEnabled={btcManualConfirm.data === true}
-                onBtcMarkManualSend={() => {
+                      onReopenWallet={reopenWalletApp}
+                      isBtcSigning={isBtcNetwork && btcTxStep === 'signing'}
+                      btcBip21Url={btcBip21Url}
+                      btcRecipientAddress={btcIntent?.recipientAddress || btcRecipientAddr || ''}
+                      btcAmount={btcIntent?.amount || amount}
+                      btcPollingStatus={btcPolling.status}
+                      btcTxid={btcPolling.txid}
+                    onBtcLookupTxid={(id)=>{
+                      if(!btcIntent || !/^[0-9a-f]{64}$/.test(id) || btcIntent.expiresAt<=Date.now()) {toast.error('Yêu cầu đã hết hạn hoặc txid không hợp lệ. Nếu đã gửi BTC, liên hệ hỗ trợ; không gửi lại.');return;}
+                      const next={...btcIntent,candidateTxid:id};
+                      try{localStorage.setItem(`btc_send_intent:${next.ownerId}`,JSON.stringify(next));}catch{ /* in-memory tracking */ }
+                      setBtcIntent(next);setBtcTxStep('signing');setBtcPollingEnabled(true);
+                    }}
+                      btcManualConfirmEnabled={false}
+                      onBtcMarkManualSend={() => {
                   void btcPolling.markManualSend().then((ok) => {
                     if (!ok) toast.info(BTC_MANUAL_CONFIRM_LOCK_MESSAGE);
                   });
                 }}
-                onBtcCancelPolling={() => {
-                  setBtcPollingEnabled(false);
-                  setBtcTxStep('idle');
-                }}
-              />
+                      onBtcCancelPolling={() => {
+                        ++btcRun.current;
+                        btcPolling.stop();
+                        toast.info(
+                          "Đã dừng theo dõi. Nếu ví đã gửi BTC, không gửi lại; mở lại để tiếp tục theo dõi.",
+                        );
+                        setBtcPollingEnabled(false);
+                        setBtcTxStep("idle");
+                      }}
+                    />
+                  </>
+                )}
               </>
             )}
-          </>)}
           </div>
-
-
         </DialogContent>
       </Dialog>
 
@@ -1239,15 +1609,27 @@ export const UnifiedGiftSendDialog = ({
       {celebrationData && externalTransferRecipients.length > 0 && (
         <Dialog open={showCelebration} onOpenChange={(open) => { if (!open) handleCloseCelebration(); }}>
           <DialogContent className="max-h-[85dvh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Đã gửi giao dịch lên mạng</DialogTitle></DialogHeader>
-            <p className="text-sm text-muted-foreground">Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.</p>
-            <p className="text-sm font-medium">{celebrationData.amount} {celebrationData.tokenSymbol}</p>
-            {externalTransferResults.map(({recipient, txHash: receiptHash, error}) => <div key={recipient.id} className="break-all rounded-lg border p-3 text-sm">
-              <p>{recipient.isExternal ? 'Ví ngoài FUN.Rich' : `@${recipient.username}`}</p>
-              <p className="font-mono">{recipient.walletAddress}</p>
-              {receiptHash && <a className="text-primary underline" href={getBscScanTxUrlByChain(receiptHash, selectedChainId)} target="_blank" rel="noopener noreferrer">{receiptHash}</a>}
-              {error && <p className="text-destructive">{error}</p>}
-            </div>)}
+            <DialogHeader>
+              <DialogTitle>Đã gửi giao dịch lên mạng</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.
+            </p>
+            <p className="text-sm font-medium">
+              {celebrationData.amount} {celebrationData.tokenSymbol}
+            </p>
+            {externalTransferResults.map(({ recipient, txHash: receiptHash, error }) => (
+              <div key={recipient.id} className="break-all rounded-lg border p-3 text-sm">
+                <p>{recipient.isExternal ? 'Ví ngoài FUN.Rich' : `@${recipient.username}`}</p>
+                <p className="font-mono">{recipient.walletAddress}</p>
+                {receiptHash && (
+                  <a className="text-primary underline" href={getBscScanTxUrlByChain(receiptHash, selectedChainId)} target="_blank" rel="noopener noreferrer">
+                    {receiptHash}
+                  </a>
+                )}
+                {error && <p className="text-destructive">{error}</p>}
+              </div>
+            ))}
             <Button onClick={handleCloseCelebration}>Đóng</Button>
           </DialogContent>
         </Dialog>

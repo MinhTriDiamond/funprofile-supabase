@@ -1,3 +1,5 @@
+import { formatUnits } from 'viem';
+import { btcSats, btcPaymentUri } from "@/lib/btc/send";
 import { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ interface BtcSendDialogProps {
 
 export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProps) => {
   const { t } = useLanguage();
-  const { balance, isLoading } = useBtcBalance(btcAddress);
+  const { balance, balanceSats, error: balanceError, isLoading } = useBtcBalance(btcAddress);
   const { prices } = useTokenBalances();
   const [recipientAddress, setRecipientAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -28,14 +30,22 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
   // Vòng #18: không dùng giá cứng 100.000 USD nữa — token-prices đã trả giá
   // BTC thật qua CoinGecko; khi chưa có giá thì hiển thị USD là null (ẩn).
   const btcPrice = prices?.BTC?.usd ?? null;
-  const parsedAmount = parseFloat(amount) || 0;
-  const usdValue = btcPrice !== null ? parsedAmount * btcPrice : null;
-  const hasEnough = parsedAmount <= balance && parsedAmount > 0;
+  let amountSats = 0n;
+  try {
+    amountSats = btcSats(amount);
+  } catch {
+    /* invalid input */
+  }
+  const parsedAmount = amountSats > 0n; // Display-only flag; all comparisons use satoshi.
+  const hasEnough = !balanceError && amountSats > 0n && amountSats <= BigInt(balanceSats);
 
   const bip21Uri = useMemo(() => {
-    if (!recipientAddress || !parsedAmount) return '';
-    return `bitcoin:${recipientAddress}?amount=${parsedAmount}`;
-  }, [recipientAddress, parsedAmount]);
+    try {
+      return btcPaymentUri(recipientAddress, amount);
+    } catch {
+      return "";
+    }
+  }, [recipientAddress, amount]);
 
   const handleOpenWallet = () => {
     if (!bip21Uri) return;
@@ -63,7 +73,9 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
   };
 
   const handleMax = () => {
-    if (balance > 0) setAmount(balance.toFixed(8));
+    toast.info(
+      "Chọn MAX trong ví Bitcoin để ví trừ đúng phí. FUN không biết trước phí và các địa chỉ tiền thừa của ví.",
+    );
   };
 
   const handleReset = () => {
@@ -89,13 +101,12 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
         )}
 
         <div className={BTC_NEW_TX_DISABLED ? 'space-y-4 pointer-events-none opacity-50' : 'space-y-4'}>
-
           {/* Balance */}
           <div className="bg-orange-50 border border-orange-200 rounded-xl p-3">
             <p className="text-xs text-muted-foreground mb-1">{t('bsdAvailableBalance')}</p>
             <div className="flex items-center justify-between">
               <span className="font-bold text-lg">
-                {isLoading ? '...' : `${balance.toFixed(8)} BTC`}
+                {isLoading ? '...' : `${formatUnits(BigInt(balanceSats),8)} BTC`}
               </span>
               {btcPrice !== null && (
                 <span className="text-sm text-muted-foreground">
@@ -120,16 +131,10 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
             <label className="text-sm font-medium mb-1 block">{t('bsdAmountLabel')}</label>
             <div className="relative">
               <Input
-                type="number"
+                type="text" inputMode="decimal"
                 placeholder="0.00000000"
                 value={amount}
-                onChange={(e) => {
-                  let v = e.target.value.replace(/[^0-9.]/g, '');
-                  if (v.length > 1 && v[0] === '0' && v[1] !== '.') {
-                    v = '0.' + v.slice(1);
-                  }
-                  setAmount(v);
-                }}
+                onChange={event=>setAmount(event.target.value)}
                 step="0.00000001"
                 min="0"
               />
@@ -140,15 +145,25 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
                 MAX
               </button>
             </div>
-            {parsedAmount > 0 && usdValue !== null && (
-              <p className="text-xs text-muted-foreground mt-1">
-                ≈ ${usdValue.toLocaleString('en-US', { maximumFractionDigits: 2 })}
-              </p>
-            )}
-            {parsedAmount > 0 && !hasEnough && (
+            {parsedAmount && !hasEnough && (
               <p className="text-xs text-red-500 mt-1">{t('bsdInsufficientBalance')}</p>
             )}
           </div>
+
+          {recipientAddress && amount && !bip21Uri && (
+            <p role="alert" className="text-sm text-destructive">
+              Kiểm tra địa chỉ Bitcoin mainnet và số lượng (tối đa 8 chữ số thập phân).
+            </p>
+          )}
+          {balanceError && (
+            <p role="alert" className="text-sm text-destructive">
+              Chưa đọc được số dư Bitcoin. Hãy thử lại trước khi gửi.
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Số dư theo địa chỉ hồ sơ, chưa trừ phí. Kiểm tra số dư và phí cuối cùng trong ví Bitcoin
+            trước khi ký.
+          </p>
 
           {/* Info notice */}
           <div className="bg-muted/50 rounded-lg p-3 text-xs text-muted-foreground">
@@ -160,7 +175,7 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
             <div className="flex gap-2">
               <Button
                 onClick={handleOpenWallet}
-                disabled={!recipientAddress || !hasEnough}
+                disabled={!bip21Uri || !hasEnough}
                 className="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
               >
                 <Send className="w-4 h-4 mr-2" />
@@ -181,7 +196,7 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
                 variant="outline"
                 size="sm"
                 onClick={handleReopenWallet}
-                disabled={!recipientAddress || !hasEnough}
+                disabled={!bip21Uri || !hasEnough}
                 className="flex-1"
               >
                 {t('bsdReopenWallet')}
@@ -190,7 +205,7 @@ export const BtcSendDialog = ({ isOpen, onClose, btcAddress }: BtcSendDialogProp
                 variant="outline"
                 size="sm"
                 onClick={handleCopyUri}
-                disabled={!recipientAddress || !hasEnough}
+                disabled={!bip21Uri || !hasEnough}
                 className="flex-1"
               >
                 {t('bsdCopyBitcoinLink')}

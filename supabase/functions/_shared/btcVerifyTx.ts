@@ -1,19 +1,7 @@
-/**
- * BTC server-side transaction verification — vòng #18 (11/12/2026).
- *
- * Vấn đề: record-donation trước đây tin hoàn toàn tx_hash + amount do client gửi
- * rồi ghi donation `status = 'confirmed'` ngay — client độc hại có thể gọi trực
- * tiếp với txid giả và ghi quà BTC không có thật.
- *
- * Helper này tự kiểm tra on-chain qua btcProviderManager (mempool.space rồi
- * blockstream.info, cache-first): tx phải tồn tại và tổng vout tới địa chỉ BTC
- * của người nhận phải đúng số tiền mong đợi (±2 sat, khớp luồng polling phía
- * client). Không tính tiền thừa (change): chỉ cộng vout tới địa chỉ người nhận.
- * Chấp nhận cả tx trong mempool (chưa confirmed) như luồng client hiện tại.
- *
- * Lưu ý còn lại (ngoài phạm vi vòng này): vì chấp nhận tx trong mempool nên còn
- * rủi ro RBF (người gửi tự thay thế giao dịch sau khi quà đã ghi). Muốn chặn hẳn
- * thì cần yêu cầu 1 confirmation + client chờ xác nhận trước khi ghi.
+/** Verify a real Bitcoin transaction using exact satoshi and normalized addresses.
+ * Confirmation is required by default. The normal gift endpoint additionally
+ * supplies the signed intent's address, time window, exact amount and verified
+ * sender. Administrative reconciliation remains explicit, never a client receipt.
  */
 import { BtcProviderManager } from "./btcProviderManager.ts";
 import { btcNormalizeAddress } from "./btcAddress.ts";
@@ -28,7 +16,10 @@ export type BtcVerifyReason =
   | "tx_not_found"
   | "provider_unavailable"
   | "amount_mismatch"
-  | "no_recipient_output";
+  | "no_recipient_output"
+  | "unconfirmed"
+  | "stale_transaction"
+  | "sender_mismatch";
 
 export interface BtcVerifyResult {
   ok: boolean;
@@ -39,6 +30,7 @@ export interface BtcVerifyResult {
   expectedSats?: string;
   txid?: string;
   confirmed?: boolean;
+  blockTime?: number;
 }
 
 export async function verifyBtcDonationTx(opts: {
@@ -48,6 +40,9 @@ export async function verifyBtcDonationTx(opts: {
   /** Địa chỉ BTC của người nhận (chính + phụ); helper tự chuẩn hoá. */
   expectedAddresses: string[];
   toleranceSats?: bigint;
+  requireConfirmed?: boolean;
+  notBefore?: number;
+  expectedSenderAddress?: string;
   manager?: BtcProviderManager;
 }): Promise<BtcVerifyResult> {
   const txid = (opts.txid ?? "").trim().toLowerCase();
@@ -82,6 +77,18 @@ export async function verifyBtcDonationTx(opts: {
     return { ok: false, reason: "provider_unavailable" };
   }
 
+  if (opts.requireConfirmed !== false && !tx.status?.confirmed) return { ok: false, reason: "unconfirmed" };
+  if (opts.notBefore && (!tx.status?.block_time || tx.status.block_time < opts.notBefore))
+    return { ok: false, reason: "stale_transaction" };
+  if (opts.expectedSenderAddress) {
+    const expected = btcNormalizeAddress(opts.expectedSenderAddress);
+    // Strict single-owner QR flow: do not attribute CoinJoin/mixed-owner inputs.
+    if (
+      !tx.vin?.length ||
+      tx.vin.some((input) => btcNormalizeAddress(input.prevout?.scriptpubkey_address) !== expected)
+    )
+      return { ok: false, reason: "sender_mismatch" };
+  }
   let matched = 0n;
   for (const vout of tx.vout ?? []) {
     const addr = btcNormalizeAddress(vout?.scriptpubkey_address);
@@ -96,6 +103,7 @@ export async function verifyBtcDonationTx(opts: {
     expectedSats: expectedSats.toString(),
     txid,
     confirmed: tx.status?.confirmed ?? false,
+    blockTime: tx.status?.block_time,
   };
   if (diff <= tolerance) return { ok: true, ...base };
   return { ok: false, reason: "amount_mismatch", ...base };

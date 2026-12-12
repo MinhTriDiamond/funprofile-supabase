@@ -82,11 +82,9 @@ export function getChainDisplayName(chainId: number): string {
 
 /** Danh sách symbols bị disabled trên 1 chain */
 export function getDisabledTokens(chainId: number): string[] {
-  const chainMap = TOKEN_ADDRESS_BY_CHAIN[chainId];
-  if (!chainMap) return [];
-  return Object.entries(chainMap)
-    .filter(([, addr]) => addr === undefined)
-    .map(([symbol]) => symbol);
+  const symbols = ["BNB", "FUN", "CAMLY", "USDT", "BTCB", "BTC"];
+  if (chainId === BTC_MAINNET) return symbols.filter((symbol) => symbol !== "BTC");
+  return symbols.filter((symbol) => !isTokenAvailableOnChain(symbol, chainId));
 }
 
 /** Get chain family from chainId */

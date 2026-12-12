@@ -41,6 +41,8 @@ export interface GiftFormStepProps {
   selectedToken: TokenOption;
   onSelectToken: (t: TokenOption) => void;
   formattedBalance: number;
+  balanceUnavailable?: boolean;
+  formattedBalanceExact?: string;
   disabledTokens: string[];
   extraTokens?: TokenOption[];
 
@@ -117,7 +119,7 @@ export interface GiftFormStepProps {
 export function GiftFormStep(props: GiftFormStepProps) {
   const {
     senderProfile, effectiveAddress,
-    selectedToken, onSelectToken, formattedBalance, disabledTokens, extraTokens = [],
+    selectedToken, onSelectToken, formattedBalance, formattedBalanceExact, balanceUnavailable, disabledTokens, extraTokens = [],
     selectedChainId, onChainChange, walletChainId,
     amount, onAmountChange, onSelectQuickAmount,
     isMultiMode, parsedAmountNum, totalAmount, estimatedUsd, totalEstimatedUsd,
@@ -319,7 +321,7 @@ export function GiftFormStep(props: GiftFormStepProps) {
             </div>
             <p className="text-xs text-muted-foreground mt-1 ml-6">
               {isMobileUA
-                ? 'Nhấn xác nhận → ví BTC trên điện thoại sẽ tự mở. Không cần kết nối ví EVM.'
+                ? 'Sau khi xác nhận, chọn nút mở ví BTC hoặc quét QR để thanh toán. Phí được xác nhận trong ví.'
                 : 'Sau khi xác nhận, hệ thống hiện QR + địa chỉ để bạn quét bằng ví BTC trên điện thoại (Trust, Bitget, Xverse…). Không cần kết nối ví EVM.'}
             </p>
           </div>
@@ -354,7 +356,7 @@ export function GiftFormStep(props: GiftFormStepProps) {
             type="text"
             inputMode="decimal"
             value={amount}
-            onChange={(e) => onAmountChange(e.target.value.replace(/[^0-9.]/g, ''))}
+            onChange={(e) => onAmountChange(selectedChainId===BTC_MAINNET ? e.target.value : e.target.value.replace(/[^0-9.]/g, ''))}
             placeholder="0"
             className="text-lg font-semibold pr-16 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
           />
@@ -362,7 +364,7 @@ export function GiftFormStep(props: GiftFormStepProps) {
             <span className="text-sm text-muted-foreground">{selectedToken.symbol}</span>
           </div>
         </div>
-        {isConnected && <p className="text-xs text-muted-foreground mt-1">Số dư: {formattedBalance.toLocaleString(undefined, { minimumFractionDigits: selectedToken.symbol === 'BTC' ? 8 : 0, maximumFractionDigits: selectedToken.decimals })} {selectedToken.symbol}</p>}
+        {balanceUnavailable ? <p className="text-xs text-muted-foreground mt-1">Chưa tải được số dư BTC của địa chỉ hồ sơ. Kiểm tra số dư và phí trong ví gửi.</p> : isConnected && <p className="text-xs text-muted-foreground mt-1">Số dư: {formattedBalanceExact ?? formattedBalance.toLocaleString(undefined, { minimumFractionDigits: selectedToken.symbol === 'BTC' ? 8 : 0, maximumFractionDigits: selectedToken.decimals })} {selectedToken.symbol}</p>}
 
         {/* Tổng dự kiến — hiện nổi bật cho cả 1 người và nhiều người */}
         {parsedAmountNum > 0 && recipientsWithWallet.length > 0 && (
