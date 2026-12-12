@@ -301,7 +301,7 @@ export const UnifiedGiftSendDialog = ({
     ? (selectedChainId === BSC_TESTNET || isWalletCustomToken
         ? { valid: true }
         // Vòng #18: mạng BTC đi qua validateMinSendValue để áp mức tối thiểu
-        // riêng 0,0001 BTC (MIN_SEND_AMOUNT_BY_TOKEN); không cần giá.
+        // riêng 0,00001 BTC từ vòng #20 (MIN_SEND_AMOUNT_BY_TOKEN); không cần giá.
         : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol))
     : { valid: false } as { valid: boolean; message?: string };
   const estimatedUsd = parsedAmountNum * (selectedTokenPrice || 0);
