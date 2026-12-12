@@ -244,3 +244,16 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Nhánh: fix/btc-confirm-on-mempool
   - Người làm: chỉ Angel Muse làm việc này.
   - Kết quả: Hoàn thành ngày 12/12/2026. PR code #204 đã merge (nhánh fix/btc-confirm-on-mempool, squash c17fe54f). 2 file (src/hooks/useBtcTransactionPolling.ts và test mới src/hooks/__tests__/useBtcTransactionPolling.test.ts). Vitest: 3/3 pass. Quét TypeScript: 0 lỗi trong 2 file đã sửa. Preview gate PASSED lúc 13:12 ngày 12/12/2026 (preview 7eebb85c boot bình thường, dữ liệu thật: Honor Board 1.987 thành viên, $1.44M, 78 gifts, không màn hình lỗi; một ảnh hỏng 28x28 ở thanh điều hướng là lỗi có sẵn từ trước, không do PR #204 gây ra). Production đã deploy bản mới (bundle index-SWifH2Zi.js, HTTP 200) và kiểm chứng bằng trình duyệt sạch lúc 13:17-13:18 ngày 12/12/2026: fun.rich boot bình thường, dữ liệu thật (Honor Board 1.987 thành viên, $1.44M, 78 gifts), không màn hình lỗi, 0 ảnh hỏng. Chỉ sửa phần phát hiện và ghi nhận, không đổi logic gửi, mức tối thiểu, hay flag nào.
+
+## #22
+- Tiêu đề: Điều tra vì sao ghi nhanh Bitcoin từ mempool không chạy
+- Ngày bắt đầu: 12/12/2026
+- Trạng thái: đang làm
+- Nội dung:
+  - Nhiệm vụ: Điều tra vì sao đường ghi nhanh quà Bitcoin từ mempool không chạy, dù code vòng #21 (endpoint /txs/mempool, quét 5 giây, quét lại khi quay lại tab) đã có trên production.
+  - Phạm vi: Chỉ điều tra và sửa đường ghi nhanh Bitcoin (phần app quét blockchain và gọi ghi lại: src/hooks/useBtcTransactionPolling.ts và caller src/components/donations/UnifiedGiftSendDialog.tsx). Không đổi mức gửi tối thiểu, không đổi số nhanh, không đổi máy quét, không đổi xác minh phía server, không đổi flag nào. Giữ mô hình bảo mật vòng #18 (xác minh phía server, fail-closed).
+  - Bối cảnh: Trí đã gửi 3 giao dịch test Bitcoin cho @funrich_build (địa chỉ bc1qxcagz3sjqh6q37au9sf8yk8x8h42cfzul93sph): test 3 là 0,00003 BTC, tx cef7ed12d02f2885e176f9e766f09215a678bde9ec0f832f91a4781ca212f40f, gửi lúc 14:54:32, xác nhận khối 979769 lúc 14:58:09; test 4 là 0,00001 BTC, tx 481c309834e7f08e29ee7dd6db7623483f1e8063b99264e54134aabd0c5f8009, gửi lúc 15:06:48, vào mempool rồi xác nhận; test 5 là 0,00001 BTC, tx 8fd485de492c1a7f159226ddd59fa2a0990e912d678ef6fce2256fb00e5ca227, gửi lúc 15:10:59 trong tab ẩn danh với code mới. Cả 3 đều đã lên blockchain, nhưng app chưa ghi lại nhanh lần nào, dù Trí đã thử đóng tab cũ, xóa dữ liệu trang web, và tab ẩn danh.
+  - Hiện trạng: Bằng chứng quyết định từ log Supabase (function_logs, BTC_VERIFY): record-donation chưa từng được gọi cho cả 3 tx trên trong khoảng 14:50-15:15 ngày 12/12/2026. Kiểm tra đối chứng với tx test 1 (76c5044c) trả về đúng 1 dòng BTC_VERIFY lúc 12:36:19, nên cách truy vấn log là đúng. Đã xác nhận code vòng #21 và số nhanh BTC mới có trên production (nằm trong phần code tải riêng của hộp thoại tặng quà), nên đây không phải lỗi deploy hay bộ nhớ đệm. Mô phỏng matchTx cho test 5 trả về đúng (1000 sats tới đúng địa chỉ, chưa xác nhận). Tiền an toàn: cả 3 giao dịch đã xác nhận trên blockchain, máy quét sẽ ghi lại chậm sau đó.
+  - Lý do: Cần tìm ra nguyên nhân thật để quà Bitcoin được ghi lại trong vài giây sau khi gửi, thay vì chờ máy quét sau khi xác nhận.
+  - Nhánh: fix/btc-fast-path-investigation
+  - Người làm: chỉ Angel Muse làm việc này.
