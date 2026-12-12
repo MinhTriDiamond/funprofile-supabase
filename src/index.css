@@ -1153,3 +1153,29 @@ html {
   .desktop-post-composer .composer-text-box > button { margin-right: 12px; }
 
 }
+
+/* Feed/profile preview: the media gallery shares one bounded viewport budget.
+   Fullscreen gallery dialogs are portalled outside this frame and keep originals. */
+.post-preview-card {
+  --post-preview-media-height: min(520px, max(96px, calc(100svh - 380px)));
+}
+.post-preview-card [data-post-preview-media] > div > .grid {
+  height: var(--post-preview-media-height);
+  grid-auto-rows: minmax(0, 1fr);
+}
+.post-preview-card [data-post-preview-media] > div > .grid > * {
+  min-height: 0;
+  aspect-ratio: auto !important;
+}
+.post-preview-card [data-post-preview-media] [data-feed-video-id] {
+  height: 100%;
+  max-height: var(--post-preview-media-height);
+  max-width: 100%;
+  aspect-ratio: auto;
+}
+.post-preview-card [data-post-preview-media] > div > [data-feed-video-id] {
+  height: var(--post-preview-media-height);
+}
+.post-preview-card [data-post-preview-media] > div > .grid img {
+  object-fit: contain;
+}

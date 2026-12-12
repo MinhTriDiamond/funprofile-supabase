@@ -254,7 +254,7 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
                     className="w-full h-full hover:opacity-95 transition-opacity"
                     hideOnError
                     onLoadError={getOnImageError(item.url)}
-                    transformPreset="post-grid"
+                    transformPreset="post"
                   />
                 </div>
               )}
@@ -329,7 +329,7 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
                   className="w-full h-full hover:opacity-95"
                   hideOnError
                   onLoadError={getOnImageError(media[0].url)}
-                  transformPreset="post-grid"
+                  transformPreset="post"
                 />
               </div>
             )}
@@ -356,7 +356,7 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
                   className="w-full h-full hover:opacity-95"
                   hideOnError
                   onLoadError={getOnImageError(media[1].url)}
-                  transformPreset="post-grid"
+                  transformPreset="post"
                 />
               </div>
             )}
@@ -383,7 +383,7 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
                   className="w-full h-full hover:opacity-95"
                   hideOnError
                   onLoadError={getOnImageError(media[2].url)}
-                  transformPreset="post-grid"
+                  transformPreset="post"
                 />
               </div>
             )}
@@ -431,7 +431,7 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
                   className="w-full h-full hover:opacity-95"
                   hideOnError
                   onLoadError={getOnImageError(item.url)}
-                  transformPreset="post-grid"
+                  transformPreset="post"
                 />
               </div>
             )}

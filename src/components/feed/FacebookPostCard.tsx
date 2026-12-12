@@ -1,3 +1,4 @@
+import { PostPreviewFrame } from './PostPreviewFrame';
 import { useState, useCallback, useRef, memo, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -145,7 +146,7 @@ const FacebookPostCardComponent = ({
       <PostCommentSpotlight open={showComments} onOpenChange={setShowComments}
         author={post.profiles?.display_name || post.profiles?.username || 'FUN Profile'}>
         {(body, composer) => <RetainedPostContent target={body} fillTarget>
-      <div className={showComments ? 'fb-card h-full overflow-hidden rounded-none border-0 shadow-none' : 'fb-card mb-3 sm:mb-4 overflow-hidden'}>
+      <PostPreviewFrame className={showComments ? 'fb-card h-full overflow-hidden rounded-none border-0 shadow-none' : 'fb-card mb-3 sm:mb-4 overflow-hidden'}>
         <div data-spotlight-scroll className={showComments ? 'h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
         <PostHeader
           post={effectivePost}
@@ -167,17 +168,21 @@ const FacebookPostCardComponent = ({
         {post.content && (
           <PostContentBlock
             content={post.content}
+            hasMedia={hasNativeMedia}
             shareUrl={getAbsolutePostShareUrl(post)}
             onOpenShare={() => setShowShareDialog(true)}
           />
         )}
 
+        <div data-post-preview-media>
         <PostMedia
           post={effectivePost}
           showHeartAnimation={showHeartAnimation}
           onHeartComplete={() => setShowHeartAnimation(false)}
           onDoubleTap={handleMediaDoubleTap}
         />
+
+        </div>
 
         {shouldShowLinkPreview && <LinkPreviewCard url={firstUrl} />}
 
@@ -206,7 +211,7 @@ const FacebookPostCardComponent = ({
           </div>
         )}
         </div>
-      </div>
+      </PostPreviewFrame>
         </RetainedPostContent>}
       </PostCommentSpotlight>
 
@@ -223,11 +228,12 @@ const FacebookPostCardComponent = ({
 
 interface PostContentBlockProps {
   content: string;
+  hasMedia: boolean;
   shareUrl: string;
   onOpenShare: () => void;
 }
 
-const PostContentBlock = ({ content, shareUrl, onOpenShare }: PostContentBlockProps) => {
+const PostContentBlock = ({ content, hasMedia, shareUrl, onOpenShare }: PostContentBlockProps) => {
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -278,7 +284,7 @@ const PostContentBlock = ({ content, shareUrl, onOpenShare }: PostContentBlockPr
         className={`px-4 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded-sm ${selectionClass}`}
         {...longPress}
       >
-        <ExpandableContent content={content} maxLength={300} maxLines={5} />
+        <ExpandableContent content={content} maxLength={300} maxLines={hasMedia ? 3 : 5} />
         <PostTranslation content={content} />
       </div>
       {menuOpen && (
