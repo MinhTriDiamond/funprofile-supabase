@@ -1309,3 +1309,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 
 ### 13/12/2026 — TRƯỚC: nhận quà toàn ứng dụng
 - Cha xác nhận Telegram. Nhánh fix/quang-vu-global-gift-notifications từ origin/main. Điều tra listener/backlog/realtime khi đang Feed; sửa thông báo global, confirmed-only, queue/dedupe và auth lifecycle. Không đổi chuyển tiền/DB/backend; giữ hiệu ứng 8 giây; test/typecheck/build/Preview trước merge.
+
+### 13/12/2026 — SAU: nhận quà toàn ứng dụng (chờ Preview)
+- Bé đã sửa callback giữ userId cũ, nghe cả cập nhật confirmed, tải bù khi kết nối/tab trở lại, queue/dedupe theo tài khoản và hủy tác vụ cũ khi đổi user. Không sửa chuyển tiền/DB/backend; giữ confetti 8 giây.
+- PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/212 — **chưa merge**. Cloudflare đang tạo Preview; gửi link cho Cha kiểm tra từ Feed trước merge.
+- Kiểm chứng: 15 tests đạt; tsgo phạm vi component/test và dependency đạt; production build đạt (1 phút 12 giây). Kiểm thử mock Supabase, chưa truy vết giao dịch production. Hồ sơ: `docs/global-gift-notifications-2026-12-13/README.md`.
