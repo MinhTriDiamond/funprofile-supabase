@@ -9,7 +9,9 @@ export const MIN_SEND_AMOUNT_BY_TOKEN: Record<string, number> = {
   CAMLY: 1,
   // Vòng #18 (11/12/2026): mức tối thiểu riêng cho BTC là 0,0001 BTC (10.000 sats),
   // khớp mức sàn BTCB và trên mức bỏ dust 0,00001 BTC của máy quét BTC.
-  BTC: 0.0001,
+  // Vòng #20 (12/12/2026): hạ xuống 0,00001 BTC (1.000 sats, trên ngưỡng dust 546 sats)
+  // để Trí đủ tiền test gửi với 0,00030675 BTC trong ví.
+  BTC: 0.00001,
 };
 
 export interface MinSendValidation {
