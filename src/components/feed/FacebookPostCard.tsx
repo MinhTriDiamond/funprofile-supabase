@@ -1,3 +1,4 @@
+import { PostPreviewFrame } from './PostPreviewFrame';
 import { useState, useCallback, useRef, memo, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -145,7 +146,7 @@ const FacebookPostCardComponent = ({
       <PostCommentSpotlight open={showComments} onOpenChange={setShowComments}
         author={post.profiles?.display_name || post.profiles?.username || 'FUN Profile'}>
         {(body, composer) => <RetainedPostContent target={body} fillTarget>
-      <div className={showComments ? 'fb-card h-full overflow-hidden rounded-none border-0 shadow-none' : 'fb-card mb-3 sm:mb-4 overflow-hidden'}>
+      <PostPreviewFrame className={showComments ? 'fb-card h-full overflow-hidden rounded-none border-0 shadow-none' : 'fb-card mb-3 sm:mb-4 overflow-hidden'}>
         <div data-spotlight-scroll className={showComments ? 'h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
         <PostHeader
           post={effectivePost}
@@ -173,12 +174,15 @@ const FacebookPostCardComponent = ({
           />
         )}
 
+        <div data-post-preview-media>
         <PostMedia
           post={effectivePost}
           showHeartAnimation={showHeartAnimation}
           onHeartComplete={() => setShowHeartAnimation(false)}
           onDoubleTap={handleMediaDoubleTap}
         />
+
+        </div>
 
         {shouldShowLinkPreview && <LinkPreviewCard url={firstUrl} />}
 
@@ -207,7 +211,7 @@ const FacebookPostCardComponent = ({
           </div>
         )}
         </div>
-      </div>
+      </PostPreviewFrame>
         </RetainedPostContent>}
       </PostCommentSpotlight>
 

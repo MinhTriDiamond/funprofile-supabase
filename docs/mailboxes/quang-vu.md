@@ -1301,3 +1301,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã xác nhận FUN Profile có See More/album sẵn. Sửa ExpandableContent đo dòng thực tế theo width/line-height, ResizeObserver, giữ nguyên URL/emoji/renderText/ngắt đoạn; toggle không bubble/submit, có aria-expanded/controls. Feed và Profile cùng PostCard xem trước 3 dòng khi có media, 5 dòng text-only. Giữ album/video/viewer hiện có.
 - 9 tests đạt; tsgo phần sửa + PostCard dependencies/regression/Vite declarations đạt; build đạt 3m06s. Local Chrome 390/1280: mở/thu gọn, 6 ảnh→5 ô/+1, mở viewer, không pageerror. Ảnh dữ liệu giả trong docs/post-preview-layout-2026-12-13.
 - PR #210: https://github.com/MinhTriDiamond/funprofile-supabase/pull/210. Chưa merge, chờ cổng Preview. Không đổi nội dung DB, upload hoặc live/replay/backend.
+
+### 13/12/2026 — CẬP NHẬT THEO PREVIEW: gọn toàn bộ thẻ trong một màn hình
+- Cha phản hồi PR #210 mới gọn chữ nhưng ảnh dọc/album còn quá cao. Tiếp tục cùng nhánh: giới hạn tổng vùng media theo viewport và phần header/text/footer, giữ ảnh/video đầy đủ trong khung và mở viewer bản lớn. Chưa merge.
+
+- Sửa tiếp #210: thêm PostPreviewFrame tính budget media từ viewport và chrome thẻ, chừa điều hướng; ảnh/album/video cùng giới hạn, gallery lớn không bị giới hạn. Không crop ảnh ở CDN. 12 tests + tsgo phần sửa đạt; local Chrome 10 trường hợp mobile/desktop cho thẻ mẫu đầy đủ 720/796px ở viewport900, không pageerror. Ảnh compact-* trong hồ sơ. Chưa merge, chờ Preview mới.

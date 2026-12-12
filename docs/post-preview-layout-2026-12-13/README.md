@@ -19,3 +19,13 @@ Cha đã báo Telegram. Nhánh `fix/quang-vu-post-preview-layout`, từ origin/m
 - git diff --check đạt. Chờ Preview Cloudflare, chưa merge.
 
 PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/210. Chưa merge; chờ Cha xem Preview.
+
+## Sửa tiếp theo phản hồi Preview: toàn bộ thẻ trong một tầm nhìn
+
+Cha xác nhận bản đầu mới gọn chữ nhưng ảnh dọc/album còn kéo dài quá màn hình. Bổ sung PostPreviewFrame đo chiều cao phần ngoài media của chính thẻ, trừ chỗ điều hướng (180px mobile/100px desktop) và giới hạn vùng media tối đa 520px. ResizeObserver/viewport resize đo lại. Khi cố ý mở rộng chữ/bình luận, giữ vùng media thay vì co nó để bù nội dung; bài có thể dài hơn sau thao tác này. Màn hình cực thấp/keyboard mở có mức media tối thiểu 96px nên không hứa mọi card luôn vừa mọi viewport.
+
+CSS chỉ áp dụng gallery/player bên trong post preview, không áp dụng dialog ảnh/video portalled. Album có số hàng hữu hạn, tile bỏ aspect ratio ép chiều cao; ảnh giữ object-contain. Mixed-image dùng transform post để CDN không crop mất nguồn trước khi contain. Single/portrait/video group cùng chia một budget, controls vẫn có trong khung. Không sửa source/player/auth/live/replay.
+
+Kiểm chứng: 12 unit/integration tests đạt (3 budget, 6 text, 3 spotlight); tsgo phần sửa + PostCard/MediaGrid/dependencies đạt. Local Chrome hồ sơ tạm, request chỉ localhost, 10 trường hợp 390/1280 × ảnh dọc đơn, 3/6 ảnh dọc, video dọc, 3 video. Trên viewport cao 900px, card fixture đầy đủ header/text/stats/actions: 719,58px mobile và 796,13px desktop; ảnh mở viewer được, không pageerror. Đây là fixture dùng component/CSS thật, không phải phiên đăng nhập production. Ảnh: compact-390-three.png, compact-390-video.png, compact-1280-three.png, compact-1280-video.png. Harness đã dọn.
+
+Build sau chỉnh toàn thẻ: đạt 1m56s; git diff --check đạt. PR #210 vẫn chưa merge, không dùng Preview cũ để đánh giá bản media này.
