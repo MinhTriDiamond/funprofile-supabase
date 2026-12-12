@@ -8,7 +8,7 @@ export interface BtcPollingResult {
   confirmed: boolean;
 }
 
-const POLL_INTERVAL = 12_000;      // 12s
+const POLL_INTERVAL = 5_000;       // 5s
 const TIMEOUT = 20 * 60_000;        // 20 minutes
 const TIME_WINDOW_BEFORE = 30 * 60; // chấp nhận tx có block_time trong vòng 30' trước khi bật polling
 
