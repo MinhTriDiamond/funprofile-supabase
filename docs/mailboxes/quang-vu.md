@@ -1306,3 +1306,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cha phản hồi PR #210 mới gọn chữ nhưng ảnh dọc/album còn quá cao. Tiếp tục cùng nhánh: giới hạn tổng vùng media theo viewport và phần header/text/footer, giữ ảnh/video đầy đủ trong khung và mở viewer bản lớn. Chưa merge.
 
 - Sửa tiếp #210: thêm PostPreviewFrame tính budget media từ viewport và chrome thẻ, chừa điều hướng; ảnh/album/video cùng giới hạn, gallery lớn không bị giới hạn. Không crop ảnh ở CDN. 12 tests + tsgo phần sửa đạt; local Chrome 10 trường hợp mobile/desktop cho thẻ mẫu đầy đủ 720/796px ở viewport900, không pageerror. Ảnh compact-* trong hồ sơ. Chưa merge, chờ Preview mới.
+
+### 13/12/2026 — XÁC NHẬN MERGE: thu gọn toàn thẻ bài đăng
+- Cha kiểm tra Preview mới và yêu cầu merge. PR #210 MERGED lúc 01:51:22 UTC+8 ngày 13/12, squash commit e494e9e81a3b2bc5a9138c38b78a847d7eed44ef; nhánh tính năng đã xóa.
+- Preview đúng head 8ea6d13: https://7616e634.funprofile-supabase.pages.dev, Cloudflare SUCCESS/HTTP200 trước merge. 12 tests, tsgo phần sửa/dependencies và build 1m56s đạt.
+- Toàn thẻ mặc định giới hạn vùng ảnh/video theo viewport và chrome thẻ, giữ tên/chữ/hàng tương tác cùng tầm nhìn; mở ảnh/video lớn hoặc Xem thêm vẫn xem đầy đủ. Không thay DB/auth/giao dịch/live/replay. Cloudflare tự triển khai main; chưa xác nhận production hoàn tất tại lúc ghi. Hồ sơ sau merge trên docs/quang-vu-post-preview-merge-record.

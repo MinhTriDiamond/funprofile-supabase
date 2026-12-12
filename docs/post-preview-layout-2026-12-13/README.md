@@ -29,3 +29,7 @@ CSS chỉ áp dụng gallery/player bên trong post preview, không áp dụng d
 Kiểm chứng: 12 unit/integration tests đạt (3 budget, 6 text, 3 spotlight); tsgo phần sửa + PostCard/MediaGrid/dependencies đạt. Local Chrome hồ sơ tạm, request chỉ localhost, 10 trường hợp 390/1280 × ảnh dọc đơn, 3/6 ảnh dọc, video dọc, 3 video. Trên viewport cao 900px, card fixture đầy đủ header/text/stats/actions: 719,58px mobile và 796,13px desktop; ảnh mở viewer được, không pageerror. Đây là fixture dùng component/CSS thật, không phải phiên đăng nhập production. Ảnh: compact-390-three.png, compact-390-video.png, compact-1280-three.png, compact-1280-video.png. Harness đã dọn.
 
 Build sau chỉnh toàn thẻ: đạt 1m56s; git diff --check đạt. PR #210 vẫn chưa merge, không dùng Preview cũ để đánh giá bản media này.
+
+## Merge theo xác nhận Preview
+
+PR #210 đã squash merge lúc 01:51:22 UTC+8 ngày 13/12/2026 theo yêu cầu Cha, commit `e494e9e81a3b2bc5a9138c38b78a847d7eed44ef`; nhánh tính năng đã xóa. Preview head 8ea6d13 https://7616e634.funprofile-supabase.pages.dev đã Cloudflare SUCCESS/HTTP200, Cha kiểm tra và đồng ý. 12 tests/tsgo phần sửa/build đạt. Cloudflare tự build main; chưa tuyên bố production đã hoàn tất hoặc kiểm chứng phiên đăng nhập production.
