@@ -1,3 +1,4 @@
+import { canonicalBtc } from '@/lib/btc/send';
 import { GiftMessageContent } from '../GiftMessageContent';
 /**
  * SR-2: Gift Dialog — Confirm Step (Step 2)
@@ -65,6 +66,8 @@ export interface GiftConfirmStepProps {
   btcAmount?: string;
   btcPollingStatus?: 'idle' | 'polling' | 'found' | 'timeout';
   btcTxid?: string | null;
+  btcSenderAddress?: string;
+  onBtcLookupTxid?: (txid:string)=>void;
   onBtcMarkManualSend?: () => void;
   btcManualConfirmEnabled?: boolean;
   onBtcCancelPolling?: () => void;
@@ -83,7 +86,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
   } = props;
 
   const isBtcConfirm = selectedChainId === BTC_MAINNET;
-  const senderDisplayAddr = isBtcConfirm ? senderProfile?.btc_address : address;
+  const senderDisplayAddr = isBtcConfirm ? (props.btcSenderAddress || senderProfile?.btc_address) : address;
 
   // Hiển thị nút "Huỷ giao dịch" sau 8s khi vẫn đang ở 'signing' (MetaMask đứng im trên mobile)
   const [showForceCancel, setShowForceCancel] = useState(false);
@@ -122,7 +125,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           <div className="h-px flex-1 bg-border" />
           <div className="flex flex-col items-center gap-1 px-4 py-2 rounded-full bg-gradient-to-r from-gold/20 to-amber-500/20 border border-gold/50">
             <span className="text-lg font-bold text-amber-800">
-              {isMultiMode
+              {isBtcConfirm ? canonicalBtc(amount) : isMultiMode
                 ? `${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 8 })} × ${recipientsWithWallet.length}`
                 : Number(amount).toLocaleString(undefined, { maximumFractionDigits: 8 })
               } {selectedToken.symbol}
@@ -204,7 +207,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           <p className={isMultiMode && recipientsWithWallet.length > 20 ? 'text-destructive' : 'text-amber-700'}>
             {isMultiMode
               ? `Bạn sắp ký ${recipientsWithWallet.length} giao dịch liên tiếp trong ví — không thể hoàn tác.`
-              : t('singleSendWarning')
+              : isBtcConfirm ? 'Sau bước này mới mở ví Bitcoin. Kiểm tra đúng địa chỉ, số BTC và phí trong ví; chỉ gửi một lần.' : t('singleSendWarning')
             }
           </p>
           {isMultiMode && recipientsWithWallet.length > 20 && (
@@ -249,6 +252,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           pollingStatus={props.btcPollingStatus || 'idle'}
           txid={props.btcTxid || null}
           onCancel={props.onBtcCancelPolling || (() => {})}
+          onLookupTxid={props.onBtcLookupTxid}
         />
       )}
 

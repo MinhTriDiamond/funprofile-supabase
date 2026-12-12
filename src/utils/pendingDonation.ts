@@ -12,6 +12,7 @@ export interface PendingDonationPayload {
   cardTheme?: string;
   cardSound?: string;
   timestamp: number;
+  btcIntent?: string;
 }
 
 
@@ -24,4 +25,9 @@ export function rememberPendingDonation(payload: PendingDonationPayload): boolea
     // Storage restrictions must never prevent presenting the transaction card.
     return false;
   }
+}
+
+/** Only remove the matching BTC intent, never a newer request from another tab. */
+export function clearPendingBtcIntent(userId:string, token:string):void {
+  try { const key=`btc_send_intent:${userId}`;const raw=localStorage.getItem(key);if(raw && JSON.parse(raw).token===token)localStorage.removeItem(key); } catch { /* optional */ }
 }

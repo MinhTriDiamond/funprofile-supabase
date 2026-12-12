@@ -4,7 +4,7 @@
  * Mobile: có nút "Mở ví BTC" deep-link `bitcoin:` cho ví native (Trust/Bitget/Xverse).
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { Copy, ExternalLink, Loader2, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
@@ -19,6 +19,7 @@ interface BtcWalletPanelProps {
   pollingStatus: 'idle' | 'polling' | 'found' | 'timeout';
   txid: string | null;
   onCancel: () => void;
+  onLookupTxid?: (txid:string)=>void;
 }
 
 function detectAddressKind(addr: string): { label: string; isNative: boolean } {
@@ -40,7 +41,9 @@ export function BtcWalletPanel({
   pollingStatus,
   txid,
   onCancel,
+  onLookupTxid,
 }: BtcWalletPanelProps) {
+  const [typedTxid,setTypedTxid]=useState('');
   const isMobile = useMemo(
     () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent),
     [],
@@ -89,14 +92,30 @@ export function BtcWalletPanel({
         <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-[11px] text-amber-800 leading-snug">
-            Địa chỉ <span className="font-mono">{kind.label}</span> là BTC native.
-            <b> MetaMask không gửi được</b> — hãy dùng ví Bitcoin native
-            (Trust, Bitget, Xverse, Muun…) hoặc gửi <b>BTCB</b> trên mạng BSC.
+            Địa chỉ <span className="font-mono">{kind.label}</span> là BTC native. Hãy dùng tài
+            khoản Bitcoin trong ví hỗ trợ BTC native. MetaMask phiên bản hỗ trợ Bitcoin cũng dùng
+            được; khả năng mở link tùy phiên bản. BTCB trên BSC là tài sản khác.
           </p>
         </div>
       )}
 
-      {/* QR Code — desktop to hơn cho dễ quét bằng điện thoại */}
+      <p className="text-xs text-muted-foreground">
+        Chỉ dùng ví gửi đã xác minh trong hồ sơ. Ví Bitcoin dùng nhiều địa chỉ hoặc tiền thừa có thể
+        cần hỗ trợ đối soát trước khi ghi quà. Phí do ví Bitcoin tính trước khi ký. Chỉ gửi một lần;
+        đóng cửa sổ này không hủy giao dịch đã gửi trong ví.
+      </p>
+
+      {txid && (
+        <a
+          className="text-xs text-primary underline"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={`https://mempool.space/tx/${txid}`}
+        >
+          Xem trạng thái Bitcoin
+        </a>
+      )}
+      {/* Cảnh báo MetaMask không hỗ trợ BTC native */}
       <div className="flex justify-center">
         <div className="p-2 sm:p-3 bg-white rounded-xl border-2 border-amber-200 shadow-sm">
           <QRCodeSVG
@@ -137,7 +156,7 @@ export function BtcWalletPanel({
         </div>
       </div>
 
-      {/* Action buttons — "Mở ví BTC" chỉ trên mobile để tránh MetaMask cướp protocol */}
+      {/* Cảnh báo MetaMask không hỗ trợ BTC native */}
       <div className="flex gap-2">
         {isMobile && (
           <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={handleTryOpenWallet}>
@@ -167,25 +186,40 @@ export function BtcWalletPanel({
         )}
       </div>
 
-      {/* Wallet compatibility note - mobile only */}
+      {/* Cảnh báo MetaMask không hỗ trợ BTC native */}
       <div className="sm:hidden space-y-1 p-2 rounded-lg bg-muted/50 border text-[10px]">
-        <p className="text-emerald-700">✅ Trust Wallet, Bitget Wallet, Xverse: Hỗ trợ BTC native</p>
-        <p className="text-amber-700">⚠️ MetaMask mobile: Dùng BTCB (mạng BSC) để giao dịch</p>
+        <p className="text-emerald-700">
+          ✅ Trust Wallet, Bitget Wallet, Xverse: Hỗ trợ BTC native
+        </p>
+        <p className="text-amber-700">
+          MetaMask: chọn tài khoản/mạng Bitcoin. Nếu link không mở đúng, dùng QR hoặc sao chép.
+        </p>
       </div>
 
+      {onLookupTxid && <div className="space-y-2 rounded-lg border p-3 text-xs">
+        <label htmlFor="btc-lookup-txid">Đã gửi trong ví? Dán mã giao dịch Bitcoin (txid) để kiểm tra</label>
+        <input id="btc-lookup-txid" className="w-full rounded border bg-background px-2 py-2 font-mono text-foreground" value={typedTxid} onChange={event=>setTypedTxid(event.target.value.trim().toLowerCase())} placeholder="64 ký tự txid"/>
+        <Button variant="outline" size="sm" disabled={!/^[0-9a-f]{64}$/.test(typedTxid)} onClick={()=>onLookupTxid(typedTxid)}>Kiểm tra txid (không gửi BTC)</Button>
+      </div>}
       {/* Polling status */}
       <div className="space-y-2 py-1">
-        {pollingStatus === 'polling' && (
+        {pollingStatus === "polling" && (
           <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 w-full justify-center">
             <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
-            <span className="text-xs text-amber-700 font-medium">Đang chờ giao dịch trên blockchain...</span>
+            <span className="text-xs text-amber-700 font-medium">
+              {txid
+                ? "Đã thấy giao dịch; đang chờ xác nhận Bitcoin. Không gửi lại."
+                : "Đang chờ phát hiện giao dịch Bitcoin..."}
+            </span>
           </div>
         )}
-        {pollingStatus === 'timeout' && (
+        {pollingStatus === "timeout" && (
           <div className="text-center space-y-2 w-full">
             <div className="flex items-center justify-center gap-2">
               <Clock className="w-4 h-4 text-amber-500" />
-              <span className="text-xs text-amber-700">Chưa phát hiện giao dịch sau 20 phút</span>
+              <span className="text-xs text-amber-700">
+                Đã dừng dò hoặc giao dịch chưa khớp yêu cầu. Nếu ví đã gửi, không gửi lại BTC; kiểm tra txid hoặc liên hệ hỗ trợ.
+              </span>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
@@ -196,10 +230,10 @@ export function BtcWalletPanel({
         )}
 
         {/* Hành động luôn khả dụng */}
-        {pollingStatus !== 'timeout' && (
+        {pollingStatus !== "timeout" && (
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
-              Huỷ
+              Dừng theo dõi
             </Button>
           </div>
         )}

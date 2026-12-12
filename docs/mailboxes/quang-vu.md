@@ -1331,3 +1331,14 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
 - Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
+
+### 13/12/2026 — TRƯỚC: nâng cấp độ tin cậy gửi BTC
+- Cha xác nhận Telegram. Nhánh `fix/quang-vu-native-btc-reliability` từ main.
+- Phạm vi: khóa cặp mạng/token và BTC một người nhận; string/BigInt satoshi cho intent, polling single-flight/cancel không nhận tx cũ, phân biệt mempool/confirmed/ghi nhận thất bại; recovery đúng chain BTC. Rà soát bổ sung xác minh người gửi phía server theo quyền sở hữu có sẵn, không suy đoán danh tính từ địa chỉ hồ sơ.
+- Không chuyển BTC thật, không sửa lịch sử đóng băng; không thay generated files. Backend cần ghi hồ sơ triển khai rõ, Preview frontend trước merge.
+- Cập nhật phạm vi backend trước khi sửa: `scan-btc-transactions` có đường ghi quà độc lập có thể đi vòng xác minh mới. Bổ sung chặn gán danh tính không verified ở máy quét cho giao dịch sau mốc 2026-12-12T23:17:18Z; không sửa/xác minh lại lịch sử đóng băng. Hàm admin manual-create-donation sẽ giữ vai trò đối soát nhưng phải đợi confirmation. Cần triển khai rõ từng function sử dụng shared helper.
+
+### 13/12/2026 — SAU: nâng cấp BTC (chờ Preview, chưa triển khai production)
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/219 — chưa merge. Đã bổ sung signed intent/verified ownership, satoshi BigInt, mạng/token đúng, BTC một người nhận, confirmed + server acknowledgement trước thành công; lưu yêu cầu và retry ghi nhận không gửi trùng. Scanner gán danh tính verified, không tạo celebration cho ví ngoài; không sửa lịch sử đóng băng.
+- 42 tests frontend, 21 tests Deno đạt; tsgo phạm vi sửa/dependencies và Deno check 3 function đạt. Vòng sửa cuối chạy lại 16 tests orchestration/amount đạt. Build local trước chỉnh thông báo cuối đạt; Cloudflare đang dựng exact-head Preview.
+- Không chuyển BTC thật, không deploy backend production. Preview chỉ kiểm tra giao diện cho tới rollout phối hợp frontend + 3 Edge Functions. Giới hạn HD/change address, 1 confirmation, freshness window và hướng rollback nằm tại docs/native-btc-reliability-2026-12-13/README.md. Đã backup/read-compare source live; chưa thay DB/secrets.

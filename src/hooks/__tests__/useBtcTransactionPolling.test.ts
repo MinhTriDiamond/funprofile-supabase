@@ -61,11 +61,10 @@ describe('fetchAllTxs (vòng #21)', () => {
     expect(ids).toContain(mempoolTx.txid);
     // Giao dịch confirmed ở /txs vẫn được thấy.
     expect(ids).toContain(confirmedTx.txid);
-    // Cả 4 endpoint đều được gọi (2 provider x /txs + /txs/mempool).
+    // Healthy primary uses two requests; secondary is a fallback, not unconditional fan-out.
     expect(seenUrls.some((u) => u.includes('mempool.space') && u.endsWith('/txs/mempool'))).toBe(true);
-    expect(seenUrls.some((u) => u.includes('blockstream.info') && u.endsWith('/txs/mempool'))).toBe(true);
+    expect(seenUrls.some((u) => u.includes('blockstream.info'))).toBe(false);
     expect(seenUrls.some((u) => u.includes('mempool.space') && u.endsWith('/txs'))).toBe(true);
-    expect(seenUrls.some((u) => u.includes('blockstream.info') && u.endsWith('/txs'))).toBe(true);
   });
 
   it('khử trùng cùng txid từ hai provider (chỉ giữ 1)', async () => {

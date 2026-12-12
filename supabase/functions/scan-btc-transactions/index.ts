@@ -1,3 +1,5 @@
+import { verifiedBtcParties } from '../_shared/btcVerifiedParties.ts';
+import { satsToBtc as formatBtcSats } from '../_shared/btcAmount.ts';
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -8,6 +10,8 @@ const MEMPOOL_API = "https://mempool.space/api";
 const BTC_CHAIN_ID = 0;
 const BTC_DECIMALS = 8;
 const MIN_CONFIRMATIONS = 1;
+// New writes only; frozen history is never re-attributed or backfilled by this release.
+const BTC_RELIABILITY_START = Date.parse('2026-12-12T23:17:18Z') / 1000;
 
 interface MempoolTx {
   txid: string;
@@ -44,27 +48,20 @@ function parseSender(tx: MempoolTx): string | null {
  * Parse recipient outputs (exclude change back to sender).
  * Returns list of {address, valueSat} for outputs NOT going back to sender.
  */
-function parseRecipientOutputs(tx: MempoolTx, senderAddr: string | null): Array<{ address: string; valueSat: number }> {
-  const senderNorm = normalizeBtcAddr(senderAddr || "");
-  const results: Array<{ address: string; valueSat: number }> = [];
-  
-  for (const vout of tx.vout) {
-    const addr = vout.scriptpubkey_address;
-    if (!addr) continue;
-    // Skip change outputs (going back to sender)
-    if (normalizeBtcAddr(addr) === senderNorm) continue;
-    results.push({ address: addr, valueSat: vout.value || 0 });
+function parseRecipientOutputs(tx: MempoolTx, senderAddr: string | null): Array<{address:string;valueSat:bigint}> {
+  const sender=normalizeBtcAddr(senderAddr || '');
+  const totals=new Map<string,bigint>();
+  for(const out of tx.vout) {
+    const address=normalizeBtcAddr(out.scriptpubkey_address || '');
+    if(!address || address===sender) continue;
+    if(!Number.isSafeInteger(out.value) || out.value!<0) throw new Error('Invalid BTC output');
+    totals.set(address,(totals.get(address)||0n)+BigInt(out.value!));
   }
-  
-  return results;
+  return [...totals].map(([address,valueSat])=>({address,valueSat}));
 }
 
 /** Convert satoshis to BTC string */
-function satsToBtc(sats: number): string {
-  const btc = sats / 1e8;
-  if (btc === 0) return "0";
-  return btc.toFixed(8).replace(/\.?0+$/, "") || "0";
-}
+function satsToBtc(sats: number | bigint): string { return formatBtcSats(sats); }
 
 /** Sleep helper */
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -78,13 +75,13 @@ async function fetchBtcTxHistory(address: string, fullHistory = false): Promise<
   const MAX_PAGES = fullHistory ? 40 : 1; // 40 * 25 = 1000 tx max
 
   while (pages < MAX_PAGES) {
-    const url = lastTxid
+    const url: string = lastTxid
       ? `${MEMPOOL_API}/address/${address}/txs/chain/${lastTxid}`
       : `${MEMPOOL_API}/address/${address}/txs`;
     let pageTxs: MempoolTx[] | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const res = await fetch(url);
+        const res: Response = await fetch(url, {signal:AbortSignal.timeout(8000),cache:'no-store'});
         if (res.status === 429) { await sleep(1500 * (attempt + 1)); continue; }
         if (!res.ok) { console.error(`Mempool API error for ${address}: ${res.status}`); return all; }
         pageTxs = await res.json();
@@ -138,6 +135,20 @@ Deno.serve(async (req) => {
     } catch { /* ignore */ }
 
     const adminClient = createAdminClient();
+    const shadowClient=adminClient as unknown as Parameters<typeof dispatchBtcResolverShadowLog>[0];
+    const ownerCache=new Map<string,Promise<string|null>>();
+    const verifiedProfileCache=new Map<string,Promise<{id:string;username:string;display_name:string|null;avatar_url:string|null}|null>>();
+    const profileFor=async(id:string|null)=>{
+      if(!id)return null;
+      if(!verifiedProfileCache.has(id)) verifiedProfileCache.set(id,(async()=>{const {data,error}=await adminClient.from('profiles').select('id, username, display_name, avatar_url').eq('id',id).maybeSingle();if(error)throw error;return data;})());
+      return verifiedProfileCache.get(id)!;
+    };
+    const ownerAt=(address:string,at:string)=>{
+      const key=`${address}:${at}`;
+      if(!ownerCache.has(key)) ownerCache.set(key,(async()=>{const {data,error}=await adminClient.rpc('resolve_btc_owner',{p_address:address,p_at:at});if(error)throw error;return data as string|null;})());
+      return ownerCache.get(key)!;
+    };
+
 
     // Get all profiles with btc_address
     let profileQuery = adminClient
@@ -279,7 +290,7 @@ Deno.serve(async (req) => {
         // để backfill được mọi giao dịch quá khứ trên on-chain.
         const confirmedTxs = txs.filter(tx => {
           if (!tx.status.confirmed) return false;
-          if (!tx.status.block_time) return false;
+          if (!tx.status.block_time || tx.status.block_time < BTC_RELIABILITY_START) return false;
           if (fullHistory) return true;
           const txTime = tx.status.block_time * 1000;
           return txTime >= userRegTime;
@@ -324,12 +335,12 @@ Deno.serve(async (req) => {
             const a = normalizeBtcAddr(v.prevout?.scriptpubkey_address);
             if (a) allVinAddrs.add(a);
           }
-          const isSender = Array.from(allVinAddrs).some(a => myAddrSet.has(a));
+          let isSender = Array.from(allVinAddrs).some(a => myAddrSet.has(a));
 
           // Shadow-log (Phase 2, chỉ quan sát): so sánh gán sender hiện tại (map btcToProfile)
           // với resolver mới, 1 lần/tx (không lặp theo output).
           if (senderAddr) {
-            dispatchBtcResolverShadowLog(adminClient, {
+            dispatchBtcResolverShadowLog(shadowClient, {
               address: senderAddr,
               rawAddressLegacySide: senderAddr,
               callSite: "scan-btc-transactions:sender",
@@ -351,15 +362,17 @@ Deno.serve(async (req) => {
 
           for (const output of recipientOutputs) {
             const recipientNorm = normalizeBtcAddr(output.address);
-            const isRecipient = myAddrSet.has(recipientNorm);
+            const parties=await verifiedBtcParties(tx.vin,output.address,address=>ownerAt(address,blockTime));
+            isSender=parties.senderId===profile.id;
+            const isRecipient=parties.recipientId===profile.id;
 
             // Skip if user is neither sender nor recipient of this output
             if (!isSender && !isRecipient) continue;
 
-            const matchedSenderProfile = btcToProfile.get(senderNorm);
-            const matchedRecipientProfile = btcToProfile.get(recipientNorm);
+            const matchedSenderProfile = await profileFor(parties.senderId);
+            const matchedRecipientProfile = await profileFor(parties.recipientId);
 
-            dispatchBtcResolverShadowLog(adminClient, {
+            dispatchBtcResolverShadowLog(shadowClient, {
               address: output.address,
               rawAddressLegacySide: output.address,
               callSite: "scan-btc-transactions:recipient",
@@ -376,10 +389,8 @@ Deno.serve(async (req) => {
             if (existingDonationKeys.has(donationDedupKey)) continue;
 
             const amount = satsToBtc(output.valueSat);
-            const numAmount = parseFloat(amount);
-
-            // Skip dust amounts
-            if (numAmount < 0.00001) continue;
+            // Provider satoshi must be an exact safe integer, never a rounded BTC float.
+            if (output.valueSat < 1000n) continue;
 
             // Skip change-to-self (sender và recipient cùng 1 user → đây là output change của ví HD,
             // không phải donation/transfer thật sự).
@@ -510,6 +521,7 @@ Deno.serve(async (req) => {
             for (const d of dedupedDonations) {
               const isExternal = (d as Record<string, unknown>).is_external as boolean;
               const senderId = d.sender_id as string | null;
+              if(isExternal || !senderId) continue; // External transfers do not create gift posts.
 
               const senderName = (d.metadata as Record<string, unknown>)?.sender_name
                 || (isExternal || !senderId ? "Ví ngoài" : "Unknown");
