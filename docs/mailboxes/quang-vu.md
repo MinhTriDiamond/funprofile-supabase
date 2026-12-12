@@ -1323,3 +1323,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/214 — chưa merge, chờ Cha kiểm tra Preview. Bỏ sticky/top/z-index/blur của wrapper ô tạo bài trong `Feed.tsx`; không đổi chức năng tạo bài hay thanh điều hướng.
 - tsgo cho Feed và dependencies đạt. Kiểm tra layout độc lập bằng Chrome headless với class lấy từ Feed và CSS build: ở 390px và 1280px, cuộn 400px thì ô tạo bài dịch đúng 400px, trở về đầu thì ô trở lại; thanh điều hướng mẫu giữ y=0. Đây là kiểm tra layout, chưa thay cho thử tương tác trên Feed đã đăng nhập.
 - Production build và Cloudflare Preview đang chạy tại thời điểm ghi nhận; chỉ bàn giao sau khi có kết quả. Thay đổi CSS đơn giản, không thêm kiểm thử logic.
+
+### 13/12/2026 — ĐÃ MERGE: ô tạo bài cuộn cùng Feed
+- Cha đã duyệt Preview https://ddf33652.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/214 đã squash merge lúc 02:43 ngày 13/12/2026 (UTC+8), commit `355184fb2f8c3499065cee65bb65806f3204c69d`; nhánh chức năng đã xóa.
+- Kết quả: ô tạo bài cuộn cùng nội dung, không ghim dưới thanh điều hướng; tăng diện tích xem Feed. Giữ chức năng tạo bài và thanh điều hướng chính.
+- Kiểm chứng: tsgo Feed/dependencies đạt; layout độc lập 390px/1280px đạt (cuộn 400px, ô dịch 400px, về đầu trở lại); Cloudflare build/Preview success, HTTP 200. Build local chạy chậm đã dừng sau khi Cloudflare build đạt; không ghi nhận local build thành công. Cha đã kiểm tra Preview thực tế trước merge.
+- Cloudflare tự triển khai main; chưa xác nhận production thành công khi chưa có kết quả deployment. Hồ sơ sau merge nằm trên nhánh `docs/quang-vu-composer-scroll-merge-record`.
+- Tin Telegram: “Quang Vũ — Đã merge #214: ô What's on your mind cuộn cùng Feed, dành thêm diện tích đọc bài/xem ảnh và video; thanh điều hướng giữ nguyên. Cha test Preview đạt; tsgo, kiểm tra layout 390/1280px và build Cloudflare đạt. https://github.com/MinhTriDiamond/funprofile-supabase/pull/214”
