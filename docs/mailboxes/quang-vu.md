@@ -1331,3 +1331,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
 - Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
+
+### 13/12/2026 — ĐÃ MERGE: Home tải lại và về đầu Feed
+- Cha duyệt Preview https://8625f23e.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 đã squash merge lúc 03:01 ngày 13/12/2026 (UTC+8), commit `57d4d55c132e4eae987c2a09ebad4935fcd431b7`; nhánh chức năng đã xóa.
+- Đã sửa nút Home desktop gửi refreshHome như mobile để cuộn về đầu và tải lại trang đầu Feed. Giữ chống tải trùng khi bấm liên tục và không refresh khi Back.
+- Kiểm chứng: 12 tests đạt (nút desktop/mobile thực tế, từ Feed/trang khác, repeated taps, Back, pagination và offline cache); tsgo Navbar/test/dependencies đạt; Cloudflare Preview build success, HTTP 200; Cha đã test Preview trước merge. Không đổi backend hay route.
+- Cloudflare tự triển khai main; trạng thái production cần chờ deployment hoàn tất. Hồ sơ sau merge: nhánh `docs/quang-vu-home-refresh-merge-record`.
+- Tin Telegram: “Quang Vũ — Đã merge #216: bấm Home desktop về đầu Feed và tải nội dung mới, đồng nhất với mobile; chống tải trùng khi bấm liên tục, Back không tự refresh. Cha test Preview đạt; 12 tests, tsgo và build Cloudflare đạt. https://github.com/MinhTriDiamond/funprofile-supabase/pull/216”
