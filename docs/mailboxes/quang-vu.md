@@ -1323,3 +1323,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/214 — chưa merge, chờ Cha kiểm tra Preview. Bỏ sticky/top/z-index/blur của wrapper ô tạo bài trong `Feed.tsx`; không đổi chức năng tạo bài hay thanh điều hướng.
 - tsgo cho Feed và dependencies đạt. Kiểm tra layout độc lập bằng Chrome headless với class lấy từ Feed và CSS build: ở 390px và 1280px, cuộn 400px thì ô tạo bài dịch đúng 400px, trở về đầu thì ô trở lại; thanh điều hướng mẫu giữ y=0. Đây là kiểm tra layout, chưa thay cho thử tương tác trên Feed đã đăng nhập.
 - Production build và Cloudflare Preview đang chạy tại thời điểm ghi nhận; chỉ bàn giao sau khi có kết quả. Thay đổi CSS đơn giản, không thêm kiểm thử logic.
+
+### 13/12/2026 — TRƯỚC: nút Home refresh và về đầu Feed
+- Cha xác nhận Telegram. Nhánh `fix/quang-vu-home-feed-refresh` từ origin/main mới nhất.
+- Phạm vi: kiểm tra Home desktop/mobile, nối đúng tín hiệu refresh và scroll của Feed; kiểm thử Home khi đang ở Feed/từ trang khác, bấm liên tục và Back. Không đổi route hay backend. Preview trước merge.
+
+### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
+- Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
