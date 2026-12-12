@@ -1318,3 +1318,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — TRƯỚC: ô tạo bài cuộn cùng Feed
 - Cha xác nhận đã gửi Telegram. Bé thực hiện trên nhánh `fix/quang-vu-feed-composer-scroll` từ main mới nhất.
 - Phạm vi: bỏ ghim hàng tạo bài “What's on your mind?” trong Feed để cuộn khỏi màn hình cùng nội dung; giữ điều hướng chính. Kiểm tra mobile/desktop, typecheck và build; Preview trước merge.
+
+### 13/12/2026 — SAU: ô tạo bài cuộn cùng Feed (chờ Preview)
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/214 — chưa merge, chờ Cha kiểm tra Preview. Bỏ sticky/top/z-index/blur của wrapper ô tạo bài trong `Feed.tsx`; không đổi chức năng tạo bài hay thanh điều hướng.
+- tsgo cho Feed và dependencies đạt. Kiểm tra layout độc lập bằng Chrome headless với class lấy từ Feed và CSS build: ở 390px và 1280px, cuộn 400px thì ô tạo bài dịch đúng 400px, trở về đầu thì ô trở lại; thanh điều hướng mẫu giữ y=0. Đây là kiểm tra layout, chưa thay cho thử tương tác trên Feed đã đăng nhập.
+- Production build và Cloudflare Preview đang chạy tại thời điểm ghi nhận; chỉ bàn giao sau khi có kết quả. Thay đổi CSS đơn giản, không thêm kiểm thử logic.
