@@ -1331,3 +1331,12 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
 - Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
+
+### 13/12/2026 — TRƯỚC: rà soát gửi BTC thật
+- Cha xác nhận Telegram. Nhánh `audit/quang-vu-native-btc-send` từ main mới nhất.
+- Bé rà soát UI Bitcoin/BTCB, ví, số dư, địa chỉ, phí, ký/gửi, xác nhận/lịch sử và kiểm thử; đưa báo cáo bằng chứng và ưu tiên nâng cấp. Không gửi tiền thật, không đổi backend/DB hay logic giao dịch trong đợt audit này.
+
+### 13/12/2026 — SAU: rà soát gửi BTC thật
+- Audit tại main `57d4d55`. Kết luận chưa đủ bằng chứng ổn định production: có QR/BIP21 + ví ngoài và verify server, nhưng ưu tiên sửa nhận nhầm tx cũ/người gửi, false-success/confirmed từ mempool, mạng-token/single-recipient và cancel in-flight.
+- Hồ sơ `docs/native-btc-send-audit-2026-12-13/README.md`; harness riêng 4/4 assertion an toàn fail tái hiện đúng vấn đề. Bộ chọn lọc hiện có 47 pass/1 skip/1 fail vì DNS backend, không kết luận quyền production hỏng. Runner đầu include rộng đã dừng/chạy lại tách biệt; không dùng kết quả ngoài phạm vi.
+- Không gửi BTC thật, không sửa app/DB/Edge Function, không điều chỉnh lịch sử đóng băng. Thiếu telemetry và E2E mainnet nên chưa có tỷ lệ thành công/chi phí thực đo. Nhánh audit chỉ tài liệu và harness; không merge thay đổi sản phẩm trong đợt này.
