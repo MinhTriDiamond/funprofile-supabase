@@ -222,3 +222,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Nhánh: fix/btc-gift-ui-cleanup
   - Người làm: chỉ Angel Muse làm việc này.
   - Kết quả: Hoàn thành ngày 12/12/2026. PR code #196 đã merge (nhánh fix/btc-gift-ui-cleanup, squash e6b4046a). 2 file sửa (src/components/donations/gift-dialog/BtcWalletPanel.tsx, GiftConfirmStep.tsx): bỏ nút "Tôi đã gửi xong" (cả lúc thường và lúc hết 20 phút chờ) và nút "Đóng", chỉ còn nút "Huỷ" và "Quay lại". Quét TypeScript: 0 lỗi trong 2 file đã sửa. Preview gate PASSED lúc 00:52 ngày 12/12/2026 (preview 485c2f16 boot bình thường, dữ liệu thật, không màn hình lỗi). Production đã deploy bản mới (bundle index-DPpDomSP.js, HTTP 200) và kiểm chứng bằng trình duyệt sạch lúc 01:00 ngày 12/12/2026: fun.rich boot bình thường, dữ liệu thật (Honor Board 1.985 thành viên, $1.44M, 168 gifts), không màn hình lỗi, 0 ảnh hỏng trong các khung đã kiểm tra. Không đổi logic, backend, hay flag btc_manual_confirm_enabled (vẫn 'false').
+
+## #20
+- Tiêu đề: Hạ mức gửi Bitcoin tối thiểu xuống 0.00001 BTC
+- Ngày bắt đầu: 12/12/2026
+- Trạng thái: đang làm.
+- Nội dung:
+  - Hiện trạng: Mức gửi Bitcoin tối thiểu đang là 0.0001 BTC (10.000 sats), đặt từ vòng #18 trong MIN_SEND_AMOUNT_BY_TOKEN (src/lib/minSendValidation.ts). Trí đã nạp 0.00030675 BTC vào ví MetaMask (Bridge đổi 15 BSC-USD sang 0.00030675 BTC, đã xác nhận trên blockchain lúc 22:45 ngày 11/12/2026) và muốn gửi thử một món nhỏ cho @funrich_build. Mức tối thiểu hiện tại 0.0001 BTC hơi cao cho test.
+  - Thay đổi: Hạ mức gửi Bitcoin tối thiểu từ 0.0001 BTC xuống 0.00001 BTC (1.000 sats, trên ngưỡng dust 546 sats). Chỉ đổi con số mức tối thiểu của Bitcoin, nhất quán ở mọi chỗ dùng nó. Không đổi mức tối thiểu CAMLY (1) hay token khác. Không đổi logic gửi, không đổi backend, không đổi xác minh, không đổi flag nào.
+  - Nhánh: fix/btc-min-send-000001
+  - Người làm: chỉ Angel Muse làm việc này.
