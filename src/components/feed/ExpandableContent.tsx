@@ -1,95 +1,78 @@
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { linkifyText } from '@/utils/linkifyText';
 
-
 interface ExpandableContentProps {
   content: string;
+  /** Fallback when layout is unavailable (for example a hidden feed tab). */
   maxLength?: number;
   maxLines?: number;
   className?: string;
   renderText?: (text: string) => React.ReactNode;
 }
 
-export const ExpandableContent = ({ 
-  content, 
-  maxLength = 300, 
-  maxLines = 5,
-  className,
-  renderText,
+export const ExpandableContent = ({
+  content, maxLength = 300, maxLines = 5, className, renderText,
 }: ExpandableContentProps) => {
-  const [isExpanded, setIsExpanded] = useState(false);
   const { t } = useLanguage();
-  // Check if content exceeds limits
-  const lineCount = content.split('\n').length;
-  const isLongContent = content.length > maxLength || lineCount > maxLines;
+  const id = useId();
+  const textRef = useRef<HTMLParagraphElement>(null);
+  // Bind expansion to the content so a recycled/updated card starts collapsed.
+  const [expandedContent, setExpandedContent] = useState<string | null>(null);
+  const [measurement, setMeasurement] = useState<{ content: string; lines: number; height: number; overflow: boolean } | null>(null);
+  const lines = Math.max(1, maxLines);
+  const isExpanded = expandedContent === content;
+  const measured = measurement?.content === content && measurement.lines === lines ? measurement : null;
+  const isLongContent = measured?.overflow ?? (content.length > maxLength || content.split('\n').length > lines);
 
-  // If content is short, just render it directly
-  const render = renderText || linkifyText;
-
-  if (!isLongContent) {
-    return (
-      <div className={cn("", className)}>
-        <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed select-text cursor-text">
-          {render(content)}
-        </p>
-      </div>
-    );
-  }
-
-  // Truncate content for collapsed view
-  const getTruncatedContent = () => {
-    const lines = content.split('\n');
-    
-    // If too many lines, truncate by lines first
-    if (lines.length > maxLines) {
-      const truncatedByLines = lines.slice(0, maxLines).join('\n');
-      // Also check character limit on truncated lines
-      if (truncatedByLines.length > maxLength) {
-        return truncatedByLines.substring(0, maxLength);
-      }
-      return truncatedByLines;
-    }
-    
-    // Otherwise truncate by character count
-    return content.substring(0, maxLength);
-  };
-
-  const truncatedContent = getTruncatedContent();
+  useLayoutEffect(() => {
+    const text = textRef.current;
+    if (!text) return;
+    const measure = () => {
+      // Measure the full paragraph inside the clipped wrapper, not a substring.
+      // Hidden panels are remeasured by ResizeObserver when made visible.
+      if (!text.clientWidth || !text.scrollHeight) return;
+      const lineHeight = parseFloat(getComputedStyle(text).lineHeight) || 24.375;
+      const height = lineHeight * lines;
+      const overflow = text.scrollHeight > height + 1;
+      setMeasurement(previous => previous?.content === content && previous.lines === lines
+        && previous.height === height && previous.overflow === overflow
+        ? previous : { content, lines, height, overflow });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(text);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [content, lines, renderText]);
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn('min-w-0', className)}>
       <div
-        className={cn(
-          "overflow-hidden transition-all duration-300 ease-out",
-          !isExpanded && "max-h-[200px]"
-        )}
+        id={id}
+        className="overflow-hidden text-[15px]"
+        style={!isExpanded ? { maxHeight: measured ? `${measured.height}px` : `${lines * 1.625}em` } : undefined}
       >
-        <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed select-text cursor-text">
-          {isExpanded ? render(content) : render(truncatedContent)}
-          {!isExpanded && (
-            <span className="text-muted-foreground">...</span>
-          )}
+        <p ref={textRef} className="whitespace-pre-wrap break-words text-[15px] leading-relaxed select-text cursor-text [overflow-wrap:anywhere]">
+          {(renderText || linkifyText)(content)}
         </p>
       </div>
-      
-      {/* See More / Show Less Button */}
-      <button
-        onClick={() => setIsExpanded(!isExpanded)}
-        className={cn(
-          "font-bold text-[15px] transition-colors duration-200 min-h-[44px] px-1",
-          "text-amber-500 hover:text-amber-400 active:text-amber-600",
-          "select-none touch-manipulation"
-        )}
-        style={{
-          WebkitTapHighlightColor: 'transparent',
-        }}
-      >
-        {isExpanded ? t('seeLess') : t('seeMore')}
-      </button>
-
+      {isLongContent && (
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-controls={id}
+          onClick={event => {
+            event.stopPropagation();
+            setExpandedContent(isExpanded ? null : content);
+          }}
+          className="min-h-[44px] py-1 text-[15px] font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm select-none touch-manipulation"
+        >
+          {!isExpanded && <span aria-hidden="true">… </span>}
+          {isExpanded ? t('seeLess') : t('seeMore')}
+        </button>
+      )}
     </div>
   );
 };
-

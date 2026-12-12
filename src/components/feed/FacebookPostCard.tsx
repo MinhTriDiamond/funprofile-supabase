@@ -167,6 +167,7 @@ const FacebookPostCardComponent = ({
         {post.content && (
           <PostContentBlock
             content={post.content}
+            hasMedia={hasNativeMedia}
             shareUrl={getAbsolutePostShareUrl(post)}
             onOpenShare={() => setShowShareDialog(true)}
           />
@@ -223,11 +224,12 @@ const FacebookPostCardComponent = ({
 
 interface PostContentBlockProps {
   content: string;
+  hasMedia: boolean;
   shareUrl: string;
   onOpenShare: () => void;
 }
 
-const PostContentBlock = ({ content, shareUrl, onOpenShare }: PostContentBlockProps) => {
+const PostContentBlock = ({ content, hasMedia, shareUrl, onOpenShare }: PostContentBlockProps) => {
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -278,7 +280,7 @@ const PostContentBlock = ({ content, shareUrl, onOpenShare }: PostContentBlockPr
         className={`px-4 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded-sm ${selectionClass}`}
         {...longPress}
       >
-        <ExpandableContent content={content} maxLength={300} maxLines={5} />
+        <ExpandableContent content={content} maxLength={300} maxLines={hasMedia ? 3 : 5} />
         <PostTranslation content={content} />
       </div>
       {menuOpen && (

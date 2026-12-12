@@ -1293,3 +1293,6 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR #198 đã có bản sửa hữu hạn 8 giây, instance/canvas riêng, deadline/hidden/pagehide/reduced-motion cleanup, giảm hạt mobile; caller dùng isOpen/data.id để mở lại đúng vòng đời. Card vẫn mở để đọc. Không thay tiền/giao dịch/DB.
 - 14 tests đạt; build local đạt 1m27s; tsgo riêng các tệp sửa + regression/Vite declarations đạt. tsgo toàn repo còn lỗi ngoài phạm vi (Stream tests/Deno/admin), đã ghi rõ.
 - https://github.com/MinhTriDiamond/funprofile-supabase/pull/198. Cloudflare đang dựng Preview commit a1938d6; chưa merge. Chưa kiểm chứng trực quan production.
+
+### 13/12/2026 — TRƯỚC: bố cục preview bài đăng
+- Cha xác nhận Telegram. Nhánh fix/quang-vu-post-preview-layout từ origin/main. Kiểm tra/hoàn thiện thu gọn chữ, Xem thêm/Thu gọn và bố cục ảnh/video/album trên Feed/trang cá nhân desktop/mobile. Giữ nội dung gốc; test và Preview trước merge; không đổi backend.
