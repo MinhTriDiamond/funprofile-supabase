@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { DonationReceivedCard, DonationReceivedData } from './DonationReceivedCard';
-import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { getGiftTokenLabel } from '@/lib/giftTokenLabel';
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { DonationReceivedCard, DonationReceivedData } from "./DonationReceivedCard";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getGiftTokenLabel } from "@/lib/giftTokenLabel";
 
 type RawDonation = {
   id: string;
+  recipient_id: string;
+  status: string;
+  card_viewed_at?: string | null;
   amount: string;
   token_symbol: string;
   chain_id?: number | null;
@@ -17,205 +20,211 @@ type RawDonation = {
   created_at: string;
 };
 
-const LS_KEY = 'donation_celebration_seen_ids_v1';
-
-function readSeenIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return new Set(Array.isArray(arr) ? arr : []);
-  } catch {
-    return new Set();
+const LEGACY_SEEN_KEY = "donation_celebration_seen_ids_v1";
+const seenKey = (userId: string) => `donation_celebration_seen_ids_v2:${userId}`;
+function readSeen(userId: string): Set<string> {
+  const ids = new Set<string>();
+  for (const key of [LEGACY_SEEN_KEY, seenKey(userId)]) {
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(parsed))
+        parsed.forEach((id) => {
+          if (typeof id === "string") ids.add(id);
+        });
+    } catch {
+      /* Storage is optional; the in-memory queue still deduplicates. */
+    }
   }
+  return ids;
 }
-
-function persistSeen(id: string) {
-  try {
-    const set = readSeenIds();
-    set.add(id);
-    // keep last 200
-    const arr = Array.from(set).slice(-200);
-    localStorage.setItem(LS_KEY, JSON.stringify(arr));
-  } catch {
-    // ignore
-  }
-}
+const FIELDS =
+  "id, recipient_id, status, card_viewed_at, amount, token_symbol, chain_id, sender_id, sender_address, is_external, message, tx_hash, created_at";
 
 export const DonationReceivedNotification = () => {
   const { userId } = useCurrentUser();
-  const [current, setCurrent] = useState<DonationReceivedData | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [current, setCurrent] = useState<{ owner: string; data: DonationReceivedData } | null>(
+    null,
+  );
+  const closeRef = useRef<(() => void) | null>(null);
 
-  // queue of raw donation rows waiting to be displayed
-  const queueRef = useRef<RawDonation[]>([]);
-  const enqueuedIdsRef = useRef<Set<string>>(new Set());
-  const showingRef = useRef(false);
-
-  const enqueue = useCallback((row: RawDonation) => {
-    if (!row?.id) return;
-    if (row.is_external) return;
-    if (!row.sender_id) return;
-    if (enqueuedIdsRef.current.has(row.id)) return;
-    const seen = readSeenIds();
-    if (seen.has(row.id)) return;
-    enqueuedIdsRef.current.add(row.id);
-    queueRef.current.push(row);
-    void tryShowNext();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const tryShowNext = useCallback(async () => {
-    if (showingRef.current) return;
-    const next = queueRef.current.shift();
-    if (!next || !userId) return;
-    showingRef.current = true;
-
-    try {
-      // fetch sender profile
-      let senderProfile: any = null;
-      if (next.sender_id) {
-        const { data } = await supabase
-          .from('public_profiles')
-          .select('full_name, display_name, username, avatar_url')
-          .eq('id', next.sender_id)
-          .maybeSingle();
-        senderProfile = data;
-      }
-
-      const shortenAddr = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-      const senderUsername =
-        senderProfile?.username ||
-        senderProfile?.full_name ||
-        (next.sender_address ? shortenAddr(next.sender_address) : 'Ví ngoài');
-      const senderDisplayName =
-        senderProfile?.display_name || senderProfile?.full_name || senderUsername;
-
-      const { data: recipientProfile } = await supabase
-        .from('public_profiles')
-        .select('full_name, display_name, username, avatar_url')
-        .eq('id', userId)
-        .maybeSingle();
-
-      const recipientUsername =
-        recipientProfile?.username || recipientProfile?.full_name || 'Bạn';
-      const recipientDisplayName =
-        recipientProfile?.display_name ||
-        recipientProfile?.full_name ||
-        recipientProfile?.username ||
-        'Bạn';
-
-      setCurrent({
-        id: next.id,
-        amount: next.amount,
-        tokenSymbol: getGiftTokenLabel(next.token_symbol, next.chain_id),
-        chainId: next.chain_id ?? null,
-        senderUsername,
-        senderDisplayName,
-        senderAvatarUrl: senderProfile?.avatar_url,
-        senderId: next.sender_id || '',
-        recipientId: userId,
-        recipientUsername,
-        recipientDisplayName,
-        recipientAvatarUrl: recipientProfile?.avatar_url,
-
-        message: next.message,
-        txHash: next.tx_hash,
-        createdAt: next.created_at,
-      });
-      setIsOpen(true);
-    } catch (err) {
-      console.error('[DonationReceivedNotification] show failed', err);
-      showingRef.current = false;
-      // try next item after small delay to avoid infinite loop
-      setTimeout(() => void tryShowNext(), 500);
-    }
-  }, [userId]);
-
-  // 1) Backlog: pull unseen confirmed donations on mount/login
   useEffect(() => {
+    setCurrent(null);
+    closeRef.current = null;
     if (!userId) return;
+    // Everything in this session belongs to this user. Cleanup invalidates late
+    // profile/backlog responses before a different account can see them.
     let cancelled = false;
-    (async () => {
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from('donations')
-        .select('id, amount, token_symbol, chain_id, sender_id, sender_address, is_external, message, tx_hash, created_at')
-        .eq('recipient_id', userId)
-        .eq('status', 'confirmed')
-        .is('card_viewed_at', null)
-        .eq('is_external', false)
-        .not('sender_id', 'is', null)
-        .gte('created_at', sevenDaysAgo)
-        .order('created_at', { ascending: true })
-        .limit(20);
+    let showing: RawDonation | null = null;
+    let hydrating = false;
+    let fetching = false;
+    let nextTimer: ReturnType<typeof setTimeout> | undefined;
+    const queue: RawDonation[] = [];
+    const enqueued = new Set<string>();
+    const seen = readSeen(userId);
+    const eligible = (row: RawDonation) =>
+      row?.id &&
+      row.recipient_id === userId &&
+      row.status === "confirmed" &&
+      !row.card_viewed_at &&
+      !row.is_external &&
+      !!row.sender_id;
 
-      if (cancelled) return;
-      if (error) {
-        console.error('[DonationReceivedNotification] backlog error', error);
-        return;
+    const showNext = async () => {
+      if (cancelled || hydrating || showing || document.hidden) return;
+      const next = queue.shift();
+      if (!next) return;
+      hydrating = true;
+      try {
+        const [sender, recipient] = await Promise.all([
+          supabase
+            .from("public_profiles")
+            .select("full_name, display_name, username, avatar_url")
+            .eq("id", next.sender_id!)
+            .maybeSingle(),
+          supabase
+            .from("public_profiles")
+            .select("full_name, display_name, username, avatar_url")
+            .eq("id", userId)
+            .maybeSingle(),
+        ]);
+        if (cancelled) return;
+        // A tab hidden while profile lookup was in flight must not open a modal.
+        if (document.hidden) {
+          queue.unshift(next);
+          return;
+        }
+        const senderUsername =
+          sender.data?.username ||
+          sender.data?.full_name ||
+          (next.sender_address
+            ? `${next.sender_address.slice(0, 6)}...${next.sender_address.slice(-4)}`
+            : "FUN Profile");
+        const recipientUsername = recipient.data?.username || recipient.data?.full_name || "Bạn";
+        showing = next;
+        setCurrent({
+          owner: userId,
+          data: {
+            id: next.id,
+            amount: next.amount,
+            tokenSymbol: getGiftTokenLabel(next.token_symbol, next.chain_id),
+            chainId: next.chain_id ?? null,
+            senderUsername,
+            senderDisplayName:
+              sender.data?.display_name || sender.data?.full_name || senderUsername,
+            senderAvatarUrl: sender.data?.avatar_url,
+            senderId: next.sender_id!,
+            recipientId: userId,
+            recipientUsername,
+            recipientDisplayName:
+              recipient.data?.display_name || recipient.data?.full_name || recipientUsername,
+            recipientAvatarUrl: recipient.data?.avatar_url,
+            message: next.message,
+            txHash: next.tx_hash,
+            createdAt: next.created_at,
+          },
+        });
+      } catch (error) {
+        enqueued.delete(next.id); // Retry on the next backlog check, not a hot loop.
+        if (!cancelled) nextTimer = setTimeout(() => void showNext(), 350);
+        console.warn("[DonationReceivedNotification] profile lookup failed", error);
+      } finally {
+        hydrating = false;
       }
-      (data || []).forEach((row) => enqueue(row as RawDonation));
-    })();
-    return () => {
-      cancelled = true;
     };
-  }, [userId, enqueue]);
-
-  // 2) Realtime: listen for new INSERTs
-  useEffect(() => {
-    if (!userId) return;
-
+    const enqueue = (row: RawDonation) => {
+      if (cancelled || !eligible(row) || seen.has(row.id) || enqueued.has(row.id)) return;
+      enqueued.add(row.id);
+      queue.push(row);
+      void showNext();
+    };
+    const refresh = async () => {
+      if (cancelled || fetching || document.hidden) return;
+      fetching = true;
+      try {
+        const { data, error } = await supabase
+          .from("donations")
+          .select(FIELDS)
+          .eq("recipient_id", userId)
+          .eq("status", "confirmed")
+          .is("card_viewed_at", null)
+          .or("is_external.is.null,is_external.eq.false")
+          .not("sender_id", "is", null)
+          .gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (cancelled) return;
+        if (error) {
+          console.warn("[DonationReceivedNotification] backlog error", error);
+          return;
+        }
+        [...(data || [])].reverse().forEach((row) => enqueue(row as RawDonation));
+      } catch (error) {
+        if (!cancelled) console.warn("[DonationReceivedNotification] refresh failed", error);
+      } finally {
+        fetching = false;
+      }
+    };
+    closeRef.current = () => {
+      if (cancelled || !showing) return;
+      const id = showing.id;
+      seen.add(id);
+      try {
+        localStorage.setItem(seenKey(userId), JSON.stringify([...seen].slice(-200)));
+      } catch {
+        /* optional */
+      }
+      showing = null;
+      setCurrent(null);
+      // Advance independently of the persistence request; slow network must not
+      // hold every subsequent gift behind the closed card.
+      nextTimer = setTimeout(() => void showNext(), 350);
+      void (async () => {
+        try {
+          const { error } = await supabase
+            .from("donations")
+            .update({ card_viewed_at: new Date().toISOString() })
+            .eq("id", id)
+            .eq("recipient_id", userId);
+          if (error) console.warn("[DonationReceivedNotification] mark viewed failed", error);
+        } catch (error) {
+          console.warn("[DonationReceivedNotification] mark viewed failed", error);
+        }
+      })();
+    };
+    const onResume = () => {
+      if (!document.hidden) {
+        void showNext();
+        void refresh();
+      }
+    };
     const channel = supabase
       .channel(`donation-received-${userId}`)
       .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'donations',
-          filter: `recipient_id=eq.${userId}`,
-        },
-        (payload) => {
-          enqueue(payload.new as RawDonation);
-        }
+        "postgres_changes",
+        { event: "*", schema: "public", table: "donations", filter: `recipient_id=eq.${userId}` },
+        (payload) => enqueue(payload.new as RawDonation),
       )
-      .subscribe();
-
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void refresh();
+      });
+    void refresh();
+    const poll = setInterval(() => void refresh(), 30000);
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
+    window.addEventListener("online", onResume);
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      closeRef.current = null;
+      clearInterval(poll);
+      if (nextTimer) clearTimeout(nextTimer);
+      queue.length = 0;
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
+      window.removeEventListener("online", onResume);
+      void supabase.removeChannel(channel);
     };
-  }, [userId, enqueue]);
+  }, [userId]);
 
-  const handleClose = useCallback(async () => {
-    setIsOpen(false);
-    const closingId = current?.id;
-    setCurrent(null);
-
-    if (closingId) {
-      persistSeen(closingId);
-      try {
-        await supabase
-          .from('donations')
-          .update({ card_viewed_at: new Date().toISOString() })
-          .eq('id', closingId);
-      } catch (err) {
-        console.warn('[DonationReceivedNotification] mark viewed failed', err);
-      }
-    }
-
-    showingRef.current = false;
-    // show next after card close animation
-    setTimeout(() => void tryShowNext(), 350);
-  }, [current?.id, tryShowNext]);
-
-  if (!current) return null;
-
-  return (
-    <DonationReceivedCard
-      isOpen={isOpen}
-      onClose={handleClose}
-      data={current}
-    />
-  );
+  if (!current || current.owner !== userId) return null;
+  return <DonationReceivedCard isOpen onClose={() => closeRef.current?.()} data={current.data} />;
 };

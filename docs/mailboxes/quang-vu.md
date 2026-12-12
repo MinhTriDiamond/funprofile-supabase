@@ -1306,3 +1306,11 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cha phản hồi PR #210 mới gọn chữ nhưng ảnh dọc/album còn quá cao. Tiếp tục cùng nhánh: giới hạn tổng vùng media theo viewport và phần header/text/footer, giữ ảnh/video đầy đủ trong khung và mở viewer bản lớn. Chưa merge.
 
 - Sửa tiếp #210: thêm PostPreviewFrame tính budget media từ viewport và chrome thẻ, chừa điều hướng; ảnh/album/video cùng giới hạn, gallery lớn không bị giới hạn. Không crop ảnh ở CDN. 12 tests + tsgo phần sửa đạt; local Chrome 10 trường hợp mobile/desktop cho thẻ mẫu đầy đủ 720/796px ở viewport900, không pageerror. Ảnh compact-* trong hồ sơ. Chưa merge, chờ Preview mới.
+
+### 13/12/2026 — TRƯỚC: nhận quà toàn ứng dụng
+- Cha xác nhận Telegram. Nhánh fix/quang-vu-global-gift-notifications từ origin/main. Điều tra listener/backlog/realtime khi đang Feed; sửa thông báo global, confirmed-only, queue/dedupe và auth lifecycle. Không đổi chuyển tiền/DB/backend; giữ hiệu ứng 8 giây; test/typecheck/build/Preview trước merge.
+
+### 13/12/2026 — SAU: nhận quà toàn ứng dụng (chờ Preview)
+- Bé đã sửa callback giữ userId cũ, nghe cả cập nhật confirmed, tải bù khi kết nối/tab trở lại, queue/dedupe theo tài khoản và hủy tác vụ cũ khi đổi user. Không sửa chuyển tiền/DB/backend; giữ confetti 8 giây.
+- PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/212 — **chưa merge**. Cloudflare đang tạo Preview; gửi link cho Cha kiểm tra từ Feed trước merge.
+- Kiểm chứng: 15 tests đạt; tsgo phạm vi component/test và dependency đạt; production build đạt (1 phút 12 giây). Kiểm thử mock Supabase, chưa truy vết giao dịch production. Hồ sơ: `docs/global-gift-notifications-2026-12-13/README.md`.
