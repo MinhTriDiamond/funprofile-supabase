@@ -28,6 +28,9 @@ import { playCelebrationMusic, stopCelebrationMusic } from '@/lib/celebrationSou
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 
+/** Hiển thị lời nhắn liền mạch 1 đoạn: gộp mọi ký tự xuống dòng thành 1 khoảng trắng. Chỉ đổi hiển thị, dữ liệu đã lưu không đổi. */
+const singleLineMessage = (m: string) => m.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ').trim();
+
 export interface DonationReceivedData {
   id: string;
   amount: string;
@@ -141,7 +144,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[440px] sm:max-w-[552px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: 'min(90vh, 100dvh)',
@@ -243,7 +246,7 @@ export const DonationReceivedCard = ({
                 <div
                   className="mt-3 px-3 text-left text-[10px] leading-snug font-normal text-emerald-800"
                 >
-                  <GiftMessageContent message={data.message} />
+                  <GiftMessageContent message={singleLineMessage(data.message)} />
                 </div>
               )}
             </div>
