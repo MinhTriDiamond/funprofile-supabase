@@ -241,7 +241,7 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-2 px-3 text-left text-xs leading-snug font-normal text-primary"
+                  className="mt-2 px-3 text-left text-[10px] leading-snug font-normal text-primary"
                 >
                   <GiftMessageContent message={data.message} />
                 </div>
