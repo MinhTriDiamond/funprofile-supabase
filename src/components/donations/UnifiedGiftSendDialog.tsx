@@ -1244,7 +1244,7 @@ export const UnifiedGiftSendDialog = ({
             <p className="text-sm font-medium">{celebrationData.amount} {celebrationData.tokenSymbol}</p>
             {externalTransferResults.map(({recipient, txHash: receiptHash, error}) => <div key={recipient.id} className="break-all rounded-lg border p-3 text-sm">
               <p>{recipient.isExternal ? 'Ví ngoài FUN.Rich' : `@${recipient.username}`}</p>
-              <p className="font-mono">{recipient.walletAddress}</p>
+              <p className="font-mono">{shortenAddr(recipient.walletAddress)}</p>
               {receiptHash && <a className="text-primary underline" href={getBscScanTxUrlByChain(receiptHash, selectedChainId)} target="_blank" rel="noopener noreferrer">{receiptHash}</a>}
               {error && <p className="text-destructive">{error}</p>}
             </div>)}

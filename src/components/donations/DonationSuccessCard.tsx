@@ -177,13 +177,11 @@ export const DonationSuccessCard = ({
           style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
         >
           <div ref={cardRef} className="bg-white rounded-2xl overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
-            {/* Header */}
+            {/* Header - chỉ còn logo (đã bỏ dòng biên nhận và mã biên nhận) */}
             <div className="px-4 pt-5 pb-2 text-center bg-white">
               <div className="flex justify-center mb-1.5">
                 <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
               </div>
-              <div className="text-sm font-extrabold text-emerald-800 tracking-wide">{t('donationReceiptHeader')}</div>
-              <div className="text-[11px] text-emerald-600 font-mono">#{data.id?.slice(0, 16)}</div>
             </div>
 
             <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
@@ -193,8 +191,7 @@ export const DonationSuccessCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
             >
-              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
+              <div className="whitespace-nowrap text-xs sm:text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
             </div>
 
             {/* Avatars */}
@@ -269,7 +266,7 @@ export const DonationSuccessCard = ({
                     textAlign: 'left',
                   }}
                 >
-                  <GiftMessageContent message={data.message} className="text-sm" />
+                  <GiftMessageContent message={data.message} className="text-xs leading-snug" />
                 </div>
               )}
             </div>

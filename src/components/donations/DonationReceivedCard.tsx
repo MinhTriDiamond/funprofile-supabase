@@ -156,13 +156,11 @@ export const DonationReceivedCard = ({
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
             }}
           >
-            {/* Header */}
+            {/* Header - chỉ còn logo (đã bỏ dòng biên nhận và mã biên nhận) */}
             <div className="px-4 pt-5 pb-2 text-center relative bg-white">
               <div className="flex justify-center mb-1.5">
                 <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
               </div>
-              <div className="text-sm font-extrabold tracking-wide" style={{ color: '#047857' }}>{t('donationReceiptHeader')}</div>
-              <div className="text-[11px] font-mono" style={{ color: '#059669' }}>#{data.id?.slice(0, 16)}</div>
             </div>
 
             <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
@@ -172,8 +170,7 @@ export const DonationReceivedCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
             >
-              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
+              <div className="whitespace-nowrap text-xs sm:text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
             </div>
 
             {/* Avatars */}
@@ -244,7 +241,7 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-3 px-3 text-left text-sm font-normal text-primary"
+                  className="mt-2 px-3 text-left text-xs leading-snug font-normal text-primary"
                 >
                   <GiftMessageContent message={data.message} />
                 </div>

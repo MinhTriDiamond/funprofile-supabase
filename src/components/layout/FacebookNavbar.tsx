@@ -14,7 +14,6 @@ import {
   Home,
   Users,
   MessageCircle,
-  Menu,
   Wallet,
   Film,
   User,
@@ -38,7 +37,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Sheet,
   SheetContent,
-  SheetTrigger,
 } from '@/components/ui/sheet';
 import {
   DropdownMenu,
@@ -105,36 +103,27 @@ export const AppNavbar = () => {
       <div className="h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
         {/* Left Section - Menu Button & Logo & Search */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
-          {/* Menu Button - Left of Logo (Mobile/Tablet only) */}
+          {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
           {isMobileOrTablet && (
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-              <SheetTrigger asChild>
-                <button 
-                  className="fun-icon-btn flex-shrink-0"
-                  aria-label={t('navMenu')}
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-              </SheetTrigger>
               <SheetContent side="left" className="w-[300px] max-w-[100vw] p-4 overflow-y-auto">
                 <LeftSidebar onItemClick={() => setIsSidebarOpen(false)} />
               </SheetContent>
             </Sheet>
           )}
 
-          {/* Logo - use direct path for consistency across all environments */}
+          {/* Logo - bấm để mở menu trên mobile/tablet, về trang chủ trên desktop */}
           <img
             src="/fun-profile-logo-40.webp"
             alt="FUN Profile"
             width={36}
             height={36}
             className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full cursor-pointer flex-shrink-0"
-            onClick={() => navigate('/')}
+            onClick={() => { if (isMobileOrTablet) setIsSidebarOpen(true); else navigate('/'); }}
+            title={isMobileOrTablet ? t('navMenu') : 'FUN Profile'}
             loading="eager"
           />
-          <div className="hidden sm:block">
-            <InlineSearch />
-          </div>
+          <InlineSearch />
         </div>
 
         {/* Center Section - Navigation (Desktop only, hidden on tablet) */}
@@ -230,12 +219,10 @@ export const AppNavbar = () => {
 
         {/* Right Section - Actions */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
-          {/* Search button for mobile */}
-          <div className="sm:hidden">
-            <InlineSearch />
-          </div>
-
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
+
+          {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
+          {isMobileOrTablet && <ValentineMusicButton variant="mobile" />}
 
           {/* Notification for mobile/tablet */}
           {isMobileOrTablet && <NotificationDropdown />}

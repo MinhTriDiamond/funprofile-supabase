@@ -4,7 +4,6 @@ import { PencilLine, CirclePlus, Clapperboard, Video, Wallet } from 'lucide-reac
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { GiftNavButton } from '@/components/donations/GiftNavButton';
-import { ValentineMusicButton } from './ValentineMusicButton';
 
 export function HeaderGridMenu({ isLoggedIn, onStartLive }: { isLoggedIn: boolean; onStartLive: () => void }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +41,6 @@ export function HeaderGridMenu({ isLoggedIn, onStartLive }: { isLoggedIn: boolea
           <button type="button" className="fun-icon-btn-gold" aria-label={t('navWallet')} onClick={() => go('/wallet')}><Wallet className="h-5 w-5 text-gold" /></button>
           <span>{t('navWallet')}</span>
         </div>
-        <div className="flex min-w-0 flex-col items-center gap-2"><ValentineMusicButton variant="desktop" /><span>{t('musicControl')}</span></div>
       </div>
     </PopoverContent>
   </Popover>;
