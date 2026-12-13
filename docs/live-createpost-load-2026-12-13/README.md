@@ -26,3 +26,7 @@ Nhánh `fix/quang-vu-live-createpost-load`, base main `d1a7167`. Không thay bac
 ## Khôi phục và triển khai
 
 Cloudflare Preview trước merge, sau đó main tự deploy. Tab cũ đang kẹt cần tải lại bản mới. Rollback bằng PR revert frontend, không có migration/Edge Function. Không thay tài khoản hoặc bản ghi livestream.
+
+## Preview đã kiểm chứng
+
+Cloudflare code `09e9cd7` SUCCESS: https://3b29475a.funprofile-supabase.pages.dev . Chrome riêng import `FacebookCreatePost-DBL-aJYR.js` và `PreLivePage-DnpRf6yl.js`: HTTP200/application/javascript, exports component function; không pageerror hoặc asset trả HTML. Đây là kiểm tra tải module, chưa phải test đăng nhập/camera/phát live thực tế. PR #229 chờ Cha thử hộp chọn Webcam/OBS trước merge. Commit hồ sơ sau code không thay runtime.
