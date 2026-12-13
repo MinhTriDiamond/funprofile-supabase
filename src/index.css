@@ -1189,3 +1189,8 @@ html {
   object-fit: contain;
 }
 .post-media-viewer .media-viewer-content > * { min-height: 0; }
+
+/* Album previews fill each tile. Fullscreen viewer retains object-contain. */
+.post-preview-card [data-post-preview-media] > div > .grid[data-photo-layout] img {
+  object-fit: cover;
+}

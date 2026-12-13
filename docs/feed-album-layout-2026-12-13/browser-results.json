@@ -1,0 +1,692 @@
+[
+  {
+    "width": 390,
+    "count": 1,
+    "wide": 0,
+    "layout": "single",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 388,
+        "h": 520,
+        "iw": 388,
+        "ih": 520,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 2,
+    "wide": 0,
+    "layout": "two-columns",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 193.5,
+        "h": 520,
+        "iw": 193.5,
+        "ih": 520,
+        "fit": "cover"
+      },
+      {
+        "x": 194.5,
+        "y": 0,
+        "w": 193.5,
+        "h": 520,
+        "iw": 193.5,
+        "ih": 520,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 2,
+    "wide": 1,
+    "layout": "two-wide",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 388,
+        "h": 259.5,
+        "iw": 388,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 388,
+        "h": 259.5,
+        "iw": 388,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 3,
+    "wide": 0,
+    "layout": "three-portrait",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 258,
+        "h": 520,
+        "iw": 258,
+        "ih": 520,
+        "fit": "cover"
+      },
+      {
+        "x": 259,
+        "y": 0,
+        "w": 129,
+        "h": 259.5,
+        "iw": 129,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 259,
+        "y": 260.5,
+        "w": 129,
+        "h": 259.5,
+        "iw": 129,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 3,
+    "wide": 1,
+    "layout": "three-wide",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 388,
+        "h": 259.5,
+        "iw": 388,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 194.5,
+        "y": 260.5,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 4,
+    "wide": 0,
+    "layout": "four",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 194.5,
+        "y": 0,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 194.5,
+        "y": 260.5,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 5,
+    "wide": 0,
+    "layout": "five",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 193.484375,
+        "h": 259.5,
+        "iw": 193.484375,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 194.484375,
+        "y": 0,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 128.65625,
+        "h": 259.5,
+        "iw": 128.65625,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 129.65625,
+        "y": 260.5,
+        "w": 128.671875,
+        "h": 259.5,
+        "iw": 128.671875,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 259.328125,
+        "y": 260.5,
+        "w": 128.65625,
+        "h": 259.5,
+        "iw": 128.65625,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "count": 8,
+    "wide": 0,
+    "layout": "five",
+    "grid": {
+      "width": 388,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 193.484375,
+        "h": 259.5,
+        "iw": 193.484375,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 194.484375,
+        "y": 0,
+        "w": 193.5,
+        "h": 259.5,
+        "iw": 193.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 128.65625,
+        "h": 259.5,
+        "iw": 128.65625,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 129.65625,
+        "y": 260.5,
+        "w": 128.671875,
+        "h": 259.5,
+        "iw": 128.671875,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 259.328125,
+        "y": 260.5,
+        "w": 128.65625,
+        "h": 259.5,
+        "iw": 128.65625,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 1,
+    "wide": 0,
+    "layout": "single",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 698,
+        "h": 520,
+        "iw": 698,
+        "ih": 520,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 2,
+    "wide": 0,
+    "layout": "two-columns",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 348.5,
+        "h": 520,
+        "iw": 348.5,
+        "ih": 520,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 0,
+        "w": 348.5,
+        "h": 520,
+        "iw": 348.5,
+        "ih": 520,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 2,
+    "wide": 1,
+    "layout": "two-wide",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 698,
+        "h": 259.5,
+        "iw": 698,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 698,
+        "h": 259.5,
+        "iw": 698,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 3,
+    "wide": 0,
+    "layout": "three-portrait",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 464.65625,
+        "h": 520,
+        "iw": 464.65625,
+        "ih": 520,
+        "fit": "cover"
+      },
+      {
+        "x": 465.65625,
+        "y": 0,
+        "w": 232.328125,
+        "h": 259.5,
+        "iw": 232.328125,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 465.65625,
+        "y": 260.5,
+        "w": 232.328125,
+        "h": 259.5,
+        "iw": 232.328125,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 3,
+    "wide": 1,
+    "layout": "three-wide",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 698,
+        "h": 259.5,
+        "iw": 698,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 260.5,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 4,
+    "wide": 0,
+    "layout": "four",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 260.5,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 5,
+    "wide": 0,
+    "layout": "five",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 233,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 466,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "count": 8,
+    "wide": 0,
+    "layout": "five",
+    "grid": {
+      "width": 698,
+      "height": 520
+    },
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 349.5,
+        "y": 0,
+        "w": 348.5,
+        "h": 259.5,
+        "iw": 348.5,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 0,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 233,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      },
+      {
+        "x": 466,
+        "y": 260.5,
+        "w": 232,
+        "h": 259.5,
+        "iw": 232,
+        "ih": 259.5,
+        "fit": "cover"
+      }
+    ],
+    "overflow": false,
+    "viewerFit": "contain",
+    "errors": []
+  }
+]
