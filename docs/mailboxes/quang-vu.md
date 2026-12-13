@@ -1331,3 +1331,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — SAU: sửa Home desktop (chờ Preview)
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/216 — chưa merge. Nguyên nhân: Home AppNavbar chỉ navigate('/') còn useHomeButtonRefresh cần state.refreshHome; mobile đã gửi state này. Đã nối đúng tín hiệu desktop, dùng replace khi ở Home, giữ các nút khác và Back.
 - Kiểm chứng: 12 tests đạt (nút Home desktop/mobile thực tế từ Feed/trang khác, bấm liên tục, Back, reset phân trang/tải trang đầu, giữ cache khi lỗi mạng); tsgo cho Navbar/test/dependencies đạt. Cloudflare đang build Preview, chờ Cha test trước merge. Không đổi backend hay route.
+
+### 13/12/2026 — TRƯỚC: trình xem ảnh/video kèm bài viết
+- Cha xác nhận đã gửi Telegram. Nhánh `feat/quang-vu-post-media-viewer` từ origin/main.
+- Kiểm tra viewer hiện có, nâng cấp mở đúng ảnh/video vừa bấm, duyệt album bằng mũi tên/phím/vuốt; desktop media lớn và bài viết/bình luận bên phải, mobile bố cục thích ứng. Dừng video khi đổi/đóng, giữ vị trí Feed. Áp dụng Feed/trang cá nhân, không đổi backend. Test/typecheck và Cloudflare Preview trước merge. Bitcoin PR #219 tiếp tục tạm dừng, không đưa vào nhánh này.

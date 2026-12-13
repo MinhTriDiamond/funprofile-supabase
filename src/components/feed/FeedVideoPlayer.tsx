@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { FacebookVideoPlayer } from '@/components/ui/FacebookVideoPlayer';
 import { VideoErrorBoundary } from '@/components/ui/VideoErrorBoundary';
 import { videoPlaybackCoordinator } from './videoPlaybackCoordinator';
-import { Download, Play } from 'lucide-react';
+import { Download, Play, Maximize2 } from 'lucide-react';
 import { downloadChunkedVideo, downloadCloudflareMp4, downloadDirectMp4 } from '@/utils/chunkedVideoDownload';
 import { lazyNamedWithChunkRecovery } from '@/lib/appUpdateRecovery';
 import { debugLivePost, isLivePostDebugEnabled } from './livePostDebug';
@@ -58,6 +58,7 @@ export interface FeedVideoPlayerProps {
   /** Static, control-free tile that opens the full gallery player. */
   previewOnly?: boolean;
   onError?: (code?: number) => void;
+  onOpenViewer?: () => void;
 }
 
 export const FeedVideoPlayer = memo(({
@@ -71,6 +72,7 @@ export const FeedVideoPlayer = memo(({
   compact = false,
   previewOnly = false,
   onError,
+  onOpenViewer,
 }: FeedVideoPlayerProps) => {
   const { t } = useLanguage();
   const autoId = useId();
@@ -245,7 +247,17 @@ export const FeedVideoPlayer = memo(({
         className
       )}
       data-feed-video-id={coordId}
+      onClickCapture={event => {
+        if (onOpenViewer && event.target instanceof HTMLElement && !event.target.closest('button, input, a, [role="slider"]')) {
+          event.preventDefault(); event.stopPropagation(); onOpenViewer();
+        }
+      }}
     >
+      {onOpenViewer && <button type="button" aria-label={t('mdgOpenVideo', { index: 1, count: 1 })}
+        onClick={event => { event.stopPropagation(); onOpenViewer(); }}
+        className={cn("absolute top-2 z-30 rounded-full bg-media/75 p-2 text-media-foreground hover:bg-media focus-visible:ring-2 focus-visible:ring-ring", isLiveReplay ? "left-2" : "right-2")}>
+        <Maximize2 className="h-5 w-5" />
+      </button>}
       {/* Layer 1: Blurred backdrop �€” poster img or gradient (NEVER a <video>) */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         {safePoster ? (
