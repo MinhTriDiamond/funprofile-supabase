@@ -1,0 +1,37 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { PostCard } from '../FacebookPostCard';
+vi.mock('@/i18n/LanguageContext',()=>({useLanguage:()=>({t:(k:string)=>k})}));
+vi.mock('@/hooks/live/useLivePostMediaHydration',()=>({useLivePostMediaHydration:()=>({})}));
+vi.mock('@/hooks/live/useLiveReplayStatus',()=>({useLiveReplayStatus:()=>null}));
+vi.mock('../postPlaybackResolver',()=>({getPostPlayback:()=>({status:'none'})}));
+vi.mock('@/hooks/usePostStats',()=>({usePostStats:()=>({likeCount:0,commentCount:0,shareCount:0,currentReaction:null,reactionCounts:[],handleReactionChange:vi.fn(),incrementCommentCount:vi.fn(),setShareCount:vi.fn()})}));
+vi.mock('../PostHeader',()=>({PostHeader:()=> <header>Author</header>}));
+vi.mock('../PostFooter',()=>({PostFooter:({onToggleComments}: {onToggleComments:()=>void})=> <button onClick={onToggleComments}>Comments</button>}));
+vi.mock('../PostMedia', async()=>{const {MediaGrid}=await import('../MediaGrid');return{PostMedia:()=> <MediaGrid media={[{url:'/image.png',type:'image'}]}/>}});
+vi.mock('../CommentSection',()=>({CommentSection:()=> <textarea aria-label="draft"/>}));
+vi.mock('../PostTranslation',()=>({PostTranslation:()=>null}));
+vi.mock('../EditPostDialog',()=>({EditPostDialog:()=>null}));
+vi.mock('../ShareDialog',()=>({ShareDialog:()=>null}));
+vi.mock('../ImageViewer',()=>({ImageViewer:()=>null}));
+vi.mock('../LinkPreviewCard',()=>({LinkPreviewCard:()=>null,extractFirstUrl:()=>null}));
+vi.mock('@/modules/live/components/LiveChatReplay',()=>({LiveChatReplay:()=>null}));
+vi.mock('@/lib/appUpdateRecovery',()=>({lazyNamedWithChunkRecovery:()=>()=>null}));
+vi.mock('../FeedVideoPlayer',()=>({FeedVideoPlayer:()=>null}));
+vi.mock('@/components/ui/LazyImage',()=>({LazyImage:({src,alt}:{src:string;alt:string})=><img src={src} alt={alt}/>}));
+afterEach(()=>cleanup());
+it('moves one existing comment draft into the media details and back without remounting',()=>{
+ render(<PostCard post={{id:'p',content:'Original full post',created_at:'2026-12-13T00:00:00Z',user_id:'u',image_url:'/image.png',profiles:{username:'author',avatar_url:null}}} currentUserId="u" onPostDeleted={()=>{}}/>);
+ fireEvent.click(screen.getByText('Comments'));
+ const draft=screen.getByRole('textbox',{name:'draft'});
+ fireEvent.change(draft,{target:{value:'Keep my draft'}});
+ fireEvent.click(screen.getByRole('button',{name:'mdgOpenImage'}));
+ expect(screen.getByRole('complementary').contains(draft)).toBe(true);
+ expect(screen.getByRole('textbox',{name:'draft'})).toBe(draft);
+ expect((draft as HTMLTextAreaElement).value).toBe('Keep my draft');
+ fireEvent.click(screen.getByRole('button',{name:'close'}));
+ expect(screen.queryByRole('complementary')).toBeNull();
+ expect(screen.getByRole('textbox',{name:'draft'})).toBe(draft);
+ expect((draft as HTMLTextAreaElement).value).toBe('Keep my draft');
+});

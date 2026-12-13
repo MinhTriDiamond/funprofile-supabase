@@ -348,6 +348,9 @@ const chunk = {
   nmgNoMembersFound: 'No members found',
   trkExploreCommunity: 'Explore the Light Community',
   cmiOptionsTitle: 'Comment options',
+  mdgViewerTitle: 'Photo and video viewer',
+  mdgPostDetails: 'Post and comments',
+  mdgChooseMedia: 'View media {index} of {count}',
 } as const;
 
 export default chunk;

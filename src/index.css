@@ -1179,3 +1179,13 @@ html {
 .post-preview-card [data-post-preview-media] > div > .grid img {
   object-fit: contain;
 }
+
+/* Full media viewer uses its own viewport budget, independent of feed previews. */
+.post-media-viewer .media-viewer-content > *,
+.post-media-viewer .media-viewer-content video,
+.post-media-viewer .media-viewer-content img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.post-media-viewer .media-viewer-content > * { min-height: 0; }

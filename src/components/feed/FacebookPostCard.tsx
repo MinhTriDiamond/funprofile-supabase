@@ -1,3 +1,4 @@
+import { PostMediaViewerContext } from './PostMediaViewerContext';
 import { PostPreviewFrame } from './PostPreviewFrame';
 import { useState, useCallback, useRef, memo, useMemo } from 'react';
 import { toast } from 'sonner';
@@ -87,6 +88,8 @@ const FacebookPostCardComponent = ({
     return m?.url || null;
   }, [effectivePost.video_url, effectivePost.media_urls]);
 
+  const [mediaViewerOpen, setMediaViewerOpen] = useState(false);
+  const [mediaCommentTarget, setMediaCommentTarget] = useState<HTMLDivElement | null>(null);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [hasOpenedComments, setHasOpenedComments] = useState(false);
@@ -175,12 +178,31 @@ const FacebookPostCardComponent = ({
         )}
 
         <div data-post-preview-media>
+        <PostMediaViewerContext.Provider value={{
+          onOpenChange: open => { setMediaViewerOpen(open); if (open) setHasOpenedComments(true); },
+          renderDetails: close => <>
+            <PostHeader post={effectivePost} currentUserId={currentUserId} isPinned={isPinned}
+              canShowPinOption={false} isDeleting={isDeleting} onCopyLink={handleCopyLink}
+              onEdit={() => { close(); setShowEditDialog(true); }} onDelete={handleDelete} />
+            {post.content && <div className="px-4 pb-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+              <ExpandableContent content={post.content} maxLines={12} maxLength={1000} />
+              <PostTranslation content={post.content} />
+            </div>}
+            <PostFooter post={post} currentUserId={currentUserId} likeCount={likeCount} commentCount={commentCount}
+              shareCount={shareCount} currentReaction={currentReaction} reactionCounts={reactionCounts}
+              onToggleComments={() => mediaCommentTarget?.querySelector<HTMLTextAreaElement>('textarea')?.focus()}
+              onReactionChange={handleReactionChange} onShareClick={() => { close(); setShowShareDialog(true); }}
+              downloadableVideoUrl={downloadableVideoUrl} />
+            <div ref={setMediaCommentTarget} />
+          </>,
+        }}>
         <PostMedia
           post={effectivePost}
           showHeartAnimation={showHeartAnimation}
           onHeartComplete={() => setShowHeartAnimation(false)}
           onDoubleTap={handleMediaDoubleTap}
         />
+        </PostMediaViewerContext.Provider>
 
         </div>
 
@@ -201,14 +223,16 @@ const FacebookPostCardComponent = ({
         />
 
         {hasOpenedComments && (
-          <div data-post-comments hidden={!showComments} className="border-t border-border px-4 py-3">
+          <RetainedPostContent target={mediaViewerOpen ? mediaCommentTarget : null} reserveSpace={false}>
+          <div data-post-comments hidden={!showComments && !mediaViewerOpen} className="border-t border-border px-4 py-3">
             {showComments && (post.post_type === 'live' || post.post_type === 'live_replay') && post.metadata?.live_session_id && (
               <div className="max-h-[300px] rounded-lg overflow-hidden border border-border mb-3">
                 <LiveChatReplay sessionId={post.metadata.live_session_id} />
               </div>
             )}
-            <CommentSection postId={post.id} onCommentAdded={incrementCommentCount} disableRealtime={disableRealtime || !showComments} composerContainer={composer} spotlight={showComments} />
+            <CommentSection postId={post.id} onCommentAdded={incrementCommentCount} disableRealtime={disableRealtime || (!showComments && !mediaViewerOpen)} composerContainer={mediaViewerOpen ? null : composer} spotlight={showComments && !mediaViewerOpen} />
           </div>
+          </RetainedPostContent>
         )}
         </div>
       </PostPreviewFrame>

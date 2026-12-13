@@ -348,6 +348,9 @@ const chunk = {
   nmgNoMembersFound: 'Không tìm thấy thành viên',
   trkExploreCommunity: 'Khám phá cộng đồng ánh sáng',
   cmiOptionsTitle: 'Tùy chọn bình luận',
+  mdgViewerTitle: 'Trình xem ảnh và video',
+  mdgPostDetails: 'Bài viết và bình luận',
+  mdgChooseMedia: 'Xem ảnh hoặc video {index}/{count}',
 } as const;
 
 export default chunk;
