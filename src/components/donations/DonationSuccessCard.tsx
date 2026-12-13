@@ -1,5 +1,5 @@
-import { GiftMessageContent } from './GiftMessageContent';
 import { useState, useRef, useEffect } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -55,6 +55,21 @@ interface DonationSuccessCardProps {
   onClose: () => void;
   data: DonationCardData;
 }
+
+// Vòng #25: khung vàng bo tròn + nền xanh mint nhạt (tone FUN Profile).
+// Khung giãn theo chiều cao nội dung: không đặt chiều cao cố định cho thẻ,
+// lời nhắn hiện đầy đủ, không cuộn riêng bên trong.
+const goldFrameStyle: CSSProperties = {
+  background:
+    'linear-gradient(135deg, #b45309 0%, #f59e0b 20%, #fde68a 40%, #d97706 60%, #fbbf24 80%, #92400e 100%)',
+};
+const mintCardStyle: CSSProperties = {
+  background: 'linear-gradient(180deg, #f0fdf9 0%, #ecfdf5 55%, #d1fae5 100%)',
+};
+const gemStyle: CSSProperties = {
+  background: 'linear-gradient(135deg, #7dd3fc 0%, #2563eb 100%)',
+  boxShadow: '0 0 0 1.5px #fde68a, 0 1px 4px rgba(0,0,0,0.25)',
+};
 
 export const DonationSuccessCard = ({
   isOpen,
@@ -153,15 +168,16 @@ export const DonationSuccessCard = ({
     ? `${data.txHash.slice(0, 10)}...${data.txHash.slice(-8)}`
     : '';
 
-  // Dynamic font size for amount - scale down for long numbers
+  // Số tiền: 1 thẻ chỉ 1 loại tiền, số và tên token to như nhau trên 1 dòng.
+  // Tên token thống nhất (CAMLY/FUN/USDT/BNB/BTC), không logo token.
   const formattedAmount = Number(data.amount).toLocaleString(numLocale, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
-  const amountText = `${formattedAmount} ${data.tokenSymbol}`;
+  const displayToken = getGiftTokenBaseSymbol(data.tokenSymbol);
+  const amountText = `${formattedAmount} ${displayToken}`;
   const amountFontSize = amountText.length > 20 ? 'text-xl' : amountText.length > 14 ? 'text-2xl' : 'text-3xl';
-  const baseTokenSymbol = getGiftTokenBaseSymbol(data.tokenSymbol);
   const txUrl = data.chainId != null ? getExplorerTxUrl(data.txHash, data.chainId) : getBscScanTxUrl(data.txHash, data.tokenSymbol);
   const networkLabel = data.chainId != null
     ? getChainDisplayName(data.chainId)
-    : baseTokenSymbol === 'BTC'
+    : getGiftTokenBaseSymbol(data.tokenSymbol) === 'BTC'
       ? 'BTC'
       : 'BSC';
 
@@ -172,225 +188,223 @@ export const DonationSuccessCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[400px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[400px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-visible sm:overflow-visible sm:w-[94vw] inset-x-0 mx-auto [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 sm:[&>button]:-top-2 sm:[&>button]:-right-2 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:shadow-md [&>button]:w-6 [&>button]:h-6 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100"
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
         >
-          <div ref={cardRef} className="bg-white rounded-2xl overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
-            {/* Header */}
-            <div className="px-4 pt-5 pb-2 text-center bg-white">
-              <div className="flex justify-center mb-1.5">
-                <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
-              </div>
-              <div className="text-sm font-extrabold text-emerald-800 tracking-wide">{t('donationReceiptHeader')}</div>
-              <div className="text-[11px] text-emerald-600 font-mono">#{data.id?.slice(0, 16)}</div>
-            </div>
-
-            <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
-
-            {/* Gift banner */}
-            <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
-            >
-              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
-            </div>
-
-            {/* Avatars */}
-            <div className="mx-3 mt-3 flex items-center justify-center gap-3">
-              <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #fca5a5' }}>
-                  <AvatarImage src={data.senderAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-sm">
-                    {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center w-full min-w-0">
-                  <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.senderDisplayName || data.senderUsername}</div>
-                  {data.senderUsername && (
-                    <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.senderUsername}</div>
-                  )}
+          <div
+            className="overflow-y-auto flex-1 px-3 pt-3"
+            style={{
+              fontFamily: 'system-ui, sans-serif',
+              paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+            }}
+          >
+            {/* ===== Thẻ quà chính: 1 cột logo -> tiêu đề -> người gửi/nhận -> số tiền -> lời nhắn ===== */}
+            {/* cardRef chỉ ôm thẻ quà chính để Lưu Hình không lấy khung dưới. */}
+            <div ref={cardRef} className="relative rounded-[28px] p-[3px]" style={goldFrameStyle}>
+              <div className="absolute w-2.5 h-2.5 rotate-45 -top-[5px] -left-[5px]" style={gemStyle} />
+              <div className="absolute w-2.5 h-2.5 rotate-45 -top-[5px] -right-[5px]" style={gemStyle} />
+              <div className="absolute w-2.5 h-2.5 rotate-45 -bottom-[5px] -left-[5px]" style={gemStyle} />
+              <div className="absolute w-2.5 h-2.5 rotate-45 -bottom-[5px] -right-[5px]" style={gemStyle} />
+              <div className="rounded-[25px] px-3 pt-4 pb-4" style={mintCardStyle}>
+                {/* (1) Logo FUN Profile thật */}
+                <div className="flex justify-center">
+                  <img src={funPlayLogo} alt="FUN Profile" className="w-14 h-14 rounded-full object-cover" style={{ boxShadow: '0 0 0 2px #fef3c7, 0 0 0 4px #f59e0b' }} />
                 </div>
-              </div>
-
-              <div className="shrink-0">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center"
-                  style={{ background: 'linear-gradient(135deg, #059669, #10b981)', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>
-                  <ArrowRight className="w-4 h-4 text-white" />
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #6ee7b7' }}>
-                  <AvatarImage src={data.recipientAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-sm">
-                    {(data.recipientDisplayName || data.recipientUsername)?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center w-full min-w-0">
-                  <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.recipientDisplayName || data.recipientUsername}</div>
-                  {data.recipientUsername && (
-                    <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.recipientUsername}</div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Amount */}
-            <div className="mx-3 mt-3 text-center py-3">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                {baseTokenSymbol === 'CAMLY' ? (
-                  <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
-                ) : (
-                  <span className="text-2xl">💰</span>
-                )}
-                <span
-                  className={`${amountFontSize} font-black tracking-tight break-all`}
-                  style={{
-                    background: 'linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    filter: 'drop-shadow(0 1px 3px rgba(4,78,59,0.3))',
-                  }}
-                >
-                  {formattedAmount} {data.tokenSymbol}
-                </span>
-              </div>
-              <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
-              {data.message && (
+                {/* (2) Tiêu đề trên 1 dòng */}
                 <div
-                  className="mt-2 text-xs px-3 py-2 rounded-xl"
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #fde68a',
-                    color: '#d97706',
-                    wordBreak: 'break-word',
-                    textAlign: 'left',
-                  }}
+                  className="mt-3 rounded-full px-3 py-2 text-center"
+                  style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)' }}
                 >
-                  <GiftMessageContent message={data.message} className="text-sm" />
+                  <div className="whitespace-nowrap text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-200">{t('giftBannerTitle')}</div>
                 </div>
-              )}
-            </div>
+                {/* (3) Người gửi - người nhận và (4) số tiền, hộp quà + vương miện kẹp 2 bên */}
+                <div className="relative mt-3 px-9">
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 text-[28px] leading-none" role="img" aria-label="gift">🎁</span>
+                  <span className="absolute right-0 top-1/2 -translate-y-1/2 text-[28px] leading-none" role="img" aria-label="crown">👑</span>
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
+                      <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #fca5a5' }}>
+                        <AvatarImage src={data.senderAvatarUrl || undefined} />
+                        <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-sm">
+                          {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="text-center w-full min-w-0">
+                        <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.senderDisplayName || data.senderUsername}</div>
+                        {data.senderUsername && (
+                          <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.senderUsername}</div>
+                        )}
+                      </div>
+                    </div>
 
-            <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
+                    <div className="shrink-0">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center"
+                        style={{ background: 'linear-gradient(135deg, #059669, #10b981)', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>
+                        <ArrowRight className="w-4 h-4 text-white" />
+                      </div>
+                    </div>
 
-            {/* Details */}
-            <div className="mx-3 mt-2 rounded-xl overflow-hidden border border-gray-100">
-              <div className="divide-y divide-gray-100">
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
-                  <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Clock className="w-3 h-3" />{t('timeLabel')}</span>
-                  <span className="text-xs font-bold text-emerald-800">
-                    {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
-                  <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Link2 className="w-3 h-3" />TX Hash</span>
-                  <a
-                    href={txUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs font-mono font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+                    <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
+                      <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #6ee7b7' }}>
+                        <AvatarImage src={data.recipientAvatarUrl || undefined} />
+                        <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-sm">
+                          {(data.recipientDisplayName || data.recipientUsername)?.[0]?.toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="text-center w-full min-w-0">
+                        <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.recipientDisplayName || data.recipientUsername}</div>
+                        {data.recipientUsername && (
+                          <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.recipientUsername}</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="mt-3 rounded-xl px-3 py-3 text-center"
+                    style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 60%, #059669 100%)' }}
                   >
-                    {shortTxHash}
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                    <span
+                      className={`${amountFontSize} font-black tracking-tight break-all text-amber-200`}
+                      style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' }}
+                    >
+                      {formattedAmount} {displayToken}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
-                  <span className="text-xs font-semibold text-emerald-700">{t('networkLabel')}</span>
-                  <span className="text-xs font-bold text-emerald-800">
-                    {networkLabel}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
-                  <span className="text-xs font-semibold text-emerald-700">{t('statusLabel')}</span>
-                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {t('statusSuccess')}
-                  </span>
-                </div>
+                {/* (5) Lời nhắn: toàn bộ 1 khối, font đồng nhất, hiện đầy đủ, không cuộn riêng */}
+                {data.message && (
+                  <div
+                    className="mt-3 px-3 py-2.5 rounded-xl text-left text-sm leading-relaxed"
+                    style={{ background: 'rgba(255,255,255,0.7)', border: '1.5px solid #a7f3d0', color: '#022c22' }}
+                  >
+                    <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{data.message}</div>
+                  </div>
+                )}
+
+                {data.lightScoreEarned > 0 && (
+                  <div className="mt-2 rounded-xl px-3 py-2 text-center"
+                    style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', border: '1px solid #6ee7b7' }}>
+                    <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      +{data.lightScoreEarned} {t('lightScoreEarnedMsg')}
+                    </div>
+                  </div>
+                )}
+
+                {siblings.length > 0 && (
+                  <div className="mt-2 rounded-xl px-3 py-2"
+                    style={{ background: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%)', border: '1px solid #f0abfc' }}>
+                    <div className="text-[11px] font-extrabold text-fuchsia-800 mb-1.5 flex items-center gap-1">
+                      🎁 {language === 'vi' ? 'Các biên nhận cùng đợt tặng' : 'Other receipts in this gift batch'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {siblings.map((s) => {
+                        const amt = Number(s.amount).toLocaleString(numLocale, { maximumFractionDigits: 8 });
+                        const tokenLabel = getGiftTokenLabel(s.token_symbol, s.chain_id);
+                        const url = s.chain_id != null ? getExplorerTxUrl(s.tx_hash, s.chain_id) : getBscScanTxUrl(s.tx_hash, s.token_symbol);
+                        return (
+                          <a
+                            key={s.id}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 bg-white border border-fuchsia-200 rounded-full px-2 py-1 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50"
+                          >
+                            {getGiftTokenBaseSymbol(tokenLabel) === 'CAMLY' && <img src={camlyLogo} alt="" className="w-3.5 h-3.5" />}
+                            <span>{amt} {tokenLabel}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {data.lightScoreEarned > 0 && (
-              <div className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-                style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', border: '1px solid #6ee7b7' }}>
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  +{data.lightScoreEarned} {t('lightScoreEarnedMsg')}
-                </div>
-              </div>
-            )}
-
-            {siblings.length > 0 && (
-              <div className="mx-3 mt-2 rounded-xl px-3 py-2"
-                style={{ background: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%)', border: '1px solid #f0abfc' }}>
-                <div className="text-[11px] font-extrabold text-fuchsia-800 mb-1.5 flex items-center gap-1">
-                  🎁 {language === 'vi' ? 'Các biên nhận cùng đợt tặng' : 'Other receipts in this gift batch'}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {siblings.map((s) => {
-                    const amt = Number(s.amount).toLocaleString(numLocale, { maximumFractionDigits: 8 });
-                    const tokenLabel = getGiftTokenLabel(s.token_symbol, s.chain_id);
-                    const url = s.chain_id != null ? getExplorerTxUrl(s.tx_hash, s.chain_id) : getBscScanTxUrl(s.tx_hash, s.token_symbol);
-                    return (
+            {/* ===== Khung dưới tách riêng, cùng nền mint như khung trên ===== */}
+            <div className="relative mt-4 rounded-[24px] p-[3px]" style={goldFrameStyle}>
+              <div className="rounded-[21px] px-3 py-3" style={mintCardStyle}>
+                {/* Chi tiết giao dịch */}
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #a7f3d0' }}>
+                  <div className="divide-y divide-emerald-200">
+                    <div className="flex justify-between items-center px-3 py-2">
+                      <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Clock className="w-3 h-3" />{t('timeLabel')}</span>
+                      <span className="text-xs font-bold text-emerald-800">
+                        {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center px-3 py-2">
+                      <span className="text-xs font-semibold text-emerald-700">{t('networkLabel')}</span>
+                      <span className="text-xs font-bold text-emerald-800">
+                        {networkLabel}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center px-3 py-2">
+                      <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Link2 className="w-3 h-3" />TX Hash</span>
                       <a
-                        key={s.id}
-                        href={url}
+                        href={txUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 bg-white border border-fuchsia-200 rounded-full px-2 py-1 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50"
+                        className="text-xs font-mono font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
                       >
-                        {getGiftTokenBaseSymbol(tokenLabel) === 'CAMLY' && <img src={camlyLogo} alt="" className="w-3.5 h-3.5" />}
-                        <span>{amt} {tokenLabel}</span>
+                        {shortTxHash}
                         <ExternalLink className="w-3 h-3" />
                       </a>
-                    );
-                  })}
+                    </div>
+                    <div className="flex justify-between items-center px-3 py-2">
+                      <span className="text-xs font-semibold text-emerald-700">{t('statusLabel')}</span>
+                      <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {t('statusSuccess')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Banner Trao sung túc - Nhận hạnh phúc */}
+                <div
+                  className="mt-2 rounded-full px-3 py-2 text-center"
+                  style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)' }}
+                >
+                  <div className="text-xs font-extrabold text-amber-200">{t('abundanceHappiness')}</div>
+                </div>
+
+                {/* Hành động */}
+                <div data-action-buttons className="mt-3 space-y-2">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 gap-1 border-emerald-300 text-emerald-800 font-semibold hover:bg-emerald-50 text-[11px] rounded-full h-9"
+                      onClick={handleCopyTx}
+                    >
+                      {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copied ? t('copiedTxLabel') : t('copyTxLabel')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 gap-1 border-emerald-300 text-emerald-800 font-semibold hover:bg-emerald-50 text-[11px] rounded-full h-9"
+                      onClick={handleSaveImage}
+                      disabled={isSaving}
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      {isSaving ? t('savingImageBtn') : t('saveImageLabel')}
+                    </Button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5 border-emerald-300 text-emerald-700 font-semibold hover:bg-emerald-50 text-xs rounded-full h-9"
+                    onClick={handleClose}
+                  >
+                    {t('closeBtnText')}
+                  </Button>
                 </div>
               </div>
-            )}
-
-            {/* Footer banner */}
-            <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)', border: '1px solid #fde68a' }}
-            >
-              <div className="text-xs font-extrabold text-amber-800">{t('abundanceHappiness')}</div>
-            </div>
-
-            {/* Actions */}
-            <div data-action-buttons className="mx-3 mt-3 mb-4 space-y-2">
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1 border-gray-300 text-gray-600 font-semibold hover:bg-gray-50 text-[11px] rounded-full h-8"
-                  onClick={handleCopyTx}
-                >
-                  {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? t('copiedTxLabel') : t('copyTxLabel')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1 border-gray-300 text-gray-600 font-semibold hover:bg-gray-50 text-[11px] rounded-full h-8"
-                  onClick={handleSaveImage}
-                  disabled={isSaving}
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  {isSaving ? t('savingImageBtn') : t('saveImageLabel')}
-                </Button>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full gap-1.5 border-emerald-300 text-emerald-700 font-semibold hover:bg-emerald-50 text-xs rounded-full h-8"
-                onClick={handleClose}
-              >
-                {t('closeBtnText')}
-              </Button>
             </div>
           </div>
         </DialogContent>
