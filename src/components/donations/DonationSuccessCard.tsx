@@ -31,6 +31,9 @@ import { playCelebrationMusic } from '@/lib/celebrationSounds';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
+/** Hiển thị lời nhắn liền mạch 1 đoạn: gộp mọi ký tự xuống dòng thành 1 khoảng trắng. Chỉ đổi hiển thị, dữ liệu đã lưu không đổi. */
+const singleLineMessage = (m: string) => m.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ').trim();
+
 export interface DonationCardData {
   id: string;
   amount: string;
@@ -172,7 +175,7 @@ export const DonationSuccessCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[440px] sm:max-w-[552px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
         >
@@ -265,7 +268,7 @@ export const DonationSuccessCard = ({
                     textAlign: 'left',
                   }}
                 >
-                  <GiftMessageContent message={data.message} className="text-[10px] leading-snug" />
+                  <GiftMessageContent message={singleLineMessage(data.message)} className="text-[10px] leading-snug" />
                 </div>
               )}
             </div>
