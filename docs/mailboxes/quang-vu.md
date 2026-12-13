@@ -1340,3 +1340,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/220 — chưa merge. Desktop media lớn/bài viết bên phải; mobile media trên/chi tiết dưới; duyệt đúng album bằng mũi tên/phím/vuốt, video đơn mở lớn. Giữ chung reactions và một CommentSection để không mất bản nháp; dừng video khi đổi/đóng, giữ scroll/focus.
 - 13 tests đạt; tsgo source/test thay đổi và dependencies đạt. Chrome headless dữ liệu giả 390/1280: ảnh dọc không crop/tràn, MP4 readyState4, đóng giữ scroll450px, không pageerror. Hồ sơ/screenshot trong docs/post-media-viewer-2026-12-13/README.md. Cloudflare đang dựng Preview, chờ Cha thử bài thật trước merge.
 - Không đổi backend/live pipeline, không chạm Bitcoin PR #219 đang tạm dừng.
+
+### 13/12/2026 — ĐÃ MERGE: trình xem ảnh/video kèm bài viết
+- Cha đã kiểm tra Preview https://757dfcd1.funprofile-supabase.pages.dev và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/220 đã squash merge vào main tại `2ac56b5818cd821d231f11c458882b4e03adf472`; nhánh tính năng đã xóa.
+- 13 tests, tsgo và Cloudflare Preview build đạt như hồ sơ. Cloudflare production đang dựng commit merge; chưa tuyên bố đã kiểm tra tương tác thật trên fun.rich. BTC PR #219 vẫn OPEN, không merge hoặc deploy backend.
+- Bản ghi sau merge chỉ sửa tài liệu; source runtime trùng main đã qua cổng Preview, không cần kiểm thử lại code.

@@ -17,7 +17,7 @@ Nhánh `feat/quang-vu-post-media-viewer`, từ main `57d4d55`. Không bao gồm 
 - tsgo phạm vi source/test thay đổi + dependencies đạt; git diff --check đạt.
 - Chrome headless riêng, chặn toàn bộ request ngoài localhost, ảnh SVG/video MP4 giả. 390x900: media390x495, chi tiết390x405; 1280x900: media860x900, chi tiết420x900. Ảnh dọc fit đầy đủ, không tràn ngang, MP4 readyState4; chuyển media bỏ video cũ, Escape đóng và scroll450px giữ nguyên. Không pageerror. Hai screenshot trong thư mục này là dữ liệu giả, không chứa thông tin tài khoản.
 - Kiểm tra browser là harness của gallery + sidebar mẫu; PostCard giữ bình luận được xác minh bằng test mock dependencies. Chưa thay cho thử Feed đã đăng nhập, bình luận/like thật và video HLS/chunked thật trên Preview.
-- Cloudflare exact-head build và URL Preview lấy từ check-run sau khi push. Chưa merge, chờ Cha xem Preview.
+- Cloudflare Preview code commit `327a8be` đạt: https://757dfcd1.funprofile-supabase.pages.dev . Cha duyệt và yêu cầu merge; PR #220 đã merge vào main tại `2ac56b5`. Commit hồ sơ trước merge chỉ bổ sung mailbox, không đổi runtime. Production build theo dõi tại check-run của commit merge.
 
 ## Cha kiểm tra Preview
 
