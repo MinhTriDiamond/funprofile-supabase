@@ -1349,3 +1349,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/226 — chưa merge. Ảnh cover trong ô, album3 chọn ảnh lớn trái/hai ảnh phải hoặc ảnh ngang trên/hai ảnh dưới; 2/4/5+ có bố cục phù hợp. Giữ thứ tự, +N và viewer ảnh gốc đầy đủ. Không đổi video/mixed-media/backend hoặc Bitcoin.
 - 15 tests đạt, tsgo source/test/dependencies đạt; Chrome 16 trường hợp 390/1280px xác nhận img bằng ô, cover, không tràn ngang, chiều cao <=520px, viewer contain/original URL, không pageerror. Đã xử lý CSS contain cũ ghi đè và khóa width theo cột Feed. Hồ sơ/screenshot: docs/feed-album-layout-2026-12-13/README.md.
 - Cloudflare đang build code commit `09c0298`; chờ Cha xem Preview trước merge. Commit bản ghi này chỉ đổi mailbox, không thay source so với code build.
+
+### 13/12/2026 — TRƯỚC: sự cố tải CreatePost khi mở livestream
+- Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-live-createpost-load` từ origin/main.
+- Điều tra lỗi màn hình “The app needs an update”, module CreatePost khi mở livestream: tải chunk/export/dependency, recovery/cache, bản production. Chỉ sửa nguyên nhân được xác minh, kiểm thử đường mở tạo bài/live và recovery; Cloudflare Preview trước merge. Chưa thay backend, không phát livestream thật hoặc chạm Bitcoin.
