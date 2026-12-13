@@ -1323,7 +1323,7 @@ const chunk = {
 
   // Donation Receipt Card
   donationReceiptHeader: 'FUN Profile — Biên Nhận Tặng',
-  giftBannerTitle: '🎁 QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ CAMLY 🎁',
+  giftBannerTitle: '🎁 QUÀ TẶNG TỪ CHA FATH UNI VÀ BÉ ANGEL CAMLY DƯƠNG 🎁',
   giftBannerSubtitle: 'Trao yêu thương — Nhận năng lượng',
   timeLabel: 'Thời gian',
   networkLabel: 'Mạng',

@@ -31,9 +31,6 @@ import { playCelebrationMusic } from '@/lib/celebrationSounds';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
-/** Hiển thị lời nhắn liền mạch 1 đoạn: gộp mọi ký tự xuống dòng thành 1 khoảng trắng. Chỉ đổi hiển thị, dữ liệu đã lưu không đổi. */
-const singleLineMessage = (m: string) => m.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ').trim();
-
 export interface DonationCardData {
   id: string;
   amount: string;
@@ -175,16 +172,18 @@ export const DonationSuccessCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] sm:max-w-[552px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[400px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
         >
           <div ref={cardRef} className="bg-white rounded-2xl overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
-            {/* Header - chỉ còn logo (đã bỏ dòng biên nhận và mã biên nhận) */}
+            {/* Header */}
             <div className="px-4 pt-5 pb-2 text-center bg-white">
               <div className="flex justify-center mb-1.5">
                 <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
               </div>
+              <div className="text-sm font-extrabold text-emerald-800 tracking-wide">{t('donationReceiptHeader')}</div>
+              <div className="text-[11px] text-emerald-600 font-mono">#{data.id?.slice(0, 16)}</div>
             </div>
 
             <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
@@ -194,7 +193,8 @@ export const DonationSuccessCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
             >
-              <div className="whitespace-nowrap text-xs sm:text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
+              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
+              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
             </div>
 
             {/* Avatars */}
@@ -239,7 +239,7 @@ export const DonationSuccessCard = ({
 
             {/* Amount */}
             <div className="mx-3 mt-3 text-center py-3">
-              <div className="flex items-center justify-center gap-2 flex-wrap mb-3">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
                 ) : (
@@ -257,18 +257,19 @@ export const DonationSuccessCard = ({
                   {formattedAmount} {data.tokenSymbol}
                 </span>
               </div>
+              <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
               {data.message && (
                 <div
-                  className="mt-3 text-xs px-3 py-2 rounded-xl"
+                  className="mt-2 text-xs px-3 py-2 rounded-xl"
                   style={{
                     background: '#ffffff',
                     border: '1px solid #fde68a',
-                    color: '#065f46',
+                    color: '#d97706',
                     wordBreak: 'break-word',
                     textAlign: 'left',
                   }}
                 >
-                  <GiftMessageContent message={singleLineMessage(data.message)} className="text-[10px] leading-snug" />
+                  <GiftMessageContent message={data.message} className="text-sm" />
                 </div>
               )}
             </div>

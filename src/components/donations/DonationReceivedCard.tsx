@@ -28,9 +28,6 @@ import { playCelebrationMusic, stopCelebrationMusic } from '@/lib/celebrationSou
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 
-/** Hiển thị lời nhắn liền mạch 1 đoạn: gộp mọi ký tự xuống dòng thành 1 khoảng trắng. Chỉ đổi hiển thị, dữ liệu đã lưu không đổi. */
-const singleLineMessage = (m: string) => m.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ').trim();
-
 export interface DonationReceivedData {
   id: string;
   amount: string;
@@ -144,7 +141,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] sm:max-w-[552px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[400px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: 'min(90vh, 100dvh)',
@@ -159,11 +156,13 @@ export const DonationReceivedCard = ({
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
             }}
           >
-            {/* Header - chỉ còn logo (đã bỏ dòng biên nhận và mã biên nhận) */}
+            {/* Header */}
             <div className="px-4 pt-5 pb-2 text-center relative bg-white">
               <div className="flex justify-center mb-1.5">
                 <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
               </div>
+              <div className="text-sm font-extrabold tracking-wide" style={{ color: '#047857' }}>{t('donationReceiptHeader')}</div>
+              <div className="text-[11px] font-mono" style={{ color: '#059669' }}>#{data.id?.slice(0, 16)}</div>
             </div>
 
             <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
@@ -173,7 +172,8 @@ export const DonationReceivedCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
             >
-              <div className="whitespace-nowrap text-xs sm:text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
+              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
+              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
             </div>
 
             {/* Avatars */}
@@ -224,7 +224,7 @@ export const DonationReceivedCard = ({
 
             {/* Amount */}
             <div className="mx-3 mt-3 text-center py-3">
-              <div className="flex items-center justify-center gap-2 flex-wrap mb-3">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
                 ) : (
@@ -244,9 +244,9 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-3 px-3 text-left text-[10px] leading-snug font-normal text-emerald-800"
+                  className="mt-3 px-3 text-left text-sm font-normal text-primary"
                 >
-                  <GiftMessageContent message={singleLineMessage(data.message)} />
+                  <GiftMessageContent message={data.message} />
                 </div>
               )}
             </div>
