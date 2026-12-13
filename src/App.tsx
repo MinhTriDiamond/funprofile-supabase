@@ -1,3 +1,4 @@
+import { handleVitePreloadError as reportVitePreload } from '@/lib/vitePreloadRecovery';
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ensureAutoplay, registerAudioElement } from '@/lib/globalAudio';
 import ScrollToTop from "./components/ScrollToTop";
@@ -101,9 +102,9 @@ function ChunkLoadRecovery() {
     const handleError = (event: ErrorEvent) => recover(event.error ?? event.message);
     const handleRejection = (event: PromiseRejectionEvent) => recover(event.reason);
     const handleVitePreloadError = (event: Event) => {
-      event.preventDefault();
-      const payload = (event as Event & { payload?: unknown }).payload;
-      recover(payload ?? "vite:preloadError");
+      // Let the lazy loader/unhandled rejection own recovery. Cancelling this
+      // event hides the real failure; recovering here also spends its budget twice.
+      reportVitePreload(event, reason => console.warn('[preload] Module load failed', reason));
     };
 
     window.addEventListener('error', handleError);

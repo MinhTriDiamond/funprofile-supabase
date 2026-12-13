@@ -1,3 +1,6 @@
+import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
+import { useAccountCapabilities } from '@/hooks/useAccountCapabilities';
+import { Link } from 'react-router-dom';
 /**
  * Lightweight placeholder for FacebookCreatePost.
  * The feed composer stays in the compact one-row layout until the real
@@ -30,32 +33,14 @@ interface LazyCreatePostProps {
 
 type InitialComposerAction = 'compose' | 'live' | 'media' | 'feeling';
 
-let preloadStarted = false;
-const preloadComposer = () => {
-  if (preloadStarted) return;
-  preloadStarted = true;
-  import('./FacebookCreatePost').catch(() => {
-    preloadStarted = false;
-  });
-};
-
 export const LazyCreatePost = ({ onPostCreated, compact = false }: LazyCreatePostProps) => {
   const [mounted, setMounted] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const [initialAction, setInitialAction] = useState<InitialComposerAction>('compose');
 
-  useEffect(() => {
-    if (mounted) return;
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-    const idle = w.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    const id = idle(() => preloadComposer());
-    return () => {
-      if (typeof id === 'number') window.clearTimeout(id);
-    };
-  }, [mounted]);
-
   const open = useCallback((action: InitialComposerAction = 'compose') => {
+    if (action === 'live') { setLiveOpen(true); return; }
     setInitialAction(action);
-    preloadComposer();
     setMounted(true);
   }, []);
 
@@ -67,7 +52,10 @@ export const LazyCreatePost = ({ onPostCreated, compact = false }: LazyCreatePos
     );
   }
 
-  return <PlaceholderShell onOpen={open} compact={compact} />;
+  return <>
+    <PlaceholderShell onOpen={open} compact={compact} />
+    {liveOpen && <LiveEntry onClose={() => setLiveOpen(false)} />}
+  </>;
 };
 
 interface PlaceholderShellProps {
@@ -137,8 +125,6 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
         <button
           type="button"
           onClick={() => onOpen('compose')}
-          onMouseEnter={preloadComposer}
-          onFocus={preloadComposer}
           disabled={loading}
           className={
             compact
@@ -152,7 +138,6 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
         <div className="flex shrink-0 items-center gap-1">
           <CreatePostActionButton
             onClick={() => onOpen('live')}
-            onMouseEnter={preloadComposer}
             disabled={loading}
             icon={<Video />}
             label="Live/Video"
@@ -161,7 +146,6 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
           />
           <CreatePostActionButton
             onClick={() => onOpen('media')}
-            onMouseEnter={preloadComposer}
             disabled={loading}
             icon={<ImagePlus />}
             label={t('lcpPhoto')}
@@ -170,7 +154,6 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
           />
           <CreatePostActionButton
             onClick={() => onOpen('feeling')}
-            onMouseEnter={preloadComposer}
             disabled={loading}
             icon={<SmilePlus />}
             label={t('lcpFeeling')}
@@ -182,3 +165,18 @@ const PlaceholderShell = ({ onOpen, loading, compact = false }: PlaceholderShell
     </div>
   );
 };
+
+/** Opening LIVE must not depend on downloading the image/video composer. */
+function LiveEntry({ onClose }: { onClose: () => void }) {
+  const { userId, isLoading: userLoading } = useCurrentUser();
+  const { canCreatePost, isLoading } = useAccountCapabilities();
+  const { t } = useLanguage();
+  if (userLoading || isLoading) return <div role="status" className="p-3 text-sm text-muted-foreground">{t('loadingShort')}</div>;
+  if (!userId || !canCreatePost) return <div role="alert" className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-sm">
+    <Link className="text-primary underline" to={userId ? '/settings/security' : '/auth'}>
+      {t(userId ? 'createPostVerifyEmailTitle' : 'loginToPostMessage')}
+    </Link>
+    <button type="button" className="text-muted-foreground" onClick={onClose}>{t('close')}</button>
+  </div>;
+  return <StartLiveDialog open onOpenChange={open => { if (!open) onClose(); }} />;
+}
