@@ -1344,3 +1344,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — TRƯỚC: album Feed lấp đầy khung
 - Cha xác nhận Telegram. Nhánh `feat/quang-vu-feed-album-layout` từ origin/main.
 - Phạm vi MediaGrid ảnh/ảnh xem trước và CSS: chọn bố cục theo số ảnh, tỷ lệ ảnh đầu; ảnh cover không kéo méo, cho phép crop preview, giảm khoảng trống; giữ thứ tự và ảnh gốc đầy đủ trong viewer. Kiểm tra 1–5/nhiều ảnh, desktop/mobile, viewer và typecheck; Cloudflare Preview trước merge. Không đổi backend/video/live hoặc Bitcoin.
+
+### 13/12/2026 — SAU: album Feed lấp đầy khung (chờ Preview)
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/226 — chưa merge. Ảnh cover trong ô, album3 chọn ảnh lớn trái/hai ảnh phải hoặc ảnh ngang trên/hai ảnh dưới; 2/4/5+ có bố cục phù hợp. Giữ thứ tự, +N và viewer ảnh gốc đầy đủ. Không đổi video/mixed-media/backend hoặc Bitcoin.
+- 15 tests đạt, tsgo source/test/dependencies đạt; Chrome 16 trường hợp 390/1280px xác nhận img bằng ô, cover, không tràn ngang, chiều cao <=520px, viewer contain/original URL, không pageerror. Đã xử lý CSS contain cũ ghi đè và khóa width theo cột Feed. Hồ sơ/screenshot: docs/feed-album-layout-2026-12-13/README.md.
+- Cloudflare đang build code commit `09c0298`; chờ Cha xem Preview trước merge. Commit bản ghi này chỉ đổi mailbox, không thay source so với code build.
