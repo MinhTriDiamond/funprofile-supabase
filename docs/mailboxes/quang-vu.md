@@ -1340,3 +1340,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/220 — chưa merge. Desktop media lớn/bài viết bên phải; mobile media trên/chi tiết dưới; duyệt đúng album bằng mũi tên/phím/vuốt, video đơn mở lớn. Giữ chung reactions và một CommentSection để không mất bản nháp; dừng video khi đổi/đóng, giữ scroll/focus.
 - 13 tests đạt; tsgo source/test thay đổi và dependencies đạt. Chrome headless dữ liệu giả 390/1280: ảnh dọc không crop/tràn, MP4 readyState4, đóng giữ scroll450px, không pageerror. Hồ sơ/screenshot trong docs/post-media-viewer-2026-12-13/README.md. Cloudflare đang dựng Preview, chờ Cha thử bài thật trước merge.
 - Không đổi backend/live pipeline, không chạm Bitcoin PR #219 đang tạm dừng.
+
+### 13/12/2026 — TRƯỚC: album Feed lấp đầy khung
+- Cha xác nhận Telegram. Nhánh `feat/quang-vu-feed-album-layout` từ origin/main.
+- Phạm vi MediaGrid ảnh/ảnh xem trước và CSS: chọn bố cục theo số ảnh, tỷ lệ ảnh đầu; ảnh cover không kéo méo, cho phép crop preview, giảm khoảng trống; giữ thứ tự và ảnh gốc đầy đủ trong viewer. Kiểm tra 1–5/nhiều ảnh, desktop/mobile, viewer và typecheck; Cloudflare Preview trước merge. Không đổi backend/video/live hoặc Bitcoin.

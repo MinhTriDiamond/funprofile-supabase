@@ -1,3 +1,4 @@
+import { photoAlbumLayout } from './photoAlbumLayout';
 import { MediaGalleryViewer } from './MediaGalleryViewer';
 import { usePostMediaViewer } from './PostMediaViewerContext';
 import { useState, memo, useCallback, useRef, useEffect } from 'react';
@@ -125,24 +126,23 @@ export const MediaGrid = memo(({ media: initialMedia, feedId }: MediaGridProps) 
     setSelectedIndex((prev) => (prev < media.length - 1 ? prev + 1 : 0));
   };
 
-  // Photo tiles fit the complete image. Do not use the square cover transform:
-  // a contained <img> cannot recover pixels already cropped by the CDN.
+  // Fill feed tiles; keep uncropped URLs and upload order for the full viewer.
   if (media.every(item => item.type === 'image')) {
     const visible = media.slice(0, 5);
-    const leadRatio = Math.max(0.65, Math.min(2, photoRatios[media[0].url] || 16 / 10));
+    const layout = photoAlbumLayout(visible.map(item => photoRatios[item.url] || 1));
     return <>
-      <div data-testid="photo-grid" className={`grid gap-px overflow-hidden bg-border ${visible.length >= 5 ? 'grid-cols-6' : 'grid-cols-2'}`}>
+      <div data-testid="photo-grid" data-photo-layout={layout.name}
+        className="grid w-full min-w-0 gap-px overflow-hidden bg-border"
+        style={{ gridTemplateColumns: layout.columns, gridTemplateRows: layout.rows, aspectRatio: layout.ratio }}>
         {visible.map((item, index) => {
-          const isLead = visible.length === 1 || (visible.length === 3 && index === 0);
-          const span = visible.length >= 5 ? (index < 2 ? 'col-span-3' : 'col-span-2') : isLead ? 'col-span-2' : '';
           const extra = media.length - visible.length;
           return <button key={`${item.url}:${index}`} type="button" data-photo-tile={index}
-            className={`relative min-w-0 overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${span}`}
-            style={{ aspectRatio: isLead ? leadRatio : visible.length === 3 ? 16 / 10 : 1 }}
+            className="relative min-h-0 min-w-0 overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            style={{ gridArea: layout.areas[index] }}
             aria-label={t('mdgOpenImage', { index: index + 1, count: media.length })}
             onClick={event => { event.stopPropagation(); handleClick(index); }}>
             <LazyImage src={item.url} alt={t('mdgOpenImage', { index: index + 1, count: media.length })}
-              className="h-full w-full [&_img]:object-contain" hideOnError
+              className="h-full w-full [&_img]:object-cover" style={{ objectPosition: (photoRatios[item.url] || 1) < 0.65 ? 'center top' : 'center' }} hideOnError
               onLoad={event => {
                 const image = event.currentTarget;
                 if (image.naturalWidth && image.naturalHeight) {
