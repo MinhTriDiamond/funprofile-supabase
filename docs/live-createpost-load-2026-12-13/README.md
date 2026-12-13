@@ -30,3 +30,7 @@ Cloudflare Preview trước merge, sau đó main tự deploy. Tab cũ đang kẹ
 ## Preview đã kiểm chứng
 
 Cloudflare code `09e9cd7` SUCCESS: https://3b29475a.funprofile-supabase.pages.dev . Chrome riêng import `FacebookCreatePost-DBL-aJYR.js` và `PreLivePage-DnpRf6yl.js`: HTTP200/application/javascript, exports component function; không pageerror hoặc asset trả HTML. Đây là kiểm tra tải module, chưa phải test đăng nhập/camera/phát live thực tế. PR #229 chờ Cha thử hộp chọn Webcam/OBS trước merge. Commit hồ sơ sau code không thay runtime.
+
+## Kết quả sau merge
+
+Cha duyệt, PR #229 đã merge vào main `05e85ec`, nhánh sửa đã xóa. Cloudflare production SUCCESS: https://34804bca.funprofile-supabase.pages.dev . HTML fun.rich cùng entry `/assets/index-xQ3lH_tc.js` với deployment. Chrome riêng trên fun.rich import CreatePost/PreLivePage đều HTTP200 application/javascript và component function; không pageerror/asset HTML. Chưa kiểm thử phát sóng/camera bằng tài khoản production. Tab cũ đang kẹt cần tải lại bản mới. Các mục “chờ merge” ở trên mô tả giai đoạn Preview.

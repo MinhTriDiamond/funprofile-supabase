@@ -1359,3 +1359,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã tách LIVE khỏi composer nặng, giữ quyền user/canCreatePost và route Webcam/OBS; bỏ preload idle/hover; listener chỉ ghi lỗi để lazy/global handler phục hồi, không hủy event/tiêu ngân sách lặp. Không tăng reload budget, không phát live thật hoặc đổi backend/CDN.
 - 25 tests đạt, tsgo phạm vi source/test/dependencies đạt. Typecheck cả App còn lỗi sẵn có DonationHistoryAdminTab.tsx:655 (recipient_id), không sửa ngoài scope. Cloudflare đang build code `09e9cd7`, sau đó kiểm tra module Preview trước bàn giao Cha. Hồ sơ: docs/live-createpost-load-2026-12-13/README.md.
 - Preview code `09e9cd7` Cloudflare SUCCESS: https://3b29475a.funprofile-supabase.pages.dev . Chrome riêng import CreatePost-DBL-aJYR.js và PreLivePage-DnpRf6yl.js đều HTTP200 application/javascript/component function; không pageerror hoặc asset HTML. Chưa đăng nhập/phát live thật; chờ Cha thử hộp chọn Webcam/OBS. Các commit sau code chỉ ghi tài liệu.
+
+### 13/12/2026 — ĐÃ MERGE: sửa tải CreatePost/LIVE
+- Cha đã kiểm tra Preview và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/229 đã squash merge vào main `05e85ecc84973676b3ecb1b07aef6dcb21d04f74`; nhánh sửa lỗi đã xóa.
+- Cloudflare production SUCCESS: https://34804bca.funprofile-supabase.pages.dev . HTML fun.rich có cùng entry `/assets/index-xQ3lH_tc.js` với deployment. Chrome riêng trên fun.rich import CreatePost-DBL-aJYR.js và PreLivePage-DnpRf6yl.js đều HTTP200 application/javascript/component function; không pageerror hoặc asset HTML, thay cho lỗi MIME đã tái hiện trước sửa.
+- 25 tests và tsgo phạm vi sửa đạt như hồ sơ; lỗi typecheck App sẵn có tại DonationHistoryAdminTab không đổi. Không phát live thật, không thay backend/CDN/secrets, Bitcoin vẫn tạm dừng. Tab cũ cần tải lại bản mới.
+- Bản ghi sau merge chỉ sửa tài liệu, runtime trùng bản đã qua Preview.
