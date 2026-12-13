@@ -56,11 +56,10 @@ interface DonationSuccessCardProps {
   data: DonationCardData;
 }
 
-// Vòng #25 (tinh chỉnh): thẻ quà giống mockup đã duyệt hơn - khung vàng chạm
-// khắc (SVG), đá xanh 4 góc, hộp quà + vương miện vẽ bằng SVG, lá nguyệt
-// quế 2 bên logo, nền có vầng sáng radial. Khung giãn theo chiều cao nội
-// dung: không đặt chiều cao cố định cho thẻ, lời nhắn hiện đầy đủ, không
-// cuộn riêng bên trong.
+// Vòng #25 (ảnh thật): thẻ quà dùng ảnh nguyên liệu thật trên R2 thay cho
+// trang trí vẽ bằng SVG - khung vàng, hộp quà, vương miện, lá nguyệt quế.
+// Khung giãn theo chiều cao nội dung: không đặt chiều cao cố định cho thẻ,
+// lời nhắn hiện đầy đủ, không cuộn riêng bên trong.
 const goldFrameStyle: CSSProperties = {
   background:
     'linear-gradient(135deg, #92400e 0%, #d97706 12%, #fde68a 28%, #f59e0b 45%, #fffbeb 52%, #f59e0b 60%, #fde68a 74%, #b45309 88%, #92400e 100%)',
@@ -76,117 +75,13 @@ const goldBorderStyle: CSSProperties = {
     'linear-gradient(135deg, #92400e 0%, #fde68a 30%, #f59e0b 55%, #fde68a 75%, #92400e 100%)',
 };
 
+// Ảnh nguyên liệu thật (R2 media.fun.rich) - dùng URL trực tiếp.
+const GIFT_CARD_FRAME_URL = 'https://media.fun.rich/gift-card/frame-gold.png';
+const GIFT_BOX_URL = 'https://media.fun.rich/gift-card/gift-box-gold.png';
+const CROWN_URL = 'https://media.fun.rich/gift-card/crown-gold.png';
+const LAUREL_URL = 'https://media.fun.rich/gift-card/laurel-gold.png';
+
 type DecorProps = { className?: string; style?: CSSProperties };
-
-// Đá xanh (kim cương xanh) ở góc khung.
-const BlueGem = ({ className, style }: DecorProps) => (
-  <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
-    <defs>
-      <linearGradient id="r25s-gem" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#bae6fd" />
-        <stop offset="45%" stopColor="#38bdf8" />
-        <stop offset="100%" stopColor="#1d4ed8" />
-      </linearGradient>
-    </defs>
-    <polygon points="12,1.5 22.5,12 12,22.5 1.5,12" fill="url(#r25s-gem)" stroke="#fef3c7" strokeWidth="1" />
-    <polyline points="1.5,12 12,12 22.5,12" fill="none" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="0.8" />
-    <polyline points="12,1.5 9,12 12,22.5" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="0.8" />
-    <polygon points="12,1.5 17,7 12,12 7,7" fill="#ffffff" fillOpacity="0.35" />
-  </svg>
-);
-
-// Họa tiết chạm khắc ở góc khung (hướng góc trên-trái; các góc khác lật bằng CSS).
-const CornerFlourish = ({ className, style }: DecorProps) => (
-  <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden="true">
-    <defs>
-      <linearGradient id="r25s-gold" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#fde68a" />
-        <stop offset="50%" stopColor="#f59e0b" />
-        <stop offset="100%" stopColor="#b45309" />
-      </linearGradient>
-    </defs>
-    <g fill="none" stroke="url(#r25s-gold)" strokeLinecap="round">
-      <path d="M6 58 Q6 6 58 6" strokeWidth="2.6" />
-      <path d="M14 58 Q14 14 58 14" strokeWidth="1.4" opacity="0.85" />
-      <path d="M58 6 C44 6 34 12 32 22 C30 30 36 36 42 33 C46 31 45 25 41 24" strokeWidth="2" />
-      <path d="M6 58 C6 44 12 34 22 32 C30 30 36 36 33 42 C31 46 25 45 24 41" strokeWidth="2" />
-    </g>
-    <circle cx="58" cy="6" r="2.2" fill="url(#r25s-gold)" />
-    <circle cx="6" cy="58" r="2.2" fill="url(#r25s-gold)" />
-  </svg>
-);
-
-// Hộp quà vàng có nơ, vẽ bằng SVG.
-const GiftBoxSvg = ({ className, style }: DecorProps) => (
-  <svg viewBox="0 0 72 72" className={className} style={style} role="img" aria-label="gift">
-    <defs>
-      <linearGradient id="r25s-box" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fde68a" />
-        <stop offset="55%" stopColor="#f59e0b" />
-        <stop offset="100%" stopColor="#d97706" />
-      </linearGradient>
-      <linearGradient id="r25s-boxlid" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fef3c7" />
-        <stop offset="100%" stopColor="#fbbf24" />
-      </linearGradient>
-      <linearGradient id="r25s-ribbon" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stopColor="#b45309" />
-        <stop offset="50%" stopColor="#92400e" />
-        <stop offset="100%" stopColor="#b45309" />
-      </linearGradient>
-    </defs>
-    <path d="M36 22 C30 8 14 8 18 18 C20 24 30 24 36 22 Z" fill="url(#r25s-boxlid)" stroke="#b45309" strokeWidth="1" />
-    <path d="M36 22 C42 8 58 8 54 18 C52 24 42 24 36 22 Z" fill="url(#r25s-boxlid)" stroke="#b45309" strokeWidth="1" />
-    <rect x="10" y="22" width="52" height="11" rx="2" fill="url(#r25s-boxlid)" stroke="#b45309" strokeWidth="1" />
-    <rect x="14" y="33" width="44" height="30" rx="2" fill="url(#r25s-box)" stroke="#b45309" strokeWidth="1" />
-    <rect x="32" y="22" width="8" height="41" fill="url(#r25s-ribbon)" />
-    <circle cx="36" cy="22" r="4" fill="#f59e0b" stroke="#92400e" strokeWidth="1" />
-    <rect x="17" y="36" width="5" height="24" rx="2.5" fill="#ffffff" opacity="0.28" />
-  </svg>
-);
-
-// Vương miện vàng có đá quý, vẽ bằng SVG.
-const CrownSvg = ({ className, style }: DecorProps) => (
-  <svg viewBox="0 0 72 56" className={className} style={style} role="img" aria-label="crown">
-    <defs>
-      <linearGradient id="r25s-crown" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fef3c7" />
-        <stop offset="55%" stopColor="#fbbf24" />
-        <stop offset="100%" stopColor="#d97706" />
-      </linearGradient>
-    </defs>
-    <path d="M8 46 L5 16 L20 28 L36 8 L52 28 L67 16 L64 46 Z" fill="url(#r25s-crown)" stroke="#b45309" strokeWidth="1.2" strokeLinejoin="round" />
-    <rect x="8" y="46" width="56" height="6" rx="2" fill="#b45309" />
-    <circle cx="5" cy="15" r="3.4" fill="#38bdf8" stroke="#fef3c7" strokeWidth="0.8" />
-    <circle cx="36" cy="7" r="4" fill="#2dd4bf" stroke="#fef3c7" strokeWidth="0.8" />
-    <circle cx="67" cy="15" r="3.4" fill="#f472b6" stroke="#fef3c7" strokeWidth="0.8" />
-    <circle cx="20" cy="49" r="1.8" fill="#bae6fd" />
-    <circle cx="36" cy="49" r="1.8" fill="#bae6fd" />
-    <circle cx="52" cy="49" r="1.8" fill="#bae6fd" />
-  </svg>
-);
-
-// Nhành lá nguyệt quế vàng (dọc, đầu nhọn hướng lên trên).
-const LaurelSprig = ({ className, style }: DecorProps) => (
-  <svg viewBox="0 0 24 80" className={className} style={style} aria-hidden="true">
-    <defs>
-      <linearGradient id="r25s-laurel" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fde68a" />
-        <stop offset="100%" stopColor="#d97706" />
-      </linearGradient>
-    </defs>
-    <path d="M12 78 C10 58 10 30 12 4" fill="none" stroke="#b45309" strokeWidth="1.4" />
-    <g fill="url(#r25s-laurel)">
-      <ellipse cx="7" cy="66" rx="3" ry="8" transform="rotate(-35 7 66)" />
-      <ellipse cx="17" cy="62" rx="3" ry="8" transform="rotate(35 17 62)" />
-      <ellipse cx="7" cy="50" rx="3" ry="8" transform="rotate(-35 7 50)" />
-      <ellipse cx="17" cy="46" rx="3" ry="8" transform="rotate(35 17 46)" />
-      <ellipse cx="7" cy="34" rx="3" ry="8" transform="rotate(-35 7 34)" />
-      <ellipse cx="17" cy="30" rx="3" ry="8" transform="rotate(35 17 30)" />
-      <ellipse cx="12" cy="12" rx="3" ry="8" />
-    </g>
-  </svg>
-);
 
 // Ngôi sao lấp lánh 4 cánh.
 const Sparkle = ({ className, style }: DecorProps) => (
@@ -325,24 +220,16 @@ export const DonationSuccessCard = ({
           >
             {/* ===== Thẻ quà chính: 1 cột logo -> tiêu đề -> người gửi/nhận -> số tiền -> lời nhắn ===== */}
             {/* cardRef chỉ ôm thẻ quà chính để Lưu Hình không lấy khung dưới. */}
-            <div ref={cardRef} className="relative rounded-[28px] p-[3px]" style={goldFrameStyle}>
-              {/* Khung chạm khắc ở 4 góc + đá xanh */}
-              <CornerFlourish className="absolute w-10 h-10 -top-[3px] -left-[3px] pointer-events-none" />
-              <CornerFlourish className="absolute w-10 h-10 -top-[3px] -right-[3px] -scale-x-100 pointer-events-none" />
-              <CornerFlourish className="absolute w-10 h-10 -bottom-[3px] -left-[3px] -scale-y-100 pointer-events-none" />
-              <CornerFlourish className="absolute w-10 h-10 -bottom-[3px] -right-[3px] -scale-100 pointer-events-none" />
-              <BlueGem className="absolute w-3 h-3 -top-[6px] -left-[6px]" />
-              <BlueGem className="absolute w-3 h-3 -top-[6px] -right-[6px]" />
-              <BlueGem className="absolute w-3 h-3 -bottom-[6px] -left-[6px]" />
-              <BlueGem className="absolute w-3 h-3 -bottom-[6px] -right-[6px]" />
-              <div className="relative rounded-[25px] px-3 pt-4 pb-4 overflow-hidden" style={mintCardStyle}>
+            <div ref={cardRef} className="relative rounded-[28px] p-4">
+              {/* Khung vàng ảnh thật phủ toàn thẻ; nội dung nằm trên (z-10) */}
+              <img src={GIFT_CARD_FRAME_URL} alt="" crossOrigin="anonymous" aria-hidden="true" className="absolute inset-0 w-full h-full object-fill pointer-events-none" />
+              <div className="relative z-10 rounded-[25px] px-3 pt-4 pb-4 overflow-hidden" style={mintCardStyle}>
                 <Sparkle className="absolute w-3 h-3 top-[76px] left-2.5 opacity-80 pointer-events-none" />
                 <Sparkle className="absolute w-2.5 h-2.5 bottom-3 right-4 opacity-70 pointer-events-none" />
                 {/* (1) Logo FUN Profile thật, vầng sáng vàng + lá nguyệt quế 2 bên */}
                 <div className="relative flex justify-center">
                   <div className="absolute w-28 h-28 -top-4 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.5) 0%, rgba(251,191,36,0) 70%)' }} />
-                  <LaurelSprig className="absolute w-4 h-12 left-[calc(50%-54px)] top-1 -rotate-[28deg] pointer-events-none" />
-                  <LaurelSprig className="absolute w-4 h-12 right-[calc(50%-54px)] top-1 rotate-[28deg] pointer-events-none" />
+                  <img src={LAUREL_URL} alt="Lá nguyệt quế vàng" crossOrigin="anonymous" className="absolute w-28 h-28 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
                   <img src={funPlayLogo} alt="FUN Profile" className="relative w-14 h-14 rounded-full object-cover" style={{ boxShadow: '0 0 0 2px #fef3c7, 0 0 0 4px #f59e0b, 0 0 18px rgba(245,158,11,0.55)' }} />
                 </div>
                 {/* (2) Tiêu đề trên 1 dòng, viền vàng */}
@@ -355,9 +242,9 @@ export const DonationSuccessCard = ({
                   </div>
                 </div>
                 {/* (3) Người gửi - người nhận và (4) số tiền, hộp quà + vương miện kẹp 2 bên */}
-                <div className="relative mt-3 px-9">
-                  <GiftBoxSvg className="absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 drop-shadow-[0_2px_3px_rgba(180,83,9,0.35)]" />
-                  <CrownSvg className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 drop-shadow-[0_2px_3px_rgba(180,83,9,0.35)]" />
+                <div className="relative mt-3 px-12">
+                  <img src={GIFT_BOX_URL} alt="Hộp quà vàng" crossOrigin="anonymous" className="absolute left-0 top-1/2 -translate-y-1/2 w-14 h-14 object-contain drop-shadow-[0_2px_3px_rgba(180,83,9,0.35)]" />
+                  <img src={CROWN_URL} alt="Vương miện vàng" crossOrigin="anonymous" className="absolute right-0 top-1/2 -translate-y-1/2 w-14 h-14 object-contain drop-shadow-[0_2px_3px_rgba(180,83,9,0.35)]" />
                   <div className="flex items-center justify-center gap-3">
                     <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
                       <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #fca5a5' }}>
@@ -398,7 +285,6 @@ export const DonationSuccessCard = ({
                   </div>
 
                   <div className="relative mt-3 rounded-xl p-[2px]" style={goldBorderStyle}>
-                    <BlueGem className="absolute -top-[7px] left-1/2 -translate-x-1/2 w-3.5 h-3.5 z-[1]" />
                     <div
                       className="rounded-[10px] px-3 py-3 text-center"
                       style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 60%, #059669 100%)' }}
@@ -465,10 +351,6 @@ export const DonationSuccessCard = ({
 
             {/* ===== Khung dưới tách riêng, cùng nền mint như khung trên ===== */}
             <div className="relative mt-4 rounded-[24px] p-[3px]" style={goldFrameStyle}>
-              <BlueGem className="absolute w-2.5 h-2.5 -top-[5px] -left-[5px]" />
-              <BlueGem className="absolute w-2.5 h-2.5 -top-[5px] -right-[5px]" />
-              <BlueGem className="absolute w-2.5 h-2.5 -bottom-[5px] -left-[5px]" />
-              <BlueGem className="absolute w-2.5 h-2.5 -bottom-[5px] -right-[5px]" />
               <div className="rounded-[21px] px-3 py-3" style={mintCardStyle}>
                 {/* Chi tiết giao dịch */}
                 <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #a7f3d0' }}>
