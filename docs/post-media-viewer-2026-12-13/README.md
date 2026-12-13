@@ -27,3 +27,5 @@ Nhánh `feat/quang-vu-post-media-viewer`, từ main `57d4d55`. Không bao gồm 
 4. Đóng viewer, kiểm tra video dừng và Feed giữ vị trí. Trên điện thoại thử vuốt ảnh và cuộn phần bài viết/bình luận.
 
 Rollback bằng PR revert thay đổi frontend. Không có migration, secret hoặc Edge Function phải triển khai.
+
+Sau merge: Cloudflare build `2ac56b5` SUCCESS, deployment https://28f7a142.funprofile-supabase.pages.dev . Đã đối chiếu HTML fun.rich cùng entry JS với deployment; chưa kiểm thử tương tác tài khoản production. Bản ghi sau merge tại PR #225.
