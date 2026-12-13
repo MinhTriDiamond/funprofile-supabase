@@ -1353,3 +1353,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 13/12/2026 — TRƯỚC: sự cố tải CreatePost khi mở livestream
 - Cha xác nhận đã gửi Telegram. Nhánh `fix/quang-vu-live-createpost-load` từ origin/main.
 - Điều tra lỗi màn hình “The app needs an update”, module CreatePost khi mở livestream: tải chunk/export/dependency, recovery/cache, bản production. Chỉ sửa nguyên nhân được xác minh, kiểm thử đường mở tạo bài/live và recovery; Cloudflare Preview trước merge. Chưa thay backend, không phát livestream thật hoặc chạm Bitcoin.
+
+### 13/12/2026 — SAU: bản sửa tải CreatePost/LIVE (chờ Preview)
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/229 — chưa merge. Chrome riêng tái hiện dependency alert-dialog-DOb0RJnH.js trả HTML và bị chặn MIME khi import CreatePost; curl cùng URL trả JS. Source CreatePost vẫn đủ export. Listener Vite preventDefault làm mất lỗi gốc, có thể dựng nhầm lỗi thiếu export.
+- Đã tách LIVE khỏi composer nặng, giữ quyền user/canCreatePost và route Webcam/OBS; bỏ preload idle/hover; listener chỉ ghi lỗi để lazy/global handler phục hồi, không hủy event/tiêu ngân sách lặp. Không tăng reload budget, không phát live thật hoặc đổi backend/CDN.
+- 25 tests đạt, tsgo phạm vi source/test/dependencies đạt. Typecheck cả App còn lỗi sẵn có DonationHistoryAdminTab.tsx:655 (recipient_id), không sửa ngoài scope. Cloudflare đang build code `09e9cd7`, sau đó kiểm tra module Preview trước bàn giao Cha. Hồ sơ: docs/live-createpost-load-2026-12-13/README.md.
