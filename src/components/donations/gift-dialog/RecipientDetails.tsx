@@ -11,7 +11,10 @@ interface RecipientDetailsProps {
   onSelect?: () => void;
 }
 
-/** The address shown and copied is the same network-specific field used by Gift. */
+/** Chỉ hiển thị rút gọn (đầu + cuối); nút sao chép vẫn copy đầy đủ địa chỉ dùng để giao dịch. */
+const shortAddr = (addr: string) =>
+  addr.length > 12 ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : addr;
+
 export function RecipientDetails({ recipient, selectedChainId, onCopyAddress, onSelect }: RecipientDetailsProps) {
   const { tDynamic } = useLanguage();
   const isBtc = selectedChainId === BTC_MAINNET;
@@ -33,7 +36,7 @@ export function RecipientDetails({ recipient, selectedChainId, onCopyAddress, on
     {address ? <div className="flex min-w-0 items-start gap-1">
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{tDynamic({vi:isBtc ? 'Ví nhận BTC' : 'Ví nhận EVM',en:isBtc ? 'BTC receiving wallet' : 'EVM receiving wallet'})}</p>
-        <p className="break-all font-mono text-xs leading-relaxed text-foreground">{address}</p>
+        <p className="break-all font-mono text-xs leading-relaxed text-foreground">{shortAddr(address)}</p>
       </div>
       <button type="button" onClick={(event) => { event.stopPropagation(); onCopyAddress(address); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" aria-label={tDynamic({vi:`Sao chép địa chỉ ví ${identityLabel}`,en:`Copy wallet address ${identityLabel}`})}>
         <Copy className="h-4 w-4" />
