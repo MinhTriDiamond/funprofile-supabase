@@ -141,7 +141,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[400px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[440px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: 'min(90vh, 100dvh)',
@@ -221,7 +221,7 @@ export const DonationReceivedCard = ({
 
             {/* Amount */}
             <div className="mx-3 mt-3 text-center py-3">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
+              <div className="flex items-center justify-center gap-2 flex-wrap mb-3">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
                 ) : (
@@ -241,7 +241,7 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-2 px-3 text-left text-[10px] leading-snug font-normal text-primary"
+                  className="mt-3 px-3 text-left text-[10px] leading-snug font-normal text-emerald-800"
                 >
                   <GiftMessageContent message={data.message} />
                 </div>
