@@ -23,3 +23,7 @@ Nhánh `feat/quang-vu-feed-album-layout`, từ main `2ac56b5`.
 Cloudflare build code nhánh sau push; gửi đúng link từ check-run cho Cha trước merge. Cha thử bài 3 ảnh đã gửi, album ảnh ngang/ảnh dọc và mở từng ảnh để xem bản đầy đủ. Chưa merge.
 
 Rollback bằng PR revert frontend; không cần thay schema, secret hoặc Edge Function.
+
+## Kết quả sau merge
+
+Cha duyệt Preview và PR #226 đã merge vào main `4ef0eb5`, nhánh tính năng đã xóa. Cloudflare production SUCCESS: https://2e7983fe.funprofile-supabase.pages.dev . HTML công khai fun.rich trả thành công và cùng entry `/assets/index-DhIBa8cK.js` với deployment. Chưa thực hiện tương tác tài khoản production. Các dòng “chưa merge” phía trên mô tả thời điểm bàn giao Preview; mục này ghi kết quả cuối.
