@@ -254,7 +254,6 @@ export const DonationSuccessCard = ({
                   {formattedAmount} {data.tokenSymbol}
                 </span>
               </div>
-              <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
               {data.message && (
                 <div
                   className="mt-2 text-xs px-3 py-2 rounded-xl"
@@ -266,7 +265,7 @@ export const DonationSuccessCard = ({
                     textAlign: 'left',
                   }}
                 >
-                  <GiftMessageContent message={data.message} className="text-xs leading-snug" />
+                  <GiftMessageContent message={data.message} className="text-[10px] leading-snug" />
                 </div>
               )}
             </div>
