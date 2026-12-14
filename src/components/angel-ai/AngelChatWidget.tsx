@@ -31,15 +31,17 @@ export const AngelChatWidget = memo(({ isOpen, onClose }: AngelChatWidgetProps) 
     }
   }, [isOpen]);
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!input.trim() || isLoading) return;
-    sendMessage(input);
+    const question = input;
     setInput('');
+    const answered = await sendMessage(question);
+    if (!answered) setInput(current => current || question);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSubmit();
     }
@@ -174,6 +176,7 @@ export const AngelChatWidget = memo(({ isOpen, onClose }: AngelChatWidgetProps) 
                 placeholder="Nhắn tin cho ANGEL AI..."
                 className="w-full resize-none rounded-xl border border-border bg-muted/50 px-4 py-3 pr-12 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 min-h-[48px] max-h-[120px]"
                 rows={1}
+                maxLength={4000}
                 disabled={isLoading}
               />
             </div>
@@ -181,6 +184,7 @@ export const AngelChatWidget = memo(({ isOpen, onClose }: AngelChatWidgetProps) 
               <Button
                 type="button"
                 onClick={cancelRequest}
+                aria-label="Dừng trả lời"
                 className="h-12 w-12 rounded-xl bg-destructive hover:bg-destructive/90 flex-shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -188,6 +192,7 @@ export const AngelChatWidget = memo(({ isOpen, onClose }: AngelChatWidgetProps) 
             ) : (
               <Button
                 type="submit"
+                aria-label="Gửi câu hỏi"
                 disabled={!input.trim()}
                 className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 disabled:opacity-50 flex-shrink-0"
               >

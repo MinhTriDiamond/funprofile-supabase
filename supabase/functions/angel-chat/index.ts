@@ -1,195 +1,40 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { corsHeaders as baseCorsHeaders, json, requireUser, createAdminClient, HttpError } from '../_shared/httpAuth.ts';
+import { angelMessage, proxyAngelChat, MAX_ANGEL_MESSAGE_LENGTH } from '../_shared/angelChatProxy.ts';
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-api-key, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  ...baseCorsHeaders,
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-api-key, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const ANGEL_AI_ENDPOINT = "https://ssjoetiitctqzapymtzl.supabase.co/functions/v1/angel-chat";
-const MAX_MESSAGE_LENGTH = 4000;
-const RATE_LIMIT = 10; // requests per minute
-const RATE_WINDOW_MS = 60000;
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed' }, 405);
+  const requestId = crypto.randomUUID();
   try {
-    // --- Authentication ---
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(
-        JSON.stringify({ error: "Authentication required" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const { id: userId } = await requireUser(req);
+    const raw = await req.text();
+    if (raw.length > 32768) return json({ code: 'INVALID_MESSAGE', error: `Câu hỏi tối đa ${MAX_ANGEL_MESSAGE_LENGTH} ký tự.` }, 400);
+    let input: unknown;
+    try { input = JSON.parse(raw); } catch { return json({ code: 'INVALID_MESSAGE', error: 'Nội dung gửi không hợp lệ.' }, 400); }
+    const message = angelMessage(input);
+    if (!message) return json({ code: 'INVALID_MESSAGE', error: `Vui lòng nhập câu hỏi từ 1 đến ${MAX_ANGEL_MESSAGE_LENGTH} ký tự.` }, 400);
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = (Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY'))!;
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
+    const admin = createAdminClient();
+    const { data: profile, error: profileError } = await admin.from('profiles').select('is_banned').eq('id', userId).single();
+    if (profileError || !profile) return json({ code: 'ACCOUNT_CHECK_UNAVAILABLE', error: 'Chưa kiểm tra được tài khoản. Vui lòng thử lại sau.' }, 503);
+    if (profile.is_banned) return json({ code: 'ACCOUNT_BANNED', error: 'Tài khoản không được phép sử dụng tính năng này.' }, 403);
+    const { data: rate, error: rateError } = await admin.rpc('check_rate_limit', {
+      p_key: `angel_chat:${userId}`, p_limit: 10, p_window_ms: 60000,
     });
+    if (rateError || !rate || typeof rate.allowed !== 'boolean') return json({ code: 'RATE_CHECK_UNAVAILABLE', error: 'Angel AI đang tạm gián đoạn. Vui lòng thử lại sau.' }, 503);
+    if (!rate.allowed) return json({ code: 'RATE_LIMITED', error: 'Bạn đã gửi nhiều câu hỏi. Vui lòng đợi một phút rồi thử lại.' }, 429);
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !userData?.user) {
-      return new Response(
-        JSON.stringify({ error: "Invalid or expired token" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    const userId = userData.user.id;
-
-    // --- Rate Limiting ---
-    const supabaseAdmin = createClient(supabaseUrl, (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!);
-
-    // Check banned status
-    const { data: banCheck } = await supabaseAdmin
-      .from('profiles').select('is_banned').eq('id', userId).single();
-    if (banCheck?.is_banned) {
-      return new Response(
-        JSON.stringify({ error: 'Tài khoản đã bị cấm vĩnh viễn.' }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    const { data: rateLimit } = await supabaseAdmin.rpc("check_rate_limit", {
-      p_key: `angel_chat:${userId}`,
-      p_limit: RATE_LIMIT,
-      p_window_ms: RATE_WINDOW_MS,
-    });
-
-    if (rateLimit && !rateLimit.allowed) {
-      return new Response(
-        JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // --- Input Parsing & Validation ---
-    const ANGEL_AI_API_KEY = Deno.env.get("ANGEL_AI_API_KEY");
-    if (!ANGEL_AI_API_KEY) {
-      console.error("ANGEL_AI_API_KEY is not configured");
-      return new Response(
-        JSON.stringify({ error: "Service not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const { message, messages } = await req.json();
-
-    let messageContent: string;
-    if (message) {
-      messageContent = message;
-    } else if (messages && Array.isArray(messages) && messages.length > 0) {
-      const latestUserMessage = messages
-        .filter((m: any) => m.role === "user")
-        .pop();
-      messageContent = latestUserMessage?.content || "";
-    } else {
-      messageContent = "";
-    }
-
-    if (!messageContent) {
-      return new Response(
-        JSON.stringify({ error: "Missing message or messages in request body" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Input length validation
-    if (messageContent.length > MAX_MESSAGE_LENGTH) {
-      return new Response(
-        JSON.stringify({ error: `Message too long (max ${MAX_MESSAGE_LENGTH} characters)` }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const requestBody = {
-      message: messageContent,
-      messages: [{ role: "user", content: messageContent }],
-    };
-
-    console.log(`Angel chat request from user ${userId}, length: ${messageContent.length}`);
-
-    // --- Proxy to Angel AI ---
-    const response = await fetch(ANGEL_AI_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "x-api-key": ANGEL_AI_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("ANGEL AI error:", response.status, errorText);
-
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "Payment required. Please check your ANGEL AI subscription." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 401 || response.status === 403) {
-        return new Response(
-          JSON.stringify({ error: "AI service authentication error." }),
-          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      return new Response(
-        JSON.stringify({ error: `ANGEL AI error: ${response.status}` }),
-        { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // --- Stream Response ---
-    const contentType = response.headers.get("content-type") || "";
-
-    if (contentType.includes("text/event-stream")) {
-      return new Response(response.body, {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "Connection": "keep-alive",
-        },
-      });
-    } else {
-      const jsonResponse = await response.json();
-      const encoder = new TextEncoder();
-      const content = jsonResponse.response || jsonResponse.content || jsonResponse.message || JSON.stringify(jsonResponse);
-
-      const stream = new ReadableStream({
-        start(controller) {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`));
-          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-          controller.close();
-        },
-      });
-
-      return new Response(stream, {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "Connection": "keep-alive",
-        },
-      });
-    }
+    const apiKey = Deno.env.get('ANGEL_AI_API_KEY');
+    if (!apiKey) return json({ code: 'AI_NOT_CONFIGURED', error: 'Angel AI đang tạm gián đoạn. Vui lòng thử lại sau.' }, 503);
+    return await proxyAngelChat({ message, apiKey, requestId, signal: req.signal, endpoint: Deno.env.get('ANGEL_AI_ENDPOINT') });
   } catch (error) {
-    console.error("angel-chat edge function error:", error);
-    return new Response(
-      JSON.stringify({ error: "An unexpected error occurred" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    if (error instanceof HttpError && error.status === 401) return json({ code: 'UNAUTHORIZED', error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' }, 401);
+    console.error('angel-chat request failed', { request_id: requestId });
+    return json({ code: 'CHAT_UNAVAILABLE', error: 'Angel AI đang tạm gián đoạn. Vui lòng thử lại sau.', request_id: requestId }, 503);
   }
 });
