@@ -1374,3 +1374,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Cha xác nhận Telegram. Nhánh `fix/quang-vu-angel-ai-chat-error` từ origin/main.
 - Điều tra widget/useAngelChat, xác thực, stream và Edge Function angel-chat khi gửi báo “An unexpected error occurred”; sửa đúng nguyên nhân, kiểm thử và Preview trước merge. Nếu cần backend production phải backup/ghi hồ sơ/kiểm chứng riêng. Không đọc hội thoại riêng hoặc thay secret, không chạm Bitcoin.
 - Xác minh trước khi sửa backend: source live angel-chat v99 đã backup `/private/tmp/angel-chat-backup-20261215`, SHA256 `57fa147fddc0949b6b119e254e60c829efa93ec12b7547561d7bad81549f3e46`, trùng repo. Upstream cũ ssjoetiitctqzapymtzl.supabase.co NXDOMAIN (DNS Google Status3); site công khai angel.fun.rich dùng zghvgxwdpsapvuvvdgjl.supabase.co. Backend mới OPTIONS angel-chat200, api-key-status thiếu key401 đúng contract x-api-key; tài liệu public vẫn có ví dụ host cũ. Sửa riêng proxy angel-chat và client; không đổi create-post/pplp, không rotate/reveal secret, không tự đổi nhà cung cấp AI. Cần rollout Edge Function sau Preview và kiểm tra credential từ môi trường server.
+
+### 15/12/2026 — Quang Vũ · Angel AI: kết quả nhánh, chờ Preview
+- PR: https://github.com/MinhTriDiamond/funprofile-supabase/pull/233 · commit code `79c9c8d` · chưa merge.
+- Đã sửa endpoint upstream đã NXDOMAIN, xử lý lỗi proxy/timeout, đọc SSE và khôi phục câu hỏi khi thất bại; không thay secret, không đổi nhà cung cấp AI.
+- Đạt 12 kiểm thử client/widget + 7 proxy, scoped tsgo và Deno check. Chưa kiểm chứng câu trả lời thực bằng credential production.
+- Cloudflare đang build Preview. Edge Function chưa deploy; cần rollout riêng sau cổng Preview. Hồ sơ backup/rollback: `docs/angel-chat-error-2026-12-15/README.md`.
