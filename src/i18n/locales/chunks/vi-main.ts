@@ -1226,6 +1226,8 @@ const chunk = {
   externalWallet: 'Ví ngoài',
   viewReceipt: 'Xem biên nhận',
   collapseText: 'Thu gọn',
+  giftMessageShowMore: 'Xem thêm…',
+  giftMessageShowLess: 'Thu gọn',
   showMoreText: 'Xem thêm',
   transferIn: 'Chuyển vào',
   transferOut: 'Chuyển ra',

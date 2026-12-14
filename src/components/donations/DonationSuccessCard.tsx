@@ -1,4 +1,4 @@
-import { GiftMessageContent } from './GiftMessageContent';
+import { CollapsibleGiftMessage, expandGiftMessagesForCapture } from './CollapsibleGiftMessage';
 import { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
@@ -126,6 +126,7 @@ export const DonationSuccessCard = ({
         backgroundColor: '#ffffff',
         scale: 2,
         useCORS: true,
+        onclone: (_document, element) => expandGiftMessagesForCapture(element),
       });
       if (buttons) buttons.classList.remove('opacity-0');
       const link = document.createElement('a');
@@ -176,7 +177,7 @@ export const DonationSuccessCard = ({
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
         >
-          <div ref={cardRef} className="bg-white rounded-2xl overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
+          <div ref={cardRef} className="bg-white rounded-2xl min-h-0 overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
             {/* Header */}
             <div className="px-4 pt-5 pb-2 text-center bg-white">
               <div className="flex justify-center mb-1.5">
@@ -269,7 +270,7 @@ export const DonationSuccessCard = ({
                     textAlign: 'left',
                   }}
                 >
-                  <GiftMessageContent message={data.message} className="text-sm" />
+                  <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} className="text-sm" />
                 </div>
               )}
             </div>
