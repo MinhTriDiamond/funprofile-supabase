@@ -1,198 +1,79 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { readAngelChatStream } from '@/lib/angelChatStream';
 
-export interface Message {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
+export interface Message { role: 'user' | 'assistant'; content: string }
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/angel-chat`;
 
-interface StreamChatOptions {
-  message: string;
-  onDelta: (deltaText: string) => void;
-  onDone: () => void;
-  onError?: (error: Error) => void;
-  signal?: AbortSignal;
-}
-
-async function streamChat({ message, onDelta, onDone, onError, signal }: StreamChatOptions) {
-  try {
-    // Get user's session token for authenticated requests
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-    const resp = await fetch(CHAT_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      },
-      body: JSON.stringify({ message }),
-      signal,
-    });
-
-    if (!resp.ok) {
-      const errorData = await resp.json().catch(() => ({}));
-      const errorMessage = errorData.error || `HTTP error ${resp.status}`;
-      
-      if (resp.status === 429) {
-        throw new Error("ANGEL AI đang bận, vui lòng thử lại sau ít phút ạ! 🙏");
-      }
-      if (resp.status === 402) {
-        throw new Error("Cần nạp thêm credits cho ANGEL AI ạ! 💫");
-      }
-      if (resp.status === 401 || resp.status === 403) {
-        throw new Error("API Key không hợp lệ, vui lòng kiểm tra lại ạ! 🔑");
-      }
-      throw new Error(errorMessage);
-    }
-
-    if (!resp.body) {
-      throw new Error("No response body");
-    }
-
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let textBuffer = "";
-    let streamDone = false;
-
-    while (!streamDone) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      
-      textBuffer += decoder.decode(value, { stream: true });
-
-      // Process line-by-line as data arrives
-      let newlineIndex: number;
-      while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-        let line = textBuffer.slice(0, newlineIndex);
-        textBuffer = textBuffer.slice(newlineIndex + 1);
-
-        if (line.endsWith("\r")) line = line.slice(0, -1); // handle CRLF
-        if (line.startsWith(":") || line.trim() === "") continue; // SSE comments/keepalive
-        if (!line.startsWith("data: ")) continue;
-
-        const jsonStr = line.slice(6).trim();
-        if (jsonStr === "[DONE]") {
-          streamDone = true;
-          break;
-        }
-
-        try {
-          const parsed = JSON.parse(jsonStr);
-          // Support multiple response formats
-          const content = parsed.content || parsed.text || parsed.delta?.content || parsed.choices?.[0]?.delta?.content;
-          if (content) onDelta(content);
-        } catch {
-          // Incomplete JSON split across chunks: put it back and wait for more data
-          textBuffer = line + "\n" + textBuffer;
-          break;
-        }
-      }
-    }
-
-    // Final flush in case remaining buffered lines arrived without trailing newline
-    if (textBuffer.trim()) {
-      for (let raw of textBuffer.split("\n")) {
-        if (!raw) continue;
-        if (raw.endsWith("\r")) raw = raw.slice(0, -1);
-        if (raw.startsWith(":") || raw.trim() === "") continue;
-        if (!raw.startsWith("data: ")) continue;
-        const jsonStr = raw.slice(6).trim();
-        if (jsonStr === "[DONE]") continue;
-        try {
-          const parsed = JSON.parse(jsonStr);
-          const content = parsed.content || parsed.text || parsed.delta?.content || parsed.choices?.[0]?.delta?.content;
-          if (content) onDelta(content);
-        } catch {
-          /* ignore partial leftovers */
-        }
-      }
-    }
-
-    onDone();
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      // Request was cancelled, don't treat as error
-      onDone();
-      return;
-    }
-    onError?.(error instanceof Error ? error : new Error("Unknown error"));
+async function streamChat(message: string, onDelta: (text: string) => void, signal: AbortSignal) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Vui lòng đăng nhập để trò chuyện với Angel AI.');
+  if (signal.aborted) throw signal.reason;
+  const response = await fetch(CHAT_URL, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    body: JSON.stringify({ message }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    if (response.status === 403) throw new Error('Tài khoản hiện chưa được phép sử dụng Angel AI.');
+    if (response.status === 429) throw new Error('Bạn đã gửi nhiều câu hỏi hoặc Angel AI đang bận. Vui lòng đợi một phút rồi thử lại.');
+    if (response.status >= 500 || response.status === 402) throw new Error('Angel AI đang tạm gián đoạn. Câu hỏi được giữ lại để bạn thử lại sau.');
+    throw new Error(typeof data.error === 'string' ? data.error : 'Chưa gửi được câu hỏi. Vui lòng thử lại.');
   }
+  if (!response.headers.get('content-type')?.includes('text/event-stream') || !response.body) throw new Error('Angel AI trả về phản hồi không hợp lệ. Vui lòng thử lại.');
+  await readAngelChatStream(response.body, onDelta, signal);
 }
 
 export const useAngelChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const generation = useRef(0), busy = useRef(false);
+  useEffect(() => () => { ++generation.current; controller.current?.abort(); }, []);
 
-  const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isLoading) return;
+  const stop = useCallback(() => {
+    ++generation.current; controller.current?.abort(); controller.current = null;
+    busy.current = false; setIsLoading(false);
+  }, []);
 
-    // Cancel any ongoing request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    const userMsg: Message = { role: 'user', content: content.trim() };
-    setMessages(prev => [...prev, userMsg]);
-    setIsLoading(true);
-
+  /** False means no answer was received: the widget should restore the user's input. */
+  const sendMessage = useCallback(async (content: string): Promise<boolean> => {
+    const message = content.trim();
+    if (!message || busy.current) return true;
+    if (message.length > 4000) { toast.error('Câu hỏi tối đa 4000 ký tự.'); return false; }
+    busy.current = true;
+    const run = ++generation.current, abort = new AbortController(); controller.current = abort;
+    const timer = window.setTimeout(() => abort.abort(new DOMException('Timed out', 'TimeoutError')), 60000);
+    const active = () => generation.current === run;
     let assistantContent = '';
-    abortControllerRef.current = new AbortController();
-
-    const upsertAssistant = (nextChunk: string) => {
-      assistantContent += nextChunk;
-      setMessages(prev => {
-        const last = prev[prev.length - 1];
-        if (last?.role === 'assistant') {
-          // Replace content of the last assistant message
-          return prev.map((m, i) => (i === prev.length - 1 ? { ...m, content: assistantContent } : m));
-        }
-        // First assistant token: create the assistant message
-        return [...prev, { role: 'assistant', content: assistantContent }];
-      });
-    };
-
-    await streamChat({
-      message: content.trim(),
-      onDelta: upsertAssistant,
-      onDone: () => {
-        setIsLoading(false);
-        abortControllerRef.current = null;
-      },
-      onError: (error) => {
-        setIsLoading(false);
-        abortControllerRef.current = null;
-        toast.error(error.message || "Có lỗi khi kết nối với ANGEL AI ạ! 🙏");
-        // Remove the user message if no response was received
-        if (!assistantContent) {
-          setMessages(prev => prev.slice(0, -1));
-        }
-      },
-      signal: abortControllerRef.current.signal,
-    });
-  }, [isLoading]);
-
-  const clearMessages = useCallback(() => {
-    setMessages([]);
-  }, []);
-
-  const cancelRequest = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-      setIsLoading(false);
+    setMessages(previous => [...previous, { role: 'user', content: message }]); setIsLoading(true);
+    try {
+      await streamChat(message, delta => {
+        if (!active()) return;
+        assistantContent += delta;
+        setMessages(previous => previous[previous.length - 1]?.role === 'assistant'
+          ? previous.map((item, index) => index === previous.length - 1 ? { ...item, content: assistantContent } : item)
+          : [...previous, { role: 'assistant', content: assistantContent }]);
+      }, abort.signal);
+      if (!assistantContent && active()) throw new Error('Angel AI chưa trả về câu trả lời. Vui lòng thử lại.');
+      return true;
+    } catch (error) {
+      if (!active()) return true;
+      const timedOut = abort.signal.reason?.name === 'TimeoutError';
+      toast.error(timedOut ? 'Angel AI phản hồi quá lâu. Câu hỏi được giữ lại để bạn thử lại.'
+        : error instanceof TypeError ? 'Chưa kết nối được Angel AI. Vui lòng kiểm tra mạng và thử lại.'
+        : error instanceof Error ? error.message : 'Chưa gửi được câu hỏi. Vui lòng thử lại.');
+      if (!assistantContent) setMessages(previous => previous.slice(0, -1));
+      return Boolean(assistantContent);
+    } finally {
+      window.clearTimeout(timer);
+      if (active()) { controller.current = null; busy.current = false; setIsLoading(false); }
     }
   }, []);
 
-  return {
-    messages,
-    sendMessage,
-    isLoading,
-    clearMessages,
-    cancelRequest,
-  };
+  const clearMessages = useCallback(() => { stop(); setMessages([]); }, [stop]);
+  return { messages, sendMessage, isLoading, clearMessages, cancelRequest: stop };
 };
