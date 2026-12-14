@@ -16,6 +16,6 @@ it('renders the actual gift receipt with paragraphs and emphasis, without forced
   expect(content.textContent).toBe('Chúc mừng!\n\n🎁 5 USDT\nChúc Lê Thảo bình an.');
   expect(content.className).toContain('whitespace-pre-wrap');
   expect(content.closest('.italic')).toBeNull();
-  expect(content.parentElement?.className).toContain('text-left');
+  expect(content.closest('.text-left')).toBeTruthy();
   expect(content.textContent).not.toContain('**');
 });

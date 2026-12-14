@@ -1256,6 +1256,8 @@ const chunk = {
   externalWallet: 'External wallet',
   viewReceipt: 'View receipt',
   collapseText: 'Collapse',
+  giftMessageShowMore: 'Show more…',
+  giftMessageShowLess: 'Show less',
   showMoreText: 'Show more',
   transferIn: 'Transfer in',
   transferOut: 'Transfer out',

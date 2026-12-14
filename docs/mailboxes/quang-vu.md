@@ -1359,3 +1359,8 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã tách LIVE khỏi composer nặng, giữ quyền user/canCreatePost và route Webcam/OBS; bỏ preload idle/hover; listener chỉ ghi lỗi để lazy/global handler phục hồi, không hủy event/tiêu ngân sách lặp. Không tăng reload budget, không phát live thật hoặc đổi backend/CDN.
 - 25 tests đạt, tsgo phạm vi source/test/dependencies đạt. Typecheck cả App còn lỗi sẵn có DonationHistoryAdminTab.tsx:655 (recipient_id), không sửa ngoài scope. Cloudflare đang build code `09e9cd7`, sau đó kiểm tra module Preview trước bàn giao Cha. Hồ sơ: docs/live-createpost-load-2026-12-13/README.md.
 - Preview code `09e9cd7` Cloudflare SUCCESS: https://3b29475a.funprofile-supabase.pages.dev . Chrome riêng import CreatePost-DBL-aJYR.js và PreLivePage-DnpRf6yl.js đều HTTP200 application/javascript/component function; không pageerror hoặc asset HTML. Chưa đăng nhập/phát live thật; chờ Cha thử hộp chọn Webcam/OBS. Các commit sau code chỉ ghi tài liệu.
+
+### 15/12/2026 — TRƯỚC: thu gọn lời chúc Gift Card
+- Cha xác nhận Telegram. Nhánh `fix/quang-vu-gift-message-collapse` từ origin/main.
+- Kiểm tra Gift Card lời chúc dài; thu gọn 3–4 dòng và Show more/Show less, giữ nguyên nội dung/xuống dòng, ưu tiên thông tin ngày giờ/mạng/TX Hash/trạng thái. Kiểm tra desktop/mobile và Preview trước merge. Không đổi DB, luồng chuyển tiền, backend hoặc Bitcoin.
+- Cập nhật chi tiết trước khi sửa thêm: áp dụng cùng preview ở DonationReceivedCard, DonationSuccessCard và GiftCelebrationModal có giao diện theo chủ đề; phần lưu ảnh dùng clone mở toàn văn để không xuất ảnh bị cắt lời chúc. Bộ soạn tin/Feed/confirm giữ nguyên.

@@ -1,4 +1,4 @@
-import { GiftMessageContent } from './GiftMessageContent';
+import { CollapsibleGiftMessage } from './CollapsibleGiftMessage';
 import { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
@@ -150,7 +150,7 @@ export const DonationReceivedCard = ({
           }}
         >
           <div
-            className="bg-white rounded-2xl overflow-y-auto flex-1"
+            className="bg-white rounded-2xl min-h-0 overflow-y-auto flex-1"
             style={{
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
@@ -246,7 +246,7 @@ export const DonationReceivedCard = ({
                 <div
                   className="mt-3 px-3 text-left text-sm font-normal text-primary"
                 >
-                  <GiftMessageContent message={data.message} />
+                  <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 </div>
               )}
             </div>
