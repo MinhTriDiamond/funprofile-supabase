@@ -41,3 +41,12 @@ supabase functions deploy angel-chat --project-ref tljfqavndndfsvtazibe --no-ver
 Kiểm tra sau deploy: version tăng; OPTIONS/CORS, POST không JWT vẫn401. Câu hỏi user đã đăng nhập là bước xác minh thật. Nếu key không hợp lệ, cần đội Angel AI xác minh key qua kênh bảo mật; không yêu cầu user dán key vào chat.
 
 Rollback: deploy lại backup bằng `--workdir /private/tmp/angel-chat-backup-20261215 --no-verify-jwt`; frontend PR revert. Rollback backend trở về host cũ NXDOMAIN nên chỉ dùng nếu phát sinh regression, không được coi là phục hồi dịch vụ. Không có migration hoặc dữ liệu phải sửa.
+
+## Kết quả rollout 15/12/2026
+
+- Cha duyệt merge và cập nhật backend trong chat. PR #233 đã squash merge thành `ef284c29037c99c335de24d2f7bcc526de8de99d`.
+- Trước deploy tải lại source production vào `/private/tmp/angel-chat-predeploy-20261215`: v99 ACTIVE, SHA256 vẫn `57fa147fddc0949b6b119e254e60c829efa93ec12b7547561d7bad81549f3e46`, không có thay đổi đồng thời.
+- Đã chạy lệnh deploy nêu trên, chỉ function `angel-chat` trên project `tljfqavndndfsvtazibe`; kết quả v100 ACTIVE. Không thay secrets/database.
+- Smoke test production: OPTIONS200; POST `{}` không JWT trả401/UNAUTHORIZED với thông báo đăng nhập lại. Không gọi model trả phí, chưa xác minh key bằng câu hỏi đăng nhập thật.
+- Frontend production đang được Cloudflare build từ commit merge; bổ sung trạng thái cuối khi xác nhận xong.
+- Cloudflare production SUCCESS: https://dd9652af.funprofile-supabase.pages.dev ; fun.rich và deployment cùng entry `/assets/index-ByRBe6D_.js`, xác nhận giao diện mới đã lên. Python local thiếu CA nên probe chuyển sang curl xác minh TLS bình thường, không tắt kiểm tra chứng chỉ.
