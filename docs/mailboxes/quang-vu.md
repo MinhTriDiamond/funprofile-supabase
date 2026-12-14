@@ -1369,3 +1369,9 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/231 — chưa merge. Lời chúc dài mặc định3–4 dòng, Show more/Show less theo ngôn ngữ, đo overflow và reset khi đổi/mở lại card. Áp dụng thẻ nhận/gửi/theo chủ đề, không đổi bộ soạn/confirm/Feed hoặc dữ liệu chuyển tiền. Lưu ảnh mở toàn văn ở clone, giữ UI gốc collapsed.
 - 16 tests và tsgo source/test/dependencies đạt. Chrome18 trường hợp 320/390/1280px: không tràn ngang/pageerror; TX Hash thẻ nhận/gửi thấy ngay, thẻ chủ đề nhỏ vẫn có thể cần cuộn. Save Image thật PNG780x3402 giữ toàn văn. Hồ sơ/screenshot/dữ liệu giả: docs/gift-message-collapse-2026-12-15/README.md.
 - Cloudflare đang build code `0c4dbd9`; chờ Cha kiểm tra Preview trước merge. Commit bản ghi này chỉ thêm mailbox, runtime không đổi.
+
+### 15/12/2026 — ĐÃ MERGE: thu gọn lời chúc Gift Card
+- Cha duyệt Preview và yêu cầu merge. PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/231 đã squash merge vào main `b49f38f91725be384b375080bed773fc1f7d5be7`; nhánh tính năng đã xóa.
+- Cloudflare production SUCCESS: https://46a36064.funprofile-supabase.pages.dev . HTML fun.rich trả thành công, entry `/assets/index-D5WK2Rrd.js` trùng deployment. Chưa thao tác trên biên nhận/tài khoản thật production.
+- 16 tests/tsgo và 18 trường hợp Chrome dữ liệu giả đạt như hồ sơ; preview3–4 dòng giúp TX Hash dễ thấy, Show more giữ toàn văn, lưu ảnh vẫn đủ lời chúc. Không thêm nút lưu ảnh cho thẻ nhận quà, không sửa chuyển tiền/DB/backend/Bitcoin.
+- Bản ghi sau merge chỉ sửa tài liệu, runtime trùng bản Cha đã duyệt.

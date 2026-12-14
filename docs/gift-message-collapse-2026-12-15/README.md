@@ -22,3 +22,7 @@ Nhánh `fix/quang-vu-gift-message-collapse`, từ main `05e85ec`.
 ## Khôi phục
 
 PR revert frontend. Không có migration/secrets/Edge Function cần khôi phục; nội dung gốc trong DB không thay đổi.
+
+## Kết quả sau merge
+
+Cha duyệt, PR #231 đã merge vào main `b49f38f`; nhánh tính năng đã xóa. Cloudflare production SUCCESS: https://46a36064.funprofile-supabase.pages.dev . HTML công khai fun.rich có cùng entry `/assets/index-D5WK2Rrd.js` với deployment. Chưa thử tương tác biên nhận/tài khoản thật trên production. Các mục “chưa merge” ở trên ghi thời điểm bàn giao Preview.
