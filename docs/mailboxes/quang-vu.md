@@ -1380,3 +1380,10 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã sửa endpoint upstream đã NXDOMAIN, xử lý lỗi proxy/timeout, đọc SSE và khôi phục câu hỏi khi thất bại; không thay secret, không đổi nhà cung cấp AI.
 - Đạt 12 kiểm thử client/widget + 7 proxy, scoped tsgo và Deno check. Chưa kiểm chứng câu trả lời thực bằng credential production.
 - Cloudflare đang build Preview. Edge Function chưa deploy; cần rollout riêng sau cổng Preview. Hồ sơ backup/rollback: `docs/angel-chat-error-2026-12-15/README.md`.
+
+### 15/12/2026 — Quang Vũ · Angel AI đã merge và rollout backend
+- Cha đã duyệt; PR #233 merged `ef284c2`: https://github.com/MinhTriDiamond/funprofile-supabase/pull/233.
+- Backend `angel-chat` production đã từ v99 lên v100 ACTIVE, upstream mới; giữ nguyên secrets/database. Backup trước deploy trùng source ban đầu, không ghi đè thay đổi đồng thời.
+- Đạt 19 tests; sau deploy OPTIONS200, không JWT401. Chưa xác minh câu trả lời thật bằng tài khoản đăng nhập. Frontend đang chờ Cloudflare production.
+- Hồ sơ/rollback: `docs/angel-chat-error-2026-12-15/README.md`.
+- Cloudflare production SUCCESS; fun.rich khớp entry `/assets/index-ByRBe6D_.js` của deployment `dd9652af`. Chờ Cha thử một câu hỏi thật sau tải lại trang để xác nhận credential upstream.
