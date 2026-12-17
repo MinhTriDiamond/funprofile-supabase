@@ -2,6 +2,20 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-17 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: lỗi tải ảnh đại diện trên điện thoại — cắt xong bấm Áp dụng, màn hình cắt đóng lại mà ảnh vẫn cũ
+
+- **Ngày:** 2026-12-17
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc Ái Vân báo:** trên giao diện điện thoại không tải được ảnh đại diện lên fun.rich. Bé làm rõ thêm cùng buổi sáng: chọn ảnh và cắt ảnh được; bấm **Áp dụng** xong màn hình cắt đóng lại mà ảnh đại diện vẫn cũ.
+- **Phạm vi:** chỉ luồng đổi ảnh đại diện phía giao diện: `src/components/profile/AvatarEditor.tsx`, `src/components/profile/AvatarCropper.tsx` và test đi kèm nếu có. Không sửa database, Edge Function, kho chứa ảnh hay luồng đăng nhập.
+- **Nhánh:** `fix/aivan-avatar-mobile-upload` (tách từ `main` mới nhất, commit `ef284c2`).
+- **Quy trình:** Bước 1 Telegram — Muse soạn sẵn tin, Ái Vân xác nhận đã gửi vào nhóm Coordinator lúc 11:35 KL 17/12/2026. Thư này ghi TRƯỚC khi sửa code → làm trên nhánh riêng → cổng Preview: bé test trên link preview của nhánh bằng điện thoại thật trước khi merge.
+- **Nguyên nhân gốc (theo code đã đọc):** cắt ảnh thành công (màn hình cắt đóng là do `AvatarEditor.handleCropComplete` gọi `setCropImage(null)` ngay khi bắt đầu, trước khi ảnh được gửi lên). Sau đó trang chỉ hiện vòng quay nhỏ trên nút máy ảnh và một toast ngắn ở góc dưới; nếu bước gửi ảnh lên kho chứa (`upload-to-r2`) hoặc ghi `avatar_url` vào hồ sơ bị lỗi trên điện thoại (mạng, phiên đăng nhập hết hạn…), toast báo lỗi tắt rất nhanh nên người dùng chỉ thấy ảnh cũ. Thêm nữa, lệnh ghi hồ sơ hiện không đọc lại bản ghi sau khi ghi, nên trường hợp ghi không trúng dòng nào cũng không bị phát hiện.
+- **Hướng sửa:** (1) Giữ màn hình cắt mở kèm trạng thái "Đang lưu..." cho tới khi gửi ảnh + ghi hồ sơ xong thật mới đóng. (2) Nếu lỗi, hiện lỗi ngay trong màn hình cắt và cho bấm Áp dụng lại để thử lại, không phải chọn/cắt lại từ đầu. (3) Phiên đăng nhập hết hạn thì thử làm mới phiên một lần trước khi báo lỗi. (4) Ghi hồ sơ xong phải đọc lại đúng `avatar_url` mới rồi mới báo thành công.
+- **Trạng thái:** đang làm trên nhánh riêng; chưa merge, chưa deploy.
+
+---
+
 ## 2026-11-29 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: lỗi tặng quà trên điện thoại — MetaMask báo đã kết nối nhưng hộp tặng quà vẫn hiện chưa kết nối
 
 - **Ngày:** 2026-11-29

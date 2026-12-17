@@ -76,15 +76,21 @@ export function AvatarEditor({
 
   const handleCropComplete = async (croppedImageBlob: Blob) => {
     setIsUploading(true);
-    setCropImage(null);
-
+    // Keep the crop dialog open until the save truly finishes. Closing it
+    // first left mobile users with only a tiny spinner and a short-lived
+    // toast, so a failed upload looked like nothing happened.
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        // Mobile sessions expire quietly in the background; try one refresh
+        // before asking the user to sign in again.
+        const refreshed = await supabase.auth.refreshSession();
+        session = refreshed.data.session;
+        sessionError = refreshed.error;
+      }
       if (sessionError || !session) {
         logger.error('[AvatarEditor] Session error:', sessionError);
-        toast.error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại');
-        setIsUploading(false);
-        return;
+        throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại rồi thử lại');
       }
 
       const key = `avatars/${userId}/avatar-${Date.now()}.jpg`;
@@ -128,16 +134,26 @@ export function AvatarEditor({
       const result = await response.json();
       logger.debug('[AvatarEditor] Avatar uploaded to R2:', result.url);
 
-      const { error } = await supabase
+      // Read the row back: an update that matches no row returns no error,
+      // so without this check we could report success while the old
+      // avatar is still saved on the profile.
+      const { data: updatedProfile, error } = await supabase
         .from('profiles')
         .update({ avatar_url: result.url })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('avatar_url')
+        .maybeSingle();
 
       if (error) {
         logger.error('[AvatarEditor] Profile update error:', error);
-        throw new Error(`Profile update failed: ${error.message}`);
+        throw new Error(`Chưa ghi được ảnh mới vào hồ sơ: ${error.message}`);
+      }
+      if (!updatedProfile || updatedProfile.avatar_url !== result.url) {
+        logger.error('[AvatarEditor] Profile update matched no row for user:', userId);
+        throw new Error('Ảnh đã tải lên nhưng chưa ghi được vào hồ sơ, vui lòng thử lại');
       }
 
+      setCropImage(null);
       onAvatarUpdated(result.url);
       toast.success('Đã cập nhật ảnh đại diện');
 
@@ -145,8 +161,11 @@ export function AvatarEditor({
       createAvatarPost(result.url, session.access_token);
     } catch (error) {
       logger.error('[AvatarEditor] Error uploading avatar:', error);
-      const msg = error instanceof Error ? error.message : 'Lỗi không xác định';
-      toast.error(`Không thể tải lên ảnh đại diện: ${msg}`);
+      // Rethrow so the crop dialog stays open, shows the error in place
+      // and lets the user retry with the same crop.
+      throw error instanceof Error
+        ? error
+        : new Error('Không thể tải lên ảnh đại diện, vui lòng thử lại');
     } finally {
       setIsUploading(false);
     }
