@@ -231,8 +231,8 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   // Helper to get font size based on number of digits for mobile
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-xs';
-    if (digits <= 6) return 'text-[11px]';
+    if (digits <= 4) return 'text-[11px]';
+    if (digits <= 6) return 'text-[10px]';
     if (digits <= 8) return 'text-[10px]';
     return 'text-[9px]';
   };
@@ -250,11 +250,11 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1.5 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-2 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center gap-1 flex-shrink min-w-0">
         <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[10px] truncate font-semibold">{label}</span>
+        <span className="text-[#F5E6C8] text-[9px] truncate font-medium">{label}</span>
       </div>
       <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 font-extrabold`}>{displayValue ?? formatNumber(value)}</span>
     </div>
@@ -317,21 +317,21 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
           <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
-            <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
-            <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
+            <MobileTotalRow icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
+            <MobileTotalRow icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
+            <MobileTotalRow icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
             <MobileTotalRow
-              icon={<Send className="w-3.5 h-3.5" />}
+              icon={<Send className="w-3 h-3" />}
               label={t('totalSent')}
               value={sentBreakdown?.totalUsd || 0}
               displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
-            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
+            <MobileTotalRow icon={<Gift className="w-3 h-3" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow icon={<Coins className="w-3 h-3" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow icon={<BadgeDollarSign className="w-3 h-3" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
-              icon={<Heart className="w-3.5 h-3.5" />}
+              icon={<Heart className="w-3 h-3" />}
               label={t('totalReceived')}
               value={receivedBreakdown?.totalUsd || 0}
               displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}

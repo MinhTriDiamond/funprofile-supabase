@@ -116,7 +116,7 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/232] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/248] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -136,7 +136,7 @@ export const ProfileHeader = ({
 
           {/* Mobile: Honor Board overlays the cover on the right, full height,
               like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-6 bottom-6 right-2 flex" style={{ width: '60%' }}>
+          <div className="md:hidden absolute z-20 top-5 bottom-5 right-2 flex" style={{ width: '72%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
