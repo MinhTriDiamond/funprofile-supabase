@@ -146,30 +146,31 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
               </div>
             </div>
 
-            {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
-              thứ tự cột như máy tính */}
-          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
-            <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
-            <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
-            <MobileTotalRow
-              icon={<Send className="w-3.5 h-3.5" />}
-              label={t('totalSent')}
-              value={sentBreakdown?.totalUsd || 0}
-              displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
-              onClick={() => setBreakdownDir('sent')}
-            />
-            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
-            <MobileTotalRow
-              icon={<Heart className="w-3.5 h-3.5" />}
-              label={t('totalReceived')}
-              value={receivedBreakdown?.totalUsd || 0}
-              displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
-              onClick={() => setBreakdownDir('received')}
-            />
-          </div>
+            {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối.
+                Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
+                phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
+            <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-2.5 gap-y-2 flex-1 content-between">
+              <StatRow icon={<ArrowUp className="w-[18px] h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow icon={<Users className="w-[18px] h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow icon={<Calendar className="w-[18px] h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
+              <StatRow
+                icon={<Send className="w-[18px] h-[18px]" />}
+                label={t('totalSent')}
+                value={sentBreakdown?.totalUsd || 0}
+                displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
+                onClick={() => setBreakdownDir('sent')}
+              />
+              <StatRow icon={<Gift className="w-[18px] h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow icon={<Coins className="w-[18px] h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow icon={<BadgeDollarSign className="w-[18px] h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
+              <StatRow
+                icon={<Heart className="w-[18px] h-[18px]" />}
+                label={t('totalReceived')}
+                value={receivedBreakdown?.totalUsd || 0}
+                displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
+                onClick={() => setBreakdownDir('received')}
+              />
+            </div>
         </div>
       </div>
 
@@ -312,14 +313,12 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
             </div>
           </div>
           
-          {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa */}
-          <div className="grid grid-cols-2 gap-x-1.5 gap-y-1.5 flex-1 content-between">
+          {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
+              thứ tự cột như máy tính */}
+          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
             <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
             <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
             <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
               icon={<Send className="w-3.5 h-3.5" />}
               label={t('totalSent')}
@@ -327,6 +326,9 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
+            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
               icon={<Heart className="w-3.5 h-3.5" />}
               label={t('totalReceived')}
