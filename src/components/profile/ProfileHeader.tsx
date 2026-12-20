@@ -130,13 +130,13 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="hidden md:flex absolute z-20 top-3 bottom-3 right-3 lg:top-4 lg:bottom-4 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
+          <div className="hidden md:flex absolute z-20 top-8 bottom-8 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
           {/* Mobile: Honor Board overlays the cover on the right, full height,
               like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-2 bottom-2 right-2 flex" style={{ width: '60%' }}>
+          <div className="md:hidden absolute z-20 top-6 bottom-6 right-2 flex" style={{ width: '60%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
