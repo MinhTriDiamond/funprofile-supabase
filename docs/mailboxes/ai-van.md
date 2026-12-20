@@ -2,6 +2,13 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT phạm vi: ảnh bìa Paradise bản mới có logo FUN Kingdom
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Cập nhật so với thư ĐANG LÀM bên dưới:** Ái Vân gửi ảnh Paradise mới (không có chim bồ câu) và logo FUN Kingdom, yêu cầu gắn logo nhỏ tự nhiên ở góc trái ảnh bìa, giữ hình rõ nét sang trọng và trái tim pha lê chuẩn như hình gốc. Ái Vân đã xem mẫu trong chat (có vẽ bảng HONOR BOARD và ảnh đại diện chồng lên) và duyệt: "Đẹp và rõ nét rồi ạ, Muse gắn vào bản xem thử nhé".
+- **Phạm vi giữ nguyên:** chỉ thay file ảnh bìa cố định (src/assets/profile/cover-paradise.b64.txt) trên cùng nhánh feat/aivan-fixed-paradise-cover, PR #236. Không đổi code ProfileHeader, không đụng database. Vẫn chờ Ái Vân xem bản xem thử (preview) duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: ảnh bìa cố định Paradise cho tất cả trang cá nhân
 
 - **Ngày:** 2026-12-21
