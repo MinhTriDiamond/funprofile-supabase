@@ -171,6 +171,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 onClick={() => setBreakdownDir('received')}
               />
             </div>
+          </div>
         </div>
       </div>
 
