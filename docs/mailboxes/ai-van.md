@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại bảng HONOR BOARD làm như máy tính
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc:** PR #238 (bảng HONOR BOARD to/sáng/rõ, điện thoại nằm trên ảnh bìa bên phải) Ái Vân đã duyệt và Muse đã merge (9d2f3db). Khi xem mẫu điện thoại đúng kích thước thật, ô điện thoại hơi chật, nhãn dài dễ bị cắt; Ái Vân chốt: "làm như máy tính luôn đi ạ" — ô điện thoại cùng kiểu máy tính (tên bên trái, số bên phải trong ô bo tròn), bảng rộng hơn và bìa điện thoại cao hơn một chút để rõ đủ chữ, cân đối.
+- **Phạm vi:** chỉ CoverHonorBoard.tsx (bảng điện thoại) + ProfileHeader.tsx (khung bảng/bìa điện thoại). Không đổi số liệu/database, máy tính giữ nguyên.
+- **Nhánh:** fix/aivan-honorboard-mobile-desktop-style (từ main 9d2f3db).
+- **Cổng Preview:** gửi Ái Vân link preview xem trên điện thoại thật, duyệt mới merge.
+
 # Hộp thư điều phối - Angel Ái Vân
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
