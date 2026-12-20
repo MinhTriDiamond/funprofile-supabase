@@ -2070,6 +2070,7 @@ const chunk = {
   btcMetaMaskNoAccount: 'MetaMask chưa có tài khoản Bitcoin. Hãy mở MetaMask, thêm tài khoản Bitcoin, rồi thử lại.',
   btcMetaMaskConnectFailed: 'Kết nối MetaMask Bitcoin chưa thành công. Vui lòng mở MetaMask, kiểm tra tài khoản Bitcoin rồi thử lại.',
   btcMetaMaskSignFailed: 'Ký xác thực bằng MetaMask chưa thành công. Vui lòng thử lại.',
+  btcMetaMaskKeyringGuide: 'MetaMask chưa tạo xong tài khoản Bitcoin trong ví nên chưa ký được. Bạn cập nhật MetaMask lên bản mới nhất, mở MetaMask thêm tài khoản Bitcoin thủ công (chọn tài khoản, Thêm tài khoản, Bitcoin), rồi bấm kết nối lại nhé.',
   btcMetaMaskConnected: 'Đã kết nối {wallet} và xác thực sở hữu. Bấm Cập nhật hồ sơ để lưu địa chỉ.',
   btcManualVerifyLabel: 'Cách khác cho ví Sparrow, Electrum: ký tay rồi dán chữ ký',
   // Cropper

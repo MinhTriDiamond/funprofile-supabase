@@ -2095,6 +2095,7 @@ const chunk = {
   btcMetaMaskNoAccount: 'MetaMask does not have a Bitcoin account yet. Please open MetaMask, add a Bitcoin account, then try again.',
   btcMetaMaskConnectFailed: 'Connecting to MetaMask Bitcoin did not succeed. Please open MetaMask, check your Bitcoin account, then try again.',
   btcMetaMaskSignFailed: 'Signing with MetaMask did not succeed. Please try again.',
+  btcMetaMaskKeyringGuide: 'MetaMask has not finished creating the Bitcoin account in your wallet, so it cannot sign yet. Please update MetaMask to the latest version, add a Bitcoin account manually in MetaMask (account selector, Add account, Bitcoin), then connect again.',
   btcMetaMaskConnected: 'Connected {wallet} and verified ownership. Press Update profile to save the address.',
   btcManualVerifyLabel: 'Alternative for Sparrow or Electrum wallets: sign manually and paste the signature',
   // Cropper

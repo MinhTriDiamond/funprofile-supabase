@@ -274,7 +274,9 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
           connect_failed: t('btcMetaMaskConnectFailed'),
           sign_failed: t('btcMetaMaskSignFailed'),
         };
-        const baseMessage = messageByCode[e.code] ?? e.message;
+        const baseMessage = e.detail?.includes('Keyring not found')
+          ? t('btcMetaMaskKeyringGuide')
+          : (messageByCode[e.code] ?? e.message);
         setBtcVerifyError(e.detail ? `${baseMessage} (${e.detail})` : baseMessage);
       } else if (stage === 'challenge') {
         setBtcVerifyError(t('btcChallengeFailed'));
