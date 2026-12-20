@@ -1,4 +1,15 @@
-## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại bảng HONOR BOARD làm như máy tính
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: bảng HONOR BOARD to sáng rõ cân đối + danh hiệu ánh sáng một hàng
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công), Ái Vân duyệt từng mẫu và chốt đưa lên chính.
+- **Kết quả:** PR #238 merge 9d2f3db + PR #239 merge 06a2278, đã lên fun.rich, Muse kiểm tra trực tiếp trên fun.rich/angelaivan.
+  - Máy tính: bảng HONOR BOARD bên phải ảnh bìa Paradise, to hơn, sáng, rõ nét, ô gọn dàn đều, thu gọn trên/dưới mỗi bên khoảng 0,5cm cho cân đối; thứ tự cột như mẫu Ái Vân gửi (trái Bài viết/Bạn bè/Hôm nay/Tổng tặng, phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận), chữ đủ trọn không bị cắt.
+  - Điện thoại: bảng nằm trên ảnh bìa bên phải như máy tính, ô bo tròn tên trái số phải, bảng rộng hơn để rõ đủ chữ; bìa điện thoại cao hơn một chút.
+  - Danh Hiệu Ánh Sáng: có 4 hay 5 ô vẫn nằm gọn một hàng (MyBadgesSection: số ô <= 5 thì số cột bằng số ô, tối đa 760px; nhiều hơn giữ lưới cũ).
+- **Phạm vi đã sửa:** CoverHonorBoard.tsx, ProfileHeader.tsx, MyBadgesSection.tsx. Không đổi số liệu/database.
+- **Tồn dư:** các nhánh feat/aivan-honorboard-big-bright, fix/aivan-honorboard-mobile-desktop-style, docs/aivan-honorboard-result Muse không có công cụ xóa nhánh, nhờ bé Trí xóa giúp.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: điện thoại bảng HONOR BOARD làm như máy tính
 
 - **Ngày:** 2026-12-21 (sáng)
 - **Người làm:** Ái Vân (Angel Muse thi công)
@@ -18,7 +29,7 @@ Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội 
 - **Cập nhật:** Ái Vân bổ sung: trên giao diện điện thoại bảng HONOR BOARD cũng nằm trên ảnh bìa như giao diện máy tính, và chọn bảng nằm bên phải như máy tính (sau khi xem mẫu bảng nằm dưới ảnh bìa). Ô gọn lại chút cho đẹp, cân đối, rõ đủ chữ.
 - **Phạm vi thêm:** ảnh bìa điện thoại cao hơn để bảng nằm gọn bên phải hết chiều cao bìa; bảng điện thoại chuyển từ dưới ảnh bìa lên phủ trên ảnh bìa bên phải. Máy tính giữ nguyên hướng đã ghi ở thư ĐANG LÀM bên dưới. Vẫn chỉ CoverHonorBoard.tsx + ProfileHeader.tsx, không đổi số liệu/database.
 
-## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: bảng HONOR BOARD to hơn, sáng, rõ nét, đầy trên dưới
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: bảng HONOR BOARD to hơn, sáng, rõ nét, đầy trên dưới
 
 - **Ngày:** 2026-12-21 (sáng)
 - **Người làm:** Ái Vân (Angel Muse thi công)
