@@ -188,7 +188,14 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
               {isOwner && <p className="text-xs mt-1">Hệ thống sẽ tự cấp khi con đạt điều kiện thật.</p>}
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3">
+            <div
+              className={visible.length <= 5
+                ? 'grid gap-2 sm:gap-3 max-w-[760px]'
+                : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3'}
+              style={visible.length <= 5
+                ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }
+                : undefined}
+            >
               {visible.map((sbt: any) => {
                 const rule = ruleMap.get(sbt.sbt_type);
                 const name = rule?.display_name ?? sbt.metadata?.display_name ?? sbt.sbt_type.replace(/_/g,' ');
