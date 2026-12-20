@@ -2,6 +2,15 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: bảng HONOR BOARD to hơn, sáng, rõ nét, đầy trên dưới
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc Ái Vân yêu cầu:** chỉnh bảng HONOR BOARD đầu trang cá nhân to hơn nữa, sáng, rõ nét, đầy từ trên xuống dưới cho đẹp và cân đối với ảnh bìa Paradise, thấy rõ đủ chữ, áp dụng cả giao diện điện thoại. Ái Vân đã xem mẫu trong chat (máy tính + điện thoại, số liệu thật của Ái Vân), góp ý nhỏ lại chút cho đẹp, rồi chốt: "làm sao để ảnh cân đối là dc". Telegram báo nhóm Coordinator Ái Vân đã gửi (xác nhận 06:48 ngày 21/12).
+- **Phạm vi:** chỉ phần bảng HONOR BOARD: `src/components/profile/CoverHonorBoard.tsx` (bảng máy tính + bảng điện thoại) và khung đặt bảng trong `src/components/profile/ProfileHeader.tsx`. Không đổi số liệu, cách tính, database hay trang khác. Số liệu và nhãn giữ nguyên, chỉ to/sáng/rõ hơn.
+- **Nhánh:** feat/aivan-honorboard-big-bright (từ main 66935a70).
+- **Cổng Preview:** gửi Ái Vân link preview Cloudflare của nhánh để xem trên máy tính và điện thoại thật, duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: ảnh bìa cố định Paradise có logo FUN Kingdom đã lên fun.rich
 
 - **Ngày:** 2026-12-21 (sáng)
