@@ -18,6 +18,11 @@ import type { SocialLink } from './AvatarOrbit';
 import { normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
 import { WALLET_TOKENS } from '@/lib/tokens';
 import { normalizeAddressForCompare } from '@/lib/btc/addressNormalize';
+import {
+  connectMetaMaskBitcoin,
+  signBitcoinMessage,
+  MetaMaskBitcoinError,
+} from '@/lib/btc/metamaskBitcoin';
 
 const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) => string) =>
   z.object({
@@ -57,6 +62,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   const [btcChallengeNonce, setBtcChallengeNonce] = useState<string | null>(null);
   const [btcSignature, setBtcSignature] = useState('');
   const [btcVerifyBusy, setBtcVerifyBusy] = useState(false);
+  const [btcMetaMaskBusy, setBtcMetaMaskBusy] = useState(false);
   const [btcVerifyError, setBtcVerifyError] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [workplace, setWorkplace] = useState('');
@@ -84,6 +90,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setBtcChallengeNonce(null);
     setBtcSignature('');
     setBtcVerifyBusy(false);
+    setBtcMetaMaskBusy(false);
     setBtcVerifyError(null);
     setLocation('');
     setWorkplace('');
@@ -215,6 +222,66 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setBtcVerifyError(t('btcVerifyFailed'));
     } finally {
       setBtcVerifyBusy(false);
+    }
+  };
+
+  // ── Kết nối MetaMask Bitcoin (vòng #23) ──
+  // MetaMask không có màn hình ký tay, nhưng ký được khi website yêu cầu qua
+  // Wallet Standard. Luồng: kết nối ví -> lấy mã xác thực -> duyệt ký trong
+  // MetaMask -> máy chủ kiểm chứng. Người dùng vẫn bấm Cập nhật hồ sơ để lưu.
+  const handleConnectMetaMask = async () => {
+    setBtcMetaMaskBusy(true);
+    setBtcVerifyError(null);
+    let stage: 'connect' | 'challenge' | 'sign' | 'verify' = 'connect';
+    try {
+      const { wallet, walletName, account, address } = await connectMetaMaskBitcoin();
+      setBtcAddress(address);
+
+      stage = 'challenge';
+      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
+        body: { action: 'challenge', address },
+      });
+      const payload = data as { nonce?: string; message?: string; error?: string } | null;
+      if (error || payload?.error || !payload?.nonce || !payload?.message) {
+        throw new Error(payload?.error || error?.message || 'challenge failed');
+      }
+      setBtcChallengeNonce(payload.nonce);
+      setBtcChallengeMessage(payload.message);
+
+      stage = 'sign';
+      const signature = await signBitcoinMessage(wallet, account, payload.message);
+
+      stage = 'verify';
+      const verifyResult = await supabase.functions.invoke('btc-ownership-verify', {
+        body: { action: 'verify', address, nonce: payload.nonce, signature },
+      });
+      const verifyPayload = verifyResult.data as { success?: boolean; error?: string } | null;
+      if (verifyResult.error || verifyPayload?.error || verifyPayload?.success !== true) {
+        throw new Error(verifyPayload?.error || verifyResult.error?.message || 'verify failed');
+      }
+
+      setBtcVerifiedFor(normalizeAddressForCompare(address));
+      setBtcVerifyStep('verified');
+      setBtcSignature('');
+      toast.success(t('btcMetaMaskConnected', { wallet: walletName }));
+    } catch (e) {
+      console.error('[EditProfile] MetaMask Bitcoin connect failed', e);
+      if (e instanceof MetaMaskBitcoinError) {
+        const messageByCode: Record<string, string> = {
+          not_found: t('btcMetaMaskNotFound'),
+          rejected: t('btcMetaMaskRejected'),
+          no_account: t('btcMetaMaskNoAccount'),
+          connect_failed: t('btcMetaMaskConnectFailed'),
+          sign_failed: t('btcMetaMaskSignFailed'),
+        };
+        setBtcVerifyError(messageByCode[e.code] ?? e.message);
+      } else if (stage === 'challenge') {
+        setBtcVerifyError(t('btcChallengeFailed'));
+      } else {
+        setBtcVerifyError(t('btcVerifyFailed'));
+      }
+    } finally {
+      setBtcMetaMaskBusy(false);
     }
   };
 
@@ -503,8 +570,26 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
               <p className="text-xs text-muted-foreground">
                 {t('btcAddressHelp')}
               </p>
-              {btcNeedsVerify && (
+              <div className="space-y-2 pt-1">
+                <Button
+                  type="button"
+                  onClick={handleConnectMetaMask}
+                  disabled={btcMetaMaskBusy || btcVerifyBusy}
+                  className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white"
+                >
+                  <Bitcoin className="w-4 h-4 mr-2" />
+                  {btcMetaMaskBusy ? t('btcConnectingMetaMask') : t('btcConnectMetaMask')}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  {t('btcConnectMetaMaskHelp')}
+                </p>
+                {btcVerifyError && (
+                  <p className="text-xs text-red-500">{btcVerifyError}</p>
+                )}
+              </div>
+              {btcNeedsVerify && !btcMetaMaskBusy && (
                 <div className="rounded-xl border border-orange-500/40 bg-orange-500/5 p-3 space-y-2">
+                  <p className="text-xs font-medium">{t('btcManualVerifyLabel')}</p>
                   <p className="text-xs text-muted-foreground">{t('btcVerifyHelp')}</p>
                   {btcVerifyStep === 'idle' && (
                     <Button
@@ -557,12 +642,10 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
                       </Button>
                     </>
                   )}
-                  {btcVerifyError && (
-                    <p className="text-xs text-red-500">{btcVerifyError}</p>
-                  )}
                 </div>
               )}
-              {!btcNeedsVerify && btcChanged && btcAddress.trim() !== '' && (
+              {(btcVerifyStep === 'verified' ||
+                (!btcNeedsVerify && btcChanged && btcAddress.trim() !== '')) && (
                 <p className="text-xs font-medium text-green-600">{t('btcVerified')}</p>
               )}
             </div>

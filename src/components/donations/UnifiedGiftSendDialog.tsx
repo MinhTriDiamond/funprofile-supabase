@@ -6,7 +6,7 @@
  * Donation recording remains here (interacts with celebration state).
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -141,6 +141,8 @@ export const UnifiedGiftSendDialog = ({
   const [btcTxStep, setBtcTxStep] = useState<string>('idle');
   const [btcPollingEnabled, setBtcPollingEnabled] = useState(false);
   const [btcBip21Url, setBtcBip21Url] = useState<string>('');
+  // Chống ghi nhận trùng khi cả polling lẫn MetaMask cùng báo một txid.
+  const btcFinalizedTxidRef = useRef<string | null>(null);
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
 
   // ── Linked wallet (cross-browser fallback) ──
@@ -324,6 +326,8 @@ export const UnifiedGiftSendDialog = ({
   useEffect(() => {
     if (!btcPollingEnabled) return;
     if (btcPolling.status === 'found' && btcPolling.txid) {
+      if (btcFinalizedTxidRef.current === btcPolling.txid) return;
+      btcFinalizedTxidRef.current = btcPolling.txid;
       const recipient = recipientsWithWallet[0];
       setBtcTxStep('confirming');
       setBtcPollingEnabled(false);
@@ -382,6 +386,7 @@ export const UnifiedGiftSendDialog = ({
       setSelectedToken(initialAsset?.token || defaultToken); setExternalTransferRecipients([]); setExternalTransferResults([]); setShowCelebration(false); setCelebrationData(null);
       setMultiSendProgress(null); setIsMultiSending(false); setFlowStep('form');
       setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
+      btcFinalizedTxidRef.current = null;
       setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
       search.resetSearch(); resetState();
 
@@ -927,6 +932,31 @@ export const UnifiedGiftSendDialog = ({
     lightScoreEarned: Math.floor(parsedAmount / 100), createdAt: new Date().toISOString(),
   });
 
+  // MetaMask đã phát sóng giao dịch BTC: đi đúng đường ghi nhận + ăn mừng
+  // như khi polling phát hiện giao dịch, chỉ khác là txid đã biết ngay.
+  const handleBtcMetaMaskTxid = (txid: string) => {
+    if (btcFinalizedTxidRef.current === txid) return;
+    btcFinalizedTxidRef.current = txid;
+    const recipient = recipientsWithWallet[0];
+    setBtcTxStep('confirming');
+    setBtcPollingEnabled(false);
+    void (async () => {
+      setBtcTxStep('finalizing');
+      try {
+        if (recipient?.id) await recordDonationBackground(txid, recipient);
+      } catch (err) {
+        logger.error('[GIFT] BTC MetaMask recordDonation error:', (err as Error)?.message);
+      }
+      setBtcTxStep('success');
+      await new Promise(r => setTimeout(r, 500));
+      const cardData = buildCardData(txid, recipient, parsedAmountNum);
+      setCelebrationData(cardData);
+      setShowCelebration(true);
+      setFlowStep('celebration');
+      onSuccess?.();
+    })();
+  };
+
 
   const buildMultiCardData = (successResults: MultiSendResult[], allResults: MultiSendResult[], parsedAmount: number): GiftCardData => {
     const first = successResults[0];
@@ -1219,6 +1249,7 @@ export const UnifiedGiftSendDialog = ({
                   setBtcPollingEnabled(false);
                   setBtcTxStep('idle');
                 }}
+                onBtcMetaMaskTxid={handleBtcMetaMaskTxid}
               />
               </>
             )}

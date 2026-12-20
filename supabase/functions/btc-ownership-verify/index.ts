@@ -5,6 +5,9 @@
  * input", RC1). Dùng BIP-322 (không dùng bitcoinjs-message kiểu cũ, chỉ hỗ trợ P2PKH) vì hệ
  * thống có cả địa chỉ SegWit (bc1q...) và Taproot (bc1p...).
  *
+ * Bộ xác thực chữ ký là bản tự viết trong _shared/bip322Verify.ts (vòng #23): bản cũ dùng
+ * npm:bip322-js@4.0.0 ném lỗi trên mọi chữ ký nên chưa từng xác thực thành công.
+ *
  * KHÔNG đụng profiles.btc_address hay bất kỳ bảng dữ liệu sản xuất nào — chỉ ghi vào
  * btc_address_ownership_history qua claim_btc_ownership() (Phase 1, xem migration
  * 20260823124512). Wiring vào luồng đổi ví thật là việc của Phase 3.
@@ -17,7 +20,7 @@
  * đây là luồng "chứng minh sở hữu địa chỉ cho tài khoản đang có".
  */
 import { corsHeaders, json, createAdminClient, requireUser, normalizeError } from "../_shared/httpAuth.ts";
-import { Verifier } from "npm:bip322-js@4.0.0";
+import { verifyBip322Signature } from "../_shared/bip322Verify.ts";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 phút, cùng TTL với wagmi challenge (EVM) đã có.
 const RATE_WINDOW_MS = 60 * 1000;
@@ -174,7 +177,7 @@ Deno.serve(async (req) => {
 
       let signatureValid = false;
       try {
-        signatureValid = Verifier.verifySignature(address, challenge.message, signature);
+        signatureValid = verifyBip322Signature(address, challenge.message, signature);
       } catch (e) {
         console.warn(`[btc-ownership-verify] BIP-322 verify threw for address=${address}:`, normalizeError(e).message);
         signatureValid = false;

@@ -1,16 +1,17 @@
 /**
- * BtcWalletPanel — Panel hướng dẫn gửi BTC native
- * Desktop: ưu tiên QR + copy (KHÔNG auto deep-link để tránh MetaMask cướp protocol).
+ * BtcWalletPanel — Panel gửi BTC native
+ * Desktop có MetaMask Bitcoin: nút "Gửi bằng MetaMask" (ví tự ký và phát sóng),
+ * QR + copy vẫn giữ làm đường dự phòng (KHÔNG auto deep-link để tránh cướp protocol).
  * Mobile: có nút "Mở ví BTC" deep-link `bitcoin:` cho ví native (Trust/Bitget/Xverse).
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
-import { Copy, ExternalLink, Loader2, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { Copy, ExternalLink, Loader2, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toast } from 'sonner';
-import { detectBtcAddressType } from "@/lib/btc/addressNormalize";
+import { detectMetaMaskBitcoin, sendBtcWithMetaMask, MetaMaskSendError } from '@/lib/btc/metamaskBitcoin';
 
 interface BtcWalletPanelProps {
   bip21Url: string;
@@ -19,18 +20,8 @@ interface BtcWalletPanelProps {
   pollingStatus: 'idle' | 'polling' | 'found' | 'timeout';
   txid: string | null;
   onCancel: () => void;
-}
-
-function detectAddressKind(addr: string): { label: string; isNative: boolean } {
-  // Không lowercase địa chỉ: legacy Base58 case-SENSITIVE. Chỉ so prefix case-insensitive.
-  switch (detectBtcAddressType(addr)) {
-    case 'p2tr': return { label: 'Taproot (bc1p…)', isNative: true };
-    case 'p2wpkh': return { label: 'SegWit (bc1q…)', isNative: true };
-    case 'segwit': return { label: 'SegWit (bc1…)', isNative: true };
-    case 'p2sh': return { label: 'P2SH (3…)', isNative: true };
-    case 'p2pkh': return { label: 'Legacy (1…)', isNative: true };
-    default: return { label: 'BTC', isNative: false };
-  }
+  /** MetaMask đã phát sóng giao dịch: báo txid lên hộp tặng quà để ghi nhận ngay. */
+  onMetaMaskTxid?: (txid: string) => void;
 }
 
 export function BtcWalletPanel({
@@ -40,12 +31,42 @@ export function BtcWalletPanel({
   pollingStatus,
   txid,
   onCancel,
+  onMetaMaskTxid,
 }: BtcWalletPanelProps) {
   const isMobile = useMemo(
     () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent),
     [],
   );
-  const kind = useMemo(() => detectAddressKind(recipientAddress), [recipientAddress]);
+  const [metaMaskAvailable, setMetaMaskAvailable] = useState(false);
+  const [metaMaskSending, setMetaMaskSending] = useState(false);
+  const [metaMaskError, setMetaMaskError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isMobile) return;
+    let cancelled = false;
+    detectMetaMaskBitcoin().then((available) => {
+      if (!cancelled) setMetaMaskAvailable(available);
+    }).catch(() => { /* không dò được thì giữ đường QR/copy */ });
+    return () => { cancelled = true; };
+  }, [isMobile]);
+
+  const handleSendWithMetaMask = async () => {
+    if (metaMaskSending) return;
+    setMetaMaskSending(true);
+    setMetaMaskError(null);
+    try {
+      const { txid: sentTxid } = await sendBtcWithMetaMask({ recipientAddress, amountBtc: amount });
+      toast.success('MetaMask đã gửi giao dịch Bitcoin. Đang ghi nhận món quà...');
+      onMetaMaskTxid?.(sentTxid);
+    } catch (err) {
+      const message = err instanceof MetaMaskSendError
+        ? err.message
+        : 'MetaMask chưa gửi được giao dịch. Bạn có thể thử lại, hoặc quét QR / sao chép địa chỉ bên dưới để gửi bằng ví khác.';
+      setMetaMaskError(message);
+    } finally {
+      setMetaMaskSending(false);
+    }
+  };
 
   const handleCopy = (text: string, label: string) => {
     copyToClipboard(text);
@@ -84,15 +105,26 @@ export function BtcWalletPanel({
 
   return (
     <div className="space-y-3 py-2">
-      {/* Cảnh báo MetaMask không hỗ trợ BTC native */}
-      {kind.isNative && (
-        <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-amber-800 leading-snug">
-            Địa chỉ <span className="font-mono">{kind.label}</span> là BTC native.
-            <b> MetaMask không gửi được</b> — hãy dùng ví Bitcoin native
-            (Trust, Bitget, Xverse, Muun…) hoặc gửi <b>BTCB</b> trên mạng BSC.
+      {/* Gửi bằng MetaMask (desktop): đường chính khi ví sẵn sàng */}
+      {!isMobile && metaMaskAvailable && (
+        <div className="space-y-1.5">
+          <Button
+            size="sm"
+            className="w-full gap-1.5"
+            onClick={handleSendWithMetaMask}
+            disabled={metaMaskSending}
+          >
+            {metaMaskSending
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : <Wallet className="w-4 h-4" />}
+            {metaMaskSending ? 'Đang chờ bạn duyệt trong MetaMask...' : `Gửi ${amount} BTC bằng MetaMask`}
+          </Button>
+          <p className="text-[11px] text-center text-muted-foreground">
+            MetaMask sẽ hiện cửa sổ duyệt gửi. Hãy kiểm tra đúng địa chỉ nhận và số lượng trước khi duyệt.
           </p>
+          {metaMaskError && (
+            <p className="text-[11px] text-center text-destructive">{metaMaskError}</p>
+          )}
         </div>
       )}
 
@@ -170,7 +202,6 @@ export function BtcWalletPanel({
       {/* Wallet compatibility note - mobile only */}
       <div className="sm:hidden space-y-1 p-2 rounded-lg bg-muted/50 border text-[10px]">
         <p className="text-emerald-700">✅ Trust Wallet, Bitget Wallet, Xverse: Hỗ trợ BTC native</p>
-        <p className="text-amber-700">⚠️ MetaMask mobile: Dùng BTCB (mạng BSC) để giao dịch</p>
       </div>
 
       {/* Polling status */}

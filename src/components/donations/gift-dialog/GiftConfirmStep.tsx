@@ -68,6 +68,8 @@ export interface GiftConfirmStepProps {
   onBtcMarkManualSend?: () => void;
   btcManualConfirmEnabled?: boolean;
   onBtcCancelPolling?: () => void;
+  /** MetaMask đã phát sóng giao dịch BTC: txid để ghi nhận ngay. */
+  onBtcMetaMaskTxid?: (txid: string) => void;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -249,6 +251,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           pollingStatus={props.btcPollingStatus || 'idle'}
           txid={props.btcTxid || null}
           onCancel={props.onBtcCancelPolling || (() => {})}
+          onMetaMaskTxid={props.onBtcMetaMaskTxid}
         />
       )}
 
