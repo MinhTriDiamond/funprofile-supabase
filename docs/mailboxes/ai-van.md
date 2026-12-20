@@ -2,6 +2,13 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT phạm vi: điện thoại bảng HONOR BOARD nằm trên ảnh bìa bên phải
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Cập nhật:** Ái Vân bổ sung: trên giao diện điện thoại bảng HONOR BOARD cũng nằm trên ảnh bìa như giao diện máy tính, và chọn bảng nằm bên phải như máy tính (sau khi xem mẫu bảng nằm dưới ảnh bìa). Ô gọn lại chút cho đẹp, cân đối, rõ đủ chữ.
+- **Phạm vi thêm:** ảnh bìa điện thoại cao hơn để bảng nằm gọn bên phải hết chiều cao bìa; bảng điện thoại chuyển từ dưới ảnh bìa lên phủ trên ảnh bìa bên phải. Máy tính giữ nguyên hướng đã ghi ở thư ĐANG LÀM bên dưới. Vẫn chỉ CoverHonorBoard.tsx + ProfileHeader.tsx, không đổi số liệu/database.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: bảng HONOR BOARD to hơn, sáng, rõ nét, đầy trên dưới
 
 - **Ngày:** 2026-12-21 (sáng)
