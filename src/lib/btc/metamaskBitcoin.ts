@@ -74,9 +74,11 @@ interface BitcoinConnectFeature {
 }
 
 interface BitcoinSignMessageFeature {
+  // Chuẩn Wallet Standard: message là Uint8Array, kết quả là mảng output
+  // [{ signedMessage, signature }] (MetaMask trả đúng dạng này).
   signMessage: (input: {
     account: BitcoinWalletAccount;
-    message: string;
+    message: Uint8Array;
   }) => Promise<unknown>;
 }
 
@@ -314,10 +316,14 @@ function normalizeSignature(result: unknown, message: string): string | null {
     return bytes.length === 0 ? null : bytesToBase64(bytes);
   }
   if (Array.isArray(result)) {
-    if (result.length === 0 || !result.every((item) => typeof item === 'number')) {
+    if (result.length === 0) {
       return null;
     }
-    return bytesToBase64(Uint8Array.from(result as number[]));
+    if (result.every((item) => typeof item === 'number')) {
+      return bytesToBase64(Uint8Array.from(result as number[]));
+    }
+    // Wallet Standard trả mảng output [{ signedMessage, signature }].
+    return normalizeSignature(result[0], message);
   }
   if (typeof result === 'object' && result !== null) {
     const record = result as Record<string, unknown>;
@@ -358,7 +364,10 @@ export async function signBitcoinMessage(
 
   let result: unknown;
   try {
-    result = await feature.signMessage({ account, message });
+    result = await feature.signMessage({
+      account,
+      message: new TextEncoder().encode(message),
+    });
   } catch (error) {
     if (isUserRejection(error)) {
       throw new MetaMaskBitcoinError(
@@ -374,6 +383,11 @@ export async function signBitcoinMessage(
 
   const signature = normalizeSignature(result, message);
   if (!signature) {
+    console.warn(
+      '[metamaskBitcoin] unrecognized signMessage result shape:',
+      Array.isArray(result) ? `array(${result.length})` : typeof result,
+      result && typeof result === 'object' ? Object.keys(result as object) : '',
+    );
     throw new MetaMaskBitcoinError(
       'sign_failed',
       'MetaMask không trả về chữ ký hợp lệ. Vui lòng thử lại.',
