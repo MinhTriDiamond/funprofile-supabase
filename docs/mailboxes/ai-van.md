@@ -2,6 +2,14 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: ảnh bìa cố định Paradise có logo FUN Kingdom đã lên fun.rich
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Kết quả:** PR #236 đã merge vào main (merge commit ae1712bc), Cloudflare tự deploy, ảnh bìa cố định Paradise bản mới (hình Ái Vân gửi, không chim bồ câu, rõ nét, trái tim pha lê chuẩn gốc) kèm logo FUN Kingdom nhỏ tự nhiên ở góc trái đã hiện trên fun.rich cho tất cả trang cá nhân. Nút "Đổi ảnh bìa" đã ẩn; dữ liệu cover_url giữ nguyên trong database.
+- **Đã kiểm tra:** bản xem thử của nhánh (commit 81c6b141) hiện đúng ảnh mới, logo góc trái, bảng HONOR BOARD bên phải, ảnh đại diện chồng mép bìa, không nút đổi bìa; sau merge kiểm tra lại trên fun.rich/angelaivan trực tiếp, hiện đúng như bản xem thử. Ái Vân duyệt mẫu trong chat và yêu cầu đưa lên bản chính luôn.
+- **Tồn dư:** nhánh feat/aivan-fixed-paradise-cover và docs/aivan-cover-paradise-result Muse không có công cụ xóa, nhờ bé Trí xóa giúp khi tiện. File ảnh vẫn lưu dạng base64 text (src/assets/profile/cover-paradise.b64.txt) do giới hạn công cụ; khi tiện đội mình thay bằng file .webp thật, sửa một hằng số FIXED_PROFILE_COVER trong ProfileHeader.tsx.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT phạm vi: ảnh bìa Paradise bản mới có logo FUN Kingdom
 
 - **Ngày:** 2026-12-21 (sáng)
