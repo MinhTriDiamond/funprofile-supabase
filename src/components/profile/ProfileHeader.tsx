@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { PROFILE_COVER } from '@/config/profileCover';
 import { LazyImage } from '@/components/ui/LazyImage';
 
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
@@ -117,11 +116,11 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted" style={{ aspectRatio: PROFILE_COVER.cssAspect }}>
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/232] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-[16%_center] md:object-center"
               skipTransform
               priority
             />
@@ -133,6 +132,12 @@ export const ProfileHeader = ({
               below the cover edge on narrow widths. */}
           <div className="hidden md:flex absolute z-20 top-3 bottom-3 right-3 lg:top-4 lg:bottom-4 lg:right-4" style={{ width: 'clamp(340px, 38vw, 500px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
+          </div>
+
+          {/* Mobile: Honor Board overlays the cover on the right, full height,
+              like desktop (Ái Vân chốt 21/12). */}
+          <div className="md:hidden absolute z-20 top-2 bottom-2 right-2 flex" style={{ width: '60%' }}>
+            <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
       </div>
@@ -146,7 +151,7 @@ export const ProfileHeader = ({
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 mt-20 md:-mt-[112px] relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 mt-8 md:-mt-[112px] relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -184,12 +189,6 @@ export const ProfileHeader = ({
                     />
                   )}
                 </AvatarOrbit>
-              </div>
-
-              {/* Mobile only: stats below the cover. On md+ the Honor Board
-                  overlays the cover (see above) instead of taking a grid cell. */}
-              <div className="order-4 min-w-0 md:hidden">
-                <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
               </div>
 
               {/* Name & Info */}
