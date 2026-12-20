@@ -54,8 +54,8 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
 
   if (loading) {
     return (
-      <div className="w-full">
-        <Skeleton className="h-[200px] w-full rounded-2xl" />
+      <div className="w-full h-full">
+        <Skeleton className="h-full min-h-[240px] w-full rounded-2xl" />
       </div>
     );
   }
@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[11px] sm:text-xs md:text-sm';
-    if (digits <= 6) return 'text-[10px] sm:text-[11px] md:text-xs';
-    if (digits <= 8) return 'text-[9px] sm:text-[10px] md:text-[11px]';
-    return 'text-[8px] sm:text-[9px] md:text-[10px]';
+    if (digits <= 4) return 'text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[11px] lg:text-[13px]';
+    return 'text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -75,20 +75,20 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className="flex items-center justify-between py-1.5 px-3 sm:px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
+      className="flex items-center justify-between py-2 px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
     >
       <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink min-w-0 overflow-hidden">
         <div className="text-[#F5E6C8] flex-shrink-0">
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[10px] sm:text-[11px] md:text-xs tracking-wide truncate font-normal"
+          className="text-[#F5E6C8] text-[11px] lg:text-[13px] tracking-wide truncate font-medium"
         >
           {capitalizeFirst(label)}
         </span>
       </div>
       <span 
-        className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-2 font-normal`}
+        className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-2 font-bold`}
       >
         {displayValue ?? formatNumber(value)}
       </span>
@@ -101,19 +101,19 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   return (
     <>
       {/* Desktop: Inline block for profile info section - aligned to right */}
-      <div className="w-full flex justify-end">
+      <div className="w-full h-full flex">
         {/* Main Container - Glassmorphism with green gradient matching homepage */}
         <div 
-          className="rounded-2xl overflow-hidden bg-white/80 backdrop-blur-xl shadow-lg w-full max-w-[420px]"
+          className="rounded-2xl overflow-hidden bg-white/95 backdrop-blur-xl shadow-xl w-full h-full"
           style={{
             border: '3px solid transparent',
             backgroundImage: 'linear-gradient(white, white), linear-gradient(135deg, #22c55e 0%, #4ade80 25%, #22c55e 50%, #16a34a 75%, #22c55e 100%)',
             backgroundOrigin: 'border-box',
             backgroundClip: 'padding-box, border-box',
-            boxShadow: '0 0 15px rgba(34, 197, 94, 0.4)'
+            boxShadow: '0 8px 32px rgba(13, 74, 42, 0.35), 0 0 18px rgba(212, 175, 55, 0.45)'
           }}
         >
-          <div className="p-3 sm:p-4">
+          <div className="p-4 flex flex-col h-full">
             {/* Header - Logo, Title, Avatar */}
             <div className="text-center mb-3">
               <div className="flex items-center justify-center gap-2">
@@ -121,10 +121,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 <img 
                   src="/fun-profile-logo-40.webp" 
                   alt="FUN Profile" 
-                  className="w-8 h-8 rounded-full border-2 border-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.6)]"
+                  className="w-10 h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
                 />
                 <h1 
-                  className="text-lg tracking-wider uppercase leading-none font-black"
+                  className="text-[22px] tracking-wider uppercase leading-none font-black"
                   style={{
                     fontFamily: "'Playfair Display', Georgia, serif",
                     background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -137,7 +137,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                   HONOR BOARD
                 </h1>
                 {/* User Avatar */}
-                <Avatar className="w-8 h-8 border-2 border-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.6)]">
+                <Avatar className="w-10 h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                   <AvatarImage src={avatarUrl} sizeHint="sm" />
                   <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-sm">
                     {username?.[0]?.toUpperCase() || 'U'}
@@ -146,38 +146,25 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
               </div>
             </div>
 
-            {/* Two Column Layout - 6 items (3 per column) — theo hình mẫu */}
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-              {/* Left Column */}
-              <div className="space-y-1.5 sm:space-y-2">
-                <StatRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
-                <StatRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
-              </div>
-
-              {/* Right Column */}
-              <div className="space-y-1.5 sm:space-y-2">
-                <StatRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
-                <StatRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
-              </div>
-            </div>
-
-            {/* Total Rows */}
-            <div className="mt-2 sm:mt-3 grid grid-cols-2 gap-1.5 sm:gap-2">
-              <StatRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
-              <StatRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
-            </div>
-
-            {/* Gift Sent / Received Rows (USD) */}
-            <div className="mt-2 sm:mt-3 grid grid-cols-2 gap-1.5 sm:gap-2">
+            {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối.
+                Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
+                phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
+            <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-2.5 gap-y-2 flex-1 content-between">
+              <StatRow icon={<ArrowUp className="w-[18px] h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow icon={<Users className="w-[18px] h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow icon={<Calendar className="w-[18px] h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
               <StatRow
-                icon={<Send className="w-3.5 h-3.5" />}
+                icon={<Send className="w-[18px] h-[18px]" />}
                 label={t('totalSent')}
                 value={sentBreakdown?.totalUsd || 0}
                 displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
+              <StatRow icon={<Gift className="w-[18px] h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow icon={<Coins className="w-[18px] h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow icon={<BadgeDollarSign className="w-[18px] h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
               <StatRow
-                icon={<Heart className="w-3.5 h-3.5" />}
+                icon={<Heart className="w-[18px] h-[18px]" />}
                 label={t('totalReceived')}
                 value={receivedBreakdown?.totalUsd || 0}
                 displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
@@ -263,11 +250,11 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-lg py-1.5 px-2 border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1.5 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center gap-1 flex-shrink min-w-0">
         <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[9px] uppercase truncate font-extrabold">{label}</span>
+        <span className="text-[#F5E6C8] text-[10px] truncate font-semibold">{label}</span>
       </div>
       <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 font-extrabold`}>{displayValue ?? formatNumber(value)}</span>
     </div>
@@ -278,35 +265,35 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
 
   if (loading) {
     return (
-      <div className="w-full p-4">
-        <Skeleton className="h-48 w-full rounded-xl" />
+      <div className="w-full h-full">
+        <Skeleton className="h-full min-h-[180px] w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full h-full">
       <div 
-        className="rounded-2xl overflow-hidden bg-white/80 backdrop-blur-xl shadow-lg"
+        className="rounded-2xl overflow-hidden bg-white/95 backdrop-blur-xl shadow-xl h-full"
         style={{
           border: '3px solid transparent',
           backgroundImage: 'linear-gradient(white, white), linear-gradient(135deg, #22c55e 0%, #4ade80 25%, #22c55e 50%, #16a34a 75%, #22c55e 100%)',
           backgroundOrigin: 'border-box',
           backgroundClip: 'padding-box, border-box',
-          boxShadow: '0 0 15px rgba(34, 197, 94, 0.4)'
+          boxShadow: '0 8px 28px rgba(13, 74, 42, 0.30), 0 0 16px rgba(212, 175, 55, 0.45)'
         }}
       >
-        <div className="p-2.5">
+        <div className="p-2.5 flex flex-col h-full">
           {/* Header - Logo, Title, Avatar - matching desktop */}
-          <div className="text-center mb-2">
+          <div className="text-center mb-1.5">
             <div className="flex items-center justify-center gap-2">
               <img 
                 src="/fun-profile-logo-40.webp" 
                 alt="FUN Profile" 
-                className="w-7 h-7 rounded-full border-2 border-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.6)]"
+                className="w-7 h-7 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
               />
               <h1 
-                className="text-base tracking-wider uppercase leading-none font-black"
+                className="text-[15px] tracking-wide uppercase leading-none font-black"
                 style={{
                   fontFamily: "'Playfair Display', Georgia, serif",
                   background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -318,7 +305,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               >
                 HONOR BOARD
               </h1>
-              <Avatar className="w-7 h-7 border-2 border-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.6)]">
+              <Avatar className="w-7 h-7 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                 <AvatarImage src={avatarUrl} sizeHint="sm" />
                 <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-xs">
                   {username?.[0]?.toUpperCase() || 'U'}
@@ -327,22 +314,12 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
             </div>
           </div>
           
-          {/* Two Column Layout - 4 items (2 per column) */}
-          <div className="grid grid-cols-2 gap-1.5">
+          {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
+              thứ tự cột như máy tính */}
+          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
             <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
             <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
-          </div>
-
-          {/* Total rows */}
-          <div className="grid grid-cols-2 gap-1.5 mt-1.5">
             <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
-          </div>
-
-          {/* Gift Sent / Received (USD) */}
-          <div className="grid grid-cols-2 gap-1.5 mt-1.5">
             <MobileTotalRow
               icon={<Send className="w-3.5 h-3.5" />}
               label={t('totalSent')}
@@ -350,6 +327,9 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
+            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
               icon={<Heart className="w-3.5 h-3.5" />}
               label={t('totalReceived')}
