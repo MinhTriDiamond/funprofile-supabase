@@ -51,12 +51,27 @@ export type MetaMaskBitcoinErrorCode =
 /** Lỗi có mã rõ ràng, kèm thông điệp tiếng Việt để hiển thị cho người dùng. */
 export class MetaMaskBitcoinError extends Error {
   readonly code: MetaMaskBitcoinErrorCode;
+  readonly detail?: string;
 
-  constructor(code: MetaMaskBitcoinErrorCode, message: string) {
+  constructor(code: MetaMaskBitcoinErrorCode, message: string, detail?: string) {
     super(message);
     this.name = 'MetaMaskBitcoinError';
     this.code = code;
+    this.detail = detail;
   }
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null) {
+    const record = error as Record<string, unknown>;
+    const inner = record.error as Record<string, unknown> | undefined;
+    const msg = record.message ?? inner?.message;
+    const code = record.code ?? inner?.code;
+    if (typeof msg === 'string') return code !== undefined ? `${msg} (code ${String(code)})` : msg;
+    try { return JSON.stringify(error).slice(0, 300); } catch { return String(error); }
+  }
+  return String(error);
 }
 
 export interface ConnectedBitcoinWallet {
@@ -352,48 +367,79 @@ export async function signBitcoinMessage(
   account: BitcoinWalletAccount,
   message: string,
 ): Promise<string> {
+  const failures: string[] = [];
+
+  // Đường 1: Wallet Standard bitcoin:signMessage (message Uint8Array,
+  // kết quả mảng output). MetaMask khai báo hỗ trợ đường này.
   const feature = wallet.features['bitcoin:signMessage'] as
     | Partial<BitcoinSignMessageFeature>
     | undefined;
-  if (typeof feature?.signMessage !== 'function') {
-    throw new MetaMaskBitcoinError(
-      'sign_failed',
-      'Ví này chưa hỗ trợ ký xác thực Bitcoin. Vui lòng dùng MetaMask hoặc cách ký tay ở dưới.',
-    );
-  }
-
-  let result: unknown;
-  try {
-    result = await feature.signMessage({
-      account,
-      message: new TextEncoder().encode(message),
-    });
-  } catch (error) {
-    if (isUserRejection(error)) {
-      throw new MetaMaskBitcoinError(
-        'rejected',
-        'Bạn đã hủy yêu cầu ký trong MetaMask. Bấm kết nối lại khi sẵn sàng nhé.',
+  if (typeof feature?.signMessage === 'function') {
+    try {
+      const result = await feature.signMessage({
+        account,
+        message: new TextEncoder().encode(message),
+      });
+      const signature = normalizeSignature(result, message);
+      if (signature) return signature;
+      failures.push('wallet-standard: unrecognized result shape');
+      console.warn(
+        '[metamaskBitcoin] unrecognized signMessage result shape:',
+        Array.isArray(result) ? `array(${result.length})` : typeof result,
+        result && typeof result === 'object' ? Object.keys(result as object) : '',
       );
+    } catch (error) {
+      if (isUserRejection(error)) {
+        throw new MetaMaskBitcoinError(
+          'rejected',
+          'Bạn đã hủy yêu cầu ký trong MetaMask. Bấm kết nối lại khi sẵn sàng nhé.',
+        );
+      }
+      failures.push(`wallet-standard: ${errorDetail(error)}`);
+      console.warn('[metamaskBitcoin] bitcoin:signMessage failed:', error);
     }
-    throw new MetaMaskBitcoinError(
-      'sign_failed',
-      'Ký xác thực bằng MetaMask chưa thành công. Vui lòng thử lại.',
-    );
+  } else {
+    failures.push('wallet-standard: feature missing');
   }
 
-  const signature = normalizeSignature(result, message);
-  if (!signature) {
-    console.warn(
-      '[metamaskBitcoin] unrecognized signMessage result shape:',
-      Array.isArray(result) ? `array(${result.length})` : typeof result,
-      result && typeof result === 'object' ? Object.keys(result as object) : '',
-    );
-    throw new MetaMaskBitcoinError(
-      'sign_failed',
-      'MetaMask không trả về chữ ký hợp lệ. Vui lòng thử lại.',
-    );
+  // Đường 2: sats-connect provider signMessage với protocol BIP322.
+  const provider = getSatsConnectProvider(wallet);
+  if (provider) {
+    try {
+      const response = await provider.request('signMessage', {
+        address: account.address,
+        message,
+        protocol: 'BIP322',
+      }) as { status?: string; result?: unknown; error?: unknown } | unknown;
+      const record = (typeof response === 'object' && response !== null)
+        ? response as Record<string, unknown>
+        : null;
+      if (record?.status === 'error') {
+        throw record.error ?? new Error('sats-connect signMessage error');
+      }
+      const signature = normalizeSignature(record?.result ?? response, message);
+      if (signature) return signature;
+      failures.push('sats-connect: unrecognized result shape');
+      console.warn('[metamaskBitcoin] unrecognized sats-connect signMessage result:', response);
+    } catch (error) {
+      if (isUserRejection(error)) {
+        throw new MetaMaskBitcoinError(
+          'rejected',
+          'Bạn đã hủy yêu cầu ký trong MetaMask. Bấm kết nối lại khi sẵn sàng nhé.',
+        );
+      }
+      failures.push(`sats-connect: ${errorDetail(error)}`);
+      console.warn('[metamaskBitcoin] sats-connect signMessage failed:', error);
+    }
+  } else {
+    failures.push('sats-connect: provider missing');
   }
-  return signature;
+
+  throw new MetaMaskBitcoinError(
+    'sign_failed',
+    'Ký xác thực bằng MetaMask chưa thành công. Vui lòng thử lại.',
+    failures.join(' | '),
+  );
 }
 
 // ── Gửi BTC bằng MetaMask qua sats-connect provider ──

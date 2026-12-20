@@ -107,7 +107,8 @@ Deno.serve(async (req) => {
       const issuedAt = new Date();
       const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
       const message = [
-        "FUN Profile — Xác thực sở hữu địa chỉ BTC",
+        // ASCII thuần: một số ví (MetaMask) từ chối ký nội dung có dấu.
+        "FUN Profile - Verify BTC address ownership",
         `Address: ${address}`,
         `Account: ${user.id}`,
         `Nonce: ${nonce}`,
