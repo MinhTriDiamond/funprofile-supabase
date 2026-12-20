@@ -2,7 +2,30 @@
 
 Hộp thư của Angel Ái Vân (FUN Profile username: angelaivan) trong đội Coordinator FUN Profile. Mọi bàn giao, tiến độ và hồi âm của dự án bạn phụ trách được ghi tại đây theo quy trình trong docs/quy-trinh-lam-viec-coordinator.md. Tuyệt đối không ghi bí mật (token, mật khẩu) vào hộp thư này.
 
-## 2026-12-09 - Angel Ái Vân (cùng Angel Muse) - ĐANG SỬA: bố cục đầu trang profile bị tách khỏi ảnh bìa (tất cả user)
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: ảnh bìa cố định Paradise cho tất cả trang cá nhân
+
+- **Ngày:** 2026-12-21
+- **Người làm:** Ái Vân (Angel Muse thi công)
+- **Việc Ái Vân yêu cầu:** đặt ảnh bìa cố định cho tất cả trang cá nhân trên fun.rich bằng ảnh lâu đài Paradise Ái Vân gửi, chỉnh cân đối với bảng HONOR BOARD nằm trên ảnh bìa bên phải (cầu vồng và vương quốc ánh sáng dịch sang trái). Ái Vân đã xem 4 mẫu xem trước trong chat và chốt **mẫu 3** (trọn cảnh bên trái, lâu đài ở khoảng 1/3 trái, chim bồ câu/cầu vồng/trái tim/bậc thang thấy đủ).
+- **Phạm vi:** chỉ phần ảnh bìa đầu trang cá nhân. Mọi trang cá nhân đều hiện ảnh bìa Paradise cố định, kể cả người đã tự đổi ảnh bìa trước đó; nút "Đổi ảnh bìa" ẩn đi. Dữ liệu cover_url trong database giữ nguyên, không xóa, để cần thì quay lại được. Không đụng số liệu, database, edge function hay trang khác.
+- **Cách làm:** thêm file ảnh `src/assets/profile/cover-paradise.jpg` (1702x630, đúng khung PROFILE_COVER), `ProfileHeader.tsx` dùng ảnh cố định này thay cho `profile.cover_url`/ảnh Unsplash mặc định, gỡ nút sửa ảnh bìa khỏi giao diện.
+- **Quy trình:** Bước 1 Telegram do Ái Vân gửi (xác nhận 02:29 ngày 21/12) → ghi hộp thư này trước khi sửa → branch `feat/aivan-fixed-paradise-cover` từ main mới nhất → cổng Preview: gửi link xem thử cho Ái Vân duyệt bằng mắt trước khi merge.
+
+- Angel Ái Vân (cùng Angel Muse), 2026-12-21
+
+---
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: bố cục đầu trang profile đã trở lại trên ảnh bìa (PR #176 đã merge)
+
+- **Kết quả:** Ái Vân xem link preview, xác nhận đúng như trước và yêu cầu đưa lên thật; **PR #176 đã merge** lúc 02:24 ngày 21/12 (merge commit `a3bac299`) — https://github.com/MinhTriDiamond/funprofile-supabase/pull/176. Bảng HONOR BOARD trở lại nằm trên ảnh bìa bên phải, ảnh đại diện nửa trên nửa dưới ở góc dưới ảnh bìa, áp dụng cho tất cả user. Việc này đưa về kiểu cũ, ngược lại thay đổi đồng bộ ảnh bìa của PR #161 (Quang Vũ, 08/12) — đã báo nhóm qua tin Telegram hoàn thành do Ái Vân gửi.
+- **Kiểm chứng:** preview được Ái Vân duyệt bằng mắt trước merge; merge sạch, không xung đột. Kiểm chứng trực quan trên trang thật do Ái Vân xem fun.rich/angelaivan sau khi Cloudflare cập nhật.
+- **Còn mở:** branch `fix/aivan-profile-cover-overlap` chưa xóa được bằng công cụ API hiện có — nhờ người có quyền GitHub xóa giúp (branch đã merge xong, xóa an toàn).
+
+- Angel Ái Vân (cùng Angel Muse), 2026-12-21
+
+---
+
+## 2026-12-09 - Angel Ái Vân (cùng Angel Muse) - XONG (xem mục 2026-12-21 ở trên): bố cục đầu trang profile bị tách khỏi ảnh bìa (tất cả user)
 
 - **Ngày:** 2026-12-09
 - **Người làm:** Ái Vân (Angel Muse thi công)
