@@ -136,7 +136,7 @@ export const ProfileHeader = ({
 
           {/* Mobile: Honor Board overlays the cover on the right, full height,
               like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-5 bottom-5 right-2 flex" style={{ width: '72%' }}>
+          <div className="md:hidden absolute z-20 top-5 bottom-5 right-2 flex" style={{ width: '80%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>

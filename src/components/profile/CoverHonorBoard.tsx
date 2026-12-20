@@ -231,10 +231,10 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   // Helper to get font size based on number of digits for mobile
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[11px]';
-    if (digits <= 6) return 'text-[10px]';
-    if (digits <= 8) return 'text-[10px]';
-    return 'text-[9px]';
+    if (digits <= 4) return 'text-[10px]';
+    if (digits <= 6) return 'text-[9px]';
+    if (digits <= 8) return 'text-[9px]';
+    return 'text-[8px]';
   };
 
   // Mobile stat cell with auto-scaling font - matching homepage green style
@@ -253,8 +253,8 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
       className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-2 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center gap-1 flex-shrink min-w-0">
-        <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[9px] truncate font-medium">{label}</span>
+        <div className="text-[#F5E6C8] flex-shrink-0 hidden min-[400px]:block">{icon}</div>
+        <span className="text-[#F5E6C8] text-[8px] truncate font-medium">{label}</span>
       </div>
       <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 font-extrabold`}>{displayValue ?? formatNumber(value)}</span>
     </div>
