@@ -295,11 +295,47 @@ export async function connectMetaMaskBitcoin(): Promise<ConnectedBitcoinWallet> 
     );
   }
 
+  // Ưu tiên địa chỉ payment từ sats-connect getAddresses: một số bản
+  // MetaMask trả địa chỉ trống qua Wallet Standard connect trong khi tài
+  // khoản Bitcoin thật (có số dư, có bộ khóa) chỉ hiện qua getAddresses.
+  let resolvedAccount = account;
+  const provider = getSatsConnectProvider(wallet);
+  if (provider) {
+    try {
+      const response = await provider.request('getAddresses', {
+        purposes: ['payment'],
+      }) as { status?: string; result?: unknown } | unknown;
+      const record = (typeof response === 'object' && response !== null)
+        ? response as Record<string, unknown>
+        : null;
+      const list = (record?.result as { addresses?: unknown[] } | undefined)?.addresses
+        ?? (Array.isArray(record?.result) ? record.result as unknown[] : undefined);
+      const payment = Array.isArray(list)
+        ? list.find((item) => {
+            const entry = item as Record<string, unknown>;
+            return entry?.purpose === 'payment' && typeof entry?.address === 'string';
+          }) as Record<string, unknown> | undefined
+        : undefined;
+      if (payment && typeof payment.address === 'string' && payment.address.trim() !== '') {
+        const paymentAddress = payment.address.trim();
+        console.info(
+          '[metamaskBitcoin] connect address:', account.address,
+          '| sats-connect payment address:', paymentAddress,
+        );
+        if (paymentAddress !== account.address.trim()) {
+          resolvedAccount = { ...account, address: paymentAddress };
+        }
+      }
+    } catch (error) {
+      console.warn('[metamaskBitcoin] sats-connect getAddresses failed:', error);
+    }
+  }
+
   return {
     wallet,
     walletName: wallet.name,
-    account,
-    address: account.address.trim(),
+    account: resolvedAccount,
+    address: resolvedAccount.address.trim(),
   };
 }
 
