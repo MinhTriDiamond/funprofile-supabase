@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-sm md:text-base';
-    if (digits <= 6) return 'text-[13px] md:text-sm';
-    if (digits <= 8) return 'text-xs md:text-[13px]';
-    return 'text-[11px] md:text-xs';
+    if (digits <= 4) return 'text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[11px] lg:text-[13px]';
+    return 'text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -82,7 +82,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-xs md:text-[13px] tracking-wide truncate font-medium"
+          className="text-[#F5E6C8] text-[11px] lg:text-[13px] tracking-wide truncate font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -146,29 +146,29 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
               </div>
             </div>
 
-            {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối */}
-            <div className="grid grid-cols-2 gap-x-2.5 gap-y-2 flex-1 content-between">
-              <StatRow icon={<ArrowUp className="w-[18px] h-[18px]" />} label={t('posts')} value={stats.posts_count} />
-              <StatRow icon={<Users className="w-[18px] h-[18px]" />} label={t('friends')} value={stats.friends_count} />
-              <StatRow icon={<Gift className="w-[18px] h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
-              <StatRow icon={<Coins className="w-[18px] h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
-              <StatRow icon={<Calendar className="w-[18px] h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
-              <StatRow icon={<BadgeDollarSign className="w-[18px] h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
-              <StatRow
-                icon={<Send className="w-[18px] h-[18px]" />}
-                label={t('totalSent')}
-                value={sentBreakdown?.totalUsd || 0}
-                displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
-                onClick={() => setBreakdownDir('sent')}
-              />
-              <StatRow
-                icon={<Heart className="w-[18px] h-[18px]" />}
-                label={t('totalReceived')}
-                value={receivedBreakdown?.totalUsd || 0}
-                displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
-                onClick={() => setBreakdownDir('received')}
-              />
-            </div>
+            {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
+              thứ tự cột như máy tính */}
+          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
+            <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
+            <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
+            <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
+            <MobileTotalRow
+              icon={<Send className="w-3.5 h-3.5" />}
+              label={t('totalSent')}
+              value={sentBreakdown?.totalUsd || 0}
+              displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
+              onClick={() => setBreakdownDir('sent')}
+            />
+            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
+            <MobileTotalRow
+              icon={<Heart className="w-3.5 h-3.5" />}
+              label={t('totalReceived')}
+              value={receivedBreakdown?.totalUsd || 0}
+              displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
+              onClick={() => setBreakdownDir('received')}
+            />
           </div>
         </div>
       </div>

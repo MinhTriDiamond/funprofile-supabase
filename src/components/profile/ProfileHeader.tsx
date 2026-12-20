@@ -130,7 +130,7 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="hidden md:flex absolute z-20 top-3 bottom-3 right-3 lg:top-4 lg:bottom-4 lg:right-4" style={{ width: 'clamp(340px, 38vw, 500px)' }}>
+          <div className="hidden md:flex absolute z-20 top-3 bottom-3 right-3 lg:top-4 lg:bottom-4 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
@@ -151,7 +151,7 @@ export const ProfileHeader = ({
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 mt-8 md:-mt-[112px] relative z-20 flex justify-center lg:justify-start lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 mt-8 md:-mt-[112px] relative z-20 flex justify-center md:justify-start md:ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
