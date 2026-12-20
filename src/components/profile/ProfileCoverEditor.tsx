@@ -85,7 +85,9 @@ export function ProfileCoverEditor({ userId, coverUrl, onCoverUpdated }: {
   };
 
   return <>
-    <Button type="button" size="sm" variant="secondary" className="absolute bottom-2 right-2 shadow-sm"
+    {/* Top-left: the Honor Board overlays the cover's right side, so the edit
+        button lives in the free top-left corner instead of bottom-right. */}
+    <Button type="button" size="sm" variant="secondary" className="absolute top-2 left-2 shadow-sm"
       aria-label={t('editCoverBtn')} disabled={uploadingCover} onClick={() => inputRef.current?.click()}>
       <PenSquare className="h-4 w-4 sm:mr-2" />
       <span className="hidden sm:inline">{uploadingCover ? t('loadingShort') : t('editCoverBtn')}</span>
