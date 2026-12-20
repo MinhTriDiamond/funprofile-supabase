@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PROFILE_COVER } from '@/config/profileCover';
 import { LazyImage } from '@/components/ui/LazyImage';
 
-import { ProfileCoverEditor } from './ProfileCoverEditor';
+import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { CoverHonorBoard, MobileStats } from '@/components/profile/CoverHonorBoard';
 import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
@@ -27,6 +27,18 @@ import { PublicPetCard } from '@/modules/pet/components/PublicPetCard';
 import btcLogo from '@/assets/tokens/btc-logo.png';
 import { LiveAvatarBadge } from '@/components/live/LiveAvatarBadge';
 import { getProfileLiveState } from '@/components/live/getProfileLiveState';
+
+/**
+ * Fixed Paradise cover for every profile (Ái Vân, 2026-12-21): the rainbow
+ * and kingdom sit on the left, balanced with the Honor Board overlaying the
+ * right side of the cover. Stored as base64 text because the GitHub
+ * connector used for this change cannot upload binary files; replace with a
+ * real .webp asset import when convenient — this constant is the only place
+ * that needs to change. Users' saved cover_url values stay untouched in the
+ * database, so reverting is a one-line change back to profile.cover_url.
+ */
+const FIXED_PROFILE_COVER = `data:image/webp;base64,${coverParadiseB64.trim()}`;
+
 
 interface ProfileHeaderProps {
   profile: ProfileData;
@@ -107,16 +119,12 @@ export const ProfileHeader = ({
         <div className="relative">
           <div className="relative overflow-hidden rounded-2xl bg-muted" style={{ aspectRatio: PROFILE_COVER.cssAspect }}>
             <LazyImage
-              src={profile?.cover_url || 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1702&h=630&fit=crop'}
-              alt={t('editCoverBtn')}
+              src={FIXED_PROFILE_COVER}
+              alt="Ảnh bìa Paradise"
               className="w-full h-full object-cover"
-              transformPreset="cover"
+              skipTransform
               priority
             />
-            {showPrivateElements && (
-              <ProfileCoverEditor key={profile.id} userId={currentUserId} coverUrl={profile.cover_url}
-                onCoverUpdated={(newUrl) => onSetProfile(prev => prev && prev.id === profile.id ? { ...prev, cover_url: newUrl } : prev)} />
-            )}
           </div>
 
           {/* Desktop/tablet: Honor Board overlay on the cover (right). The outer
