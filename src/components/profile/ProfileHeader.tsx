@@ -133,7 +133,7 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="flex absolute z-20 top-8 bottom-8 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
+          <div className="flex absolute z-20 top-4 bottom-4 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(400px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
