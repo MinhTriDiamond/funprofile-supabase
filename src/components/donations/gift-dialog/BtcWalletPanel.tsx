@@ -13,6 +13,14 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { toast } from 'sonner';
 import { detectMetaMaskBitcoin, sendBtcWithMetaMask, MetaMaskSendError } from '@/lib/btc/metamaskBitcoin';
 
+/**
+ * Công tắc nút "Gửi bằng MetaMask" - tạm tắt 21/12/2026 theo quyết định của Trí:
+ * phần gửi Bitcoin của MetaMask đang lỗi phía ví (gửi tay báo "Transaction error",
+ * bấm nút trong app ví không mở). Giữ nguyên toàn bộ mã gửi phía sau công tắc này,
+ * đường QR và sao chép địa chỉ là đường chính. MetaMask sửa xong thì đổi thành true.
+ */
+const ENABLE_METAMASK_BTC_SEND = false;
+
 interface BtcWalletPanelProps {
   bip21Url: string;
   recipientAddress: string;
@@ -42,7 +50,7 @@ export function BtcWalletPanel({
   const [metaMaskError, setMetaMaskError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isMobile) return;
+    if (!ENABLE_METAMASK_BTC_SEND || isMobile) return;
     let cancelled = false;
     detectMetaMaskBitcoin().then((available) => {
       if (!cancelled) setMetaMaskAvailable(available);
@@ -106,7 +114,7 @@ export function BtcWalletPanel({
   return (
     <div className="space-y-3 py-2">
       {/* Gửi bằng MetaMask (desktop): đường chính khi ví sẵn sàng */}
-      {!isMobile && metaMaskAvailable && (
+      {ENABLE_METAMASK_BTC_SEND && !isMobile && metaMaskAvailable && (
         <div className="space-y-1.5">
           <Button
             size="sm"
