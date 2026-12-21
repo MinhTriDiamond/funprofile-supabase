@@ -238,7 +238,7 @@ export const DonationReceivedCard = ({
               </div>
               </div>{data.message && (
                 <div
-                  className="mt-3 mx-1 px-3 py-2 rounded-xl bg-amber-50 text-left text-sm font-normal text-emerald-900"
+                  className="mt-3 mx-1 px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-[inset_0_0_0_2px_#fef3c7] text-left text-sm font-normal text-emerald-900"
                 >
                   <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 </div>
@@ -248,7 +248,7 @@ export const DonationReceivedCard = ({
             <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
 
             {/* Details */}
-            <div className="mx-3 mt-2 rounded-xl overflow-hidden border border-gray-100">
+            <div className="mx-3 mt-2 rounded-2xl overflow-hidden border-2 border-amber-300 shadow-[inset_0_0_0_2px_#fef3c7]">
               <div className="divide-y divide-gray-100">
                 <div className="flex justify-between items-center px-3 py-2 bg-white">
                   <span className="text-xs font-semibold" style={{ color: '#047857' }}>{t('timeLabel')}</span>
@@ -288,8 +288,7 @@ export const DonationReceivedCard = ({
             {/* Footer banner */}
             <div className="mx-3 mt-2 rounded-full px-3 py-2 text-center border border-amber-300" style={{background:'linear-gradient(135deg,#fffbeb,#fef3c7)'}}><div className="text-xs font-extrabold text-amber-800">🎁 Trao sung túc — Nhận hạnh phúc 🎁</div></div>
 
-            <img src={RECEIPT_BOTTOM} alt="" className="w-full h-16 object-cover object-bottom mt-3" />
-            {/* Actions */}
+                        {/* Actions */}
             <div className="mx-3 mt-3 mb-4 space-y-2">
               <Button
                 size="sm"
