@@ -324,7 +324,6 @@ const GiftCelebrationCardComponent = ({
       <div className="absolute inset-0 pointer-events-none z-0" style={{
         background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0.03) 70%, rgba(255,255,255,0.06) 100%)',
       }} />
-      <img src={`data:image/webp;base64,${(isEmeraldVariant ? giftFullEmeraldB64 : giftFullBlueB64).trim()}`} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover object-top opacity-35 pointer-events-none z-0" />
       {/* Floating coins - BTC uses BTC coins, others use CAMLY/FUN */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
         {FLOATING_COINS.map((coin, i) => (
