@@ -191,7 +191,7 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
+              <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
                 <h1 className="text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
@@ -303,7 +303,7 @@ export const ProfileHeader = ({
                   <p className="text-xs sm:text-sm text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
+                <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
                   <div className="flex items-center gap-1.5"><MapPin className="w-5 h-5 flex-shrink-0" /><span>{t('countryVietnam')}</span></div>
                   <div className="flex items-center gap-1.5"><Briefcase className="w-5 h-5 flex-shrink-0" /><span>FUN Ecosystem</span></div>
                 </div>
@@ -332,7 +332,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-3 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-end gap-2 pb-2 min-w-0 lg:pt-2">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
