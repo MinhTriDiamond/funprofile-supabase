@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[13px] lg:text-base';
-    if (digits <= 6) return 'text-xs lg:text-sm';
-    if (digits <= 8) return 'text-[11px] lg:text-[13px]';
-    return 'text-[10px] lg:text-xs';
+    if (digits <= 4) return 'text-[15px] lg:text-base';
+    if (digits <= 6) return 'text-sm lg:text-sm';
+    if (digits <= 8) return 'text-[13px] lg:text-[13px]';
+    return 'text-xs lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -75,14 +75,14 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className="flex items-center justify-between py-1 lg:py-2 px-3 lg:px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
+      className="flex items-center justify-between py-1.5 lg:py-2 px-3 lg:px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
     >
       <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink min-w-0 overflow-hidden">
         <div className="text-[#F5E6C8] flex-shrink-0">
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[10px] lg:text-[13px] tracking-wide truncate font-medium"
+          className="text-[#F5E6C8] text-xs lg:text-[13px] tracking-wide truncate font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -121,10 +121,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 <img 
                   src="/fun-profile-logo-40.webp" 
                   alt="FUN Profile" 
-                  className="w-7 h-7 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
+                  className="w-8 h-8 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
                 />
                 <h1 
-                  className="text-[17px] lg:text-[22px] tracking-wider uppercase leading-none font-black"
+                  className="text-[19px] lg:text-[22px] tracking-wider uppercase leading-none font-black"
                   style={{
                     fontFamily: "'Playfair Display', Georgia, serif",
                     background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -137,7 +137,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                   HONOR BOARD
                 </h1>
                 {/* User Avatar */}
-                <Avatar className="w-7 h-7 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+                <Avatar className="w-8 h-8 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                   <AvatarImage src={avatarUrl} sizeHint="sm" />
                   <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-sm">
                     {username?.[0]?.toUpperCase() || 'U'}

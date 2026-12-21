@@ -116,10 +116,10 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       {/* Điện thoại: hiển thị nguyên bố cục máy tính thu nhỏ vừa màn hình,
           y chang hình mẫu Ái Vân gửi (21/12). Máy tính giữ nguyên. */}
-      <div className="[zoom:0.5] min-[420px]:[zoom:0.58] sm:[zoom:0.85] md:[zoom:1]">
+      <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -133,7 +133,7 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="flex absolute z-20 top-4 bottom-4 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(400px, 42vw, 540px)' }}>
+          <div className="flex absolute z-20 top-3 bottom-3 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(410px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
@@ -191,7 +191,7 @@ export const ProfileHeader = ({
 
               {/* Name & Info */}
               <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
+                <h1 className="text-[22px] md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
