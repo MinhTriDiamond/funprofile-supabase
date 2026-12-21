@@ -31,6 +31,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import receiptTopB64 from '@/assets/donations/receipt2-top.b64.txt?raw';
+import receiptTopFullB64 from '@/assets/donations/receipt2-topfull.b64.txt?raw';
 import receiptBannerB64 from '@/assets/donations/receipt2-banner.b64.txt?raw';
 import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
 import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
@@ -41,6 +42,7 @@ import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
 // Stored as base64 text because the connector cannot upload binary files;
 // swap for real .webp imports when the team adds the files to the repo.
 const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
+const RECEIPT_TOP_FULL = `data:image/webp;base64,${receiptTopFullB64}`;
 const RECEIPT_BANNER = `data:image/webp;base64,${receiptBannerB64}`;
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
@@ -270,32 +272,28 @@ export const DonationReceivedCard = ({
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
             }}
           >
-            {/* Kingdom + FUN Profile logo */}
-            <img src={RECEIPT_TOP} alt="" className="w-full h-auto block" style={{ filter: 'saturate(1.15)', mixBlendMode: 'multiply', WebkitMaskImage: 'linear-gradient(180deg, black 72%, transparent 100%)', maskImage: 'linear-gradient(180deg, black 72%, transparent 100%)' }} />
-
-            {/* Title + real receipt code */}
-            <div className="text-center -mt-3 px-3 relative z-10">
-              <div className="text-[21px] font-extrabold leading-tight" style={{ color: '#065f46' }}>
-                FUN Profile – Biên Nhận Tặng
-              </div>
-              <div
-                className="inline-flex items-center gap-2 mt-1.5 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
-                style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
-              >
-                <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-                #{data.id.slice(0, 16)}
-                <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-              </div>
-            </div>
-
-            {/* Emerald banner with gold bows (fixed programme title from the mẫu) */}
-            <div className="mx-0 mt-1">
+            {/* One seamless top background: kingdom, logo, banner with full gold bows.
+                Real title + receipt code overlay the clean centre. */}
+            <div className="relative">
               <img
-                src={RECEIPT_BANNER}
+                src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
                 className="w-full h-auto block"
-                style={{ filter: 'saturate(1.12)', mixBlendMode: 'multiply', WebkitMaskImage: 'radial-gradient(ellipse 99% 94% at center, black 84%, transparent 100%)', maskImage: 'radial-gradient(ellipse 99% 94% at center, black 84%, transparent 100%)' }}
+                style={{ filter: 'saturate(1.12)' }}
               />
+              <div className="absolute inset-x-0 top-[38.5%] text-center px-3">
+                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
+                  FUN Profile – Biên Nhận Tặng
+                </div>
+                <div
+                  className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
+                  style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
+                >
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                  #{data.id.slice(0, 16)}
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                </div>
+              </div>
             </div>
 
             {/* Sender — crystal gift box — recipient */}
