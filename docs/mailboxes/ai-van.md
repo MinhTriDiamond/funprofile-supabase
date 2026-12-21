@@ -1,3 +1,8 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: mũi tên xuống dưới hộp quà biên nhận
+
+- Ái Vân dặn 22:10 chuyển mũi tên trên hộp quà xuống dưới hộp quà. Telegram Ái Vân xác nhận đã gửi 22:11.
+- Phạm vi: src/components/donations/DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-arrow-below. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: phần trên biên nhận một nền liền mạch, đã lên fun.rich
 
 - Ái Vân duyệt preview e008cc8d lúc 22:07. PR #255 (nhánh fix/aivan-gift-receipt-seamless-top) đã merge c070ad9, lên fun.rich.

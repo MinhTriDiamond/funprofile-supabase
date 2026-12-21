@@ -320,17 +320,17 @@ export const DonationReceivedCard = ({
               </button>
 
               <div className="shrink-0 flex flex-col items-center">
+                <img
+                  src={RECEIPT_GIFT}
+                  alt=""
+                  className="w-[136px] block" style={{ filter: 'saturate(1.12)' }}
+                  />
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10"
+                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
                   style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
                 >
                   <ArrowRight className="w-5 h-5 text-white" />
                 </div>
-                <img
-                  src={RECEIPT_GIFT}
-                  alt=""
-                  className="w-[136px] block -mt-3" style={{ filter: 'saturate(1.12)' }}
-                  />
               </div>
 
               <button
