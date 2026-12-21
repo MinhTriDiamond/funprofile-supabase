@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: biên nhận mặc định hiện đủ, rộng thêm 1,5cm
+
+- Ái Vân gửi 2 ảnh 23:00: mới mở biên nhận chỉ thấy phần trên như hình 1, chỉnh mặc định hiển thị đủ như hình 2, chiều ngang rộng thêm khoảng 1,5cm. Telegram Ái Vân xác nhận đã gửi 23:01.
+- Việc: chiều rộng 554px → 611px, gọn chiều cao để mở lên thấy đủ toàn bộ thiệp gồm 3 nút. Giữ thiết kế, dữ liệu, chức năng.
+- Phạm vi: src/components/donations/DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-full-default. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: Danh Hiệu Ánh Sáng to hơn tên một hàng, đã lên fun.rich
 
 - Ái Vân duyệt preview 9b0b51cf lúc 22:39. PR #259 (nhánh fix/aivan-badges-bigger-one-line) đã merge dbd6d59, lên fun.rich. Huy hiệu to hơn cân đối, tên danh hiệu một hàng không xuống dòng.
