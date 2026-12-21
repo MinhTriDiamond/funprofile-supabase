@@ -1,3 +1,9 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: fun.rich chưa khởi động được, tải dự phòng
+
+- Ái Vân báo 00:41 fun.rich báo "chưa khởi động được" trên điện thoại và máy tính, tải lại bản sạch, link chống cache và cửa sổ ẩn danh đều lỗi; link dự phòng funprofile-supabase.pages.dev vào được (xác nhận 06:32). Muse kiểm tra: hai tên miền cùng một bản, tệp khởi động tải tốt từ phía Muse; lỗi là tệp khởi động không tải được trên đường mạng tới máy Ái Vân.
+- Việc: index.html thêm tải dự phòng — tệp khởi động lỗi hoặc quá 20 giây chưa chạy thì tải cùng tệp từ funprofile-supabase.pages.dev, vẫn lỗi mới hiện màn hình báo lỗi như cũ. Telegram Ái Vân xác nhận đã gửi 06:50.
+- Phạm vi: index.html, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-funrich-boot-fallback. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: thiệp thành công tặng quà giao diện mới, đã lên fun.rich
 
 - Ái Vân duyệt preview 26665d96 lúc 00:35. PR #265 (nhánh feat/aivan-gift-success-new-design) đã merge 2b5fdc1, lên fun.rich.
