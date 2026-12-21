@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 4
+
+- Preview 6099aee4: màu sắc tự nhiên hơn, Xem thêm/Thu gọn ĐẠT, avatar vẫn chữ cái. Dữ liệu biên nhận có thể mang avatar_url rỗng/hỏng nên điều kiện tra cứu cũ không chạy đúng.
+- Sửa: luôn tra avatar thật theo username/id từ public_profiles và ưu tiên ảnh tra được; ảnh trong dữ liệu biên nhận chỉ là dự phòng.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - màu sắc tự nhiên như ảnh mẫu
 
 - Ái Vân gửi lại ảnh mẫu 20:01, dặn chỉnh sửa lệnh gift cho hoàn chỉnh, màu sắc tự nhiên như ảnh.

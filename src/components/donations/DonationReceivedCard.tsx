@@ -158,8 +158,8 @@ export const DonationReceivedCard = ({
     if (!isOpen) return;
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const jobs: { key: 'sender' | 'recipient'; id?: string | null; username?: string | null }[] = [];
-    if (!data.senderAvatarUrl) jobs.push({ key: 'sender', id: data.senderId, username: data.senderUsername });
-    if (!data.recipientAvatarUrl) jobs.push({ key: 'recipient', id: data.recipientId, username: data.recipientUsername });
+    jobs.push({ key: 'sender', id: data.senderId, username: data.senderUsername });
+    jobs.push({ key: 'recipient', id: data.recipientId, username: data.recipientUsername });
     jobs.forEach(async ({ key, id, username }) => {
       const lookups: { column: 'id' | 'username'; value: string }[] = [];
       if (username && /^[a-zA-Z0-9_.-]+$/.test(username)) lookups.push({ column: 'username', value: username });
@@ -308,7 +308,7 @@ export const DonationReceivedCard = ({
               >
                 <span className="relative block w-[94px] h-[94px] shrink-0">
                   <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
-                    <AvatarImage src={data.senderAvatarUrl || fetchedAvatars.sender || undefined} />
+                    <AvatarImage src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} />
                     <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-lg">
                       {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
                     </AvatarFallback>
@@ -343,7 +343,7 @@ export const DonationReceivedCard = ({
               >
                 <span className="relative block w-[94px] h-[94px] shrink-0">
                   <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
-                    <AvatarImage src={data.recipientAvatarUrl || fetchedAvatars.recipient || undefined} />
+                    <AvatarImage src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} />
                     <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-lg">
                       {(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}
                     </AvatarFallback>
