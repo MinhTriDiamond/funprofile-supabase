@@ -161,15 +161,7 @@ export const DonationReceivedCard = ({
             }}
           >
             {/* Header */}
-            <div className="relative"><img src={RECEIPT_TOP} alt="" className="w-full h-36 object-cover object-top" /></div><div className="px-4 pt-2 pb-2 text-center relative bg-white">
-              <div className="flex justify-center mb-1.5">
-                <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
-              </div>
-              <div className="text-sm font-extrabold tracking-wide" style={{ color: '#047857' }}>{t('donationReceiptHeader')}</div>
-              <div className="text-[11px] font-mono" style={{ color: '#059669' }}>#{data.id?.slice(0, 16)}</div>
-            </div>
-
-            <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
+            <div className="relative"><img src={RECEIPT_TOP} alt="" className="w-full h-36 object-cover object-top" /></div>
 
             {/* Gift banner */}
             <div
@@ -227,7 +219,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Amount */}
-            <div className="mx-3 mt-3 text-center py-3 rounded-full border-2 border-amber-300" style={{background:'linear-gradient(90deg,#065f46,#059669,#065f46)'}}>
+            <div className="mx-3 mt-3 text-center"><div className="py-3 rounded-full border-2 border-amber-300" style={{background:'linear-gradient(90deg,#065f46,#059669,#065f46)'}}>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
@@ -246,7 +238,7 @@ export const DonationReceivedCard = ({
                   {formattedAmount} {data.tokenSymbol}
                 </span>
               </div>
-              {data.message && (
+              </div>{data.message && (
                 <div
                   className="mt-3 mx-1 px-3 py-2 rounded-xl bg-amber-50 text-left text-sm font-normal text-emerald-900"
                 >
