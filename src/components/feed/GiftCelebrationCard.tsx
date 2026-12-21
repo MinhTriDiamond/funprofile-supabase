@@ -24,8 +24,8 @@ import { useWalletLabelMap } from '@/hooks/useExternalWalletLabels';
 import camlyCoinImg from '@/assets/camly-coin.png';
 import funMoneyCoinImg from '@/assets/fun-money-coin.png';
 import btcLogoImg from '@/assets/tokens/btc-logo.png';
-import paradiseCoverB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
-const PARADISE_COVER = `data:image/webp;base64,${paradiseCoverB64.trim()}`;
+import giftBannerBlueB64 from '@/assets/feed/gift-banner-blue.b64.txt?raw';
+import giftBannerEmeraldB64 from '@/assets/feed/gift-banner-emerald.b64.txt?raw';
 
 const FLOATING_COINS = [
   // Hàng trên
@@ -375,8 +375,7 @@ const GiftCelebrationCardComponent = ({
 
       {/* Castle banner - mau gift card Ai Van chot 21/12 */}
       <div className="relative h-32 sm:h-36 overflow-hidden">
-        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" style={isEmeraldVariant ? { filter: 'saturate(1.15) brightness(0.95)' } : undefined} />
-        {isEmeraldVariant && <div className="absolute inset-0 bg-emerald-600/45 mix-blend-overlay" />}
+        <img src={`data:image/webp;base64,${(isEmeraldVariant ? giftBannerEmeraldB64 : giftBannerBlueB64).trim()}`} alt="" className="absolute inset-0 w-full h-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
         <div className="absolute top-2 left-3 text-left text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
           🎁 Khoảnh Khắc Trao Quà
