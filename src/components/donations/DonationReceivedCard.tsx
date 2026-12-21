@@ -271,7 +271,7 @@ export const DonationReceivedCard = ({
             }}
           >
             {/* Kingdom + FUN Profile logo */}
-            <img src={RECEIPT_TOP} alt="" className="w-full block" style={{ filter: 'saturate(1.15)' }} />
+            <img src={RECEIPT_TOP} alt="" className="w-full h-[100px] object-cover object-top block" style={{ filter: 'saturate(1.15)' }} />
 
             {/* Title + real receipt code */}
             <div className="text-center -mt-1 px-3">
@@ -332,7 +332,7 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[186px] block -mt-2" style={{ filter: 'saturate(1.12)' }}
+                  className="w-[150px] block -mt-3" style={{ filter: 'saturate(1.12)' }}
                   />
               </div>
 
@@ -383,7 +383,7 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-3 mb-4 px-4 py-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
+              <div className="relative mx-3 mt-2 mb-3 px-4 py-2.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
                 <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 <div
                   aria-hidden="true"
