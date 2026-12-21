@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 5
+
+- Ảnh avatar mở trực tiếp tải tốt; trên preview vẫn chữ cái, nghi media.fun.rich chặn hotlink theo tên miền preview hoặc Avatar component giữ trạng thái lỗi.
+- Sửa: hiển thị avatar bằng thẻ ảnh thường với referrerPolicy no-referrer, chữ cái chỉ khi thật sự không có ảnh.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 4
 
 - Preview 6099aee4: màu sắc tự nhiên hơn, Xem thêm/Thu gọn ĐẠT, avatar vẫn chữ cái. Dữ liệu biên nhận có thể mang avatar_url rỗng/hỏng nên điều kiện tra cứu cũ không chạy đúng.

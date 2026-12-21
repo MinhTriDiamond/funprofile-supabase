@@ -307,12 +307,13 @@ export const DonationReceivedCard = ({
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
                 <span className="relative block w-[94px] h-[94px] shrink-0">
-                  <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
-                    <AvatarImage src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} />
-                    <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-lg">
-                      {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
+                    {(fetchedAvatars.sender || data.senderAvatarUrl) ? (
+                      <img src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-rose-500 font-bold text-lg">{(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
                   <LaurelWreath />
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
@@ -342,12 +343,13 @@ export const DonationReceivedCard = ({
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
                 <span className="relative block w-[94px] h-[94px] shrink-0">
-                  <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
-                    <AvatarImage src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} />
-                    <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-lg">
-                      {(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
+                    {(fetchedAvatars.recipient || data.recipientAvatarUrl) ? (
+                      <img src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-emerald-600 font-bold text-lg">{(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
                   <LaurelWreath />
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
