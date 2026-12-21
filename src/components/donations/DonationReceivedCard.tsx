@@ -33,6 +33,8 @@ const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
 const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
 import receiptGiftB64 from '@/assets/donations/receipt-giftbox.b64.txt?raw';
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
+import receiptBannerB64 from '@/assets/donations/receipt-banner.b64.txt?raw';
+const RECEIPT_BANNER = `data:image/webp;base64,${receiptBannerB64}`;
 
 export interface DonationReceivedData {
   id: string;
@@ -166,13 +168,7 @@ export const DonationReceivedCard = ({
             <div className="relative"><img src={RECEIPT_TOP} alt="" className="w-full h-36 object-cover object-top" /></div>
 
             {/* Gift banner */}
-            <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(90deg,#065f46,#059669,#065f46)', border: '2px solid #fcd34d' }}
-            >
-              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY</div>
-              <div className="text-xs font-semibold text-emerald-50">♡ Trao yêu thương — Nhận năng lượng ♡</div>
-            </div>
+            <div className="mx-2 mt-2"><img src={RECEIPT_BANNER} alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY" className="w-full rounded-xl" /></div>
 
             {/* Avatars */}
             <div className="mx-3 mt-3 flex items-center justify-center gap-3">
@@ -290,14 +286,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Footer banner */}
-            <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)', border: '1px solid #fde68a' }}
-            >
-              <div className="text-xs font-extrabold text-amber-800">
-                {t('abundanceHappiness')}
-              </div>
-            </div>
+            <div className="mx-2 mt-2"><img src={RECEIPT_BANNER} alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY" className="w-full rounded-xl" /></div>
 
             <img src={RECEIPT_BOTTOM} alt="" className="w-full h-24 object-cover object-bottom mt-3" />
             {/* Actions */}
