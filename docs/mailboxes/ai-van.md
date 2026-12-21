@@ -1,3 +1,8 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: thiệp thành công tặng quà giao diện mới
+
+- Ái Vân tặng thử 00:30 vẫn thấy thiệp thành công giao diện cũ (DonationSuccessCard), dặn cập nhật sang giao diện mới. Telegram Ái Vân xác nhận đã gửi 00:30.
+- Phạm vi: src/components/donations/DonationSuccessCard.tsx, docs/mailboxes/ai-van.md. Nhánh: feat/aivan-gift-success-new-design. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: thiệp gift khi tặng giao diện mới, đã lên fun.rich
 
 - Ái Vân duyệt preview e142fe92 lúc 00:25. PR #263 (nhánh feat/aivan-gift-send-new-design) đã merge 4fef109, lên fun.rich. Khi user tặng quà thành công, thiệp gift hiển thị giao diện mới giống biên nhận hiện tại, chức năng giữ nguyên.
