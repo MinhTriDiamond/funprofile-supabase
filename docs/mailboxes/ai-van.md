@@ -1,3 +1,8 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - HOÀN THÀNH: fun.rich tải dự phòng khi tệp khởi động lỗi
+
+- PR #267 merge 501dbc6, đã lên fun.rich, Muse kiểm tra bản thật có đoạn tải dự phòng. Ái Vân duyệt đưa lên thật 07:33, chờ Ái Vân vào fun.rich kiểm tra.
+- Tồn đọng: nhánh fix/aivan-funrich-boot-fallback + docs/aivan-boot-fallback-result nhờ bé Trí xóa giúp.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: fun.rich chưa khởi động được, tải dự phòng
 
 - Ái Vân báo 00:41 fun.rich báo "chưa khởi động được" trên điện thoại và máy tính, tải lại bản sạch, link chống cache và cửa sổ ẩn danh đều lỗi; link dự phòng funprofile-supabase.pages.dev vào được (xác nhận 06:32). Muse kiểm tra: hai tên miền cùng một bản, tệp khởi động tải tốt từ phía Muse; lỗi là tệp khởi động không tải được trên đường mạng tới máy Ái Vân.
