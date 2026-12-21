@@ -5,7 +5,7 @@ import { LazyImage } from '@/components/ui/LazyImage';
 
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
-import { CoverHonorBoard, MobileStats } from '@/components/profile/CoverHonorBoard';
+import { CoverHonorBoard } from '@/components/profile/CoverHonorBoard';
 import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
 import { FriendRequestButton } from '@/components/friends/FriendRequestButton';
 import { DonationButton } from '@/components/donations/DonationButton';
@@ -114,9 +114,10 @@ export const ProfileHeader = ({
       {/* Cover keeps the same 1702:630 frame on mobile and desktop. On md+ the
           Honor Board overlays the cover (right) and the avatar straddles its
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
+      <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/290] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -130,15 +131,12 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="hidden md:flex absolute z-20 top-8 bottom-8 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
+          <div className="flex absolute z-20 top-3 bottom-3 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(410px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
-          {/* Điện thoại: bảng bên phải trên bìa, chữ to rõ như bài viết. */}
-          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '70%' }}>
-            <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
-          </div>
         </div>
+      </div>
       </div>
 
       {/* Profile Info */}
