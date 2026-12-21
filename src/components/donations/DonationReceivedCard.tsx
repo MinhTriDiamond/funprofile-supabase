@@ -27,6 +27,10 @@ import { RichTextOverlay } from './RichTextOverlay';
 import { playCelebrationMusic, stopCelebrationMusic } from '@/lib/celebrationSounds';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
+import receiptTopB64 from '@/assets/donations/receipt-top.b64.txt?raw';
+import receiptBottomB64 from '@/assets/donations/receipt-bottom.b64.txt?raw';
+const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
+const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
 
 export interface DonationReceivedData {
   id: string;
@@ -157,7 +161,7 @@ export const DonationReceivedCard = ({
             }}
           >
             {/* Header */}
-            <div className="px-4 pt-5 pb-2 text-center relative bg-white">
+            <div className="relative"><img src={RECEIPT_TOP} alt="" className="w-full h-36 object-cover object-top" /></div><div className="px-4 pt-2 pb-2 text-center relative bg-white">
               <div className="flex justify-center mb-1.5">
                 <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
               </div>
@@ -170,10 +174,10 @@ export const DonationReceivedCard = ({
             {/* Gift banner */}
             <div
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
+              style={{ background: 'linear-gradient(90deg,#065f46,#059669,#065f46)', border: '2px solid #fcd34d' }}
             >
-              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
+              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">{t('giftBannerTitle')}</div>
+              <div className="text-xs font-semibold text-emerald-50">{t('giftBannerSubtitle')}</div>
             </div>
 
             {/* Avatars */}
@@ -223,7 +227,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Amount */}
-            <div className="mx-3 mt-3 text-center py-3">
+            <div className="mx-3 mt-3 text-center py-3 rounded-full border-2 border-amber-300" style={{background:'linear-gradient(90deg,#065f46,#059669,#065f46)'}}>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
@@ -233,7 +237,7 @@ export const DonationReceivedCard = ({
                 <span
                   className={`${amountFontSize} font-black tracking-tight break-all`}
                   style={{
-                    background: 'linear-gradient(135deg, #059669 0%, #10b981 40%, #34d399 80%, #6ee7b7 100%)',
+                    background: 'linear-gradient(135deg,#fef3c7,#f59e0b)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                     filter: 'drop-shadow(0 1px 4px rgba(16,185,129,0.4))',
@@ -244,7 +248,7 @@ export const DonationReceivedCard = ({
               </div>
               {data.message && (
                 <div
-                  className="mt-3 px-3 text-left text-sm font-normal text-primary"
+                  className="mt-3 mx-1 px-3 py-2 rounded-xl bg-amber-50 text-left text-sm font-normal text-emerald-900"
                 >
                   <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 </div>
@@ -301,6 +305,7 @@ export const DonationReceivedCard = ({
               </div>
             </div>
 
+            <img src={RECEIPT_BOTTOM} alt="" className="w-full h-24 object-cover object-bottom mt-3" />
             {/* Actions */}
             <div className="mx-3 mt-3 mb-4 space-y-2">
               <Button
