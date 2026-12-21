@@ -31,6 +31,8 @@ import receiptTopB64 from '@/assets/donations/receipt-top.b64.txt?raw';
 import receiptBottomB64 from '@/assets/donations/receipt-bottom.b64.txt?raw';
 const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
 const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
+import receiptGiftB64 from '@/assets/donations/receipt-giftbox.b64.txt?raw';
+const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 
 export interface DonationReceivedData {
   id: string;
@@ -168,8 +170,8 @@ export const DonationReceivedCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(90deg,#065f46,#059669,#065f46)', border: '2px solid #fcd34d' }}
             >
-              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-emerald-50">{t('giftBannerSubtitle')}</div>
+              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">🎁 QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY 🎁</div>
+              <div className="text-xs font-semibold text-emerald-50">♡ Trao yêu thương — Nhận năng lượng ♡</div>
             </div>
 
             {/* Avatars */}
@@ -180,7 +182,7 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 flex-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity"
               >
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #fca5a5' }}>
+                <Avatar className="w-16 h-16 shrink-0" style={{ boxShadow: '0 0 0 3px #fcd34d, 0 0 0 6px #fef3c7' }}>
                   <AvatarImage src={data.senderAvatarUrl || undefined} />
                   <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-sm">
                     {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
@@ -192,11 +194,11 @@ export const DonationReceivedCard = ({
                 </div>
               </button>
 
-              <div className="shrink-0">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center"
-                  style={{ background: 'linear-gradient(135deg, #059669, #10b981)', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>
+              <div className="shrink-0 flex flex-col items-center">
+                <div className="w-7 h-7 rounded-full flex items-center justify-center mb-1" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
                   <ArrowRight className="w-4 h-4 text-white" />
                 </div>
+                <img src={RECEIPT_GIFT} alt="" className="w-24 h-16 object-cover rounded-xl" />
               </div>
 
               <button
@@ -205,7 +207,7 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 flex-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity"
               >
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #6ee7b7' }}>
+                <Avatar className="w-16 h-16 shrink-0" style={{ boxShadow: '0 0 0 3px #fcd34d, 0 0 0 6px #fef3c7' }}>
                   <AvatarImage src={data.recipientAvatarUrl || undefined} />
                   <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-sm">
                     {(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}
