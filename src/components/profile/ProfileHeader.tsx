@@ -116,7 +116,7 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       {/* Điện thoại: hiển thị nguyên bố cục máy tính thu nhỏ vừa màn hình,
           y chang hình mẫu Ái Vân gửi (21/12). Máy tính giữ nguyên. */}
-      <div className="[zoom:calc((100vw_-_8px)/720)] md:[zoom:1]">
+      <div className="[zoom:0.5] min-[420px]:[zoom:0.58] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
           <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/630]">
