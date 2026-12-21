@@ -283,7 +283,7 @@ export const DonationReceivedCard = ({
                 className="w-full h-auto block"
                 style={{ filter: 'saturate(1.12)' }}
               />
-              <div className="absolute inset-x-0 top-[38.5%] text-center px-3">
+              <div className="absolute inset-x-0 top-[35%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
                   {language === 'vi' ? 'FUN Profile – Biên Nhận Tặng' : 'FUN Profile – Gift Receipt'}
                 </div>
