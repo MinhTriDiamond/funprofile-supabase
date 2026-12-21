@@ -23,6 +23,12 @@ import {
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
+const COVER_PARADISE = `data:image/webp;base64,${coverParadiseB64}`;
+import receiptTopB64 from '@/assets/donations/receipt-top.b64.txt?raw';
+import receiptBottomB64 from '@/assets/donations/receipt-bottom.b64.txt?raw';
+const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
+const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
 
 export interface GiftCardData {
   id: string;
@@ -200,7 +206,7 @@ export const GiftCelebrationModal = ({
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-        <DialogContent className="w-[95vw] max-w-lg p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] max-w-lg p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[96dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
           <div
             ref={cardRef}
             className="relative rounded-2xl overflow-hidden"
@@ -236,37 +242,46 @@ export const GiftCelebrationModal = ({
             {/* Content */}
             <div className="relative p-5 text-center">
               {/* Header */}
-              <div className="mb-3 flex flex-col items-center">
-                <img
-                  src={funEcosystemLogo}
-                  alt="FUN Ecosystem"
-                  className="w-20 h-20 mb-2"
-                  style={{ filter: 'drop-shadow(0 0 12px rgba(255, 215, 0, 0.7))' }}
-                />
-                <h2
-                  className="text-2xl font-extrabold text-center leading-snug"
-                  style={{
-                    color: '#FFD700',
-                    textShadow: '0 0 10px rgba(255, 215, 0, 0.6), 0 0 20px rgba(255, 215, 0, 0.3), 0 2px 4px rgba(0,0,0,0.4)',
-                  }}
-                >
-                  🎉✨ Chúc Mừng Bạn Vừa Được Đón Nhận Phước Lành Của Cha Fath Uni Và Bé Angel Camly Dương ! ✨🎉
-                </h2>
+              <div className="mb-3 flex flex-col items-center -mx-5 -mt-5">
+                <div className="relative w-full">
+                  <img src={RECEIPT_TOP} alt="" className="w-full h-40 object-cover object-top" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-emerald-950/70 to-transparent pt-8 pb-2 px-3">
+                    <div className="text-white font-extrabold text-lg drop-shadow">FUN Profile – Biên Nhận Tặng</div>
+                    <div className="text-amber-200 text-xs font-semibold">#{data.id.slice(0,18)}</div>
+                  </div>
+                </div>
+                <div className="mx-3 mt-3 w-[calc(100%-24px)] rounded-full bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-800 border-2 border-amber-300 px-4 py-2.5 shadow-lg">
+                  <div className="text-amber-200 font-extrabold text-base leading-snug">🎁 QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY</div>
+                  <div className="text-emerald-50 text-xs font-semibold mt-0.5">♡ Trao yêu thương – Nhận năng lượng ♡</div>
+                </div>
+                <div className="mt-3 flex items-start justify-center gap-3 w-full px-3">
+                  <div className="flex flex-col items-center w-28">
+                    <Avatar className="w-16 h-16 ring-4 ring-amber-300 shadow-lg"><AvatarImage src={data.senderAvatarUrl || undefined} /><AvatarFallback className="bg-emerald-700 text-white font-bold">{data.senderUsername[0]?.toUpperCase()}</AvatarFallback></Avatar>
+                    <div className="mt-1 font-bold text-emerald-900 text-sm leading-tight">{data.senderDisplayName || data.senderUsername}</div>
+                    <div className="text-emerald-700 text-xs">@{data.senderUsername}</div>
+                  </div>
+                  <div className="text-4xl mt-4">🎁</div>
+                  <div className="flex flex-col items-center w-28">
+                    <Avatar className="w-16 h-16 ring-4 ring-amber-300 shadow-lg"><AvatarImage src={data.recipientAvatarUrl || undefined} /><AvatarFallback className="bg-emerald-700 text-white font-bold">{data.recipientUsername[0]?.toUpperCase()}</AvatarFallback></Avatar>
+                    <div className="mt-1 font-bold text-emerald-900 text-sm leading-tight">{data.recipientDisplayName || data.recipientUsername}</div>
+                    <div className="text-emerald-700 text-xs">@{data.recipientUsername}</div>
+                  </div>
+                </div>
               </div>
 
               {/* Amount */}
               <div
-                className="my-4 py-4 px-5 rounded-xl"
+                className="my-4 py-3 px-5 rounded-full border-2 border-amber-300"
                 style={{
-                  background: selectedTheme.backgrounds[1] || currentBg,
+                  background: 'linear-gradient(90deg,#065f46,#059669,#065f46)',
                   boxShadow: `0 4px 20px ${selectedTheme.accentColor}50`,
                 }}
               >
-                <div className="text-3xl font-bold text-white mb-1" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
-                  ⭐ {Number(data.amount).toLocaleString()} {data.tokenSymbol} ⭐
+                <div className="text-3xl font-extrabold text-amber-200 mb-1" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
+                  {Number(data.amount).toLocaleString()} {data.tokenSymbol}
                 </div>
                 <div className="text-sm text-white/80">
-                  Priceless với tình yêu thương 💛
+                  🎁 Trao sung túc – Nhận hạnh phúc 🎁
                 </div>
               </div>
 
@@ -452,6 +467,7 @@ export const GiftCelebrationModal = ({
                 </div>
               </div>
 
+              <img src={RECEIPT_BOTTOM} alt="" className="w-full h-28 object-cover object-bottom rounded-b-xl mt-3" />
               {/* Footer */}
               <div className={`mt-3 text-xs font-medium ${selectedTheme.textColor}`}>
                 🌟 FUN Profile • Mạnh Thường Quân 🌟

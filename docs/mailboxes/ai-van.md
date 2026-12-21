@@ -1,3 +1,63 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 5
+
+- Ảnh avatar mở trực tiếp tải tốt; trên preview vẫn chữ cái, nghi media.fun.rich chặn hotlink theo tên miền preview hoặc Avatar component giữ trạng thái lỗi.
+- Sửa: hiển thị avatar bằng thẻ ảnh thường với referrerPolicy no-referrer, chữ cái chỉ khi thật sự không có ảnh.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 4
+
+- Preview 6099aee4: màu sắc tự nhiên hơn, Xem thêm/Thu gọn ĐẠT, avatar vẫn chữ cái. Dữ liệu biên nhận có thể mang avatar_url rỗng/hỏng nên điều kiện tra cứu cũ không chạy đúng.
+- Sửa: luôn tra avatar thật theo username/id từ public_profiles và ưu tiên ảnh tra được; ảnh trong dữ liệu biên nhận chỉ là dự phòng.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - màu sắc tự nhiên như ảnh mẫu
+
+- Ái Vân gửi lại ảnh mẫu 20:01, dặn chỉnh sửa lệnh gift cho hoàn chỉnh, màu sắc tự nhiên như ảnh.
+- Sửa: nền trời xanh trên cùng, tia sáng ấm giữa thiệp, trung tâm trắng ngọc, đáy xanh ngọc hồ sen; hình ảnh tăng độ tươi màu tự nhiên; hoa sen hai góc to hơn; thêm dải mặt nước lấp lánh ngang đáy thiệp như mẫu. Giữ nguyên thiết kế/dữ liệu/chức năng, số tiền vẫn thẳng hàng không bóng vàng theo yêu cầu trước.
+- Phạm vi: DonationReceivedCard.tsx, receipt2-water.b64.txt, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 3
+
+- Kiểm thử preview d6393261: mở rộng Xem thêm / cuộn tới cuối / Thu gọn ĐẠT cả ba với tin nhắn rất dài; avatar vẫn chữ cái dù public_profiles có avatar_url thật theo username (đã kiểm chứng angelaivan, samnguyen1950, angelnguyenhoa, xuantruong). Nghi phiên preview mang token cũ làm truy vấn đăng nhập trả rỗng.
+- Sửa: nếu truy vấn public_profiles qua client không có avatar, thử lại một lần bằng khóa publishable công khai (public_profiles là dữ liệu công khai), không đổi dữ liệu/chức năng.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - SỬA lỗi mở rộng tin nhắn chúc mừng trong Gift Card
+
+- Yêu cầu 19:34: bấm Xem thêm thì toàn bộ Gift Card tự mở rộng chiều cao theo nội dung, không che/cắt nội dung hay hình ảnh; luôn hiển thị tới được phần cuối thiệp (thông tin giao dịch, Trao sung túc – Nhận hạnh phúc, Quay về, Sao chép link, Gửi Cảm Ơn); modal/vùng chứa cuộn dọc tự nhiên khi nội dung dài, không giới hạn chiều cao gây mất nội dung; Thu gọn trở về ban đầu; responsive desktop + mobile; kiểm tra overflow/max-height/fixed height/expand-collapse; không phóng to/cắt ảnh che lỗi; giữ nguyên thiết kế 5D, dữ liệu và chức năng giao dịch. Kiểm thử thu gọn + mở rộng với tin nhắn rất dài.
+- Sửa: DonationReceivedCard một vùng cuộn dọc duy nhất (overscroll-contain, touch scrolling), modal cao tối đa 96dvh và tự cao theo nội dung tới giới hạn màn hình rồi cuộn; GiftCelebrationModal cùng cơ chế cuộn 96dvh.
+- Phạm vi: DonationReceivedCard.tsx, GiftCelebrationModal.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview, chưa merge khi chưa được Ái Vân phê duyệt.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận vòng 2 sau ảnh preview đối chiếu
+
+- Muse chụp preview biên nhận (Lê Hiếu → Thu Đông 100.000 CAMLY) đối chiếu mẫu: số tiền thẳng hàng, mã không trùng; còn avatar chữ cái, nguyệt quế chưa ôm hai bên, khung trắng quanh modal, mép băng/hoa sen còn rõ.
+- Sửa: tra avatar thật theo username rồi theo id từ public_profiles; nguyệt quế ôm lên hai bên; bỏ khung trắng (sm:p-0) cho biên nhận tràn viền như mẫu; hộp quà + đồng CAMLY to hơn; làm mềm mép băng xanh và hoa sen thêm.
+- Phạm vi/nhánh/cổng preview như vòng tinh chỉnh 19:21, PR #249, chưa merge khi chưa được Ái Vân phê duyệt.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận theo ảnh lỗi 19:21
+
+- Ái Vân gửi ảnh preview đang lỗi và yêu cầu tinh chỉnh giống chính xác ảnh thiết kế: số tiền cùng chiều cao/đường chân chữ (lining-nums tabular-nums), xanh Emerald kim loại không bóng vàng; nền chuyển tiếp tự nhiên không lộ đường cắt/mép ghép; hộp quà pha lê to hơn, hòa vào ánh sáng; avatar thật nếu có + vòng nguyệt quế vàng; xóa mã biên nhận trùng trong hình nền; tổng thể sáng nhẹ sang trọng Vương quốc Ánh sáng 5D. Không đổi thiết kế đã duyệt, không cắt ghép ảnh còn chữ/dữ liệu cũ, giữ nguyên dữ liệu động và chức năng, chỉ chỉnh giao diện.
+- Phạm vi: src/components/donations/DonationReceivedCard.tsx (thêm tra avatar thật từ public_profiles khi dữ liệu biên nhận thiếu avatar_url), src/assets/donations/receipt2-*.b64.txt (cắt lại bỏ mã trùng, làm mềm mép ảnh), docs/mailboxes/ai-van.md.
+- Nhánh: feat/aivan-gift-receipt-paradise (PR #249). Cổng Preview: chụp/đối chiếu preview rồi gửi Ái Vân duyệt, chưa merge khi chưa được phê duyệt.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT PHẠM VI: biên nhận tặng quà theo mẫu mới 19:10
+
+- **Ngày:** 2026-12-21 (tối). Ái Vân gửi mẫu biên nhận mới lúc 19:10 và dặn đưa giao diện này thay giao diện cũ cho FUN Profile, thay phần gift lúc nãy.
+- **Người làm:** Ái Vân (Angel Muse thi công). Đây là tiếp nối việc biên nhận tặng quà đã báo Telegram và Ái Vân xác nhận đã gửi lúc 18:12 cùng ngày.
+- **Việc:** Dựng lại biên nhận mở lại theo đúng mẫu mới: vương quốc + logo trên cùng, tiêu đề + mã biên nhận thật, băng xanh ngọc nơ vàng, avatar thật hai bên hộp quà pha lê, số tiền xanh ngọc lớn, lời nhắn thật, thông tin giao dịch thật, hoa sen và 3 nút thật ở dưới. Chỉ dữ liệu giao dịch thay đổi theo từng món quà, không ghi cứng dữ liệu trong mẫu.
+- **Phạm vi:** src/components/donations/DonationReceivedCard.tsx, src/assets/donations/receipt2-*.b64.txt, docs/mailboxes/ai-van.md. Không đổi logic tặng/nhận quà, ví, dữ liệu hay giao diện khác.
+- **Nhánh:** feat/aivan-gift-receipt-paradise (PR #249).
+- **Cổng Preview:** gửi Ái Vân link preview duyệt, chưa merge/chưa đưa lên thật khi chưa được Ái Vân phê duyệt.
+
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: biên nhận tặng quà Paradise như mẫu
+
+- **Ngày:** 2026-12-21 (chiều)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram Ái Vân đã gửi (xác nhận 18:12).
+- **Việc:** Giao diện biên nhận khi giao dịch thành công như mẫu Ái Vân gửi: ảnh Paradise, băng xanh ngọc vàng kim, ảnh đại diện hai bên, số tiền nổi bật, thông tin thật theo giao dịch.
+- **Phạm vi:** src/components/donations/GiftCelebrationModal.tsx.
+- **Nhánh:** feat/aivan-gift-receipt-paradise.
+- **Cổng Preview:** gửi Ái Vân link preview duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: âm lượng nhạc mặc định 20% điện thoại như máy tính
 
 - **Ngày:** 2026-12-21 (chiều)
