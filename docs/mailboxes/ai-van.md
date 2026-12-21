@@ -1,3 +1,8 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: Danh Hiệu Ánh Sáng to hơn, tên một hàng
+
+- Ái Vân dặn 22:31 chỉnh Danh Hiệu Ánh Sáng to chút nữa cho cân đối đẹp mắt, chữ đừng xuống hàng mà nằm trên một hàng (ví dụ Hành Giả 7 Ngày). Telegram Ái Vân xác nhận đã gửi 22:34.
+- Phạm vi: src/components/profile/MyBadgesSection.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-badges-bigger-one-line. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: mũi tên dưới hộp quà biên nhận, đã lên fun.rich
 
 - Ái Vân duyệt preview ac1703be lúc 22:20. PR #257 (nhánh fix/aivan-gift-receipt-arrow-below) đã merge 6ae17e0, lên fun.rich. Mũi tên xanh nằm dưới hộp quà pha lê, còn lại giữ nguyên.

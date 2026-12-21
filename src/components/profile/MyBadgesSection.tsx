@@ -190,10 +190,10 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
           ) : (
             <div
               className={visible.length <= 5
-                ? 'grid gap-2 sm:gap-3 max-w-[760px]'
+                ? 'grid gap-2 sm:gap-4 max-w-[860px]'
                 : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3'}
               style={visible.length <= 5
-                ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 88px))` }
+                ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 124px))` }
                 : undefined}
             >
               {visible.map((sbt: any) => {
@@ -232,9 +232,9 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                                 {/* Shimmer sweep khi hover */}
                                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12" />
                               </div>
-                              <p className="mt-1.5 text-[11px] font-semibold leading-tight line-clamp-2">{name}</p>
-                              <p className="text-[10px] text-muted-foreground">{CAT_VI[sbt.sbt_category] ?? sbt.sbt_category}</p>
-                              <p className="text-[9px] text-muted-foreground/80">Cấp {formatDate(sbt.issued_at)}</p>
+                              <p className="mt-2 text-[11px] sm:text-[13px] font-semibold leading-tight whitespace-nowrap">{name}</p>
+                              <p className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">{CAT_VI[sbt.sbt_category] ?? sbt.sbt_category}</p>
+                              <p className="text-[9px] sm:text-[10px] text-muted-foreground/80 whitespace-nowrap">Cấp {formatDate(sbt.issued_at)}</p>
                             </button>
                           </SBTEvidenceDialog>
                         </div>
