@@ -499,8 +499,8 @@ const GiftCelebrationCardComponent = ({
         </div>
       </div>
 
-      <div className="flex justify-center -mt-1 mb-1 pointer-events-none" aria-hidden="true">
-        <span className="text-5xl drop-shadow-[0_0_18px_rgba(212,175,55,0.9)]">🎁</span>
+      <div className="flex justify-center -mt-2 mb-0 pointer-events-none" aria-hidden="true">
+        <span className="text-4xl drop-shadow-[0_0_18px_rgba(212,175,55,0.9)]">🎁</span>
       </div>
 
       {/* Reactions Summary */}
