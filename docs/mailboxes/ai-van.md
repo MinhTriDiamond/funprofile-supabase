@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: giao diện gift card mẫu lâu đài cho trang chủ và trang cá nhân
+
+- **Ngày:** 2026-12-21 (chiều)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram báo nhóm Coordinator Ái Vân đã gửi (xác nhận 14:40).
+- **Việc:** Ái Vân gửi hình mẫu gift card (lâu đài Paradise trên cùng, avatar người tặng/người nhận, dải xanh số tiền, viền vàng kim mảnh) và chốt đưa mẫu này vào cả trang chủ và trang cá nhân. Tên/số tiền/lời nhắn/thời gian vẫn tự đổi theo từng món quà thật.
+- **Phạm vi:** src/components/feed/GiftCelebrationCard.tsx (thẻ dùng chung trang chủ + trang cá nhân); không đổi số liệu/database.
+- **Nhánh:** feat/aivan-gift-card-castle (từ main 1a9442f).
+- **Cổng Preview:** gửi Ái Vân link preview duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT: điện thoại hiển thị nguyên bố cục máy tính thu nhỏ như hình 2
 
 - **Ngày:** 2026-12-21 (sáng)
