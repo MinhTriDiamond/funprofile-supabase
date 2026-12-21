@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: âm lượng nhạc mặc định 20% điện thoại như máy tính
+
+- **Ngày:** 2026-12-21 (chiều)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram Ái Vân đã gửi (xác nhận 17:53).
+- **Việc:** Điện thoại vẫn hiện 100%. Sửa để mở lên mặc định 20% cả điện thoại và máy tính, user tự tăng giảm sau.
+- **Phạm vi:** src/lib/globalAudio.ts.
+- **Nhánh:** fix/aivan-music-volume-20-mobile.
+- **Cổng Preview:** gửi Ái Vân link preview duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại 4 ô dài bằng nhau y chang máy tính
 
 - **Ngày:** 2026-12-21 (chiều)

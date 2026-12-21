@@ -34,6 +34,7 @@ const WIN = window as unknown as {
 };
 
 let _volume = 0.2;
+let _volumeTouched = false;
 let _playing = false;
 let _currentTrackId: string = loadInitialTrackId();
 let _currentTime = 0;
@@ -85,7 +86,7 @@ function attachListeners(audio: ManagedAudio) {
 function syncStateFromAudio() {
   const a = WIN.__ga_audio;
   if (!a) return;
-  _volume = a.volume;
+  if (_volumeTouched) _volume = a.volume; else a.volume = _volume;
   _playing = !a.paused && !a.ended;
   _currentTime = a.currentTime || 0;
   if (isFinite(a.duration)) _duration = a.duration;
@@ -219,6 +220,7 @@ export function toggle() {
 }
 
 export function setVolume(v: number) {
+  _volumeTouched = true;
   _volume = v;
   if (WIN.__ga_audio) WIN.__ga_audio.volume = v;
   notify();
