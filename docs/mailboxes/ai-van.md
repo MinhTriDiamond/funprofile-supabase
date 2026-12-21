@@ -1,3 +1,10 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: biên nhận rộng thêm 3cm, viền khung thật mảnh, mở lên hiện đầy đủ, đã lên fun.rich
+
+- Ái Vân duyệt preview b0bf2d23 lúc 20:59. PR #251 (nhánh fix/aivan-gift-receipt-wider) đã merge 23189bb, lên fun.rich.
+- Đã làm: chiều rộng biên nhận 440px → 554px (rộng thêm khoảng 3cm theo hai lần dặn 1cm rồi 2cm), viền tất cả các khung thật mảnh 1px vàng nhạt, gọn chiều cao để mặc định mở lên hiển thị đầy đủ toàn bộ thiệp gồm 3 nút và hoa sen, không cần cuộn. Điện thoại vẫn vừa màn hình. Giữ nguyên thiết kế, dữ liệu động, chức năng Xem thêm/Thu gọn.
+- Kiểm chứng preview: rộng rõ rệt, hiện trọn ngay khi mở, avatar thật, không lỗi.
+- Còn lại: nhánh fix/aivan-gift-receipt-wider và docs/aivan-gift-receipt-wider-result Muse không xóa được, nhờ bé Trí xóa giúp.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: giãn biên nhận thêm 1cm, mở lên hiện đầy đủ
 
 - Ái Vân gửi ảnh biên nhận thật 20:35, dặn giãn chiều rộng thêm 1cm cho đẹp, mặc định khi thông báo/mở biên nhận hiển thị đầy đủ hình ảnh. Telegram Ái Vân xác nhận đã gửi 20:35.
