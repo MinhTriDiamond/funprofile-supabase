@@ -170,7 +170,7 @@ export const DonationReceivedCard = ({
               className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
               style={{ background: 'linear-gradient(90deg,#065f46,#059669,#065f46)', border: '2px solid #fcd34d' }}
             >
-              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">🎁 QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY 🎁</div>
+              <div className="text-sm font-extrabold text-amber-200 uppercase tracking-wide">QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY</div>
               <div className="text-xs font-semibold text-emerald-50">♡ Trao yêu thương — Nhận năng lượng ♡</div>
             </div>
 
@@ -198,7 +198,7 @@ export const DonationReceivedCard = ({
                 <div className="w-7 h-7 rounded-full flex items-center justify-center mb-1" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
                   <ArrowRight className="w-4 h-4 text-white" />
                 </div>
-                <img src={RECEIPT_GIFT} alt="" className="w-24 h-16 object-cover rounded-xl" />
+                <img src={RECEIPT_GIFT} alt="" className="w-32 h-24 object-cover rounded-xl -mt-1" />
               </div>
 
               <button
