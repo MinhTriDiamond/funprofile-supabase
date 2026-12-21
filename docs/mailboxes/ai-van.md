@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 3
+
+- Kiểm thử preview d6393261: mở rộng Xem thêm / cuộn tới cuối / Thu gọn ĐẠT cả ba với tin nhắn rất dài; avatar vẫn chữ cái dù public_profiles có avatar_url thật theo username (đã kiểm chứng angelaivan, samnguyen1950, angelnguyenhoa, xuantruong). Nghi phiên preview mang token cũ làm truy vấn đăng nhập trả rỗng.
+- Sửa: nếu truy vấn public_profiles qua client không có avatar, thử lại một lần bằng khóa publishable công khai (public_profiles là dữ liệu công khai), không đổi dữ liệu/chức năng.
+- Phạm vi: DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - SỬA lỗi mở rộng tin nhắn chúc mừng trong Gift Card
 
 - Yêu cầu 19:34: bấm Xem thêm thì toàn bộ Gift Card tự mở rộng chiều cao theo nội dung, không che/cắt nội dung hay hình ảnh; luôn hiển thị tới được phần cuối thiệp (thông tin giao dịch, Trao sung túc – Nhận hạnh phúc, Quay về, Sao chép link, Gửi Cảm Ơn); modal/vùng chứa cuộn dọc tự nhiên khi nội dung dài, không giới hạn chiều cao gây mất nội dung; Thu gọn trở về ban đầu; responsive desktop + mobile; kiểm tra overflow/max-height/fixed height/expand-collapse; không phóng to/cắt ảnh che lỗi; giữ nguyên thiết kế 5D, dữ liệu và chức năng giao dịch. Kiểm thử thu gọn + mở rộng với tin nhắn rất dài.

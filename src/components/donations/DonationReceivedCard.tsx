@@ -172,6 +172,28 @@ export const DonationReceivedCard = ({
           setFetchedAvatars((prev) => ({ ...prev, [key]: profile.avatar_url }));
           break;
         }
+        // Preview sessions can carry a stale auth token that makes the
+        // authenticated query return nothing; public_profiles is public,
+        // so retry once with only the publishable key.
+        try {
+          const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+          const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+          if (base && anonKey) {
+            const res = await fetch(
+              `${base}/rest/v1/public_profiles?select=avatar_url&${lookup.column}=eq.${encodeURIComponent(lookup.value)}`,
+              { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } },
+            );
+            if (res.ok) {
+              const rows = (await res.json()) as { avatar_url?: string | null }[];
+              if (rows[0]?.avatar_url) {
+                setFetchedAvatars((prev) => ({ ...prev, [key]: rows[0].avatar_url }));
+                break;
+              }
+            }
+          }
+        } catch {
+          // Letter fallback stays if the public lookup is unreachable.
+        }
       }
     });
   }, [isOpen, data.id, data.senderAvatarUrl, data.recipientAvatarUrl, data.senderId, data.recipientId, data.senderUsername, data.recipientUsername]);
