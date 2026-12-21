@@ -5,7 +5,6 @@ import {
   DialogContent,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DonationCelebration } from './DonationCelebration';
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { getChainDisplayName, getExplorerTxUrl } from '@/lib/chainTokenMapping';
@@ -22,7 +21,6 @@ import {
   CheckCircle2,
   Copy,
 } from 'lucide-react';
-import funPlayLogo from '@/assets/fun-profile-logo.png';
 import camlyLogo from '@/assets/tokens/camly-coin-rainbow.png';
 import { RichTextOverlay } from './RichTextOverlay';
 import html2canvas from 'html2canvas';
@@ -30,6 +28,17 @@ import { toast } from 'sonner';
 import { playCelebrationMusic } from '@/lib/celebrationSounds';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
+import receiptTopFullB64 from '@/assets/donations/receipt2-topfull.b64.txt?raw';
+import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
+import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
+import receiptLotusRightB64 from '@/assets/donations/receipt2-lotus-right.b64.txt?raw';
+import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
+// New receipt design art (same as DonationReceivedCard), base64 text assets.
+const RECEIPT_TOP_FULL = `data:image/webp;base64,${receiptTopFullB64}`;
+const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
+const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
+const RECEIPT_LOTUS_RIGHT = `data:image/webp;base64,${receiptLotusRightB64}`;
+const RECEIPT_WATER = `data:image/webp;base64,${receiptWaterB64}`;
 
 export interface DonationCardData {
   id: string;
@@ -157,7 +166,7 @@ export const DonationSuccessCard = ({
   // Dynamic font size for amount - scale down for long numbers
   const formattedAmount = Number(data.amount).toLocaleString(numLocale, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   const amountText = `${formattedAmount} ${data.tokenSymbol}`;
-  const amountFontSize = amountText.length > 20 ? 'text-xl' : amountText.length > 14 ? 'text-2xl' : 'text-3xl';
+  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-3xl' : 'text-[38px]';
   const baseTokenSymbol = getGiftTokenBaseSymbol(data.tokenSymbol);
   const txUrl = data.chainId != null ? getExplorerTxUrl(data.txHash, data.chainId) : getBscScanTxUrl(data.txHash, data.tokenSymbol);
   const networkLabel = data.chainId != null
@@ -173,66 +182,88 @@ export const DonationSuccessCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[400px] w-full p-0 border-0 shadow-2xl !z-[10002] overflow-hidden [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto"
+          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
-          style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+          style={{ maxHeight: '98dvh', display: 'flex', flexDirection: 'column' }}
         >
-          <div ref={cardRef} className="bg-white rounded-2xl min-h-0 overflow-y-auto flex-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
-            {/* Header */}
-            <div className="px-4 pt-5 pb-2 text-center bg-white">
-              <div className="flex justify-center mb-1.5">
-                <img src={funPlayLogo} alt="FUN Profile" className="w-12 h-12 rounded-full object-cover shadow-md" style={{ boxShadow: '0 0 0 2px #d1fae5, 0 0 0 4px #6ee7b7' }} />
+          <div
+            ref={cardRef}
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
+            style={{
+              fontFamily: 'system-ui, sans-serif',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+              background:
+                'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
+            }}
+          >
+            {/* One seamless top background: kingdom, logo, banner with full gold bows.
+                Real title + receipt code overlay the clean centre. */}
+            <div className="relative px-3 pt-1">
+              <img
+                src={RECEIPT_TOP_FULL}
+                alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
+                className="w-full h-auto block"
+                style={{ filter: 'saturate(1.12)' }}
+              />
+              <div className="absolute inset-x-0 top-[35%] text-center px-3">
+                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
+                  {t('donationReceiptHeader')}
+                </div>
+                <div
+                  className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
+                  style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
+                >
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                  #{data.id?.slice(0, 16)}
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                </div>
               </div>
-              <div className="text-sm font-extrabold text-emerald-800 tracking-wide">{t('donationReceiptHeader')}</div>
-              <div className="text-[11px] text-emerald-600 font-mono">#{data.id?.slice(0, 16)}</div>
             </div>
 
-            <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
-
-            {/* Gift banner */}
-            <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fff5f7 0%, #ffe8ef 100%)', border: '1px solid #ffc9d9' }}
-            >
-              <div className="text-sm font-extrabold text-pink-700 uppercase tracking-wide">{t('giftBannerTitle')}</div>
-              <div className="text-xs font-semibold text-pink-500">{t('giftBannerSubtitle')}</div>
-            </div>
-
-            {/* Avatars */}
-            <div className="mx-3 mt-3 flex items-center justify-center gap-3">
-              <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #fca5a5' }}>
-                  <AvatarImage src={data.senderAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-sm">
-                    {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center w-full min-w-0">
-                  <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.senderDisplayName || data.senderUsername}</div>
+            {/* Sender — crystal gift box — recipient */}
+            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+              <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                    {data.senderAvatarUrl ? (
+                      <img src={data.senderAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-rose-500 font-bold text-lg">{(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
+                </span>
+                <div className="text-center w-full min-w-0 mt-1">
+                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
                   {data.senderUsername && (
-                    <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.senderUsername}</div>
+                    <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.senderUsername}</div>
                   )}
                 </div>
               </div>
 
-              <div className="shrink-0">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center"
-                  style={{ background: 'linear-gradient(135deg, #059669, #10b981)', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>
-                  <ArrowRight className="w-4 h-4 text-white" />
+              <div className="shrink-0 flex flex-col items-center">
+                <img src={RECEIPT_GIFT} alt="" className="w-[116px] block" style={{ filter: 'saturate(1.12)' }} />
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
+                  style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
+                >
+                  <ArrowRight className="w-5 h-5 text-white" />
                 </div>
               </div>
 
-              <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
-                <Avatar className="w-12 h-12 shrink-0" style={{ boxShadow: '0 0 0 2px #6ee7b7' }}>
-                  <AvatarImage src={data.recipientAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-sm">
-                    {(data.recipientDisplayName || data.recipientUsername)?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center w-full min-w-0">
-                  <div className="text-xs font-extrabold text-emerald-800 leading-tight truncate">{data.recipientDisplayName || data.recipientUsername}</div>
+              <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                    {data.recipientAvatarUrl ? (
+                      <img src={data.recipientAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-emerald-600 font-bold text-lg">{(data.recipientDisplayName || data.recipientUsername)?.[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
+                </span>
+                <div className="text-center w-full min-w-0 mt-1">
+                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
                   {data.recipientUsername && (
-                    <div className="text-[10px] text-emerald-600 font-medium truncate">@{data.recipientUsername}</div>
+                    <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
                   )}
                 </div>
               </div>
@@ -242,17 +273,19 @@ export const DonationSuccessCard = ({
             <div className="mx-3 mt-3 text-center py-3">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
-                  <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
+                  <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
                 ) : (
-                  <span className="text-2xl">💰</span>
+                  <span className="text-3xl">💰</span>
                 )}
                 <span
-                  className={`${amountFontSize} font-black tracking-tight break-all`}
+                  className={`${amountFontSize} font-black leading-none tracking-tight break-all`}
                   style={{
-                    background: 'linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%)',
+                    fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+                    fontVariantNumeric: 'lining-nums tabular-nums',
+                    letterSpacing: '0.01em',
+                    background: 'linear-gradient(180deg,#0d8a57 0%,#065f46 52%,#0a7a4b 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
-                    filter: 'drop-shadow(0 1px 3px rgba(4,78,59,0.3))',
                   }}
                 >
                   {formattedAmount} {data.tokenSymbol}
@@ -261,11 +294,8 @@ export const DonationSuccessCard = ({
               <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
               {data.message && (
                 <div
-                  className="mt-2 text-xs px-3 py-2 rounded-xl"
+                  className="mt-3 px-4 py-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-emerald-900"
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid #fde68a',
-                    color: '#d97706',
                     wordBreak: 'break-word',
                     textAlign: 'left',
                   }}
@@ -275,18 +305,16 @@ export const DonationSuccessCard = ({
               )}
             </div>
 
-            <div className="mx-3 border-t border-dashed border-gray-200 my-1" />
-
             {/* Details */}
-            <div className="mx-3 mt-2 rounded-xl overflow-hidden border border-gray-100">
-              <div className="divide-y divide-gray-100">
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
+            <div className="mx-3 mt-2 rounded-[20px] overflow-hidden bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)]">
+              <div className="divide-y divide-amber-100">
+                <div className="flex justify-between items-center px-4 py-2.5">
                   <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Clock className="w-3 h-3" />{t('timeLabel')}</span>
                   <span className="text-xs font-bold text-emerald-800">
                     {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
                   </span>
                 </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
+                <div className="flex justify-between items-center px-4 py-2.5">
                   <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><Link2 className="w-3 h-3" />TX Hash</span>
                   <a
                     href={txUrl}
@@ -298,13 +326,13 @@ export const DonationSuccessCard = ({
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
+                <div className="flex justify-between items-center px-4 py-2.5">
                   <span className="text-xs font-semibold text-emerald-700">{t('networkLabel')}</span>
                   <span className="text-xs font-bold text-emerald-800">
                     {networkLabel}
                   </span>
                 </div>
-                <div className="flex justify-between items-center px-3 py-2 bg-white">
+                <div className="flex justify-between items-center px-4 py-2.5">
                   <span className="text-xs font-semibold text-emerald-700">{t('statusLabel')}</span>
                   <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -315,7 +343,7 @@ export const DonationSuccessCard = ({
             </div>
 
             {data.lightScoreEarned > 0 && (
-              <div className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
+              <div className="mx-3 mt-2 rounded-[20px] px-3 py-2 text-center"
                 style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', border: '1px solid #6ee7b7' }}>
                 <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -325,7 +353,7 @@ export const DonationSuccessCard = ({
             )}
 
             {siblings.length > 0 && (
-              <div className="mx-3 mt-2 rounded-xl px-3 py-2"
+              <div className="mx-3 mt-2 rounded-[20px] px-3 py-2"
                 style={{ background: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%)', border: '1px solid #f0abfc' }}>
                 <div className="text-[11px] font-extrabold text-fuchsia-800 mb-1.5 flex items-center gap-1">
                   🎁 {language === 'vi' ? 'Các biên nhận cùng đợt tặng' : 'Other receipts in this gift batch'}
@@ -355,43 +383,47 @@ export const DonationSuccessCard = ({
 
             {/* Footer banner */}
             <div
-              className="mx-3 mt-2 rounded-xl px-3 py-2 text-center"
-              style={{ background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)', border: '1px solid #fde68a' }}
+              className="mx-8 mt-3 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
-              <div className="text-xs font-extrabold text-amber-800">{t('abundanceHappiness')}</div>
+              <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>{t('abundanceHappiness')}</div>
             </div>
 
-            {/* Actions */}
-            <div data-action-buttons className="mx-3 mt-3 mb-4 space-y-2">
-              <div className="flex gap-2">
+            {/* Actions over the lotus scenery */}
+            <div data-action-buttons className="relative mt-2.5 pb-5">
+              <img src={RECEIPT_LOTUS_LEFT} alt="" aria-hidden="true" className="absolute left-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <img src={RECEIPT_LOTUS_RIGHT} alt="" aria-hidden="true" className="absolute right-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <img src={RECEIPT_WATER} alt="" aria-hidden="true" className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <div className="relative z-10 mx-12 space-y-2">
+                <div className="flex gap-2 -mx-6">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50 h-9"
+                    onClick={handleCopyTx}
+                  >
+                    {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? t('copiedTxLabel') : t('copyTxLabel')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50 h-9"
+                    onClick={handleSaveImage}
+                    disabled={isSaving}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    {isSaving ? t('savingImageBtn') : t('saveImageLabel')}
+                  </Button>
+                </div>
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1 border-gray-300 text-gray-600 font-semibold hover:bg-gray-50 text-[11px] rounded-full h-8"
-                  onClick={handleCopyTx}
+                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                  style={{ background: 'linear-gradient(180deg, #059669 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
+                  onClick={handleClose}
                 >
-                  {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? t('copiedTxLabel') : t('copyTxLabel')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1 border-gray-300 text-gray-600 font-semibold hover:bg-gray-50 text-[11px] rounded-full h-8"
-                  onClick={handleSaveImage}
-                  disabled={isSaving}
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  {isSaving ? t('savingImageBtn') : t('saveImageLabel')}
+                  {t('closeBtnText')}
                 </Button>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full gap-1.5 border-emerald-300 text-emerald-700 font-semibold hover:bg-emerald-50 text-xs rounded-full h-8"
-                onClick={handleClose}
-              >
-                {t('closeBtnText')}
-              </Button>
             </div>
           </div>
         </DialogContent>
