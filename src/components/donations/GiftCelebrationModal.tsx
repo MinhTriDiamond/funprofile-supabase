@@ -206,7 +206,7 @@ export const GiftCelebrationModal = ({
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-        <DialogContent className="w-[95vw] max-w-lg p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] max-w-lg p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[96dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
           <div
             ref={cardRef}
             className="relative rounded-2xl overflow-hidden"

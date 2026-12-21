@@ -229,16 +229,16 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] w-full p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[440px] w-full p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[96dvh] sm:max-h-[96dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
           overlayClassName="!z-[10002]"
           style={{
-            maxHeight: 'min(94vh, 100dvh)',
+            maxHeight: '96dvh',
             display: 'flex',
             flexDirection: 'column',
           }}
         >
           <div
-            className="relative min-h-0 overflow-y-auto flex-1"
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
             style={{
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',

@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - SỬA lỗi mở rộng tin nhắn chúc mừng trong Gift Card
+
+- Yêu cầu 19:34: bấm Xem thêm thì toàn bộ Gift Card tự mở rộng chiều cao theo nội dung, không che/cắt nội dung hay hình ảnh; luôn hiển thị tới được phần cuối thiệp (thông tin giao dịch, Trao sung túc – Nhận hạnh phúc, Quay về, Sao chép link, Gửi Cảm Ơn); modal/vùng chứa cuộn dọc tự nhiên khi nội dung dài, không giới hạn chiều cao gây mất nội dung; Thu gọn trở về ban đầu; responsive desktop + mobile; kiểm tra overflow/max-height/fixed height/expand-collapse; không phóng to/cắt ảnh che lỗi; giữ nguyên thiết kế 5D, dữ liệu và chức năng giao dịch. Kiểm thử thu gọn + mở rộng với tin nhắn rất dài.
+- Sửa: DonationReceivedCard một vùng cuộn dọc duy nhất (overscroll-contain, touch scrolling), modal cao tối đa 96dvh và tự cao theo nội dung tới giới hạn màn hình rồi cuộn; GiftCelebrationModal cùng cơ chế cuộn 96dvh.
+- Phạm vi: DonationReceivedCard.tsx, GiftCelebrationModal.tsx, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview, chưa merge khi chưa được Ái Vân phê duyệt.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận vòng 2 sau ảnh preview đối chiếu
 
 - Muse chụp preview biên nhận (Lê Hiếu → Thu Đông 100.000 CAMLY) đối chiếu mẫu: số tiền thẳng hàng, mã không trùng; còn avatar chữ cái, nguyệt quế chưa ôm hai bên, khung trắng quanh modal, mép băng/hoa sen còn rõ.
