@@ -242,11 +242,32 @@
         reloadFreshEntry();
       }
 
+      // Fallback: neu tep khoi dong tren fun.rich khong tai duoc (duong mang toi
+      // may user loi, ca cua so an danh cung loi - Ai Van bao 2026-12-22), tai
+      // cung tep do tu ban du phong pages.dev roi moi bao loi.
+      var mirrorTried = false;
+      function tryMirrorEntry(){
+        if(mirrorTried || window.__FUN_MAIN_EXECUTED__) return false;
+        var entry = document.querySelector('script[type="module"][src]');
+        if(!entry) return false;
+        try{
+          var u = new URL(entry.src);
+          if(u.hostname === 'funprofile-supabase.pages.dev') return false;
+          mirrorTried = true;
+          var s = document.createElement('script');
+          s.type = 'module';
+          s.src = 'https://funprofile-supabase.pages.dev' + u.pathname;
+          s.onerror = function(){ recoverBoot('entry-script-error', true); };
+          document.body.appendChild(s);
+          return true;
+        }catch(_){ return false; }
+      }
+
       window.addEventListener('error', function(event){
         var target = event && event.target;
         if(!target || target.tagName !== 'SCRIPT' || target.type !== 'module') return;
         var entry = document.querySelector('script[type="module"][src]');
-        if(target === entry) recoverBoot('entry-script-error', true);
+        if(target === entry && !tryMirrorEntry()) recoverBoot('entry-script-error', true);
       }, true);
 
       try{
@@ -307,6 +328,13 @@
 
       window.setTimeout(function(){
         if(window.__FUN_MAIN_EXECUTED__) return;
+        if(tryMirrorEntry()){
+          window.setTimeout(function(){
+            if(window.__FUN_MAIN_EXECUTED__) return;
+            recoverBoot('main-not-executed-timeout', false);
+          }, 20000);
+          return;
+        }
         recoverBoot('main-not-executed-timeout', false);
       }, 20000);
     })();
