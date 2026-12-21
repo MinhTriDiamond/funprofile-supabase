@@ -294,6 +294,7 @@ const GiftCelebrationCardComponent = ({
     ? (isBtcGift ? getExplorerTxUrl(post.tx_hash, BTC_MAINNET) : giftChainId != null ? getExplorerTxUrl(post.tx_hash, giftChainId) : getBscScanTxUrl(post.tx_hash, token))
     : '#';
   const [showFullMessage, setShowFullMessage] = useState(false);
+  const isEmeraldVariant = [...post.id].reduce((a,c)=>a+c.charCodeAt(0),0) % 2 === 1;
 
 
   return (
@@ -374,7 +375,8 @@ const GiftCelebrationCardComponent = ({
 
       {/* Castle banner - mau gift card Ai Van chot 21/12 */}
       <div className="relative h-32 sm:h-36 overflow-hidden">
-        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" />
+        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" style={isEmeraldVariant ? { filter: 'hue-rotate(55deg) saturate(1.25) brightness(0.92)' } : undefined} />
+        {isEmeraldVariant && <div className="absolute inset-0 bg-emerald-700/35 mix-blend-multiply" />}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
         <div className="absolute top-2 left-3 text-left text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
           🎁 Khoảnh Khắc Trao Quà
@@ -448,7 +450,7 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* Main text */}
-        <div className="text-center mb-2 mx-auto max-w-[92%] rounded-full px-4 py-1.5 border border-[#D4AF37]/70" style={{ background: 'linear-gradient(90deg, rgba(13,74,42,0.85), rgba(26,125,69,0.9), rgba(13,74,42,0.85))' }}>
+        <div className="text-center mb-2 mx-auto max-w-[96%] rounded-full px-6 py-1.5 relative border border-[#D4AF37]/70" style={{ background: 'linear-gradient(90deg, rgba(13,74,42,0.85), rgba(26,125,69,0.9), rgba(13,74,42,0.85))' }}>
           <p className="text-sm sm:text-base font-bold text-white leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
