@@ -190,7 +190,7 @@ export const ProfileHeader = ({
 
               {/* Name & Info */}
               <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
-                <h1 className="text-xl md:text-2xl font-bold text-green-700">
+                <h1 className="text-lg md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
