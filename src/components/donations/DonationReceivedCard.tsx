@@ -217,7 +217,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Amount */}
-            <div className="mx-3 mt-3 text-center"><div className="py-3 rounded-full border-2 border-amber-300" style={{background:'linear-gradient(90deg,#065f46,#059669,#065f46)'}}>
+            <div className="mx-3 mt-3 text-center"><div className="py-3 rounded-full border-2 border-amber-300" style={{background:'linear-gradient(90deg,#064e3b,#059669 30%,#10b981 50%,#059669 70%,#064e3b)',boxShadow:'inset 0 0 18px rgba(252,211,77,.55),0 4px 14px rgba(5,150,105,.35)'}}>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
                   <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 object-contain shrink-0" />
