@@ -5,7 +5,7 @@ import { LazyImage } from '@/components/ui/LazyImage';
 
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
-import { CoverHonorBoard } from '@/components/profile/CoverHonorBoard';
+import { CoverHonorBoard, MobileStats } from '@/components/profile/CoverHonorBoard';
 import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
 import { FriendRequestButton } from '@/components/friends/FriendRequestButton';
 import { DonationButton } from '@/components/donations/DonationButton';
@@ -114,12 +114,9 @@ export const ProfileHeader = ({
       {/* Cover keeps the same 1702:630 frame on mobile and desktop. On md+ the
           Honor Board overlays the cover (right) and the avatar straddles its
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
-      {/* Điện thoại: hiển thị nguyên bố cục máy tính thu nhỏ vừa màn hình,
-          y chang hình mẫu Ái Vân gửi (21/12). Máy tính giữ nguyên. */}
-      <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/240] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -133,23 +130,27 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="flex absolute z-20 top-3 bottom-3 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(410px, 42vw, 540px)' }}>
+          <div className="hidden md:flex absolute z-20 top-8 bottom-8 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
+          {/* Điện thoại: bảng bên phải trên bìa, chữ to rõ như bài viết. */}
+          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '66%' }}>
+            <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
+          </div>
         </div>
       </div>
 
       {/* Profile Info */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
-          <div className="px-8 py-6">
+          <div className="px-4 md:px-8 py-4 md:py-6">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar — on md+ pulled up so the 176px avatar block's centre
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 -mt-[112px] relative z-20 flex justify-start ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 -mt-[56px] -mb-[62px] md:mb-0 md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top-left scale-[0.64] md:scale-100" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -191,7 +192,7 @@ export const ProfileHeader = ({
 
               {/* Name & Info */}
               <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
-                <h1 className="text-[22px] md:text-2xl font-bold text-green-700">
+                <h1 className="text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (

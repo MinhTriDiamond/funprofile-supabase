@@ -231,10 +231,10 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   // Helper to get font size based on number of digits for mobile
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[8px]';
-    if (digits <= 6) return 'text-[8px]';
-    if (digits <= 8) return 'text-[7px]';
-    return 'text-[7px]';
+    if (digits <= 4) return 'text-[15px]';
+    if (digits <= 6) return 'text-sm';
+    if (digits <= 8) return 'text-[13px]';
+    return 'text-[13px]';
   };
 
   // Mobile stat cell with auto-scaling font - matching homepage green style
@@ -250,13 +250,13 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1 px-1.5 border border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-2xl py-1.5 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-col justify-center overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className="flex items-center gap-1 flex-shrink min-w-0">
+      <div className="flex items-center gap-1 min-w-0">
         <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[7px] truncate font-medium">{label}</span>
+        <span className="text-[#F5E6C8] text-[11px] truncate font-medium">{label}</span>
       </div>
-      <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 font-extrabold`}>{displayValue ?? formatNumber(value)}</span>
+      <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums font-extrabold leading-tight`}>{displayValue ?? formatNumber(value)}</span>
     </div>
   );
 
@@ -283,17 +283,17 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           boxShadow: '0 8px 28px rgba(13, 74, 42, 0.30), 0 0 16px rgba(212, 175, 55, 0.45)'
         }}
       >
-        <div className="p-1.5 flex flex-col h-full">
+        <div className="p-2.5 flex flex-col h-full">
           {/* Header - Logo, Title, Avatar - matching desktop */}
           <div className="text-center mb-1">
             <div className="flex items-center justify-center gap-2">
               <img 
                 src="/fun-profile-logo-40.webp" 
                 alt="FUN Profile" 
-                className="w-5 h-5 rounded-full border border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
+                className="w-7 h-7 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
               />
               <h1 
-                className="text-[11px] tracking-wide uppercase leading-none font-black"
+                className="text-[15px] tracking-wide uppercase leading-none font-black"
                 style={{
                   fontFamily: "'Playfair Display', Georgia, serif",
                   background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -305,7 +305,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               >
                 HONOR BOARD
               </h1>
-              <Avatar className="w-5 h-5 border border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+              <Avatar className="w-7 h-7 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                 <AvatarImage src={avatarUrl} sizeHint="sm" />
                 <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-xs">
                   {username?.[0]?.toUpperCase() || 'U'}
@@ -316,22 +316,22 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
-          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1 gap-y-1 flex-1 content-between">
-            <MobileTotalRow icon={<ArrowUp className="w-2.5 h-2.5" />} label={t('posts')} value={stats.posts_count} />
-            <MobileTotalRow icon={<Users className="w-2.5 h-2.5" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Calendar className="w-2.5 h-2.5" />} label={t('walletToday')} value={stats.today_reward} />
+          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1.5 gap-y-1.5 flex-1 content-between">
+            <MobileTotalRow icon={<ArrowUp className="w-3.5 h-3.5" />} label={t('posts')} value={stats.posts_count} />
+            <MobileTotalRow icon={<Users className="w-3.5 h-3.5" />} label={t('friends')} value={stats.friends_count} />
+            <MobileTotalRow icon={<Calendar className="w-3.5 h-3.5" />} label={t('walletToday')} value={stats.today_reward} />
             <MobileTotalRow
-              icon={<Send className="w-2.5 h-2.5" />}
+              icon={<Send className="w-3.5 h-3.5" />}
               label={t('totalSent')}
               value={sentBreakdown?.totalUsd || 0}
               displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
-            <MobileTotalRow icon={<Gift className="w-2.5 h-2.5" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-2.5 h-2.5" />} label={t('walletClaimed')} value={stats.claimed} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-2.5 h-2.5" />} label={t('totalReward')} value={stats.total_reward} />
+            <MobileTotalRow icon={<Gift className="w-3.5 h-3.5" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow icon={<Coins className="w-3.5 h-3.5" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow icon={<BadgeDollarSign className="w-3.5 h-3.5" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
-              icon={<Heart className="w-2.5 h-2.5" />}
+              icon={<Heart className="w-3.5 h-3.5" />}
               label={t('totalReceived')}
               value={receivedBreakdown?.totalUsd || 0}
               displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
