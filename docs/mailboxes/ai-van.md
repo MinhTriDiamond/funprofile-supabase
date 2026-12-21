@@ -1,3 +1,8 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: mũi tên dưới hộp quà biên nhận, đã lên fun.rich
+
+- Ái Vân duyệt preview ac1703be lúc 22:20. PR #257 (nhánh fix/aivan-gift-receipt-arrow-below) đã merge 6ae17e0, lên fun.rich. Mũi tên xanh nằm dưới hộp quà pha lê, còn lại giữ nguyên.
+- Còn lại: nhánh fix/aivan-gift-receipt-arrow-below và docs/aivan-gift-receipt-arrow-result Muse không xóa được, nhờ bé Trí xóa giúp.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: mũi tên xuống dưới hộp quà biên nhận
 
 - Ái Vân dặn 22:10 chuyển mũi tên trên hộp quà xuống dưới hộp quà. Telegram Ái Vân xác nhận đã gửi 22:11.
