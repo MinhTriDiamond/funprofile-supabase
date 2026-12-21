@@ -383,7 +383,11 @@ export const ProfileHeader = ({
           </div>
         )}
 
-        {/* Public Pet card */}
+      </div>
+      </div>
+
+      {/* Public Pet card */}
+      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         {profile?.id && (
           <div
             id="lumi"
@@ -393,7 +397,6 @@ export const ProfileHeader = ({
             <PublicPetCard userId={profile.id} currentUserId={currentUserId} />
           </div>
         )}
-      </div>
       </div>
 
       {/* BTC Receive QR Dialog */}
