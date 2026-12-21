@@ -35,6 +35,7 @@ import receiptBannerB64 from '@/assets/donations/receipt2-banner.b64.txt?raw';
 import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
 import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
 import receiptLotusRightB64 from '@/assets/donations/receipt2-lotus-right.b64.txt?raw';
+import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
 
 // Decorative art from Ái Vân's approved receipt mẫu (2026-12-21 19:10).
 // Stored as base64 text because the connector cannot upload binary files;
@@ -44,6 +45,7 @@ const RECEIPT_BANNER = `data:image/webp;base64,${receiptBannerB64}`;
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
 const RECEIPT_LOTUS_RIGHT = `data:image/webp;base64,${receiptLotusRightB64}`;
+const RECEIPT_WATER = `data:image/webp;base64,${receiptWaterB64}`;
 
 
 // Gold laurel branches around the avatar, like the approved mẫu.
@@ -265,11 +267,11 @@ export const DonationReceivedCard = ({
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
-                'linear-gradient(180deg, #dff3ff 0%, #fffdf2 18%, #fffef9 45%, #fffdf4 78%, #e2f6ef 100%)',
+                'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
             }}
           >
             {/* Kingdom + FUN Profile logo */}
-            <img src={RECEIPT_TOP} alt="" className="w-full block" />
+            <img src={RECEIPT_TOP} alt="" className="w-full block" style={{ filter: 'saturate(1.15)' }} />
 
             {/* Title + real receipt code */}
             <div className="text-center -mt-1 px-3">
@@ -292,6 +294,7 @@ export const DonationReceivedCard = ({
                 src={RECEIPT_BANNER}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
                 className="w-full block"
+                style={{ filter: 'saturate(1.12)' }}
               />
             </div>
 
@@ -328,7 +331,7 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[186px] block -mt-2"
+                  className="w-[186px] block -mt-2" style={{ filter: 'saturate(1.12)' }}
                   />
               </div>
 
@@ -452,13 +455,20 @@ export const DonationReceivedCard = ({
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
                 aria-hidden="true"
-                className="absolute left-0 bottom-0 w-[92px] pointer-events-none"
+                className="absolute left-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
               />
               <img
                 src={RECEIPT_LOTUS_RIGHT}
                 alt=""
                 aria-hidden="true"
-                className="absolute right-0 bottom-0 w-[92px] pointer-events-none"
+                className="absolute right-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
+              />
+              <img
+                src={RECEIPT_WATER}
+                alt=""
+                aria-hidden="true"
+                className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none"
+                style={{ filter: 'saturate(1.15)' }}
               />
               <div className="relative z-10 mx-12 space-y-2">
                 <Button

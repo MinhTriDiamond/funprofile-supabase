@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - màu sắc tự nhiên như ảnh mẫu
+
+- Ái Vân gửi lại ảnh mẫu 20:01, dặn chỉnh sửa lệnh gift cho hoàn chỉnh, màu sắc tự nhiên như ảnh.
+- Sửa: nền trời xanh trên cùng, tia sáng ấm giữa thiệp, trung tâm trắng ngọc, đáy xanh ngọc hồ sen; hình ảnh tăng độ tươi màu tự nhiên; hoa sen hai góc to hơn; thêm dải mặt nước lấp lánh ngang đáy thiệp như mẫu. Giữ nguyên thiết kế/dữ liệu/chức năng, số tiền vẫn thẳng hàng không bóng vàng theo yêu cầu trước.
+- Phạm vi: DonationReceivedCard.tsx, receipt2-water.b64.txt, docs/mailboxes/ai-van.md. Nhánh feat/aivan-gift-receipt-paradise, PR #249, cổng preview.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 3
 
 - Kiểm thử preview d6393261: mở rộng Xem thêm / cuộn tới cuối / Thu gọn ĐẠT cả ba với tin nhắn rất dài; avatar vẫn chữ cái dù public_profiles có avatar_url thật theo username (đã kiểm chứng angelaivan, samnguyen1950, angelnguyenhoa, xuantruong). Nghi phiên preview mang token cũ làm truy vấn đăng nhập trả rỗng.
