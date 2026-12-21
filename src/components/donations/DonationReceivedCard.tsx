@@ -293,7 +293,7 @@ export const DonationReceivedCard = ({
               <img
                 src={RECEIPT_BANNER}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-full block"
+                className="w-full h-[86px] object-cover block"
                 style={{ filter: 'saturate(1.12)' }}
               />
             </div>
@@ -362,7 +362,7 @@ export const DonationReceivedCard = ({
             {/* Amount — real amount + token, emerald 3D style like the mẫu */}
             <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-wrap">
               {baseTokenSymbol === 'CAMLY' ? (
-                <img src={camlyLogo} alt="CAMLY" className="w-[52px] h-[52px] object-contain shrink-0" />
+                <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
               ) : (
                 <span className="text-3xl">💰</span>
               )}
@@ -397,7 +397,7 @@ export const DonationReceivedCard = ({
 
             {/* Transaction details */}
             <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
-              <div className="flex justify-between items-center gap-3 py-2">
+              <div className="flex justify-between items-center gap-3 py-1.5">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Calendar className="w-[18px] h-[18px] text-emerald-700" />
                   {t('timeLabel')}
@@ -406,14 +406,14 @@ export const DonationReceivedCard = ({
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
                 </span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-2 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Tag className="w-[18px] h-[18px] text-emerald-700" />
                   {t('networkLabel')}
                 </span>
                 <span className="text-sm font-bold" style={{ color: '#064e3b' }}>{networkLabel}</span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-2 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Network className="w-[18px] h-[18px] text-emerald-700" />
                   TX Hash
@@ -429,7 +429,7 @@ export const DonationReceivedCard = ({
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
-              <div className="flex justify-between items-center gap-3 py-2 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <CheckCircle2 className="w-[18px] h-[18px] text-emerald-700" />
                   {t('statusLabel')}
@@ -445,14 +445,14 @@ export const DonationReceivedCard = ({
 
             {/* Footer pill */}
             <div
-              className="mx-8 mt-3 rounded-full px-3 py-2 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2.5 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
               <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-3 pb-5">
+            <div className="relative mt-2.5 pb-4">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
