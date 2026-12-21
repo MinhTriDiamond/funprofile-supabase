@@ -303,7 +303,7 @@ const GiftCelebrationCardComponent = ({
       ref={cardRef}
       className={`overflow-hidden relative ${showComments ? 'h-full rounded-none' : `mb-3 rounded-xl animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
-        background: 'linear-gradient(135deg, #0d4a2a 0%, #166534 25%, #1a7d45 50%, #166534 75%, #0d4a2a 100%)',
+        background: 'linear-gradient(180deg, #fffdf4 0%, #fdf6df 55%, #f7ecc8 100%)',
         border: isNew
           ? '2px solid rgba(212, 175, 55, 0.7)'
           : '1px solid rgba(212, 175, 55, 0.4)',
@@ -379,16 +379,16 @@ const GiftCelebrationCardComponent = ({
       )}
 
       {/* Castle banner - mau gift card Ai Van chot 21/12 */}
-      <div className="relative h-28 sm:h-32 overflow-hidden">
+      <div className="relative h-36 sm:h-44 overflow-hidden">
         <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
-        <div className="absolute bottom-1.5 left-0 right-0 text-center text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
-          QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ CAMLY
+        <div className="absolute top-2 left-3 text-left text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+          🎁 Khoảnh Khắc Trao Quà
         </div>
       </div>
 
       {/* Main content */}
-      <div className="p-3 pt-2">
+      <div className="p-3 pt-2 relative z-10 -mt-24 sm:-mt-28">
         {/* Avatars row */}
         <div className="flex items-center justify-center gap-2 mb-2">
           <div className="flex flex-col items-center">
@@ -420,11 +420,11 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="text-xs font-semibold text-white/90 truncate max-w-[100px] hover:underline">{senderDisplayName}</div>
+              <div className="text-sm font-bold text-white truncate max-w-[100px] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="text-[10px] text-white/60 truncate max-w-[100px] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[100px] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="text-[10px] text-white/60 truncate max-w-[100px] hover:underline">@{senderUsername}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[100px] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -445,9 +445,9 @@ const GiftCelebrationCardComponent = ({
               </AvatarFallback>
             </Avatar>
             <button className="text-center mt-1 cursor-pointer" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="text-xs font-semibold text-white/90 truncate max-w-[80px] hover:underline">{recipientDisplayName}</div>
+              <div className="text-sm font-bold text-white truncate max-w-[80px] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="text-[10px] text-white/60 truncate max-w-[80px] hover:underline">@{recipientUsername}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[80px] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>
@@ -474,8 +474,8 @@ const GiftCelebrationCardComponent = ({
 
         {/* Preserve message paragraphs and optional emphasis. */}
         {post.gift_message && (
-          <div className="bg-white/15 backdrop-blur-sm rounded-lg px-2 py-1.5 mb-2">
-            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-sm text-primary-foreground' : 'text-sm text-primary-foreground line-clamp-3'} />
+          <div className="rounded-lg px-2 py-1.5 mb-2">
+            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-sm text-emerald-950' : 'text-sm text-emerald-950 line-clamp-3'} />
             {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
               <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-2 text-xs font-medium text-gold hover:underline">
                 {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
@@ -487,7 +487,7 @@ const GiftCelebrationCardComponent = ({
 
 
         {/* Time + BscScan */}
-        <div className="flex items-center justify-between text-xs text-white/60 mb-2">
+        <div className="flex items-center justify-between text-xs text-emerald-900/70 mb-2">
           <span>
             {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}
           </span>
@@ -496,13 +496,17 @@ const GiftCelebrationCardComponent = ({
               href={scanUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-yellow-200 hover:text-yellow-100 transition-colors"
+              className="flex items-center gap-1 text-emerald-800 hover:text-emerald-600 transition-colors font-medium"
             >
               <ExternalLink className="w-3 h-3" />
               {t('viewTransaction')}
             </a>
           )}
         </div>
+      </div>
+
+      <div className="flex justify-center -mt-1 mb-1 pointer-events-none" aria-hidden="true">
+        <span className="text-5xl drop-shadow-[0_0_18px_rgba(212,175,55,0.9)]">🎁</span>
       </div>
 
       {/* Reactions Summary */}
