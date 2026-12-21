@@ -217,7 +217,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-start gap-1.5 text-base font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -298,10 +298,10 @@ export const ProfileHeader = ({
                 ) : null}
 
                 {profile?.bio && (
-                  <p className="text-xs sm:text-sm text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
+                  <p className="text-base text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
+                <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-1 mt-2 text-base text-green-600 font-medium">
                   <div className="flex items-center gap-1.5"><MapPin className="w-5 h-5 flex-shrink-0" /><span>{t('countryVietnam')}</span></div>
                   <div className="flex items-center gap-1.5"><Briefcase className="w-5 h-5 flex-shrink-0" /><span>FUN Ecosystem</span></div>
                 </div>
