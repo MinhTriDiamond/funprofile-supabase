@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: tên chính giữa tâm dưới ảnh đại diện, đã lên fun.rich
+
+- Ái Vân duyệt preview 66430cae lúc 21:22. PR #253 (nhánh fix/aivan-profile-name-centered) đã merge d24e69e, lên fun.rich.
+- Đã làm: tên hiển thị căn giữa đúng tâm ảnh đại diện cả máy tính và điện thoại; thông tin còn lại giữ nguyên. Kiểm chứng preview máy tính: hai mép dòng tên thẳng hàng hai mép avatar, không chồng chéo.
+- Còn lại: nhánh fix/aivan-profile-name-centered và docs/aivan-profile-name-centered-result Muse không xóa được, nhờ bé Trí xóa giúp.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: tên nằm chính giữa tâm dưới ảnh đại diện
 
 - Ái Vân gửi ảnh máy tính + điện thoại 21:12: tên Angel Ái Vân trên máy tính sát góc trái không đẹp, chỉnh tên nằm giữa tâm dưới ảnh đại diện cả máy tính và điện thoại, nhìn vào thấy tên đúng chính giữa tâm, cân đối đẹp mắt. Telegram Ái Vân xác nhận đã gửi 21:15.
