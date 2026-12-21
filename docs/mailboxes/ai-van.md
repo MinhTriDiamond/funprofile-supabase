@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: tiếng Anh phần người dùng thấy
+
+- Ái Vân dặn 23:16 khi user bấm sang tiếng Anh thì toàn bộ dịch sang tiếng Anh; phần gift dùng tên "Father Universe & Angel Camly". Ái Vân chọn 23:22 dịch trước phần người dùng thấy: trang chủ, trang cá nhân, gift, biên nhận. Telegram Ái Vân xác nhận đã gửi 23:27.
+- Kiểm tra: từ điển en gần đủ (5.322/5.329 khóa), lỗi chính là chữ tiếng Việt viết cứng trong giao diện và chữ in sẵn trong ảnh biên nhận. Nội dung user tự viết (bài đăng, lời chúc) giữ nguyên.
+- Phạm vi: file giao diện trang chủ/trang cá nhân/gift/biên nhận, src/i18n, docs/mailboxes/ai-van.md. Nhánh: feat/aivan-english-user-surfaces. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: Danh Hiệu Ánh Sáng to hơn tên một hàng, đã lên fun.rich
 
 - Ái Vân duyệt preview 9b0b51cf lúc 22:39. PR #259 (nhánh fix/aivan-badges-bigger-one-line) đã merge dbd6d59, lên fun.rich. Huy hiệu to hơn cân đối, tên danh hiệu một hàng không xuống dòng.

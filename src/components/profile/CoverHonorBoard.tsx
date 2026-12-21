@@ -157,7 +157,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 icon={<Send className="w-3.5 h-3.5 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalSent')}
                 value={sentBreakdown?.totalUsd || 0}
-                displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
+                displayValue={sentBreakdown?.pricesUnavailable ? (language === 'vi' ? 'Chưa có giá' : 'No price yet') : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
               <StatRow icon={<Gift className="w-3.5 h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
@@ -167,7 +167,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 icon={<Heart className="w-3.5 h-3.5 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalReceived')}
                 value={receivedBreakdown?.totalUsd || 0}
-                displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
+                displayValue={receivedBreakdown?.pricesUnavailable ? (language === 'vi' ? 'Chưa có giá' : 'No price yet') : formatUsd(receivedBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('received')}
               />
             </div>
@@ -324,7 +324,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               icon={<Send className="w-3 h-3" />}
               label={t('totalSent')}
               value={sentBreakdown?.totalUsd || 0}
-              displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
+              displayValue={sentBreakdown?.pricesUnavailable ? (language === 'vi' ? 'Chưa có giá' : 'No price yet') : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
             <MobileTotalRow icon={<Gift className="w-3 h-3" />} label={t('walletClaimable')} value={stats.claimable} />
@@ -334,7 +334,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               icon={<Heart className="w-3 h-3" />}
               label={t('totalReceived')}
               value={receivedBreakdown?.totalUsd || 0}
-              displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
+              displayValue={receivedBreakdown?.pricesUnavailable ? (language === 'vi' ? 'Chưa có giá' : 'No price yet') : formatUsd(receivedBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('received')}
             />
           </div>

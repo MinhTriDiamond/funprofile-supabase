@@ -5,6 +5,7 @@ import { X, UserCog } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const COOLDOWN_DAYS = 3;
 const COOLDOWN_MS = COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
@@ -21,6 +22,7 @@ function isDismissed(): boolean {
 }
 
 export function DisplayNameReminderBanner({ className }: { className?: string }) {
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const { userId, isAuthenticated, isLoading: authLoading } = useCurrentUser();
   const [dismissed, setDismissed] = useState(false);
@@ -66,11 +68,11 @@ export function DisplayNameReminderBanner({ className }: { className?: string })
         <UserCog className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="text-sm text-foreground font-medium">
-            Bạn đang dùng tên mặc định từ ví Web3. Hãy đặt tên hiển thị để mọi người dễ nhận ra bạn hơn.
+            {language === 'vi' ? 'Bạn đang dùng tên mặc định từ ví Web3. Hãy đặt tên hiển thị để mọi người dễ nhận ra bạn hơn.' : 'You are using the default name from your Web3 wallet. Set a display name so people can recognize you more easily.'}
           </p>
           <div className="flex items-center gap-2 mt-2">
             <Button size="sm" variant="default" onClick={handleCta} className="text-xs h-7">
-              Đặt tên hiển thị
+              {language === 'vi' ? 'Đặt tên hiển thị' : 'Set display name'}
             </Button>
             <Button
               size="sm"
@@ -78,11 +80,11 @@ export function DisplayNameReminderBanner({ className }: { className?: string })
               onClick={handleDismiss}
               className="text-xs h-7 text-muted-foreground"
             >
-              Để sau
+              {language === 'vi' ? 'Để sau' : 'Later'}
             </Button>
           </div>
         </div>
-        <button onClick={handleDismiss} className="text-muted-foreground hover:text-foreground" aria-label="Đóng">
+        <button onClick={handleDismiss} className="text-muted-foreground hover:text-foreground" aria-label={language === 'vi' ? 'Đóng' : 'Close'}>
           <X className="w-4 h-4" />
         </button>
       </div>

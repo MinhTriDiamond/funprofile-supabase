@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { AvatarCropper } from './AvatarCropper';
 import { AvatarViewer } from '@/components/ui/AvatarViewer';
 import logger from '@/lib/logger';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface AvatarEditorProps {
   userId: string;
@@ -22,6 +23,7 @@ export function AvatarEditor({
   onAvatarUpdated,
   size = 'large'
 }: AvatarEditorProps) {
+  const { language } = useLanguage();
   const [isUploading, setIsUploading] = useState(false);
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [showViewer, setShowViewer] = useState(false);
@@ -32,12 +34,12 @@ export function AvatarEditor({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Ảnh phải nhỏ hơn 5MB');
+      toast.error(language === 'vi' ? 'Ảnh phải nhỏ hơn 5MB' : 'Image must be smaller than 5MB');
       return;
     }
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Vui lòng chọn file ảnh');
+      toast.error(language === 'vi' ? 'Vui lòng chọn file ảnh' : 'Please choose an image file');
       return;
     }
 
@@ -62,7 +64,7 @@ export function AvatarEditor({
           'Authorization': `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          content: '📸 đã cập nhật ảnh đại diện.',
+          content: language === 'vi' ? '📸 đã cập nhật ảnh đại diện.' : '📸 updated their profile picture.',
           visibility: 'public',
           image_url: newAvatarUrl,
           media_urls: [{ url: newAvatarUrl, type: 'image' }],
@@ -82,7 +84,7 @@ export function AvatarEditor({
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session) {
         logger.error('[AvatarEditor] Session error:', sessionError);
-        toast.error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại');
+        toast.error(language === 'vi' ? 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại' : 'Your session has expired, please sign in again');
         setIsUploading(false);
         return;
       }
@@ -113,16 +115,16 @@ export function AvatarEditor({
       } catch (fetchErr) {
         clearTimeout(timeoutId);
         if (fetchErr instanceof Error && fetchErr.name === 'AbortError') {
-          throw new Error('Tải lên quá lâu, vui lòng kiểm tra mạng và thử lại');
+          throw new Error(language === 'vi' ? 'Tải lên quá lâu, vui lòng kiểm tra mạng và thử lại' : 'Upload took too long, please check your connection and try again');
         }
-        throw new Error('Không kết nối được máy chủ, vui lòng thử lại');
+        throw new Error(language === 'vi' ? 'Không kết nối được máy chủ, vui lòng thử lại' : 'Could not connect to the server, please try again');
       }
       clearTimeout(timeoutId);
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         logger.error('[AvatarEditor] Upload edge function error:', response.status, errData);
-        throw new Error(errData.error || `Upload thất bại: HTTP ${response.status}`);
+        throw new Error(errData.error || language === 'vi' ? `Upload thất bại: HTTP ${response.status}` : `Upload failed: HTTP ${response.status}`);
       }
 
       const result = await response.json();
@@ -139,14 +141,14 @@ export function AvatarEditor({
       }
 
       onAvatarUpdated(result.url);
-      toast.success('Đã cập nhật ảnh đại diện');
+      toast.success(language === 'vi' ? 'Đã cập nhật ảnh đại diện' : 'Profile picture updated');
 
       // Auto-create post about avatar change (fire-and-forget)
       createAvatarPost(result.url, session.access_token);
     } catch (error) {
       logger.error('[AvatarEditor] Error uploading avatar:', error);
-      const msg = error instanceof Error ? error.message : 'Lỗi không xác định';
-      toast.error(`Không thể tải lên ảnh đại diện: ${msg}`);
+      const msg = error instanceof Error ? error.message : (language === 'vi' ? 'Lỗi không xác định' : 'Unknown error');
+      toast.error(language === 'vi' ? `Không thể tải lên ảnh đại diện: ${msg}` : `Could not upload profile picture: ${msg}`);
     } finally {
       setIsUploading(false);
     }
@@ -197,7 +199,7 @@ export function AvatarEditor({
           onTouchStart={(e) => e.stopPropagation()}
           disabled={isUploading}
           className={`absolute ${buttonSizeClasses} bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors disabled:opacity-50 z-10`}
-          aria-label="Thay đổi ảnh đại diện"
+          aria-label={language === 'vi' ? 'Thay đổi ảnh đại diện' : 'Change profile picture'}
         >
           {isUploading ? (
             <div className="w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />

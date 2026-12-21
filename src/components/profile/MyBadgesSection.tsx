@@ -12,6 +12,7 @@ import { SBTEvidenceDialog } from '@/components/identity/SBTEvidenceDialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const CAT_COLOR: Record<string, string> = {
   identity: 'from-emerald-400 to-teal-500',
@@ -33,6 +34,17 @@ const CAT_VI: Record<string, string> = {
   legacy: 'Di Sản',
   governance: 'Quản Trị',
   social: 'Cộng Đồng',
+};
+
+const CAT_EN: Record<string, string> = {
+  identity: 'Identity',
+  trust: 'Trust',
+  contribution: 'Contribution',
+  credential: 'Credential',
+  milestone: 'Milestone',
+  legacy: 'Legacy',
+  governance: 'Governance',
+  social: 'Community',
 };
 
 const CAT_ICON: Record<string, LucideIcon> = {
@@ -59,6 +71,7 @@ function formatDate(iso: string) {
 }
 
 export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: boolean }) {
+  const { language } = useLanguage();
   const [expanded, setExpanded] = useState(false);
 
   // 1) DID + SBTs đã có
@@ -128,27 +141,27 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
         const c = r.auto_conditions ?? {};
         if (r.sbt_type === 'quest_first_light') {
           const cur = questStreak?.total_quests_completed ?? 0;
-          progress = { current: Math.min(cur, 1), target: 1, label: `${cur}/1 quest hoàn thành` };
+          progress = { current: Math.min(cur, 1), target: 1, label: language === 'vi' ? `${cur}/1 quest hoàn thành` : `${cur}/1 quest completed` };
         } else if (r.sbt_type === 'quest_pilgrim_7d') {
           const cur = questStreak?.longest_streak ?? 0;
-          progress = { current: Math.min(cur, 7), target: 7, label: `${cur}/7 ngày streak` };
+          progress = { current: Math.min(cur, 7), target: 7, label: language === 'vi' ? `${cur}/7 ngày streak` : `${cur}/7 day streak` };
         } else if (r.sbt_type === 'quest_devotee_30d') {
           const cur = questStreak?.longest_streak ?? 0;
-          progress = { current: Math.min(cur, 30), target: 30, label: `${cur}/30 ngày streak` };
+          progress = { current: Math.min(cur, 30), target: 30, label: language === 'vi' ? `${cur}/30 ngày streak` : `${cur}/30 day streak` };
         } else if (r.sbt_type === 'quest_light_bringer') {
           const cur = Math.floor(Number(questStreak?.total_ls_from_quests ?? 0));
-          progress = { current: Math.min(cur, 1000), target: 1000, label: `${cur}/1000 LS từ Quest` };
+          progress = { current: Math.min(cur, 1000), target: 1000, label: language === 'vi' ? `${cur}/1000 LS từ Quest` : `${cur}/1000 LS from Quests` };
         } else if (r.sbt_type === '100_day_consistency') {
           const cur = questStreak?.longest_streak ?? 0;
-          progress = { current: Math.min(cur, 100), target: 100, label: `${cur}/100 ngày` };
+          progress = { current: Math.min(cur, 100), target: 100, label: language === 'vi' ? `${cur}/100 ngày` : `${cur}/100 days` };
         } else if (c.min_consecutive_days) {
-          progress = { current: 0, target: c.min_consecutive_days, label: `≥ ${c.min_consecutive_days} ngày đăng bài` };
+          progress = { current: 0, target: c.min_consecutive_days, label: language === 'vi' ? `≥ ${c.min_consecutive_days} ngày đăng bài` : `≥ ${c.min_consecutive_days} days of posting` };
         } else if (c.min_internal_donations) {
-          progress = { current: 0, target: c.min_internal_donations, label: `≥ ${c.min_internal_donations} lần tặng quà` };
+          progress = { current: 0, target: c.min_internal_donations, label: language === 'vi' ? `≥ ${c.min_internal_donations} lần tặng quà` : `≥ ${c.min_internal_donations} gifts given` };
         } else if (c.min_lovehub_sessions) {
-          progress = { current: 0, target: c.min_lovehub_sessions, label: `≥ ${c.min_lovehub_sessions} buổi LoveHUB` };
+          progress = { current: 0, target: c.min_lovehub_sessions, label: language === 'vi' ? `≥ ${c.min_lovehub_sessions} buổi LoveHUB` : `≥ ${c.min_lovehub_sessions} LoveHUB sessions` };
         } else if (c.min_reactions_on_post) {
-          progress = { current: 0, target: c.min_reactions_on_post, label: `1 bài ≥ ${c.min_reactions_on_post} reactions` };
+          progress = { current: 0, target: c.min_reactions_on_post, label: language === 'vi' ? `1 bài ≥ ${c.min_reactions_on_post} reactions` : `1 post with ≥ ${c.min_reactions_on_post} reactions` };
         }
         return { ...r, progress };
       })
@@ -158,7 +171,7 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
         return pb - pa;
       })
       .slice(0, 6);
-  }, [rules, sbts, isOwner, questStreak]);
+  }, [rules, sbts, isOwner, questStreak, language]);
 
   if (isLoading) return null;
   if (!sortedSbts.length && !isOwner) return null;
@@ -171,12 +184,12 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
         <Card className="p-4 sm:p-5 border-border/60">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-bold text-base sm:text-lg flex items-center gap-2">
-              <Award className="w-5 h-5 text-amber-500" /> Danh Hiệu Ánh Sáng
+              <Award className="w-5 h-5 text-amber-500" /> {language === 'vi' ? 'Danh Hiệu Ánh Sáng' : 'Light Badges'}
               <span className="text-xs font-normal text-muted-foreground">({sortedSbts.length})</span>
             </h3>
             {sortedSbts.length > 6 && (
               <Button variant="ghost" size="sm" onClick={() => setExpanded(v => !v)} className="text-xs h-7">
-                {expanded ? 'Thu gọn' : 'Xem tất cả'}<ChevronRight className="w-3 h-3 ml-1" />
+                {expanded ? (language === 'vi' ? 'Thu gọn' : 'Show less') : (language === 'vi' ? 'Xem tất cả' : 'View all')}<ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             )}
           </div>
@@ -184,8 +197,8 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
           {sortedSbts.length === 0 ? (
             <div className="text-center py-6 text-muted-foreground">
               <Award className="w-10 h-10 mx-auto mb-2 opacity-30" />
-              <p className="text-sm">Chưa có danh hiệu nào.</p>
-              {isOwner && <p className="text-xs mt-1">Hệ thống sẽ tự cấp khi con đạt điều kiện thật.</p>}
+              <p className="text-sm">{language === 'vi' ? 'Chưa có danh hiệu nào.' : 'No badges yet.'}</p>
+              {isOwner && <p className="text-xs mt-1">{language === 'vi' ? 'Hệ thống sẽ tự cấp khi con đạt điều kiện thật.' : 'Badges are issued automatically once you meet the real requirements.'}</p>}
             </div>
           ) : (
             <div
@@ -233,8 +246,8 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12" />
                               </div>
                               <p className="mt-2 text-[11px] sm:text-[13px] font-semibold leading-tight whitespace-nowrap">{name}</p>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">{CAT_VI[sbt.sbt_category] ?? sbt.sbt_category}</p>
-                              <p className="text-[9px] sm:text-[10px] text-muted-foreground/80 whitespace-nowrap">Cấp {formatDate(sbt.issued_at)}</p>
+                              <p className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">{(language === 'vi' ? CAT_VI : CAT_EN)[sbt.sbt_category] ?? sbt.sbt_category}</p>
+                              <p className="text-[9px] sm:text-[10px] text-muted-foreground/80 whitespace-nowrap">{language === 'vi' ? 'Cấp' : 'Issued'} {formatDate(sbt.issued_at)}</p>
                             </button>
                           </SBTEvidenceDialog>
                         </div>
@@ -255,7 +268,7 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
 
           {isOwner && (
             <p className="mt-3 text-[11px] text-muted-foreground text-center">
-              🔒 Soulbound — không thể chuyển nhượng. Hệ thống tự cấp dựa trên hành động thật.
+              {language === 'vi' ? '🔒 Soulbound — không thể chuyển nhượng. Hệ thống tự cấp dựa trên hành động thật.' : '🔒 Soulbound — non-transferable. Issued automatically based on real actions.'}
             </p>
           )}
         </Card>
@@ -264,7 +277,7 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
         {isOwner && upcoming.length > 0 && (
           <Card className="p-4 sm:p-5 border-border/60 bg-muted/30">
             <h3 className="font-bold text-sm sm:text-base flex items-center gap-2 mb-3">
-              <Sparkles className="w-4 h-4 text-amber-500" /> Danh hiệu sắp đạt được
+              <Sparkles className="w-4 h-4 text-amber-500" /> {language === 'vi' ? 'Danh hiệu sắp đạt được' : 'Upcoming badges'}
               <span className="text-xs font-normal text-muted-foreground">({upcoming.length})</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3">

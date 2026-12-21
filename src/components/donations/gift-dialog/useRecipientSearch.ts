@@ -9,6 +9,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { toast } from 'sonner';
 import logger from '@/lib/logger';
 import type { ResolvedRecipient } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 function resolveWalletAddress(profile: Record<string, unknown>): string | null {
   return (profile.public_wallet_address || profile.external_wallet_address || profile.wallet_address) as string | null;
@@ -34,6 +35,7 @@ interface UseRecipientSearchParams {
 }
 
 export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowExternal = false }: UseRecipientSearchParams) {
+  const { language } = useLanguage();
   const [searchTab, setSearchTab] = useState<'username' | 'address' | 'bulk'>('username');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ResolvedRecipient[]>([]);
@@ -66,13 +68,13 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           setSearchResults(data.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
         } else {
           setSearchResults([]);
-          setSearchError('Không tìm thấy người dùng');
+          setSearchError(language === 'vi' ? 'Không tìm thấy người dùng' : 'User not found');
         }
       } else {
         const addr = query.trim();
         if (!/^0x[a-fA-F0-9]{40}$/.test(addr) || /^0x0{40}$/i.test(addr)) {
           setSearchResults([]);
-          if (addr.length > 3) setSearchError('Địa chỉ ví không hợp lệ');
+          if (addr.length > 3) setSearchError(language === 'vi' ? 'Địa chỉ ví không hợp lệ' : 'Invalid wallet address');
           setIsSearching(false);
           return;
         }
@@ -89,18 +91,18 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           setSearchResults([]);
           if (allowExternal && !/^0x0{40}$/i.test(addr)) {
             const walletAddress = addr.toLowerCase();
-            setSearchResults([{ id: `external:${walletAddress}`, username: '', displayName: 'Ví ngoài FUN.Rich', avatarUrl: null, walletAddress, isExternal: true }]);
-          } else setSearchError('Không tìm thấy FUN username cho địa chỉ này.');
+            setSearchResults([{ id: `external:${walletAddress}`, username: '', displayName: language === 'vi' ? 'Ví ngoài FUN.Rich' : 'External FUN.Rich wallet', avatarUrl: null, walletAddress, isExternal: true }]);
+          } else setSearchError(language === 'vi' ? 'Không tìm thấy FUN username cho địa chỉ này.' : 'No FUN username found for this address.');
         }
       }
     } catch (err) {
       if (version !== searchVersion.current) return;
       logger.error('[GIFT] Search error:', err);
-      setSearchError('Lỗi khi tìm kiếm');
+      setSearchError(language === 'vi' ? 'Lỗi khi tìm kiếm' : 'Search error');
     } finally {
       if (version === searchVersion.current) setIsSearching(false);
     }
-  }, [allowExternal]);
+  }, [allowExternal, language]);
 
   useEffect(() => {
     if (!isOpen || isPresetMode) return;
@@ -111,17 +113,17 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
 
   const handleSelectRecipient = useCallback((recipient: ResolvedRecipient) => {
     if (resolvedRecipients.some(r => r.id === recipient.id)) {
-      toast.info(`@${recipient.username} đã được chọn rồi`);
+      toast.info(language === 'vi' ? `@${recipient.username} đã được chọn rồi` : `@${recipient.username} is already selected`);
       return;
     }
     if (recipient.id === senderUserId) {
-      toast.error('Không thể tặng quà cho chính mình');
+      toast.error(language === 'vi' ? 'Không thể tặng quà cho chính mình' : 'You cannot gift to yourself');
       return;
     }
     setResolvedRecipients(prev => [...prev, recipient]);
     setSearchQuery('');
     setSearchResults([]);
-  }, [resolvedRecipients, senderUserId]);
+  }, [resolvedRecipients, senderUserId, language]);
 
   const handleRemoveRecipient = useCallback((recipientId: string) => {
     setResolvedRecipients(prev => prev.filter(r => r.id !== recipientId));
@@ -133,13 +135,13 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
       const existingIds = new Set(prev.map(r => r.id));
       const toAdd = recipients.filter(r => !existingIds.has(r.id) && r.id !== senderUserId);
       if (toAdd.length === 0) {
-        toast.info('Tất cả người nhận đã có trong danh sách');
+        toast.info(language === 'vi' ? 'Tất cả người nhận đã có trong danh sách' : 'All recipients are already in the list');
         return prev;
       }
-      toast.success(`Đã thêm ${toAdd.length} người nhận`);
+      toast.success(language === 'vi' ? `Đã thêm ${toAdd.length} người nhận` : `Added ${toAdd.length} recipient(s)`);
       return [...prev, ...toAdd];
     });
-  }, [senderUserId]);
+  }, [senderUserId, language]);
 
   const handleClearAll = useCallback(() => {
     setResolvedRecipients([]);

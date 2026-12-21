@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { X, Plus } from 'lucide-react';
 import type { SocialLink } from './AvatarOrbit';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export const PLATFORM_PRESETS: Record<string, { label: string; color: string; favicon: string }> = {
   angel: {
@@ -61,6 +62,7 @@ interface SocialLinksEditorProps {
 }
 
 export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
+  const { language } = useLanguage();
   const [selectedPlatform, setSelectedPlatform] = useState<string>('facebook');
   const [inputUrl, setInputUrl] = useState('');
 
@@ -101,7 +103,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
 
   return (
     <div className="space-y-3">
-      <Label>🌐 Mạng xã hội <span className="text-muted-foreground text-xs">({value.length}/9)</span></Label>
+      <Label>🌐 {language === 'vi' ? 'Mạng xã hội' : 'Social links'} <span className="text-muted-foreground text-xs">({value.length}/9)</span></Label>
 
       {/* Existing links */}
       {value.length > 0 && (
@@ -152,7 +154,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
       {/* Add new link */}
       {availablePlatforms.length > 0 && value.length < 9 && (
         <div className="space-y-2 p-3 rounded-lg border border-dashed border-border bg-muted/20">
-          <p className="text-xs font-medium text-muted-foreground">Thêm mạng xã hội</p>
+          <p className="text-xs font-medium text-muted-foreground">{language === 'vi' ? 'Thêm mạng xã hội' : 'Add a social link'}</p>
           <div className="grid grid-cols-3 gap-1.5">
             {availablePlatforms.map((p) => {
               const preset = PLATFORM_PRESETS[p];
@@ -189,7 +191,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
             <Input
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
-              placeholder={`Link trang cá nhân ${PLATFORM_PRESETS[activePlatform]?.label || ''}`}
+              placeholder={language === 'vi' ? `Link trang cá nhân ${PLATFORM_PRESETS[activePlatform]?.label || ''}` : `${PLATFORM_PRESETS[activePlatform]?.label || ''} profile link`}
               className="text-sm h-8"
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
             />
@@ -207,7 +209,7 @@ export function SocialLinksEditor({ value, onChange }: SocialLinksEditorProps) {
       )}
 
       {value.length >= 9 && (
-        <p className="text-xs text-muted-foreground">Đã đạt tối đa 9 mạng xã hội.</p>
+        <p className="text-xs text-muted-foreground">{language === 'vi' ? 'Đã đạt tối đa 9 mạng xã hội.' : 'Maximum of 9 social links reached.'}</p>
       )}
     </div>
   );

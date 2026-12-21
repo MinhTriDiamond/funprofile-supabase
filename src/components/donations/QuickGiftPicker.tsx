@@ -1,11 +1,14 @@
 import { cn } from '@/lib/utils';
 import { Heart, HandHeart, ThumbsUp, Sparkles, MessageCircleHeart, Pencil } from 'lucide-react';
 import { useMemo } from 'react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export interface MessageTemplate {
   id: string;
   label: string;
+  labelEn?: string;
   message: string;
+  messageEn?: string;
   icon: React.ReactNode;
   color: string;
 }
@@ -14,42 +17,54 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
   {
     id: 'grateful',
     label: 'Biết ơn',
+    labelEn: 'Grateful',
     message: 'Cảm ơn bạn rất nhiều! 🙏',
+    messageEn: 'Thank you so much! 🙏',
     icon: <HandHeart className="w-4 h-4" />,
     color: 'text-emerald-500',
   },
   {
     id: 'love',
     label: 'Yêu thương',
+    labelEn: 'With love',
     message: 'Gửi tặng bạn với tình yêu thương! ❤️',
+    messageEn: 'Sending this to you with love! ❤️',
     icon: <Heart className="w-4 h-4" />,
     color: 'text-pink-500',
   },
   {
     id: 'admire',
     label: 'Ngưỡng mộ',
+    labelEn: 'Admiration',
     message: 'Ngưỡng mộ sự cống hiến của bạn! 👏',
+    messageEn: 'I admire your dedication! 👏',
     icon: <ThumbsUp className="w-4 h-4" />,
     color: 'text-blue-500',
   },
   {
     id: 'support',
     label: 'Ủng hộ',
+    labelEn: 'Support',
     message: 'Ủng hộ bạn hết mình! 💪',
+    messageEn: 'Supporting you all the way! 💪',
     icon: <Sparkles className="w-4 h-4" />,
     color: 'text-amber-500',
   },
   {
     id: 'encourage',
     label: 'Khích lệ',
+    labelEn: 'Encouragement',
     message: 'Tiếp tục phát huy nhé! 🌟',
+    messageEn: 'Keep shining! 🌟',
     icon: <MessageCircleHeart className="w-4 h-4" />,
     color: 'text-purple-500',
   },
   {
     id: 'custom',
     label: 'Tùy chỉnh',
+    labelEn: 'Custom',
     message: '',
+    messageEn: '',
     icon: <Pencil className="w-4 h-4" />,
     color: 'text-muted-foreground',
   },
@@ -91,6 +106,7 @@ export const QuickGiftPicker = ({
   currentAmount,
   tokenSymbol = 'FUN',
 }: QuickGiftPickerProps) => {
+  const { language } = useLanguage();
   const quickAmounts = useMemo(() => {
     return QUICK_AMOUNTS_MAP[tokenSymbol] || DEFAULT_QUICK_AMOUNTS;
   }, [tokenSymbol]);
@@ -100,7 +116,7 @@ export const QuickGiftPicker = ({
       {/* Quick amounts */}
       <div>
         <label className="text-sm font-medium text-muted-foreground mb-2 block">
-          Số lượng nhanh:
+          {language === 'vi' ? 'Số lượng nhanh:' : 'Quick amount:'}
         </label>
         <div className="flex flex-wrap gap-2">
           {quickAmounts.map((amount) => (
@@ -124,14 +140,14 @@ export const QuickGiftPicker = ({
       {/* Message templates */}
       <div>
         <label className="text-sm font-medium text-muted-foreground mb-2 block">
-          Lời nhắn mẫu:
+          {language === 'vi' ? 'Lời nhắn mẫu:' : 'Message templates:'}
         </label>
         <div className="grid grid-cols-3 gap-2">
           {MESSAGE_TEMPLATES.map((template) => (
             <button
               key={template.id}
               type="button"
-              onClick={() => onSelectTemplate(template)}
+              onClick={() => onSelectTemplate(language === 'vi' ? template : { ...template, label: template.labelEn ?? template.label, message: template.messageEn ?? template.message })}
               className={cn(
                 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all border',
                 selectedTemplate?.id === template.id
@@ -141,7 +157,7 @@ export const QuickGiftPicker = ({
               )}
             >
               {template.icon}
-              <span>{template.label}</span>
+              <span>{language === 'vi' ? template.label : (template.labelEn ?? template.label)}</span>
             </button>
           ))}
         </div>

@@ -12,6 +12,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import type { ResolvedRecipient } from './types';
 import { BulkRecipientInput } from './BulkRecipientInput';
 import { BulkRecipientPreview } from './BulkRecipientPreview';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface RecipientSearchProps {
   resolvedRecipients: ResolvedRecipient[];
@@ -34,6 +35,7 @@ export function RecipientSearch({
   onClearAll,
   onBulkAdd,
 }: RecipientSearchProps) {
+  const { language } = useLanguage();
   const [searchTab, setSearchTab] = useState<'username' | 'address' | 'bulk'>('username');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ResolvedRecipient[]>([]);
@@ -68,13 +70,13 @@ export function RecipientSearch({
           })));
         } else {
           setSearchResults([]);
-          setSearchError('Không tìm thấy người dùng');
+          setSearchError(language === 'vi' ? 'Không tìm thấy người dùng' : 'User not found');
         }
       } else {
         const addr = query.trim();
         if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
           setSearchResults([]);
-          if (addr.length > 3) setSearchError('Địa chỉ ví không hợp lệ');
+          if (addr.length > 3) setSearchError(language === 'vi' ? 'Địa chỉ ví không hợp lệ' : 'Invalid wallet address');
           setIsSearching(false);
           return;
         }
@@ -95,16 +97,16 @@ export function RecipientSearch({
           })));
         } else {
           setSearchResults([]);
-          setSearchError('Không tìm thấy FUN username cho địa chỉ này.');
+          setSearchError(language === 'vi' ? 'Không tìm thấy FUN username cho địa chỉ này.' : 'No FUN username found for this address.');
         }
       }
     } catch (err) {
       console.error('Search error:', err);
-      setSearchError('Lỗi khi tìm kiếm');
+      setSearchError(language === 'vi' ? 'Lỗi khi tìm kiếm' : 'Search error');
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     performSearch(debouncedQuery, searchTab);
@@ -113,7 +115,7 @@ export function RecipientSearch({
   return (
     <div>
       <label className="text-sm font-medium text-muted-foreground mb-2 block">
-        Người nhận {resolvedRecipients.length > 0 && <span className="text-primary">({resolvedRecipients.length} đã chọn)</span>}:
+        {language === 'vi' ? 'Người nhận' : 'Recipients'} {resolvedRecipients.length > 0 && <span className="text-primary">({resolvedRecipients.length} {language === 'vi' ? 'đã chọn' : 'selected'})</span>}:
       </label>
 
       {/* Preview danh sách người nhận đã chọn */}
@@ -145,10 +147,10 @@ export function RecipientSearch({
               <User className="w-3.5 h-3.5" />Username
             </TabsTrigger>
             <TabsTrigger value="address" className="flex-1 text-xs gap-1">
-              <Wallet className="w-3.5 h-3.5" />Địa chỉ ví
+              <Wallet className="w-3.5 h-3.5" />{language === 'vi' ? 'Địa chỉ ví' : 'Wallet address'}
             </TabsTrigger>
             <TabsTrigger value="bulk" className="flex-1 text-xs gap-1">
-              <Users className="w-3.5 h-3.5" />Hàng loạt
+              <Users className="w-3.5 h-3.5" />{language === 'vi' ? 'Hàng loạt' : 'Bulk'}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -162,7 +164,7 @@ export function RecipientSearch({
             />
           ) : (
             <div className="text-xs text-muted-foreground p-3 rounded-lg border bg-muted/30">
-              Chức năng thêm hàng loạt chưa khả dụng trong ngữ cảnh này.
+              {language === 'vi' ? 'Chức năng thêm hàng loạt chưa khả dụng trong ngữ cảnh này.' : 'Bulk add is not available in this context.'}
             </div>
           )
         ) : (
@@ -171,7 +173,7 @@ export function RecipientSearch({
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={searchTab === 'username' ? '@username... (chọn nhiều người)' : '0x...'}
+              placeholder={searchTab === 'username' ? (language === 'vi' ? '@username... (chọn nhiều người)' : '@username... (select multiple people)') : '0x...'}
               className={`pl-9 text-sm ${searchTab === 'address' ? 'font-mono' : ''}`}
             />
             {isSearching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />}

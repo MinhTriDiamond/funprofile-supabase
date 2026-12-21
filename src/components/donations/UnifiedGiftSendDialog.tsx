@@ -6,7 +6,7 @@
  * Donation recording remains here (interacts with celebration state).
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -61,6 +61,43 @@ const ERC20_BALANCE_ABI = [
   { name: 'balanceOf', type: 'function', stateMutability: 'view', inputs: [{ name: 'account', type: 'address' }], outputs: [{ name: '', type: 'uint256' }] },
 ] as const;
 
+// Messages produced outside this folder (minSendValidation / walletErrorMessages)
+// arrive in Vietnamese; translate the known ones for the English UI.
+function localizeMinSendMessage(message: string | undefined, language: string): string | undefined {
+  if (!message || language === 'vi') return message;
+  return message
+    .replace(/^Số lượng gửi tối thiểu là (.+)$/, 'Minimum send amount is $1')
+    .replace(/^Giá trị gửi tối thiểu là (.+)$/, 'Minimum send value is $1')
+    .replace('Chưa xác định được giá trị USD của token này', 'Could not determine the USD value of this token');
+}
+
+const WALLET_ERROR_EN: Record<string, string> = {
+  'Bạn đã từ chối yêu cầu trong ví.': 'You rejected the request in your wallet.',
+  'Ví đang xử lý một yêu cầu khác.': 'Your wallet is processing another request.',
+  'Mở app ví (MetaMask/Trust/Bitget) để xem và phản hồi yêu cầu trước đó.': 'Open your wallet app (MetaMask/Trust/Bitget) to view and respond to the previous request.',
+  'Không thấy ví trong trình duyệt này.': 'No wallet found in this browser.',
+  'Hãy mở Fun.Rich trong DApp browser của MetaMask / Trust / Bitget rồi thử lại.': 'Please open Fun.Rich in the MetaMask / Trust / Bitget DApp browser and try again.',
+  'Ví đang ở sai mạng.': 'Your wallet is on the wrong network.',
+  'Đang chuyển sang BNB Smart Chain (BSC)…': 'Switching to BNB Smart Chain (BSC)…',
+  'Phiên ví đã hết hạn.': 'Your wallet session has expired.',
+  'Hãy bấm "Kết nối ví" lại để mở phiên mới.': 'Please tap "Connect wallet" again to start a new session.',
+  'Ví không phản hồi kịp thời.': 'Your wallet did not respond in time.',
+  'Mở lại app ví để xác nhận hoặc thử kết nối lại.': 'Reopen your wallet app to confirm, or try connecting again.',
+  'Số dư không đủ.': 'Insufficient balance.',
+  'Cần thêm BNB để trả phí gas hoặc nạp thêm token.': 'You need more BNB for gas fees, or top up your tokens.',
+  'Mạng đang chập chờn.': 'The network is unstable.',
+  'Kiểm tra kết nối Internet và thử lại sau giây lát.': 'Check your Internet connection and try again in a moment.',
+  'Chưa thể hoàn tất yêu cầu với ví.': 'Could not complete the wallet request.',
+};
+
+function localizeWalletErrorText(text: string | undefined, language: string): string | undefined {
+  if (!text || language === 'vi') return text;
+  if (WALLET_ERROR_EN[text]) return WALLET_ERROR_EN[text];
+  return text
+    .replace('Lỗi không xác định.', 'Unknown error.')
+    .replace('Bạn có thể bấm "Báo lỗi" để gửi log cho team Fun.Rich.', 'You can tap "Report issue" to send a log to the Fun.Rich team.');
+}
+
 function getStepConfig(t: (key: any) => string): Record<string, { label: string; progress: number }> {
   return {
     idle: { label: '', progress: 0 },
@@ -104,7 +141,9 @@ export interface UnifiedGiftSendDialogProps {
 export const UnifiedGiftSendDialog = ({
   isOpen, onClose, mode, presetRecipient, postId, onSuccess, initialAsset,
 }: UnifiedGiftSendDialogProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const languageRef = useRef(language);
+  languageRef.current = language;
   // ── Wallet hooks ──
   const { address, isConnected } = useAccount();
   const { activeAddress } = useActiveAccount();
@@ -297,13 +336,14 @@ export const UnifiedGiftSendDialog = ({
   const totalAmount = parsedAmountNum * recipientsWithWallet.length;
   const isBtcNetwork = selectedChainId === BTC_MAINNET;
   const isWalletCustomToken = mode === 'wallet' && !!selectedToken.address && !!selectedToken.isCustom;
-  const minSendCheck = parsedAmountNum > 0
+  const rawMinSendCheck = parsedAmountNum > 0
     ? (selectedChainId === BSC_TESTNET || isWalletCustomToken
         ? { valid: true }
         // Vòng #18: mạng BTC đi qua validateMinSendValue để áp mức tối thiểu
         // riêng 0,00001 BTC từ vòng #20 (MIN_SEND_AMOUNT_BY_TOKEN); không cần giá.
         : validateMinSendValue(parsedAmountNum, selectedTokenPrice, selectedToken.symbol))
     : { valid: false } as { valid: boolean; message?: string };
+  const minSendCheck = { ...rawMinSendCheck, message: localizeMinSendMessage(rawMinSendCheck.message, language) };
   const estimatedUsd = parsedAmountNum * (selectedTokenPrice || 0);
   const totalEstimatedUsd = estimatedUsd * recipientsWithWallet.length;
   const isValidAmount = minSendCheck.valid;
@@ -395,7 +435,7 @@ export const UnifiedGiftSendDialog = ({
           if (tk) setSelectedToken(tk);
         }
         logWalletEvent('gift.intent.restored', { recipient: pending.recipientUsername, token: pending.tokenSymbol, amount: pending.amount });
-        toast.info('Đã khôi phục bản nháp quà từ phiên trước. Bạn có thể tiếp tục gửi.');
+        toast.info(languageRef.current === 'vi' ? 'Đã khôi phục bản nháp quà từ phiên trước. Bạn có thể tiếp tục gửi.' : 'Restored your gift draft from the previous session. You can continue sending.');
       }
     }
   }, [isOpen]);
@@ -435,7 +475,7 @@ export const UnifiedGiftSendDialog = ({
       giftTx.finishSuccess(txHash ?? giftTx.current?.txHash ?? '', scanUrl);
       clearPendingGiftIntent();
     } else if (effective === 'timeout') {
-      giftTx.finishError('Giao dịch quá thời gian chờ', 'Kiểm tra ví hoặc thử lại sau giây lát.');
+      giftTx.finishError(languageRef.current === 'vi' ? 'Giao dịch quá thời gian chờ' : 'Transaction timed out', languageRef.current === 'vi' ? 'Kiểm tra ví hoặc thử lại sau giây lát.' : 'Check your wallet or try again in a moment.');
     } else {
       giftTx.update({ step: effective as any, txHash, scanUrl });
     }
@@ -485,7 +525,7 @@ export const UnifiedGiftSendDialog = ({
       if (isInjectedMobileBrowser() && injectedProvider) {
         await connectAsync({ connector: injected() });
         logWalletEvent('gift.connect.success', { via: 'injected-mobile' });
-        toast.success('Ví đã được kết nối.');
+        toast.success(language === 'vi' ? 'Ví đã được kết nối.' : 'Wallet connected.');
         return;
       }
 
@@ -518,11 +558,11 @@ export const UnifiedGiftSendDialog = ({
       if (injectedProvider) {
         await connectAsync({ connector: injected() });
         logWalletEvent('gift.connect.success', { via: 'injected-desktop' });
-        toast.success('Ví đã được kết nối.');
+        toast.success(language === 'vi' ? 'Ví đã được kết nối.' : 'Wallet connected.');
         return;
       }
 
-      toast.info('Vui lòng cài hoặc mở ví MetaMask/Trust Wallet/Bitget để kết nối.');
+      toast.info(language === 'vi' ? 'Vui lòng cài hoặc mở ví MetaMask/Trust Wallet/Bitget để kết nối.' : 'Please install or open MetaMask/Trust Wallet/Bitget to connect.');
     } catch (error) {
       logger.warn('[GIFT] connect wallet failed', { error });
       logWalletEvent('gift.connect.error', {
@@ -530,35 +570,35 @@ export const UnifiedGiftSendDialog = ({
         code: (error as any)?.code,
       });
       const friendly = getFriendlyWalletError(error);
-      toast.error(friendly.title, {
-        description: friendly.description,
+      toast.error(localizeWalletErrorText(friendly.title, language), {
+        description: localizeWalletErrorText(friendly.description, language),
         duration: 8000,
         action: friendly.showReportAction
-          ? { label: 'Báo lỗi', onClick: () => exportWalletDebugLog() }
+          ? { label: language === 'vi' ? 'Báo lỗi' : 'Report issue', onClick: () => exportWalletDebugLog() }
           : undefined,
       });
     } finally {
       setIsConnectingWallet(false);
     }
-  }, [connectAsync, isConnectingWallet, openConnectModal, selectedChainId]);
+  }, [connectAsync, isConnectingWallet, openConnectModal, selectedChainId, language]);
 
   const handleInjectedSheetConnect = useCallback(async () => {
     try {
       await connectAsync({ connector: injected() });
       setShowMobileConnectGuide(false);
       logWalletEvent('gift.connect.success', { via: 'sheet-injected' });
-      toast.success('Ví đã được kết nối.');
+      toast.success(language === 'vi' ? 'Ví đã được kết nối.' : 'Wallet connected.');
     } catch (e) {
       logWalletEvent('gift.connect.error', { via: 'sheet-injected', message: (e as any)?.message });
       const friendly = getFriendlyWalletError(e);
-      toast.error(friendly.title, {
-        description: friendly.description,
+      toast.error(localizeWalletErrorText(friendly.title, language), {
+        description: localizeWalletErrorText(friendly.description, language),
         action: friendly.showReportAction
-          ? { label: 'Báo lỗi', onClick: () => exportWalletDebugLog() }
+          ? { label: language === 'vi' ? 'Báo lỗi' : 'Report issue', onClick: () => exportWalletDebugLog() }
           : undefined,
       });
     }
-  }, [connectAsync]);
+  }, [connectAsync, language]);
 
 
   const handleSheetWalletConnect = useCallback(() => {
@@ -588,7 +628,7 @@ export const UnifiedGiftSendDialog = ({
     // GUARD: kiểm tra recipient snapshot có đầy đủ thông tin trước khi ghi DB
     if (!recipient?.id || (!recipient.walletAddress && !recipient.btcAddress)) {
       logger.error('[GIFT] Invalid recipient snapshot — abort record', { recipient });
-      toast.error('Lỗi: thông tin người nhận không hợp lệ, không ghi giao dịch');
+      toast.error(language === 'vi' ? 'Lỗi: thông tin người nhận không hợp lệ, không ghi giao dịch' : 'Error: invalid recipient information, transaction not recorded');
       return false;
     }
     const body = {
@@ -630,7 +670,7 @@ export const UnifiedGiftSendDialog = ({
       postId, timestamp: Date.now(),
     }));
     return false;
-  }, [amount, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken]);
+  }, [amount, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken, language]);
 
   const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient) => {
     if (recipient.isExternal) { invalidateDonationCache(); return; }
@@ -701,7 +741,7 @@ export const UnifiedGiftSendDialog = ({
     if (isBtcNetwork) {
       const recipient = recipientsWithWallet[0];
       const btcAddr = recipient?.btcAddress;
-      if (!btcAddr) { toast.error('Người nhận chưa có địa chỉ ví BTC'); return; }
+      if (!btcAddr) { toast.error(language === 'vi' ? 'Người nhận chưa có địa chỉ ví BTC' : 'Recipient does not have a BTC wallet address'); return; }
       const bip21Url = `bitcoin:${btcAddr}?amount=${amount}`;
       setBtcBip21Url(bip21Url);
       setBtcPollingEnabled(true);
@@ -790,7 +830,7 @@ export const UnifiedGiftSendDialog = ({
             amount,
             refId: r.id,
           }));
-        if (payload.length === 0) { toast.error('Không có người nhận có ví hợp lệ'); return; }
+        if (payload.length === 0) { toast.error(language === 'vi' ? 'Không có người nhận có ví hợp lệ' : 'No recipient with a valid wallet'); return; }
         giftTx.dismiss(); // Xoá state single-send cũ để FloatingBar không bật sai
         setIsMultiSending(true); setCurrentSendingIndex(-1);
         setMultiSendProgress({ current: 0, total: payload.length, results: [] });
@@ -835,7 +875,7 @@ export const UnifiedGiftSendDialog = ({
           return;
         } catch (err) {
           logger.error('[GIFT] Disperse send failed:', (err as Error)?.message);
-          toast.error('Gửi disperse thất bại: ' + ((err as Error)?.message || 'Lỗi không xác định'));
+          toast.error((language === 'vi' ? 'Gửi disperse thất bại: ' : 'Disperse send failed: ') + ((err as Error)?.message || (language === 'vi' ? 'Lỗi không xác định' : 'Unknown error')));
           setIsMultiSending(false);
           giftTx.dismiss();
           return;
@@ -854,7 +894,7 @@ export const UnifiedGiftSendDialog = ({
       for (let i = 0; i < frozenRecipients.length; i++) {
         const recipient = frozenRecipients[i];
         if (!recipient?.id || !recipient.walletAddress) {
-          results.push({ recipient, success: false, error: 'Thiếu thông tin người nhận' });
+          results.push({ recipient, success: false, error: language === 'vi' ? 'Thiếu thông tin người nhận' : 'Missing recipient information' });
           continue;
         }
         setCurrentSendingIndex(i);
@@ -897,7 +937,7 @@ export const UnifiedGiftSendDialog = ({
         const cardData = buildMultiCardData(successResults, results, parsedAmountNum);
         setCelebrationData(cardData); setShowCelebration(true); setFlowStep('celebration'); onSuccess?.();
         if (results.some(r => !r.success)) {
-          toast.warning(`Không gửi được cho: ${results.filter(r => !r.success).map(r => `@${r.recipient.username}`).join(', ')}`, { duration: 8000 });
+          toast.warning(language === 'vi' ? `Không gửi được cho: ${results.filter(r => !r.success).map(r => `@${r.recipient.username}`).join(', ')}` : `Could not send to: ${results.filter(r => !r.success).map(r => `@${r.recipient.username}`).join(', ')}`, { duration: 8000 });
         }
         // Background: receipt checks PARALLEL + record donations (non-blocking)
         (async () => {
@@ -912,12 +952,12 @@ export const UnifiedGiftSendDialog = ({
 
 
   const shortenAddr = (addr?: string | null) =>
-    addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : 'Người nhận';
+    addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : (language === 'vi' ? 'Người nhận' : 'Recipient');
 
   const buildCardData = (hash: string, recipient: ResolvedRecipient, parsedAmount: number): GiftCardData => ({
     id: crypto.randomUUID(), amount, tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId), chainId: selectedChainId,
-    senderUsername: senderProfile?.username || 'Người gửi',
-    senderDisplayName: senderProfile?.display_name || senderProfile?.username || 'Người gửi',
+    senderUsername: senderProfile?.username || (language === 'vi' ? 'Người gửi' : 'Sender'),
+    senderDisplayName: senderProfile?.display_name || senderProfile?.username || (language === 'vi' ? 'Người gửi' : 'Sender'),
     senderAvatarUrl: senderProfile?.avatar_url, senderId: senderUserId || undefined,
     senderWalletAddress: effectiveAddress,
     recipientUsername: recipient.username || shortenAddr(recipient.walletAddress || recipient.btcAddress),
@@ -935,8 +975,8 @@ export const UnifiedGiftSendDialog = ({
       id: crypto.randomUUID(), amount: (parsedAmount * successResults.length).toString(),
       tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId),
       chainId: selectedChainId,
-      senderUsername: senderProfile?.username || 'Người gửi',
-      senderDisplayName: senderProfile?.display_name || senderProfile?.username || 'Người gửi',
+      senderUsername: senderProfile?.username || (language === 'vi' ? 'Người gửi' : 'Sender'),
+      senderDisplayName: senderProfile?.display_name || senderProfile?.username || (language === 'vi' ? 'Người gửi' : 'Sender'),
 
       senderAvatarUrl: senderProfile?.avatar_url, senderId: senderUserId || undefined,
       senderWalletAddress: address,
@@ -987,11 +1027,11 @@ export const UnifiedGiftSendDialog = ({
   };
 
   const dialogTitle = useMemo(() => {
-    if (effectiveRecipients.length === 1 && effectiveRecipients[0].isExternal) return `Gửi ${selectedToken.symbol} tới ví ngoài FUN.Rich`;
+    if (effectiveRecipients.length === 1 && effectiveRecipients[0].isExternal) return language === 'vi' ? `Gửi ${selectedToken.symbol} tới ví ngoài FUN.Rich` : `Send ${selectedToken.symbol} to an external FUN.Rich wallet`;
     if (effectiveRecipients.length === 1) return `${t('giftDialogTitle')} @${effectiveRecipients[0].username} 🎁❤️🎉`;
     if (effectiveRecipients.length > 1) return `${t('giftDialogTitle')} ${effectiveRecipients.length} ${t('giftDialogTitlePeople')}`;
     return t('giftDialogTitleGeneric');
-  }, [effectiveRecipients, selectedToken.symbol, t]);
+  }, [effectiveRecipients, selectedToken.symbol, t, language]);
 
   const showMainDialog = isOpen && flowStep !== 'celebration';
 
@@ -1001,7 +1041,7 @@ export const UnifiedGiftSendDialog = ({
     // Resetting it here would allow another send while the first is unresolved.
     if (!isPending || txStep === 'idle' || txStep === 'signing') return;
     const timer = setTimeout(() => {
-      toast.error('Quá thời gian chờ giao dịch. Vui lòng kiểm tra ví và thử lại.', { duration: 8000 });
+      toast.error(languageRef.current === 'vi' ? 'Quá thời gian chờ giao dịch. Vui lòng kiểm tra ví và thử lại.' : 'Transaction timed out. Please check your wallet and try again.', { duration: 8000 });
       resetState();
     }, 90_000);
     return () => clearTimeout(timer);
@@ -1142,7 +1182,7 @@ export const UnifiedGiftSendDialog = ({
                 isInProgress={isInProgress}
                 onGoToConfirm={() => {
                   if (recipientsExceedLimit) {
-                    toast.error(`Vượt giới hạn ${MAX_RECIPIENTS_TOTAL} ví/lần. Vui lòng bớt ${recipientsWithWallet.length - MAX_RECIPIENTS_TOTAL} ví.`);
+                    toast.error(language === 'vi' ? `Vượt giới hạn ${MAX_RECIPIENTS_TOTAL} ví/lần. Vui lòng bớt ${recipientsWithWallet.length - MAX_RECIPIENTS_TOTAL} ví.` : `Over the limit of ${MAX_RECIPIENTS_TOTAL} wallets per send. Please remove ${recipientsWithWallet.length - MAX_RECIPIENTS_TOTAL} wallet(s).`);
                     return;
                   }
                   if (canProceedToConfirm) setFlowStep('confirm');
@@ -1193,14 +1233,14 @@ export const UnifiedGiftSendDialog = ({
                 onForceCancel={() => {
                   if (!isBtcNetwork && txStep === 'signing') {
                     reopenWalletApp();
-                    toast.info('Hãy huỷ yêu cầu ngay trong app ví. FUN vẫn chờ kết quả để tránh gửi trùng.');
+                    toast.info(language === 'vi' ? 'Hãy huỷ yêu cầu ngay trong app ví. FUN vẫn chờ kết quả để tránh gửi trùng.' : 'Please cancel the request in your wallet app. FUN will keep waiting for the result to avoid duplicate sends.');
                     return;
                   }
                   // Mobile safety: MetaMask không phản hồi → reset toàn bộ trạng thái
                   resetState();
                   setBtcTxStep('idle');
                   setBtcPollingEnabled(false);
-                  toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
+                  toast.info(language === 'vi' ? 'Đã huỷ giao dịch. Bạn có thể thử lại.' : 'Transaction cancelled. You can try again.');
                 }}
                 onReopenWallet={reopenWalletApp}
                 isBtcSigning={isBtcNetwork && btcTxStep === 'signing'}
@@ -1212,7 +1252,7 @@ export const UnifiedGiftSendDialog = ({
                 btcManualConfirmEnabled={btcManualConfirm.data === true}
                 onBtcMarkManualSend={() => {
                   void btcPolling.markManualSend().then((ok) => {
-                    if (!ok) toast.info(BTC_MANUAL_CONFIRM_LOCK_MESSAGE);
+                    if (!ok) toast.info(language === 'vi' ? BTC_MANUAL_CONFIRM_LOCK_MESSAGE : 'Waiting for automatic confirmation from the blockchain, please wait (usually a few minutes to ~1 hour).');
                   });
                 }}
                 onBtcCancelPolling={() => {
@@ -1239,16 +1279,16 @@ export const UnifiedGiftSendDialog = ({
       {celebrationData && externalTransferRecipients.length > 0 && (
         <Dialog open={showCelebration} onOpenChange={(open) => { if (!open) handleCloseCelebration(); }}>
           <DialogContent className="max-h-[85dvh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Đã gửi giao dịch lên mạng</DialogTitle></DialogHeader>
-            <p className="text-sm text-muted-foreground">Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.</p>
+            <DialogHeader><DialogTitle>{language === 'vi' ? 'Đã gửi giao dịch lên mạng' : 'Transaction broadcast to the network'}</DialogTitle></DialogHeader>
+            <p className="text-sm text-muted-foreground">{language === 'vi' ? 'Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.' : 'Check the confirmation status on the blockchain explorer.'}</p>
             <p className="text-sm font-medium">{celebrationData.amount} {celebrationData.tokenSymbol}</p>
             {externalTransferResults.map(({recipient, txHash: receiptHash, error}) => <div key={recipient.id} className="break-all rounded-lg border p-3 text-sm">
-              <p>{recipient.isExternal ? 'Ví ngoài FUN.Rich' : `@${recipient.username}`}</p>
+              <p>{recipient.isExternal ? (language === 'vi' ? 'Ví ngoài FUN.Rich' : 'External FUN.Rich wallet') : `@${recipient.username}`}</p>
               <p className="font-mono">{shortenAddr(recipient.walletAddress)}</p>
               {receiptHash && <a className="text-primary underline" href={getBscScanTxUrlByChain(receiptHash, selectedChainId)} target="_blank" rel="noopener noreferrer">{receiptHash}</a>}
               {error && <p className="text-destructive">{error}</p>}
             </div>)}
-            <Button onClick={handleCloseCelebration}>Đóng</Button>
+            <Button onClick={handleCloseCelebration}>{language === 'vi' ? 'Đóng' : 'Close'}</Button>
           </DialogContent>
         </Dialog>
       )}

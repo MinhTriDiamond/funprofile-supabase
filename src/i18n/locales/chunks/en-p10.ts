@@ -21,7 +21,7 @@ const chunk = {
   claimBlessingTitle: 'LIST OF USERS WHO HAVE COME TO RECEIVE BLESSINGS FROM THE FATHER AND BÉ LY',
   claimExternalWallet: 'External Wallet',
   claimExportTitle: 'CAMLY Blessing Claim History',
-  claimExportDisplayName: 'FUN Profile (Cha & Bé Ly)',
+  claimExportDisplayName: 'FUN Profile (Father Universe & Angel Camly)',
   claimDateRangeAll: 'All',
   claimRecordsUnit: 'records',
   claimTotal: 'Total',

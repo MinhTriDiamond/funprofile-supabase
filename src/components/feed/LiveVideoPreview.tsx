@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveRtc } from '@/modules/live/hooks/useLiveRtc';
 import { Loader2 } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { debugLivePost, getLivePostViewportDebug } from './livePostDebug';
 
 interface LiveVideoPreviewProps {
@@ -12,6 +13,7 @@ interface LiveVideoPreviewProps {
 }
 
 export const LiveVideoPreview = ({ sessionId, muted, volume, paused = false, onVideoReady }: LiveVideoPreviewProps) => {
+  const { language } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -114,7 +116,7 @@ export const LiveVideoPreview = ({ sessionId, muted, volume, paused = false, onV
       )}
       {paused && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/35 text-sm font-semibold text-white">
-          Tam dung
+          {language === 'vi' ? 'Tam dung' : 'Paused'}
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { toJson } from '@/utils/supabaseJsonHelpers';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 // Static orbit — icons spread from bottom upward
 
@@ -101,6 +102,7 @@ interface AvatarOrbitProps {
 }
 
 export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userId, onLinksChanged }: AvatarOrbitProps) {
+  const { language } = useLanguage();
   const transparentDiamond = useTransparentDiamond(diamondSrc);
   // GUARD: chỉ cho phép write khi userId của profile đang xem KHỚP với user đang đăng nhập.
   // KHÔNG phụ thuộc vào prop isOwner (có thể stale khi chuyển profile nhanh) — chỉ dựa vào auth.
@@ -360,12 +362,12 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     // GUARD CHỐNG GHI NHẦM: chỉ ghi nếu targetUserId khớp với user đang đăng nhập
     if (!authUserId) {
       console.warn('[AvatarOrbit] Blocked write — chưa đăng nhập', { targetUserId });
-      toast.error('Vui lòng đăng nhập lại để lưu liên kết');
+      toast.error(language === 'vi' ? 'Vui lòng đăng nhập lại để lưu liên kết' : 'Please sign in again to save the link');
       return { error: new Error('not authenticated') as any, data: null } as any;
     }
     if (targetUserId !== authUserId) {
       console.warn('[AvatarOrbit] Blocked cross-user write attempt', { targetUserId, authUserId });
-      toast.error('Không thể lưu — vui lòng tải lại trang');
+      toast.error(language === 'vi' ? 'Không thể lưu — vui lòng tải lại trang' : 'Could not save — please reload the page');
       return { error: new Error('cross-user write blocked') as any, data: null } as any;
     }
     return await supabase
@@ -399,8 +401,8 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     const { error } = await persistLinks(targetUserId, newLinks);
     if (isMountedRef.current) setSaving(false);
     if (!isCurrentProfileActive(targetUserId)) return;
-    if (error) { toast.error('Không thể lưu link'); return; }
-    toast.success('Đã lưu!');
+    if (error) { toast.error(language === 'vi' ? 'Không thể lưu link' : 'Could not save link'); return; }
+    toast.success(language === 'vi' ? 'Đã lưu!' : 'Saved!');
     applyLinksUpdate(targetUserId, newLinks);
     setPromptingPlatform(null); setPromptUrl('');
   };
@@ -426,8 +428,8 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     const { error } = await persistLinks(targetUserId, newLinks);
     if (isMountedRef.current) setSaving(false);
     if (!isCurrentProfileActive(targetUserId)) return;
-    if (error) { toast.error('Không thể lưu link'); return; }
-    toast.success('Đã lưu!');
+    if (error) { toast.error(language === 'vi' ? 'Không thể lưu link' : 'Could not save link'); return; }
+    toast.success(language === 'vi' ? 'Đã lưu!' : 'Saved!');
     applyLinksUpdate(targetUserId, newLinks);
     setEditingPlatform(null);
     setPendingPlatform(null); setPendingUrl('');
@@ -441,8 +443,8 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     const newLinks = baseLinks.filter((l) => l.platform !== platform);
     const { error } = await persistLinks(targetUserId, newLinks);
     if (!isCurrentProfileActive(targetUserId)) return;
-    if (error) { toast.error('Không thể xoá link'); return; }
-    toast.success('Đã xoá!');
+    if (error) { toast.error(language === 'vi' ? 'Không thể xoá link' : 'Could not delete link'); return; }
+    toast.success(language === 'vi' ? 'Đã xoá!' : 'Deleted!');
     applyLinksUpdate(targetUserId, newLinks);
     setEditingPlatform(null);
   };
@@ -464,7 +466,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
     const newLinks = [...baseLinks, newLink];
     const { error } = await persistLinks(targetUserId, newLinks);
     if (!isCurrentProfileActive(targetUserId)) return;
-    if (error) { toast.error('Không thể thêm link'); return; }
+    if (error) { toast.error(language === 'vi' ? 'Không thể thêm link' : 'Could not add link'); return; }
     applyLinksUpdate(targetUserId, newLinks);
     setPromptingPlatform(platform);
     setPromptUrl('');
@@ -538,7 +540,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
           <span className="sparkle-dot-6 absolute text-cyan-200" style={{ top: '45%', right: '5%', fontSize: '6px' }}>✦</span>
           <span className="sparkle-dot-7 absolute text-yellow-100" style={{ top: '70%', left: '20%', fontSize: '5px' }}>✦</span>
           <span className="sparkle-dot-8 absolute text-white" style={{ top: '65%', right: '18%', fontSize: '7px' }}>✦</span>
-          <img src={transparentDiamond} alt="Kim cương xanh" style={{ width: '100px', height: '100px', objectFit: 'contain', display: 'block' }} />
+          <img src={transparentDiamond} alt={language === 'vi' ? 'Kim cương xanh' : 'Blue diamond'} style={{ width: '100px', height: '100px', objectFit: 'contain', display: 'block' }} />
         </div>
       </div>
 
@@ -626,7 +628,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         <X className="w-4 h-4 text-muted-foreground" />
                       </button>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">Nhập link trang cá nhân của bạn (có thể bỏ qua)</p>
+                    <p className="text-xs text-muted-foreground mb-2">{language === 'vi' ? 'Nhập link trang cá nhân của bạn (có thể bỏ qua)' : 'Enter your profile link (optional)'}</p>
                     <input
                       autoFocus
                       type="url"
@@ -642,7 +644,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         onClick={() => { if (usedPlatforms.has(link.platform)) removeLink(link.platform); setPromptingPlatform(null); setPromptUrl(''); }}
                         className="flex-1 text-sm px-3 py-1.5 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors"
                       >
-                        {usedPlatforms.has(link.platform) ? 'Xoá' : 'Hủy'}
+                        {usedPlatforms.has(link.platform) ? (language === 'vi' ? 'Xoá' : 'Delete') : (language === 'vi' ? 'Hủy' : 'Cancel')}
                       </button>
                       <button
                         type="button"
@@ -650,7 +652,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         onClick={() => savePromptLink(link.platform, promptUrl)}
                         className="flex-1 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
                       >
-                        <Check className="w-3.5 h-3.5" /> Lưu
+                        <Check className="w-3.5 h-3.5" /> {language === 'vi' ? 'Lưu' : 'Save'}
                       </button>
                     </div>
                   </div>
@@ -695,7 +697,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         onClick={() => removeLink(link.platform)}
                         className="flex-1 text-sm px-3 py-1.5 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors"
                       >
-                        Xoá
+                        {language === 'vi' ? 'Xoá' : 'Delete'}
                       </button>
                       <button
                         type="button"
@@ -703,7 +705,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         onClick={() => saveLink(link.platform, editUrl)}
                         className="flex-1 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
                       >
-                        <Check className="w-3.5 h-3.5" /> Lưu
+                        <Check className="w-3.5 h-3.5" /> {language === 'vi' ? 'Lưu' : 'Save'}
                       </button>
                     </div>
                   </div>
@@ -733,7 +735,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                     )}
                     {!link.url && isOwner && (
                       <div className="px-2 py-1 rounded-md text-xs shadow-md font-semibold" style={{ background: 'rgba(255,255,255,0.97)', color: '#15803d', whiteSpace: 'nowrap', border: '1px solid #bbf7d0' }}>
-                        Nhấn ✏️ để thêm link
+                        {language === 'vi' ? 'Nhấn ✏️ để thêm link' : 'Tap ✏️ to add a link'}
                       </div>
                     )}
                   </div>
@@ -763,7 +765,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                   /* Empty-url slot — show favicon with dashed border */
                   <button
                     type="button"
-                    aria-label={isOwner ? `Thêm liên kết ${link.label}` : link.label}
+                    aria-label={isOwner ? (language === 'vi' ? `Thêm liên kết ${link.label}` : `Add ${link.label} link`) : link.label}
                     onClick={(event) => { event.stopPropagation(); if (isOwner) { setPromptingPlatform(link.platform); setPromptUrl(''); } }}
                     className="w-full h-full rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden transition-transform duration-200 hover:scale-110"
                     style={{ border: `2.5px dashed ${link.color}`, boxShadow: `0 0 8px ${link.color}44` }}
@@ -840,7 +842,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                       }
                     }}
                     className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-card border border-border shadow flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors z-40"
-                    title="Sửa link"
+                    title={language === 'vi' ? 'Sửa link' : 'Edit link'}
                   >
                     <Pencil className="w-2.5 h-2.5" />
                   </button>
@@ -883,7 +885,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                 }}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-semibold text-foreground">Chọn mạng xã hội</p>
+                  <p className="text-xs font-semibold text-foreground">{language === 'vi' ? 'Chọn mạng xã hội' : 'Choose a social network'}</p>
                   <button type="button" onClick={() => setShowAddPicker(false)} className="p-0.5 rounded hover:bg-muted">
                     <X className="w-3.5 h-3.5 text-muted-foreground" />
                   </button>
@@ -915,7 +917,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
               onClick={() => setShowAddPicker(!showAddPicker)}
               className="w-full h-full rounded-full bg-primary text-primary-foreground hover:scale-110 hover:bg-primary/90 transition-all duration-200 shadow-md flex items-center justify-center"
               style={{ boxShadow: '0 0 10px hsl(var(--primary) / 0.5)' }}
-              title="Thêm mạng xã hội"
+              title={language === 'vi' ? 'Thêm mạng xã hội' : 'Add social link'}
             >
               <Plus className="w-5 h-5" />
             </button>

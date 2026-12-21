@@ -71,7 +71,7 @@ export interface GiftConfirmStepProps {
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const {
     senderProfile, address,
     selectedToken, amount, parsedAmountNum, totalAmount, totalEstimatedUsd, selectedTokenPrice,
@@ -180,7 +180,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         )}
 
         {selectedToken.isCustom && selectedToken.address && <div className="text-xs">
-          <p className="text-muted-foreground">Hợp đồng token tùy chỉnh</p>
+          <p className="text-muted-foreground">{language === 'vi' ? 'Hợp đồng token tùy chỉnh' : 'Custom token contract'}</p>
           <p className="break-all font-mono">{selectedToken.address}</p>
         </div>}
 
@@ -203,13 +203,13 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         <div className="text-xs font-medium space-y-0.5">
           <p className={isMultiMode && recipientsWithWallet.length > 20 ? 'text-destructive' : 'text-amber-700'}>
             {isMultiMode
-              ? `Bạn sắp ký ${recipientsWithWallet.length} giao dịch liên tiếp trong ví — không thể hoàn tác.`
+              ? (language === 'vi' ? `Bạn sắp ký ${recipientsWithWallet.length} giao dịch liên tiếp trong ví — không thể hoàn tác.` : `You are about to sign ${recipientsWithWallet.length} consecutive transactions in your wallet — this cannot be undone.`)
               : t('singleSendWarning')
             }
           </p>
           {isMultiMode && recipientsWithWallet.length > 20 && (
             <p className="text-destructive/80 font-normal">
-              Hãy chuẩn bị bấm "Confirm" {recipientsWithWallet.length} lần. Không đóng dialog giữa chừng.
+              {language === 'vi' ? <>Hãy chuẩn bị bấm "Confirm" {recipientsWithWallet.length} lần. Không đóng dialog giữa chừng.</> : <>Be ready to tap "Confirm" {recipientsWithWallet.length} times. Do not close the dialog midway.</>}
             </p>
           )}
         </div>
@@ -292,7 +292,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                 className="w-full gap-2 border-primary/40 text-primary hover:bg-primary/10"
               >
                 <Smartphone className="w-4 h-4" />
-                Mở lại app ví để xác nhận
+                {language === 'vi' ? 'Mở lại app ví để xác nhận' : 'Reopen wallet app to confirm'}
               </Button>
             )}
 
@@ -305,7 +305,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                 className="w-full gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
               >
                 <X className="w-4 h-4" />
-                {t('cancel') || 'Huỷ giao dịch'} — Ví không phản hồi?
+                {t('cancel') || (language === 'vi' ? 'Huỷ giao dịch' : 'Cancel transaction')} — {language === 'vi' ? 'Ví không phản hồi?' : 'Wallet not responding?'}
               </Button>
             )}
 

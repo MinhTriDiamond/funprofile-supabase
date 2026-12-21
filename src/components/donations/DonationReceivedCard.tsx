@@ -32,6 +32,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import receiptTopB64 from '@/assets/donations/receipt2-top.b64.txt?raw';
 import receiptTopFullB64 from '@/assets/donations/receipt2-topfull.b64.txt?raw';
+import receiptTopFullEnB64 from '@/assets/donations/receipt2-topfull-en.b64.txt?raw';
 import receiptBannerB64 from '@/assets/donations/receipt2-banner.b64.txt?raw';
 import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
 import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
@@ -43,6 +44,7 @@ import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
 // swap for real .webp imports when the team adds the files to the repo.
 const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
 const RECEIPT_TOP_FULL = `data:image/webp;base64,${receiptTopFullB64}`;
+const RECEIPT_TOP_FULL_EN = `data:image/webp;base64,${receiptTopFullEnB64}`;
 const RECEIPT_BANNER = `data:image/webp;base64,${receiptBannerB64}`;
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
@@ -276,14 +278,14 @@ export const DonationReceivedCard = ({
                 Real title + receipt code overlay the clean centre. */}
             <div className="relative px-3 pt-1">
               <img
-                src={RECEIPT_TOP_FULL}
-                alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
+                src={language === 'vi' ? RECEIPT_TOP_FULL : RECEIPT_TOP_FULL_EN}
+                alt={language === 'vi' ? 'QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng' : 'GIFTS FROM FATHER UNIVERSE & ANGEL CAMLY — Give love, Receive energy'}
                 className="w-full h-auto block"
                 style={{ filter: 'saturate(1.12)' }}
               />
               <div className="absolute inset-x-0 top-[38.5%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
-                  FUN Profile – Biên Nhận Tặng
+                  {language === 'vi' ? 'FUN Profile – Biên Nhận Tặng' : 'FUN Profile – Gift Receipt'}
                 </div>
                 <div
                   className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
@@ -444,7 +446,7 @@ export const DonationReceivedCard = ({
               className="mx-8 mt-2.5 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
-              <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
+              <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>{language === 'vi' ? '🎁 Trao sung túc – Nhận hạnh phúc 🎁' : '🎁 Give abundance – Receive happiness 🎁'}</div>
             </div>
 
             {/* Actions over the lotus scenery */}
