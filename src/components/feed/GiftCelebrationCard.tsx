@@ -375,8 +375,8 @@ const GiftCelebrationCardComponent = ({
 
       {/* Castle banner - mau gift card Ai Van chot 21/12 */}
       <div className="relative h-32 sm:h-36 overflow-hidden">
-        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" style={isEmeraldVariant ? { filter: 'hue-rotate(55deg) saturate(1.25) brightness(0.92)' } : undefined} />
-        {isEmeraldVariant && <div className="absolute inset-0 bg-emerald-700/35 mix-blend-multiply" />}
+        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" style={isEmeraldVariant ? { filter: 'saturate(1.15) brightness(0.95)' } : undefined} />
+        {isEmeraldVariant && <div className="absolute inset-0 bg-emerald-600/45 mix-blend-overlay" />}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
         <div className="absolute top-2 left-3 text-left text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
           🎁 Khoảnh Khắc Trao Quà
