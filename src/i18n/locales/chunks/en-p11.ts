@@ -257,7 +257,7 @@ const chunk = {
   cptQuickFeeling: 'Quick reactions',
   pvsEveryoneCanSee: 'Everyone can see this post',
   gttCongratsPrefix: '🎁 Congratulations ',
-  gttReceivedFrom: ' received a gift from Cha Fath Uni and Bé Angel Camly Dương ',
+  gttReceivedFrom: ' received a gift from Father Universe & Angel Camly ',
   gttViaChannel: ' via channel ',
   gttQueueSuffix: ' commands waiting',
   vprCompleted: 'Completed!',

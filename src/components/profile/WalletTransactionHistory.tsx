@@ -46,21 +46,21 @@ interface Props {
 
 const TOKEN_ORDER = GIFT_TOKEN_DISPLAY_ORDER;
 
-function formatDate(ts: string) {
+function formatDate(ts: string, language: string = 'vi') {
   const date = new Date(ts);
-  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function formatTime(ts: string) {
+function formatTime(ts: string, language: string = 'vi') {
   const date = new Date(ts);
-  return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString(language === 'vi' ? 'vi-VN' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatAmount(num: number): string {
+function formatAmount(num: number, language: string = 'vi'): string {
   if (num === 0) return '0';
   if (num < 0.0001) return num.toFixed(8);
   if (num < 1) return num.toFixed(4);
-  return num.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  return num.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 4 });
 }
 
 function StatusBadge({ status, t }: { status: string; t: (key: any) => string }) {
@@ -78,7 +78,7 @@ function TokenLogo({ symbol }: { symbol: string }) {
 }
 
 function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { summary: DonationSummary; activeFilter: DonationFilter; tokenFilter: string; onTokenClick: (sym: string) => void }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const allTokens = new Set<string>();
   const showReceived = activeFilter === 'all' || activeFilter === 'received';
   const showSent = activeFilter === 'all' || activeFilter === 'sent';
@@ -91,7 +91,7 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
   const orderedTokens = [...tokens, ...extraTokens];
 
   if (orderedTokens.length === 0) {
-    return <p className="text-xs text-muted-foreground text-center py-4">Chưa có giao dịch nào</p>;
+    return <p className="text-xs text-muted-foreground text-center py-4">{language === 'vi' ? 'Chưa có giao dịch nào' : 'No transactions yet'}</p>;
   }
 
   return (
@@ -110,7 +110,7 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
                     >
                       {t('historyTotalReceivedCol')}
                     </TableHead>
-                    <TableHead className="text-sm font-bold text-green-600 text-right px-2 py-1.5 whitespace-nowrap">Lệnh</TableHead>
+                    <TableHead className="text-sm font-bold text-green-600 text-right px-2 py-1.5 whitespace-nowrap">{language === 'vi' ? 'Lệnh' : 'Orders'}</TableHead>
                   </>
                 )}
                 {showSent && (
@@ -121,7 +121,7 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
                     >
                       {t('historyTotalSentCol')}
                     </TableHead>
-                    <TableHead className="text-sm font-bold text-red-600 text-right px-2 py-1.5 whitespace-nowrap">Lệnh</TableHead>
+                    <TableHead className="text-sm font-bold text-red-600 text-right px-2 py-1.5 whitespace-nowrap">{language === 'vi' ? 'Lệnh' : 'Orders'}</TableHead>
                   </>
                 )}
               </TableRow>
@@ -149,7 +149,7 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
                     {showReceived && (
                       <>
                         <TableCell className="text-right px-2 py-1 whitespace-nowrap">
-                          <span className="text-sm font-semibold text-green-600">{formatAmount(recv?.amount ?? 0)}</span>
+                          <span className="text-sm font-semibold text-green-600">{formatAmount(recv?.amount ?? 0, language)}</span>
                         </TableCell>
                         <TableCell className="text-right px-2 py-1 whitespace-nowrap">
                           <span className="text-sm font-semibold text-green-600">{recv?.count ?? 0}</span>
@@ -159,7 +159,7 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
                     {showSent && (
                       <>
                         <TableCell className="text-right px-2 py-1 whitespace-nowrap">
-                          <span className="text-sm font-semibold text-red-600">{formatAmount(sent?.amount ?? 0)}</span>
+                          <span className="text-sm font-semibold text-red-600">{formatAmount(sent?.amount ?? 0, language)}</span>
                         </TableCell>
                         <TableCell className="text-right px-2 py-1 whitespace-nowrap">
                           <span className="text-sm font-semibold text-red-600">{sent?.count ?? 0}</span>
@@ -179,14 +179,14 @@ function SummaryTable({ summary, activeFilter, tokenFilter, onTokenClick }: { su
           {showReceived && (
             <div className="flex items-center gap-1">
               <ArrowDownLeft className="w-3.5 h-3.5 text-green-600" />
-              <span className="text-sm text-muted-foreground">Nhận:</span>
+              <span className="text-sm text-muted-foreground">{language === 'vi' ? 'Nhận:' : 'Received:'}</span>
               <span className="text-sm font-bold text-green-600">{summary.receivedCount}</span>
             </div>
           )}
           {showSent && (
             <div className="flex items-center gap-1">
               <ArrowUpRight className="w-3.5 h-3.5 text-red-600" />
-              <span className="text-sm text-muted-foreground">Gửi:</span>
+              <span className="text-sm text-muted-foreground">{language === 'vi' ? 'Gửi:' : 'Sent:'}</span>
               <span className="text-sm font-bold text-red-600">{summary.sentCount}</span>
             </div>
           )}
@@ -266,6 +266,7 @@ function UserBreakdownSection({
   userFilter: string | null;
   onUserClick: (userId: string | null) => void;
 }) {
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -274,7 +275,7 @@ function UserBreakdownSection({
 
   const fmtTokenSum = (byToken: Record<string, number>) => {
     return Object.entries(byToken)
-      .map(([sym, amt]) => `${formatAmount(amt)} ${sym}`)
+      .map(([sym, amt]) => `${formatAmount(amt, language)} ${sym}`)
       .join(', ');
   };
 
@@ -293,7 +294,7 @@ function UserBreakdownSection({
           <Button variant="ghost" size="sm" className="w-full flex items-center justify-between h-8 px-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4" />
-              <span>Thống kê theo người dùng ({userStats.length})</span>
+              <span>{language === 'vi' ? 'Thống kê theo người dùng' : 'Stats by user'} ({userStats.length})</span>
             </div>
             {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>
@@ -304,14 +305,14 @@ function UserBreakdownSection({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo tên hoặc username..."
+              placeholder={language === 'vi' ? 'Tìm theo tên hoặc username...' : 'Search by name or username...'}
               className="w-full h-8 px-3 pr-8 text-sm rounded-md border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label="Xóa tìm kiếm"
+                aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -320,7 +321,7 @@ function UserBreakdownSection({
           <div className="space-y-1.5 max-h-[180px] overflow-y-auto">
             {filteredStats.length === 0 ? (
               <div className="text-xs text-muted-foreground text-center py-3">
-                Không tìm thấy người dùng phù hợp
+                {language === 'vi' ? 'Không tìm thấy người dùng phù hợp' : 'No matching users found'}
               </div>
             ) : filteredStats.map(u => {
               const isSelected = userFilter === u.userId;
@@ -339,7 +340,7 @@ function UserBreakdownSection({
                   <button
                     onClick={(e) => { e.stopPropagation(); u.username && navigate(`/${u.username}`); }}
                     className="flex-shrink-0 hover:opacity-80"
-                    title="Xem trang cá nhân"
+                    title={language === 'vi' ? 'Xem trang cá nhân' : 'View profile'}
                   >
                     <Avatar className="w-8 h-8">
                       {u.avatarUrl && <AvatarImage src={u.avatarUrl} />}
@@ -353,7 +354,7 @@ function UserBreakdownSection({
                       </span>
                       {isSelected && (
                         <Badge variant="default" className="text-[10px] px-1.5 py-0 h-4 bg-primary/90">
-                          Đang xem
+                          {language === 'vi' ? 'Đang xem' : 'Viewing'}
                         </Badge>
                       )}
                     </div>
@@ -361,26 +362,26 @@ function UserBreakdownSection({
                       {u.sentCount > 0 && (
                         <span>
                           <ArrowUpRight className="w-3 h-3 inline text-red-500 mr-0.5" />
-                          Tặng: {u.sentCount} lệnh ({fmtTokenSum(u.sentByToken)})
+                          {language === 'vi' ? `Tặng: ${u.sentCount} lệnh` : `Sent: ${u.sentCount} orders`} ({fmtTokenSum(u.sentByToken)})
                         </span>
                       )}
                       {u.receivedCount > 0 && (
                         <span>
                           <ArrowDownLeft className="w-3 h-3 inline text-green-500 mr-0.5" />
-                          Nhận: {u.receivedCount} lệnh ({fmtTokenSum(u.receivedByToken)})
+                          {language === 'vi' ? `Nhận: ${u.receivedCount} lệnh` : `Received: ${u.receivedCount} orders`} ({fmtTokenSum(u.receivedByToken)})
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0 mt-0.5">
                     <Badge variant="secondary" className="text-xs">
-                      {u.totalCount} lệnh
+                      {language === 'vi' ? `${u.totalCount} lệnh` : `${u.totalCount} orders`}
                     </Badge>
                     <span className={cn(
                       "text-[10px] font-medium",
                       isSelected ? "text-primary" : "text-muted-foreground"
                     )}>
-                      {isSelected ? "✕ Bỏ lọc" : "👁 Xem chi tiết"}
+                      {isSelected ? (language === 'vi' ? "✕ Bỏ lọc" : "✕ Clear filter") : (language === 'vi' ? "👁 Xem chi tiết" : "👁 View details")}
                     </span>
                   </div>
                 </div>
@@ -412,7 +413,7 @@ function shortenAddress(addr: string) {
 }
 
 function TransferCard({ d }: { d: DonationRecord }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const explorerUrl = getBscScanBaseUrl(d.chain_id);
   const isIn = d.direction === 'in';
   const tokenLabel = getGiftTokenLabel(d.token_symbol, d.chain_id);
@@ -430,7 +431,7 @@ function TransferCard({ d }: { d: DonationRecord }) {
       <div className="flex items-center justify-between text-sm">
         <div className="flex items-center gap-1.5">
           <TokenLogo symbol={tokenLabel} />
-          <span className="font-bold">{Number(d.amount).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} {tokenLabel}</span>
+          <span className="font-bold">{Number(d.amount).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 6 })} {tokenLabel}</span>
         </div>
       </div>
 
@@ -449,7 +450,7 @@ function TransferCard({ d }: { d: DonationRecord }) {
       )}
 
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">{formatDate(d.created_at)} {formatTime(d.created_at)}</span>
+        <span className="text-muted-foreground">{formatDate(d.created_at, language)} {formatTime(d.created_at, language)}</span>
       </div>
 
       {d.tx_hash && (
@@ -462,7 +463,7 @@ function TransferCard({ d }: { d: DonationRecord }) {
 }
 
 function SwapCard({ d }: { d: DonationRecord }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const explorerUrl = getBscScanBaseUrl(d.chain_id);
   const fromLabel = getGiftTokenLabel(d.from_symbol || d.token_symbol, d.chain_id);
   const toLabel = getGiftTokenLabel(d.to_symbol || d.token_symbol, d.chain_id);
@@ -479,17 +480,17 @@ function SwapCard({ d }: { d: DonationRecord }) {
       <div className="flex items-center gap-2 text-sm">
         <div className="flex items-center gap-1.5">
           <TokenLogo symbol={fromLabel} />
-          <span className="font-bold">{Number(d.from_amount).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} {fromLabel}</span>
+          <span className="font-bold">{Number(d.from_amount).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 6 })} {fromLabel}</span>
         </div>
         <span className="text-muted-foreground">→</span>
         <div className="flex items-center gap-1.5">
           <TokenLogo symbol={toLabel} />
-          <span className="font-bold">{Number(d.to_amount).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} {toLabel}</span>
+          <span className="font-bold">{Number(d.to_amount).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 6 })} {toLabel}</span>
         </div>
       </div>
 
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">{formatDate(d.created_at)} {formatTime(d.created_at)}</span>
+        <span className="text-muted-foreground">{formatDate(d.created_at, language)} {formatTime(d.created_at, language)}</span>
       </div>
 
       {d.tx_hash && (
@@ -504,7 +505,7 @@ function SwapCard({ d }: { d: DonationRecord }) {
 const MSG_TRUNCATE_LENGTH = 80;
 
 function CollapsibleMessage({ message }: { message: string }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const isLong = message.length > MSG_TRUNCATE_LENGTH;
 
@@ -520,7 +521,7 @@ function CollapsibleMessage({ message }: { message: string }) {
             onClick={(e) => { e.stopPropagation(); setExpanded(prev => !prev); }}
             className="ml-1 text-primary hover:text-primary/80 font-medium inline-flex items-center gap-0.5"
           >
-            {expanded ? (<>Thu gọn <ChevronUp className="w-3 h-3" /></>) : (<>Xem thêm <ChevronDown className="w-3 h-3" /></>)}
+            {expanded ? (<>{language === 'vi' ? 'Thu gọn' : 'Show less'} <ChevronUp className="w-3 h-3" /></>) : (<>{language === 'vi' ? 'Xem thêm' : 'Show more'} <ChevronDown className="w-3 h-3" /></>)}
           </button>
         )}
       </div>
@@ -529,7 +530,7 @@ function CollapsibleMessage({ message }: { message: string }) {
 }
 
 function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId: string; walletLabelMap: Map<string, string> }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [showCard, setShowCard] = useState(false);
   const isTransfer = d.type === 'transfer';
@@ -577,12 +578,12 @@ function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId
           <Badge variant="outline" className={isSent ? 'border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30 text-xs' : 'border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30 text-xs'}>
             {isSent ? <ArrowUpRight className="w-3 h-3 mr-0.5" /> : <ArrowDownLeft className="w-3 h-3 mr-0.5" />}
             {isTransfer && !transferResolvedInternal
-              ? (isSent ? 'Chuyển ví' : 'Nhận ví ngoài')
+              ? (isSent ? (language === 'vi' ? 'Chuyển ví' : 'Sent to wallet') : (language === 'vi' ? 'Nhận ví ngoài' : 'Received from external wallet'))
               : (isSent ? t('donatedLabel') : t('receivedBadge'))}
           </Badge>
           {isExternal && (
             <Badge variant="secondary" className="bg-orange-100 text-orange-700 border-orange-200 text-[10px] px-1 py-0">
-              Ví ngoài
+              {t('externalWallet')}
             </Badge>
           )}
         </div>
@@ -591,7 +592,7 @@ function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId
           <button
             onClick={(e) => { e.stopPropagation(); setShowCard(true); }}
             className="flex items-center gap-1 text-[10px] font-semibold text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 rounded-full px-2 py-0.5 transition-colors"
-            title="Xem biên nhận"
+            title={language === 'vi' ? 'Xem biên nhận' : 'View receipt'}
           >
             <Receipt className="w-3 h-3" />
             Card
@@ -623,7 +624,7 @@ function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId
                     {shortenAddress(d.sender_address)} <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : (
-                  <span className="text-xs font-medium text-muted-foreground">Ví ngoài</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t('externalWallet')}</span>
                 )}
               </div>
             </div>
@@ -644,11 +645,11 @@ function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId
           />
         </div>
 
-        <span className="font-bold whitespace-nowrap text-red-600 text-sm mx-auto">{Number(d.amount).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} {tokenLabel}</span>
+        <span className="font-bold whitespace-nowrap text-red-600 text-sm mx-auto">{Number(d.amount).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 6 })} {tokenLabel}</span>
 
         <div className="flex items-center gap-2 whitespace-nowrap ml-auto">
-          <span className="text-sm font-medium text-primary">{formatTime(d.created_at)}</span>
-          <span className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">{formatDate(d.created_at)}</span>
+          <span className="text-sm font-medium text-primary">{formatTime(d.created_at, language)}</span>
+          <span className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">{formatDate(d.created_at, language)}</span>
           {d.tx_hash && (
             <a href={`${explorerUrl}/tx/${d.tx_hash}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-0.5">
               Tx: {d.tx_hash.slice(0, 6)}...{d.tx_hash.slice(-4)} <ExternalLink className="w-3 h-3" />
@@ -664,7 +665,7 @@ function DonationCard({ d, userId, walletLabelMap }: { d: DonationRecord; userId
 }
 
 export function WalletTransactionHistory({ userId, walletAddress, userDisplayName, userAvatarUrl, username, userCreatedAt }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
@@ -761,7 +762,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
           <DialogHeader>
             <DialogTitle className="flex items-center justify-center gap-1.5 text-xl uppercase tracking-wider font-extrabold w-full" style={{ color: '#2E7D32', textShadow: '0 1px 2px rgba(46,125,50,0.2)' }}>
               <Clock className="w-5 h-5" style={{ color: '#2E7D32' }} />
-              Lịch sử giao dịch cá nhân
+              {language === 'vi' ? 'Lịch sử giao dịch cá nhân' : 'Personal transaction history'}
             </DialogTitle>
             <DialogDescription className="sr-only">{t('personalTxHistoryDesc')}</DialogDescription>
           </DialogHeader>
@@ -780,7 +781,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
                 <SelectValue placeholder="Token" />
               </SelectTrigger>
               <SelectContent className="z-[9999]">
-                <SelectItem value="all">Tất cả</SelectItem>
+                <SelectItem value="all">{language === 'vi' ? 'Tất cả' : 'All'}</SelectItem>
                 {TOKEN_ORDER.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -792,23 +793,23 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
                     {userFilter
                       ? (() => {
                           const u = userStats.find(x => x.userId === userFilter);
-                          return u ? (u.displayName || u.username || '?') : 'Người dùng';
+                          return u ? (u.displayName || u.username || '?') : (language === 'vi' ? 'Người dùng' : 'User');
                         })()
-                      : 'Tất cả người dùng'}
+                      : (language === 'vi' ? 'Tất cả người dùng' : 'All users')}
                   </span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-[280px] p-0 z-[10000]" align="start" side="bottom" sideOffset={4} collisionPadding={8}>
                 <Command className="flex flex-col max-h-[320px]">
                   <div className="sticky top-0 bg-popover z-10 border-b">
-                    <CommandInput placeholder="Tìm tên hoặc username..." className="h-9" />
+                    <CommandInput placeholder={language === 'vi' ? 'Tìm tên hoặc username...' : 'Search name or username...'} className="h-9" />
                   </div>
                   <CommandList className="max-h-[260px] overflow-y-auto">
-                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                    <CommandEmpty>{language === 'vi' ? 'Không tìm thấy.' : 'Not found.'}</CommandEmpty>
                     <CommandGroup>
                       <CommandItem value="__all__" onSelect={() => setUserFilter(null)}>
                         <Check className={cn("mr-2 h-4 w-4", !userFilter ? "opacity-100" : "opacity-0")} />
-                        Tất cả người dùng
+                        {language === 'vi' ? 'Tất cả người dùng' : 'All users'}
                       </CommandItem>
                       {userStats.map(u => {
                         const name = u.displayName || u.username || '?';
@@ -820,7 +821,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
                           >
                             <Check className={cn("mr-2 h-4 w-4", userFilter === u.userId ? "opacity-100" : "opacity-0")} />
                             <span className="truncate flex-1">{name}</span>
-                            <span className="text-xs text-muted-foreground ml-2">{u.totalCount} lệnh</span>
+                            <span className="text-xs text-muted-foreground ml-2">{language === 'vi' ? `${u.totalCount} lệnh` : `${u.totalCount} orders`}</span>
                           </CommandItem>
                         );
                       })}
@@ -836,13 +837,13 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
                 getRows={() => mapDonationsToRows(filteredDonations, userId)}
 
                 meta={{
-                  title: `Lịch sử giao dịch — ${userDisplayName ?? username ?? ''}`,
-                  userDisplayName: userDisplayName ?? username ?? 'Người dùng',
+                  title: language === 'vi' ? `Lịch sử giao dịch — ${userDisplayName ?? username ?? ''}` : `Transaction history — ${userDisplayName ?? username ?? ''}`,
+                  userDisplayName: userDisplayName ?? username ?? (language === 'vi' ? 'Người dùng' : 'User'),
                   userWalletAddress: walletAddress,
                   dateRangeLabel:
                     fromDate || toDate
                       ? `${fromDate ? format(fromDate, 'dd/MM/yyyy') : '…'} → ${toDate ? format(toDate, 'dd/MM/yyyy') : '…'}`
-                      : 'Toàn bộ',
+                      : (language === 'vi' ? 'Toàn bộ' : 'All time'),
                   isOwner: false,
                   surface: 'profile_history',
                   filterParams: {
@@ -863,7 +864,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
                 className="h-7 w-7"
                 onClick={() => { fetchDonations(1); fetchSummary(); }}
                 disabled={loading}
-                title="Làm mới"
+                title={language === 'vi' ? 'Làm mới' : 'Refresh'}
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </Button>
@@ -928,7 +929,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
               <div className="flex items-center gap-1.5 py-1 px-1">
                 <Badge variant="secondary" className="flex items-center gap-1 text-xs">
                   <Users className="w-3 h-3" />
-                  Đang lọc: @{filterName || '?'}
+                  {language === 'vi' ? 'Đang lọc' : 'Filtering'}: @{filterName || '?'}
                   <button onClick={() => setUserFilter(null)} className="ml-1 hover:text-destructive">
                     <X className="w-3 h-3" />
                   </button>
@@ -948,12 +949,12 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
               {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
             </div>
           ) : filteredDonations.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Không có giao dịch nào</p>
+            <p className="text-center text-muted-foreground py-8">{language === 'vi' ? 'Không có giao dịch nào' : 'No transactions'}</p>
           ) : (
             <>
               {userFilter && (
                 <p className="text-xs text-muted-foreground px-1 pb-2">
-                  Chỉ hiển thị giao dịch tặng/nhận với người dùng này (ẩn swap & transfer ví ngoài).
+                  {language === 'vi' ? 'Chỉ hiển thị giao dịch tặng/nhận với người dùng này (ẩn swap & transfer ví ngoài).' : 'Showing only gift transactions with this user (swaps & external wallet transfers hidden).'}
                 </p>
               )}
               <div className="space-y-2">
@@ -968,7 +969,7 @@ export function WalletTransactionHistory({ userId, walletAddress, userDisplayNam
               {hasMore && !loading && (
                 <div className="flex justify-center mt-4 pb-2">
                   <Button variant="outline" onClick={loadMore} size="sm">
-                    Tải thêm
+                    {language === 'vi' ? 'Tải thêm' : 'Load more'}
                   </Button>
                 </div>
               )}

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DonationReceivedCard, DonationReceivedData } from "./DonationReceivedCard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getGiftTokenLabel } from "@/lib/giftTokenLabel";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 type RawDonation = {
   id: string;
@@ -41,6 +42,9 @@ const FIELDS =
   "id, recipient_id, status, card_viewed_at, amount, token_symbol, chain_id, sender_id, sender_address, is_external, message, tx_hash, created_at";
 
 export const DonationReceivedNotification = () => {
+  const { language } = useLanguage();
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const { userId } = useCurrentUser();
   const [current, setCurrent] = useState<{ owner: string; data: DonationReceivedData } | null>(
     null,
@@ -99,7 +103,7 @@ export const DonationReceivedNotification = () => {
           (next.sender_address
             ? `${next.sender_address.slice(0, 6)}...${next.sender_address.slice(-4)}`
             : "FUN Profile");
-        const recipientUsername = recipient.data?.username || recipient.data?.full_name || "Bạn";
+        const recipientUsername = recipient.data?.username || recipient.data?.full_name || (languageRef.current === "vi" ? "Bạn" : "You");
         showing = next;
         setCurrent({
           owner: userId,

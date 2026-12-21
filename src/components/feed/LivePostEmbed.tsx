@@ -35,7 +35,7 @@ interface LivePostEmbedProps {
 
 export const LivePostEmbed = ({ metadata, hostName, postId, resolvedLiveSessionId }: LivePostEmbedProps) => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const frameRef = useRef<HTMLDivElement>(null);
   const sessionId = resolvedLiveSessionId || metadata.live_session_id || null;
   const viewerCount = metadata.viewer_count ?? 0;
@@ -242,7 +242,7 @@ export const LivePostEmbed = ({ metadata, hostName, postId, resolvedLiveSessionI
       {floating && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/45">
           <span className="rounded-full bg-black/65 px-4 py-2 text-sm font-semibold text-white backdrop-blur-sm">
-            Dang phat o cua so noi
+            {language === 'vi' ? 'Dang phat o cua so noi' : 'Playing in floating window'}
           </span>
         </div>
       )}
@@ -341,7 +341,7 @@ export const LivePostEmbed = ({ metadata, hostName, postId, resolvedLiveSessionI
               type="button"
               className="absolute right-2 top-2 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
               onClick={() => setFloating(false)}
-              aria-label="Dong cua so noi"
+              aria-label={language === 'vi' ? 'Dong cua so noi' : 'Close floating window'}
             >
               <X className="h-4 w-4" />
             </button>
@@ -350,7 +350,7 @@ export const LivePostEmbed = ({ metadata, hostName, postId, resolvedLiveSessionI
               className="absolute left-3 top-3 z-30 rounded-full bg-black/65 px-3 py-1 text-xs font-semibold text-white"
               onClick={handleWatchLive}
             >
-              Xem live
+              {language === 'vi' ? 'Xem live' : 'Watch live'}
             </button>
             <LiveViewerControls
               muted={muted}

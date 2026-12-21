@@ -95,17 +95,17 @@ function extractUsernameFromUrl(
 }
 
 /** Validate amount string: phải là số dương hữu hạn. */
-function validateAmount(amount: string | undefined): { valid: boolean; reason?: string } {
+function validateAmount(amount: string | undefined, language: string = 'vi'): { valid: boolean; reason?: string } {
   if (amount === undefined || amount === '') return { valid: true };
   const n = parseFloat(amount);
   if (!Number.isFinite(n) || n <= 0) {
-    return { valid: false, reason: `Số tiền không hợp lệ ("${amount}")` };
+    return { valid: false, reason: language === 'vi' ? `Số tiền không hợp lệ ("${amount}")` : `Invalid amount ("${amount}")` };
   }
   return { valid: true };
 }
 
 /** Split a free-form paste into tokens (1 token per recipient, optional amount after comma). */
-export function tokenize(input: string): ParsedToken[] {
+export function tokenize(input: string, language: string = 'vi'): ParsedToken[] {
   if (!input?.trim()) return [];
   const rawLines = input.split(/\n/);
   const tokens: ParsedToken[] = [];
@@ -119,14 +119,14 @@ export function tokenize(input: string): ParsedToken[] {
         if (parts.length === 0) continue;
         const id = parts[0];
         const amount = parts[1];
-        tokens.push(classify(id, amount, lineNo));
+        tokens.push(classify(id, amount, lineNo, language));
       } else {
         // Tránh tách URL theo khoảng trắng → giữ nguyên 1 token nếu trông như URL.
         if (/^https?:\/\//i.test(line) || /^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(line)) {
-          tokens.push(classify(line, undefined, lineNo));
+          tokens.push(classify(line, undefined, lineNo, language));
         } else {
           const pieces = line.split(/\s+/).map(p => p.trim()).filter(Boolean);
-          for (const piece of pieces) tokens.push(classify(piece, undefined, lineNo));
+          for (const piece of pieces) tokens.push(classify(piece, undefined, lineNo, language));
         }
       }
     }
@@ -134,8 +134,8 @@ export function tokenize(input: string): ParsedToken[] {
   return tokens;
 }
 
-function classify(raw: string, amount: string | undefined, lineNo: number): ParsedToken {
-  const amtCheck = validateAmount(amount);
+function classify(raw: string, amount: string | undefined, lineNo: number, language: string = 'vi'): ParsedToken {
+  const amtCheck = validateAmount(amount, language);
   if (!amtCheck.valid) {
     return { raw, kind: 'invalid', amount, lineNo, invalidReason: amtCheck.reason };
   }
@@ -149,7 +149,7 @@ function classify(raw: string, amount: string | undefined, lineNo: number): Pars
         kind: 'invalid',
         amount,
         lineNo,
-        invalidReason: `Đây là trang hệ thống ("/${urlMatch.reservedRoute}"), không phải username`,
+        invalidReason: language === 'vi' ? `Đây là trang hệ thống ("/${urlMatch.reservedRoute}"), không phải username` : `This is a system page ("/${urlMatch.reservedRoute}"), not a username`,
       };
     }
     if (urlMatch.username) {
@@ -168,7 +168,7 @@ function classify(raw: string, amount: string | undefined, lineNo: number): Pars
     kind: 'invalid',
     amount,
     lineNo,
-    invalidReason: 'Không nhận dạng được — không phải @username, link profile hoặc địa chỉ 0x',
+    invalidReason: language === 'vi' ? 'Không nhận dạng được — không phải @username, link profile hoặc địa chỉ 0x' : 'Not recognized — not a @username, profile link, or 0x address',
   };
 }
 
@@ -177,6 +177,7 @@ export async function resolveBulkTokens(
   tokens: ParsedToken[],
   senderUserId: string | null,
   existingRecipients: ResolvedRecipient[] = [],
+  language: string = 'vi',
 ): Promise<BulkParseResult> {
   const result: BulkParseResult = {
     resolved: [],
@@ -210,7 +211,7 @@ export async function resolveBulkTokens(
       result.invalid.push({
         raw: t.raw,
         lineNo: t.lineNo,
-        reason: t.invalidReason || 'Không hợp lệ',
+        reason: t.invalidReason || (language === 'vi' ? 'Không hợp lệ' : 'Invalid'),
       });
       continue;
     }
@@ -220,7 +221,7 @@ export async function resolveBulkTokens(
         result.duplicates.push({
           raw: '@' + key,
           lineNo: t.lineNo,
-          reason: `Đã có @${key} trong danh sách người nhận`,
+          reason: language === 'vi' ? `Đã có @${key} trong danh sách người nhận` : `@${key} is already in the recipient list`,
         });
         continue;
       }
@@ -229,7 +230,7 @@ export async function resolveBulkTokens(
         result.duplicates.push({
           raw: '@' + key,
           lineNo: t.lineNo,
-          reason: `Trùng @${key} với dòng ${firstLine} trong danh sách dán`,
+          reason: language === 'vi' ? `Trùng @${key} với dòng ${firstLine} trong danh sách dán` : `Duplicate @${key} with line ${firstLine} in the pasted list`,
         });
         continue;
       }
@@ -243,7 +244,7 @@ export async function resolveBulkTokens(
         result.duplicates.push({
           raw: short,
           lineNo: t.lineNo,
-          reason: `Đã có địa chỉ ví ${short} trong danh sách người nhận`,
+          reason: language === 'vi' ? `Đã có địa chỉ ví ${short} trong danh sách người nhận` : `Wallet address ${short} is already in the recipient list`,
         });
         continue;
       }
@@ -252,7 +253,7 @@ export async function resolveBulkTokens(
         result.duplicates.push({
           raw: short,
           lineNo: t.lineNo,
-          reason: `Trùng địa chỉ ví ${short} với dòng ${firstLine} trong danh sách dán`,
+          reason: language === 'vi' ? `Trùng địa chỉ ví ${short} với dòng ${firstLine} trong danh sách dán` : `Duplicate wallet address ${short} with line ${firstLine} in the pasted list`,
         });
         continue;
       }
@@ -303,7 +304,7 @@ export async function resolveBulkTokens(
       result.selfReferences.push({
         raw: displayRaw,
         lineNo,
-        reason: 'Tự gửi cho chính mình',
+        reason: language === 'vi' ? 'Tự gửi cho chính mình' : 'Sending to yourself',
       });
       return;
     }
@@ -312,7 +313,7 @@ export async function resolveBulkTokens(
       result.duplicates.push({
         raw: displayRaw,
         lineNo,
-        reason: `Đã có @${profile.username} trong danh sách người nhận`,
+        reason: language === 'vi' ? `Đã có @${profile.username} trong danh sách người nhận` : `@${profile.username} is already in the recipient list`,
       });
       return;
     }
@@ -320,7 +321,7 @@ export async function resolveBulkTokens(
       result.duplicates.push({
         raw: displayRaw,
         lineNo,
-        reason: `Trùng @${profile.username} (đã xuất hiện ở dòng trước trong batch)`,
+        reason: language === 'vi' ? `Trùng @${profile.username} (đã xuất hiện ở dòng trước trong batch)` : `Duplicate @${profile.username} (already appeared on an earlier line in this batch)`,
       });
       return;
     }
@@ -328,7 +329,7 @@ export async function resolveBulkTokens(
       result.duplicates.push({
         raw: displayRaw,
         lineNo,
-        reason: `Trùng địa chỉ ví của @${profile.username} với người nhận đã có`,
+        reason: language === 'vi' ? `Trùng địa chỉ ví của @${profile.username} với người nhận đã có` : `Wallet address of @${profile.username} duplicates an existing recipient`,
       });
       return;
     }
@@ -337,7 +338,7 @@ export async function resolveBulkTokens(
       result.duplicates.push({
         raw: displayRaw,
         lineNo,
-        reason: `Trùng ví của @${profile.username} với dòng ${firstLine}`,
+        reason: language === 'vi' ? `Trùng ví của @${profile.username} với dòng ${firstLine}` : `Wallet of @${profile.username} duplicates line ${firstLine}`,
       });
       return;
     }
@@ -359,7 +360,7 @@ export async function resolveBulkTokens(
     const profile = usernameProfiles.get(u.token);
     const display = '@' + u.token;
     if (profile) pushResolved(profile, u.lineNo, display, u.amount);
-    else result.notFound.push({ raw: display, lineNo: u.lineNo, reason: 'Không tìm thấy user' });
+    else result.notFound.push({ raw: display, lineNo: u.lineNo, reason: language === 'vi' ? 'Không tìm thấy user' : 'User not found' });
   }
 
   for (const a of addresses) {
@@ -377,7 +378,7 @@ export async function resolveBulkTokens(
         result.duplicates.push({
           raw: display,
           lineNo: a.lineNo,
-          reason: `Trùng địa chỉ ví với dòng ${firstLine}`,
+          reason: language === 'vi' ? `Trùng địa chỉ ví với dòng ${firstLine}` : `Duplicate wallet address with line ${firstLine}`,
         });
         continue;
       }

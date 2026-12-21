@@ -9,16 +9,28 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ExternalLink, Gift, Loader2, X } from 'lucide-react';
 import { useGiftTransaction, type GiftTxStep } from '@/contexts/GiftTransactionContext';
+import { useLanguage } from '@/i18n/LanguageContext';
 
-const STEP_LABEL: Record<GiftTxStep, string> = {
-  idle: '',
-  connecting: 'Đang kết nối ví…',
-  signing: 'Đang chờ bạn ký trong ví…',
-  broadcasted: 'Đang xử lý giao dịch…',
-  confirming: 'Đang xử lý giao dịch…',
-  finalizing: 'Đang hoàn tất…',
-  success: 'Đã tặng thành công 🎁',
-  error: 'Giao dịch chưa hoàn tất',
+const STEP_LABEL: Record<GiftTxStep, { vi: string; en: string }> = {
+  idle: { vi: '', en: '' },
+  connecting: { vi: 'Đang kết nối ví…', en: 'Connecting wallet…' },
+  signing: { vi: 'Đang chờ bạn ký trong ví…', en: 'Waiting for you to sign in your wallet…' },
+  broadcasted: { vi: 'Đang xử lý giao dịch…', en: 'Processing transaction…' },
+  confirming: { vi: 'Đang xử lý giao dịch…', en: 'Processing transaction…' },
+  finalizing: { vi: 'Đang hoàn tất…', en: 'Finalizing…' },
+  success: { vi: 'Đã tặng thành công 🎁', en: 'Gift sent successfully 🎁' },
+  error: { vi: 'Giao dịch chưa hoàn tất', en: 'Transaction not completed' },
+};
+
+// Error titles set outside this folder (GiftTransactionContext / UnifiedGiftSendDialog)
+// arrive in Vietnamese; map the known ones for the English UI.
+const ERROR_TITLE_EN: Record<string, string> = {
+  'Giao dịch bị revert': 'Transaction reverted',
+  'Chưa nhận được hash giao dịch': 'Transaction hash not received yet',
+  'Giao dịch quá thời gian chờ': 'Transaction timed out',
+};
+const ERROR_DESC_EN: Record<string, string> = {
+  'Kiểm tra ví hoặc thử lại sau giây lát.': 'Check your wallet or try again in a moment.',
 };
 
 const STEP_PROGRESS: Record<GiftTxStep, number> = {
@@ -33,6 +45,7 @@ const STEP_PROGRESS: Record<GiftTxStep, number> = {
 };
 
 export function GiftStatusFloatingBar() {
+  const { language } = useLanguage();
   const { current, dismiss } = useGiftTransaction();
   if (!current || current.step === 'idle') return null;
 
@@ -70,17 +83,17 @@ export function GiftStatusFloatingBar() {
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Gift className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                Tặng <strong className="text-foreground">{current.amount} {current.tokenSymbol}</strong>
-                {current.recipientUsername ? <> cho <span className="text-foreground">@{current.recipientUsername}</span></> : null}
+                {language === 'vi' ? 'Tặng ' : 'Gifting '}<strong className="text-foreground">{current.amount} {current.tokenSymbol}</strong>
+                {current.recipientUsername ? <>{language === 'vi' ? ' cho ' : ' to '}<span className="text-foreground">@{current.recipientUsername}</span></> : null}
               </span>
             </div>
             <div className={`text-sm font-medium truncate ${
               isError ? 'text-destructive' : isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
             }`}>
-              {isError ? (current.errorTitle || STEP_LABEL.error) : STEP_LABEL[current.step]}
+              {isError ? (language === 'vi' ? (current.errorTitle || STEP_LABEL.error.vi) : (ERROR_TITLE_EN[current.errorTitle ?? ''] || current.errorTitle || STEP_LABEL.error.en)) : (language === 'vi' ? STEP_LABEL[current.step].vi : STEP_LABEL[current.step].en)}
             </div>
             {isError && current.errorDescription && (
-              <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{current.errorDescription}</p>
+              <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{language === 'vi' ? current.errorDescription : (ERROR_DESC_EN[current.errorDescription] || current.errorDescription)}</p>
             )}
           </div>
 
@@ -91,7 +104,7 @@ export function GiftStatusFloatingBar() {
                 variant="ghost"
                 className="h-8 w-8 p-0"
                 onClick={() => window.open(current.scanUrl!, '_blank', 'noopener')}
-                title="Xem trên blockchain explorer"
+                title={language === 'vi' ? 'Xem trên blockchain explorer' : 'View on blockchain explorer'}
               >
                 <ExternalLink className="h-4 w-4" />
               </Button>
@@ -101,8 +114,8 @@ export function GiftStatusFloatingBar() {
               variant="ghost"
               className="h-8 w-8 p-0"
               onClick={dismiss}
-              title="Đóng"
-              aria-label="Đóng thông báo giao dịch"
+              title={language === 'vi' ? 'Đóng' : 'Close'}
+              aria-label={language === 'vi' ? 'Đóng thông báo giao dịch' : 'Close transaction notification'}
             >
               <X className="h-4 w-4" />
             </Button>

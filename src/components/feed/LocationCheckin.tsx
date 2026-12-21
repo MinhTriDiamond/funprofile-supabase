@@ -15,16 +15,16 @@ interface LocationCheckinProps {
 
 // Popular locations for suggestions
 const POPULAR_LOCATIONS = [
-  { name: 'TP. Hồ Chí Minh', icon: '🏙️' },
-  { name: 'Hà Nội', icon: '🏛️' },
-  { name: 'Đà Nẵng', icon: '🏖️' },
-  { name: 'Nha Trang', icon: '🌊' },
-  { name: 'Đà Lạt', icon: '🌸' },
-  { name: 'Phú Quốc', icon: '🏝️' },
-  { name: 'Hội An', icon: '🏮' },
-  { name: 'Huế', icon: '🏯' },
-  { name: 'Vũng Tàu', icon: '⛱️' },
-  { name: 'Cần Thơ', icon: '🌾' },
+  { nameVi: 'TP. Hồ Chí Minh', nameEn: 'Ho Chi Minh City', icon: '🏙️' },
+  { nameVi: 'Hà Nội', nameEn: 'Hanoi', icon: '🏛️' },
+  { nameVi: 'Đà Nẵng', nameEn: 'Da Nang', icon: '🏖️' },
+  { nameVi: 'Nha Trang', nameEn: 'Nha Trang', icon: '🌊' },
+  { nameVi: 'Đà Lạt', nameEn: 'Da Lat', icon: '🌸' },
+  { nameVi: 'Phú Quốc', nameEn: 'Phu Quoc', icon: '🏝️' },
+  { nameVi: 'Hội An', nameEn: 'Hoi An', icon: '🏮' },
+  { nameVi: 'Huế', nameEn: 'Hue', icon: '🏯' },
+  { nameVi: 'Vũng Tàu', nameEn: 'Vung Tau', icon: '⛱️' },
+  { nameVi: 'Cần Thơ', nameEn: 'Can Tho', icon: '🌾' },
 ];
 
 export const LocationCheckin = ({
@@ -33,15 +33,18 @@ export const LocationCheckin = ({
   currentLocation,
   onSelectLocation,
 }: LocationCheckinProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [searchQuery, setSearchQuery] = useState(currentLocation || '');
   const [recentLocations] = useState<string[]>(() => {
     const saved = localStorage.getItem('recentLocations');
     return saved ? JSON.parse(saved) : [];
   });
 
+  const locationName = (loc: (typeof POPULAR_LOCATIONS)[number]) =>
+    language === 'vi' ? loc.nameVi : loc.nameEn;
   const filteredLocations = POPULAR_LOCATIONS.filter(loc =>
-    loc.name.toLowerCase().includes(searchQuery.toLowerCase())
+    loc.nameVi.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    loc.nameEn.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleSelectLocation = (location: string) => {
@@ -92,7 +95,7 @@ export const LocationCheckin = ({
           </div>
           
           {/* Custom location button */}
-          {searchQuery.trim() && !filteredLocations.some(l => l.name.toLowerCase() === searchQuery.toLowerCase()) && (
+          {searchQuery.trim() && !filteredLocations.some(l => locationName(l).toLowerCase() === searchQuery.toLowerCase()) && (
             <Button
               variant="outline"
               className="w-full mt-2 justify-start gap-2"
@@ -157,13 +160,13 @@ export const LocationCheckin = ({
                 filteredLocations.map((location, index) => (
                   <button
                     key={index}
-                    onClick={() => handleSelectLocation(location.name)}
+                    onClick={() => handleSelectLocation(locationName(location))}
                     className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-secondary transition-colors"
                   >
                     <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-lg">
                       {location.icon}
                     </div>
-                    <span className="font-medium">{location.name}</span>
+                    <span className="font-medium">{locationName(location)}</span>
                   </button>
                 ))
               ) : searchQuery ? (

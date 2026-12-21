@@ -72,7 +72,7 @@ export const ProfileHeader = ({
 }: ProfileHeaderProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [showBtcQR, setShowBtcQR] = useState(false);
   const { data: identityBadge } = useUserIdentityBadge(profile?.id);
   const lumiAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -120,7 +120,7 @@ export const ProfileHeader = ({
           <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
-              alt="Ảnh bìa Paradise"
+              alt={language === 'vi' ? 'Ảnh bìa Paradise' : 'Paradise cover photo'}
               className="w-full h-full object-cover object-center"
               skipTransform
               priority

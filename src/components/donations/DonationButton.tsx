@@ -25,6 +25,15 @@ const preloadGiftStack = () => {
   });
 };
 
+const WalletUpdateNotice = () => {
+  const { language } = useLanguage();
+  return (
+    <div className="fixed inset-x-4 bottom-20 z-[100] mx-auto max-w-sm rounded-xl border border-primary/20 bg-card p-4 text-sm text-card-foreground shadow-lg">
+      {language === 'vi' ? 'Tính năng ví đang cần cập nhật, vui lòng tải lại trang.' : 'The wallet feature needs an update. Please reload the page.'}
+    </div>
+  );
+};
+
 class DonationDialogBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
 
@@ -38,11 +47,7 @@ class DonationDialogBoundary extends Component<{ children: ReactNode }, { hasErr
 
   render() {
     if (this.state.hasError) {
-      return (
-        <div className="fixed inset-x-4 bottom-20 z-[100] mx-auto max-w-sm rounded-xl border border-primary/20 bg-card p-4 text-sm text-card-foreground shadow-lg">
-          Tính năng ví đang cần cập nhật, vui lòng tải lại trang.
-        </div>
-      );
+      return <WalletUpdateNotice />;
     }
 
     return this.props.children;
@@ -72,7 +77,7 @@ export const DonationButton = ({
   variant = 'default',
   className,
 }: DonationButtonProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const openDialog = useCallback(() => {
     preloadGiftStack();
@@ -99,7 +104,7 @@ export const DonationButton = ({
         <OptionalWeb3Provider
           rescueFallback={
             <div className="fixed inset-x-4 bottom-20 z-[100] mx-auto max-w-sm rounded-xl border border-primary/20 bg-card p-4 text-sm text-card-foreground shadow-lg">
-              Đang ở chế độ rescue. Tải lại bản mới để dùng ví.
+              {language === 'vi' ? 'Đang ở chế độ rescue. Tải lại bản mới để dùng ví.' : 'Rescue mode is on. Reload the latest version to use the wallet.'}
             </div>
           }
         >

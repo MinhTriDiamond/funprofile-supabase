@@ -1,8 +1,10 @@
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export interface CardTheme {
   id: string;
   name: string;
+  nameEn?: string;
   emoji: string;
   backgrounds: string[];
   textColor: string;
@@ -14,6 +16,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'celebration',
     name: 'Chúc mừng',
+    nameEn: 'Celebration',
     emoji: '🎉',
     backgrounds: [
       'linear-gradient(135deg, #fffef5 0%, #fff9e6 30%, #fff3cc 70%, #ffe4a0 100%)',
@@ -27,6 +30,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'gratitude',
     name: 'Tri ân',
+    nameEn: 'Gratitude',
     emoji: '🙏',
     backgrounds: [
       'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #a7f3d0 100%)',
@@ -40,6 +44,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'birthday',
     name: 'Sinh nhật',
+    nameEn: 'Birthday',
     emoji: '🎂',
     backgrounds: [
       'linear-gradient(135deg, #fff1f2 0%, #fecdd3 50%, #fda4af 100%)',
@@ -53,6 +58,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'love',
     name: 'Tình yêu',
+    nameEn: 'Love',
     emoji: '❤️',
     backgrounds: [
       'linear-gradient(135deg, #fff1f2 0%, #ffe4e6 50%, #fda4af 100%)',
@@ -66,6 +72,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'newyear',
     name: 'Năm mới',
+    nameEn: 'New Year',
     emoji: '🎊',
     backgrounds: [
       'linear-gradient(135deg, #fef2f2 0%, #fecaca 30%, #ffd700 100%)',
@@ -79,6 +86,7 @@ export const CARD_THEMES: CardTheme[] = [
   {
     id: 'family',
     name: 'Gia đình',
+    nameEn: 'Family',
     emoji: '👨‍👩‍👧‍👦',
     backgrounds: [
       'linear-gradient(135deg, #eef2ff 0%, #c7d2fe 50%, #a5b4fc 100%)',
@@ -104,9 +112,10 @@ export const CardThemeSelector = ({
   onSelectTheme,
   onSelectBackground,
 }: CardThemeSelectorProps) => {
+  const { language } = useLanguage();
   return (
     <div className="space-y-3">
-      <label className="text-sm font-medium text-muted-foreground block">Chủ đề card:</label>
+      <label className="text-sm font-medium text-muted-foreground block">{language === 'vi' ? 'Chủ đề card:' : 'Card theme:'}</label>
       
       {/* Theme chips */}
       <div className="flex flex-wrap gap-2">
@@ -123,14 +132,14 @@ export const CardThemeSelector = ({
             )}
           >
             <span>{theme.emoji}</span>
-            <span>{theme.name}</span>
+            <span>{language === 'vi' ? theme.name : (theme.nameEn ?? theme.name)}</span>
           </button>
         ))}
       </div>
 
       {/* Background options */}
       <div>
-        <label className="text-xs text-muted-foreground block mb-1.5">Chọn nền:</label>
+        <label className="text-xs text-muted-foreground block mb-1.5">{language === 'vi' ? 'Chọn nền:' : 'Choose background:'}</label>
         <div className="flex gap-2">
           {selectedTheme.backgrounds.map((bg, idx) => (
             <button

@@ -19,7 +19,7 @@ const formatTime = (sec: number) => {
 };
 
 const PopoverInner = ({ navigate }: { navigate: ReturnType<typeof useNavigate> }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(() => GA.getState().playing);
   const [volume, setVolume] = useState(() => GA.getState().volume);
   const [currentTrackId, setCurrentTrackId] = useState(() => GA.getState().currentTrackId);
@@ -78,7 +78,7 @@ const PopoverInner = ({ navigate }: { navigate: ReturnType<typeof useNavigate> }
       {/* Volume */}
       <div className="flex items-center gap-2">
         <Volume2 className="w-4 h-4 shrink-0 text-destructive" />
-        <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e)=>{const v=Number(e.target.value); setVolume(v); GA.setVolume(v);}} className="flex-1 accent-emerald-700 h-2 cursor-pointer touch-manipulation" aria-label="Âm lượng" />
+        <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e)=>{const v=Number(e.target.value); setVolume(v); GA.setVolume(v);}} className="flex-1 accent-emerald-700 h-2 cursor-pointer touch-manipulation" aria-label={language === 'vi' ? 'Âm lượng' : 'Volume'} />
         <span className="text-xs font-semibold text-foreground min-w-[28px] text-right">{volumePercent}%</span>
       </div>
 
@@ -124,7 +124,7 @@ const PopoverInner = ({ navigate }: { navigate: ReturnType<typeof useNavigate> }
         className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors border-t border-border pt-2"
       >
         <Film className="w-4 h-4" />
-        <span>Xem Video</span>
+        <span>{language === 'vi' ? 'Xem Video' : 'Watch Videos'}</span>
       </button>
     </>
   );

@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { AlertCircle } from 'lucide-react';
 import type { MultiSendResult, ResolvedRecipient } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MultiSendProgressProps {
   recipients: ResolvedRecipient[];
@@ -21,6 +22,7 @@ export function MultiSendProgress({
   currentSendingIndex,
   isMultiSending,
 }: MultiSendProgressProps) {
+  const { language } = useLanguage();
   return (
     <div className="space-y-2">
       {/* Recipients list with status */}
@@ -76,16 +78,16 @@ export function MultiSendProgress({
             )}
             <p className="text-sm font-medium">
               {isMultiSending
-                ? `Đang gửi ${progress.current}/${progress.total}...`
-                : `Hoàn tất ${progress.results.filter((r) => r.success).length}/${progress.total} giao dịch`}
+                ? (language === 'vi' ? `Đang gửi ${progress.current}/${progress.total}...` : `Sending ${progress.current}/${progress.total}...`)
+                : (language === 'vi' ? `Hoàn tất ${progress.results.filter((r) => r.success).length}/${progress.total} giao dịch` : `Completed ${progress.results.filter((r) => r.success).length}/${progress.total} transactions`)}
             </p>
           </div>
           <Progress value={(progress.current / progress.total) * 100} className="h-2" />
           {progress.results.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              ✅ {progress.results.filter((r) => r.success).length} thành công
+              ✅ {progress.results.filter((r) => r.success).length} {language === 'vi' ? 'thành công' : 'succeeded'}
               {progress.results.some((r) => !r.success) &&
-                ` · ❌ ${progress.results.filter((r) => !r.success).length} thất bại`}
+                (language === 'vi' ? ` · ❌ ${progress.results.filter((r) => !r.success).length} thất bại` : ` · ❌ ${progress.results.filter((r) => !r.success).length} failed`)}
             </p>
           )}
         </div>

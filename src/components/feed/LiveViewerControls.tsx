@@ -8,6 +8,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface LiveViewerControlsProps {
   muted: boolean;
@@ -36,6 +37,7 @@ export const LiveViewerControls = ({
   className,
   compact = false,
 }: LiveViewerControlsProps) => {
+  const { language } = useLanguage();
   const sliderId = useId();
   const closeTimerRef = useRef<number | null>(null);
   const isDraggingVolumeRef = useRef(false);
@@ -113,8 +115,8 @@ export const LiveViewerControls = ({
         type="button"
         className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         onClick={onTogglePlay}
-        aria-label={paused ? 'Phat live' : 'Tam dung live'}
-        title={paused ? 'Phat live' : 'Tam dung live'}
+        aria-label={paused ? (language === 'vi' ? 'Phat live' : 'Play live') : (language === 'vi' ? 'Tam dung live' : 'Pause live')}
+        title={paused ? (language === 'vi' ? 'Phat live' : 'Play live') : (language === 'vi' ? 'Tam dung live' : 'Pause live')}
       >
         {paused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
       </button>
@@ -129,8 +131,8 @@ export const LiveViewerControls = ({
           className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           onClick={handleVolumeIconClick}
           onDoubleClick={handleVolumeIconDoubleClick}
-          aria-label="Mo dieu chinh am luong"
-          title="Mo dieu chinh am luong"
+          aria-label={language === 'vi' ? 'Mo dieu chinh am luong' : 'Open volume controls'}
+          title={language === 'vi' ? 'Mo dieu chinh am luong' : 'Open volume controls'}
         >
           {effectiveMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>
@@ -150,13 +152,13 @@ export const LiveViewerControls = ({
               type="button"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               onClick={onToggleMuted}
-              aria-label={effectiveMuted ? 'Bat am thanh' : 'Tat am thanh'}
-              title={effectiveMuted ? 'Bat am thanh' : 'Tat am thanh'}
+              aria-label={effectiveMuted ? (language === 'vi' ? 'Bat am thanh' : 'Unmute') : (language === 'vi' ? 'Tat am thanh' : 'Mute')}
+              title={effectiveMuted ? (language === 'vi' ? 'Bat am thanh' : 'Unmute') : (language === 'vi' ? 'Tat am thanh' : 'Mute')}
             >
               {effectiveMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
             <div className={cn('relative flex flex-1 items-center justify-center', compact ? 'h-20' : 'h-28')}>
-              <label className="sr-only" htmlFor={sliderId}>Am luong</label>
+              <label className="sr-only" htmlFor={sliderId}>{language === 'vi' ? 'Am luong' : 'Volume'}</label>
               <input
                 id={sliderId}
                 type="range"
@@ -176,15 +178,15 @@ export const LiveViewerControls = ({
                   compact ? 'w-24' : 'w-32',
                 )}
                 style={{ transform: 'rotate(-90deg)' }}
-                aria-label="Am luong"
-                title="Am luong"
+                aria-label={language === 'vi' ? 'Am luong' : 'Volume'}
+                title={language === 'vi' ? 'Am luong' : 'Volume'}
               />
             </div>
             <span className="min-w-9 rounded-full bg-white/10 px-2 py-0.5 text-center text-[11px] font-semibold tabular-nums">
               {volumePercent}%
             </span>
             {needsUserGesture && (
-              <p className="w-12 text-center text-[10px] font-medium leading-tight text-white/80">Bam de bat tieng</p>
+              <p className="w-12 text-center text-[10px] font-medium leading-tight text-white/80">{language === 'vi' ? 'Bam de bat tieng' : 'Tap to unmute'}</p>
             )}
           </div>
         )}
@@ -195,8 +197,8 @@ export const LiveViewerControls = ({
           type="button"
           className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           onClick={onFullscreen}
-          aria-label="Phong to"
-          title="Phong to"
+          aria-label={language === 'vi' ? 'Phong to' : 'Fullscreen'}
+          title={language === 'vi' ? 'Phong to' : 'Fullscreen'}
         >
           <Maximize className="h-4 w-4" />
         </button>
@@ -207,8 +209,8 @@ export const LiveViewerControls = ({
           type="button"
           className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           onClick={onFloat}
-          aria-label="Mo cua so noi"
-          title="Mo cua so noi"
+          aria-label={language === 'vi' ? 'Mo cua so noi' : 'Open floating window'}
+          title={language === 'vi' ? 'Mo cua so noi' : 'Open floating window'}
         >
           <PictureInPicture2 className="h-4 w-4" />
         </button>

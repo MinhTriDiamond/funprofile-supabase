@@ -1,17 +1,19 @@
 import { useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Volume2, VolumeX, Play, Pause } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export interface SoundOption {
   id: string;
   name: string;
+  nameEn?: string;
   file: string;
 }
 
 export const SOUND_OPTIONS: SoundOption[] = [
-  { id: 'rich-1', name: 'Rich! Rich! Rich! (Bản 1)', file: '/sounds/rich-1.mp3' },
-  { id: 'rich-2', name: 'Rich! Rich! Rich! (Bản 2)', file: '/sounds/rich-2.mp3' },
-  { id: 'rich-3', name: 'Rich! Rich! Rich! (Bản 3)', file: '/sounds/rich-3.mp3' },
+  { id: 'rich-1', name: 'Rich! Rich! Rich! (Bản 1)', nameEn: 'Rich! Rich! Rich! (Version 1)', file: '/sounds/rich-1.mp3' },
+  { id: 'rich-2', name: 'Rich! Rich! Rich! (Bản 2)', nameEn: 'Rich! Rich! Rich! (Version 2)', file: '/sounds/rich-2.mp3' },
+  { id: 'rich-3', name: 'Rich! Rich! Rich! (Bản 3)', nameEn: 'Rich! Rich! Rich! (Version 3)', file: '/sounds/rich-3.mp3' },
 ];
 
 interface CardSoundSelectorProps {
@@ -23,6 +25,7 @@ export const CardSoundSelector = ({
   selectedSound,
   onSelectSound,
 }: CardSoundSelectorProps) => {
+  const { language } = useLanguage();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -52,7 +55,7 @@ export const CardSoundSelector = ({
     <div className="space-y-2">
       <label className="text-sm font-medium text-muted-foreground block">
         <Volume2 className="w-4 h-4 inline mr-1" />
-        Âm thanh:
+        {language === 'vi' ? 'Âm thanh:' : 'Sound:'}
       </label>
       <div className="space-y-1.5">
         {SOUND_OPTIONS.map((sound) => (
@@ -84,7 +87,7 @@ export const CardSoundSelector = ({
               'text-sm flex-1',
               selectedSound === sound.id ? 'font-medium text-primary' : 'text-muted-foreground'
             )}>
-              {sound.name}
+              {language === 'vi' ? sound.name : (sound.nameEn ?? sound.name)}
             </span>
             {selectedSound === sound.id && (
               <Volume2 className="w-4 h-4 text-primary" />

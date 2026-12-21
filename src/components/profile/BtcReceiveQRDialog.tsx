@@ -9,6 +9,7 @@ import { Copy, Share2 } from 'lucide-react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toast } from 'sonner';
 import btcLogo from '@/assets/tokens/btc-logo.png';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface BtcReceiveQRDialogProps {
   isOpen: boolean;
@@ -18,19 +19,20 @@ interface BtcReceiveQRDialogProps {
 }
 
 export function BtcReceiveQRDialog({ isOpen, onClose, btcAddress, username }: BtcReceiveQRDialogProps) {
+  const { language } = useLanguage();
   const bip21Url = `bitcoin:${btcAddress}`;
 
   const handleCopy = () => {
     copyToClipboard(btcAddress);
-    toast.success('Đã sao chép địa chỉ BTC');
+    toast.success(language === 'vi' ? 'Đã sao chép địa chỉ BTC' : 'BTC address copied');
   };
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Gửi BTC cho ${username || 'tôi'}`,
-          text: `Địa chỉ BTC: ${btcAddress}`,
+          title: language === 'vi' ? `Gửi BTC cho ${username || 'tôi'}` : `Send BTC to ${username || 'me'}`,
+          text: language === 'vi' ? `Địa chỉ BTC: ${btcAddress}` : `BTC address: ${btcAddress}`,
           url: bip21Url,
         });
       } catch {
@@ -47,7 +49,7 @@ export function BtcReceiveQRDialog({ isOpen, onClose, btcAddress, username }: Bt
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <img src={btcLogo} alt="BTC" className="w-6 h-6 rounded-full" />
-            Nhận Bitcoin
+            {language === 'vi' ? 'Nhận Bitcoin' : 'Receive Bitcoin'}
           </DialogTitle>
         </DialogHeader>
 
@@ -60,13 +62,13 @@ export function BtcReceiveQRDialog({ isOpen, onClose, btcAddress, username }: Bt
           </div>
 
           <p className="text-xs text-center text-muted-foreground">
-            Quét QR code hoặc sao chép địa chỉ bên dưới để nhận BTC
+            {language === 'vi' ? 'Quét QR code hoặc sao chép địa chỉ bên dưới để nhận BTC' : 'Scan the QR code or copy the address below to receive BTC'}
           </p>
 
           {/* Address */}
           <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 border">
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] text-muted-foreground mb-0.5">Địa chỉ BTC</p>
+              <p className="text-[10px] text-muted-foreground mb-0.5">{language === 'vi' ? 'Địa chỉ BTC' : 'BTC address'}</p>
               <p className="text-xs font-mono break-all">{btcAddress}</p>
             </div>
           </div>
@@ -75,11 +77,11 @@ export function BtcReceiveQRDialog({ isOpen, onClose, btcAddress, username }: Bt
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={handleCopy}>
               <Copy className="w-4 h-4" />
-              Sao chép
+              {language === 'vi' ? 'Sao chép' : 'Copy'}
             </Button>
             <Button size="sm" className="flex-1 gap-1.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600" onClick={handleShare}>
               <Share2 className="w-4 h-4" />
-              Chia sẻ
+              {language === 'vi' ? 'Chia sẻ' : 'Share'}
             </Button>
           </div>
         </div>

@@ -65,7 +65,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [socialLinksDirty, setSocialLinksDirty] = useState(false);
   const [userId, setUserId] = useState<string>('');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Reset all form state immediately when switching accounts
   useEffect(() => {
@@ -254,7 +254,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
         (token) => token.address && token.address.toLowerCase() === lowerWalletInput,
       ) || lowerWalletInput === '0x0000000000000000000000000000000000000000';
       if (publicWalletAddress && isContractWallet) {
-        toast.error('Địa chỉ này là địa chỉ hợp đồng token, không thể dùng làm ví cá nhân');
+        toast.error(language === 'vi' ? 'Địa chỉ này là địa chỉ hợp đồng token, không thể dùng làm ví cá nhân' : 'This is a token contract address and cannot be used as a personal wallet');
         setLoading(false);
         return;
       }

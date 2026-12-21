@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useDateLocale } from '@/hooks/useDateLocale';
 import { Gift, ExternalLink, Sparkles } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface DonationMetadata {
   donation_id: string;
@@ -28,6 +29,7 @@ interface DonationMessageProps {
 }
 
 export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
+  const { language } = useLanguage();
   const [showCard, setShowCard] = useState(false);
   const dateLocale = useDateLocale();
 
@@ -61,7 +63,7 @@ export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
           <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center">
             <Gift className="w-4 h-4 text-gold" />
           </div>
-          <span className="font-semibold text-gold text-sm">🎁 Tặng thưởng</span>
+          <span className="font-semibold text-gold text-sm">{language === 'vi' ? '🎁 Tặng thưởng' : '🎁 Gift reward'}</span>
         </div>
 
         {/* Amount */}
@@ -75,7 +77,7 @@ export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
         {/* From/To */}
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Từ:</span>
+            <span className="text-muted-foreground">{language === 'vi' ? 'Từ:' : 'From:'}</span>
             <Avatar className="w-5 h-5">
               <AvatarImage src={metadata.sender_avatar_url || undefined} />
               <AvatarFallback className="text-[10px]">
@@ -85,7 +87,7 @@ export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
             <span className="font-medium">@{metadata.sender_username}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Đến:</span>
+            <span className="text-muted-foreground">{language === 'vi' ? 'Đến:' : 'To:'}</span>
             <Avatar className="w-5 h-5">
               <AvatarImage src={metadata.recipient_avatar_url || undefined} />
               <AvatarFallback className="text-[10px]">
@@ -120,7 +122,7 @@ export const DonationMessage = ({ metadata, isOwn }: DonationMessageProps) => {
 
         {/* Tap hint */}
         <div className="text-center mt-2">
-          <span className="text-[10px] text-muted-foreground">Nhấn để xem chi tiết</span>
+          <span className="text-[10px] text-muted-foreground">{language === 'vi' ? 'Nhấn để xem chi tiết' : 'Tap to view details'}</span>
         </div>
       </button>
 

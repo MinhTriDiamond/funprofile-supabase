@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import { BTC_NEW_TX_DISABLED, BTC_MAINTENANCE_MESSAGE } from '@/config/btcFeature';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 // Token logos
 import funLogo from '@/assets/tokens/fun-logo.png';
@@ -79,6 +80,7 @@ interface TokenSelectorProps {
 }
 
 export const TokenSelector = ({ selectedToken, onSelect, disabledTokens = [], extraTokens = [] }: TokenSelectorProps) => {
+  const { language } = useLanguage();
   const tokens = [...SUPPORTED_TOKENS, ...extraTokens];
 
   return (
@@ -92,7 +94,7 @@ export const TokenSelector = ({ selectedToken, onSelect, disabledTokens = [], ex
             type="button"
             onClick={() => !isDisabled && onSelect(token)}
             disabled={isDisabled}
-            title={isBtcFrozen ? BTC_MAINTENANCE_MESSAGE : isDisabled ? 'Chưa deploy trên Testnet' : token.name}
+            title={isBtcFrozen ? (language === 'vi' ? BTC_MAINTENANCE_MESSAGE : 'This feature is under maintenance') : isDisabled ? (language === 'vi' ? 'Chưa deploy trên Testnet' : 'Not deployed on Testnet yet') : token.name}
             className={cn(
               'flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all duration-200',
               isDisabled
@@ -113,7 +115,7 @@ export const TokenSelector = ({ selectedToken, onSelect, disabledTokens = [], ex
               />
             </div>
             <span className="font-semibold text-sm">{token.symbol}</span>
-            {isDisabled && <span className="text-[9px] text-muted-foreground leading-tight">{isBtcFrozen ? 'Bảo trì' : 'Chưa có'}</span>}
+            {isDisabled && <span className="text-[9px] text-muted-foreground leading-tight">{isBtcFrozen ? (language === 'vi' ? 'Bảo trì' : 'Maintenance') : (language === 'vi' ? 'Chưa có' : 'Unavailable')}</span>}
           </button>
         );
       })}
@@ -125,7 +127,7 @@ export const TokenSelector = ({ selectedToken, onSelect, disabledTokens = [], ex
         <div className="w-10 h-10 rounded-full flex items-center justify-center mb-1 bg-muted">
           <Plus className="w-5 h-5 text-muted-foreground" />
         </div>
-        <span className="font-semibold text-sm text-muted-foreground">Khác</span>
+        <span className="font-semibold text-sm text-muted-foreground">{language === 'vi' ? 'Khác' : 'Other'}</span>
       </button>
     </div>
   );
