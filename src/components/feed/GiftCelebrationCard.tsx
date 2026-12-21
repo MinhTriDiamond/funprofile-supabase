@@ -26,6 +26,8 @@ import funMoneyCoinImg from '@/assets/fun-money-coin.png';
 import btcLogoImg from '@/assets/tokens/btc-logo.png';
 import giftBannerBlueB64 from '@/assets/feed/gift-banner-blue.b64.txt?raw';
 import giftBannerEmeraldB64 from '@/assets/feed/gift-banner-emerald.b64.txt?raw';
+import giftFootBlueB64 from '@/assets/feed/gift-foot-blue.b64.txt?raw';
+import giftFootEmeraldB64 from '@/assets/feed/gift-foot-emerald.b64.txt?raw';
 
 const FLOATING_COINS = [
   // Hàng trên
@@ -501,7 +503,7 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       <div className="flex justify-center -mt-2 mb-0 pointer-events-none" aria-hidden="true">
-        <span className="text-4xl drop-shadow-[0_0_18px_rgba(212,175,55,0.9)]">🎁</span>
+        <img src={`data:image/webp;base64,${(isEmeraldVariant ? giftFootEmeraldB64 : giftFootBlueB64).trim()}`} alt="" className="h-20 sm:h-24 object-contain drop-shadow-[0_0_18px_rgba(212,175,55,0.65)]" />
       </div>
 
       {/* Reactions Summary */}
