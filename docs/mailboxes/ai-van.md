@@ -1,3 +1,8 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: Danh Hiệu Ánh Sáng to hơn tên một hàng, đã lên fun.rich
+
+- Ái Vân duyệt preview 9b0b51cf lúc 22:39. PR #259 (nhánh fix/aivan-badges-bigger-one-line) đã merge dbd6d59, lên fun.rich. Huy hiệu to hơn cân đối, tên danh hiệu một hàng không xuống dòng.
+- Còn lại: nhánh fix/aivan-badges-bigger-one-line và docs/aivan-badges-result Muse không xóa được, nhờ bé Trí xóa giúp.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: Danh Hiệu Ánh Sáng to hơn, tên một hàng
 
 - Ái Vân dặn 22:31 chỉnh Danh Hiệu Ánh Sáng to chút nữa cho cân đối đẹp mắt, chữ đừng xuống hàng mà nằm trên một hàng (ví dụ Hành Giả 7 Ngày). Telegram Ái Vân xác nhận đã gửi 22:34.
