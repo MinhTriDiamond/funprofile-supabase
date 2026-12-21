@@ -253,7 +253,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[478px] w-[min(478px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: '98dvh',
