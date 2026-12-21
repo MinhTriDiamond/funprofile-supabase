@@ -1,3 +1,10 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: biên nhận tặng quà 5D đã lên fun.rich
+
+- Ái Vân duyệt "Đẹp rồi ạ, Muse đưa lên thật nhé" lúc 20:20. PR #249 đã merge vào main (merge commit e48d4acfaf878dc8b95d5f155bc8ed4f0dc3fc62), Cloudflare tự deploy, bundle mới đã kiểm chứng trên fun.rich.
+- Đã làm: biên nhận mở lại theo mẫu mới 19:10 (vương quốc + logo, mã thật một lần, băng ngọc nơ vàng, avatar + nguyệt quế vàng, hộp quà pha lê, số tiền Emerald thẳng hàng lining/tabular không bóng vàng, lời nhắn thật Xem thêm/Thu gọn với thiệp tự cao và cuộn dọc tới đủ thông tin giao dịch + Trao sung túc + 3 nút, hoa sen + mặt nước, màu tự nhiên sáng Vương quốc Ánh sáng 5D). Dữ liệu giao dịch động, không ghi cứng mẫu; không đổi logic tặng/nhận, ví hay dữ liệu.
+- Kiểm thử preview: Xem thêm/cuộn tới cuối/Thu gọn ĐẠT với tin nhắn rất dài; số tiền thẳng hàng; mã không trùng. Avatar tra thật theo username/id từ public_profiles, hiển thị ảnh thường no-referrer.
+- Tồn đọng: nhánh feat/aivan-gift-receipt-paradise Muse không xóa được, nhờ bé Trí xóa. Ảnh trang trí lưu dạng base64 text trong src/assets/donations/receipt2-*.b64.txt vì connector không tải binary; đội có thể thay bằng file .webp thật sau.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - avatar thật biên nhận vòng 5
 
 - Ảnh avatar mở trực tiếp tải tốt; trên preview vẫn chữ cái, nghi media.fun.rich chặn hotlink theo tên miền preview hoặc Avatar component giữ trạng thái lỗi.
