@@ -52,18 +52,18 @@ const LaurelWreath = () => {
   const cx = 50;
   const cy = 50;
   const r = 43;
-  for (let i = 0; i < 6; i += 1) {
-    const leftAngle = ((100 + i * 15) * Math.PI) / 180;
+  for (let i = 0; i < 7; i += 1) {
+    const leftAngle = ((98 + i * 16) * Math.PI) / 180;
     leaves.push({
       x: cx + r * Math.cos(leftAngle),
       y: cy + r * Math.sin(leftAngle),
-      rotate: 100 + i * 15 + 55,
+      rotate: 98 + i * 16 + 55,
     });
-    const rightAngle = ((80 - i * 15) * Math.PI) / 180;
+    const rightAngle = ((82 - i * 16) * Math.PI) / 180;
     leaves.push({
       x: cx + r * Math.cos(rightAngle),
       y: cy + r * Math.sin(rightAngle),
-      rotate: 80 - i * 15 - 55,
+      rotate: 82 - i * 16 - 55,
     });
   }
   return (
@@ -155,22 +155,26 @@ export const DonationReceivedCard = ({
   useEffect(() => {
     if (!isOpen) return;
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const jobs: { key: 'sender' | 'recipient'; id?: string | null }[] = [];
-    if (!data.senderAvatarUrl && data.senderId && uuidRe.test(data.senderId)) jobs.push({ key: 'sender', id: data.senderId });
-    if (!data.recipientAvatarUrl && data.recipientId && uuidRe.test(data.recipientId)) jobs.push({ key: 'recipient', id: data.recipientId });
-    jobs.forEach(({ key, id }) => {
-      supabase
-        .from('public_profiles')
-        .select('avatar_url')
-        .eq('id', id as string)
-        .single()
-        .then(({ data: profile }) => {
-          if (profile?.avatar_url) {
-            setFetchedAvatars((prev) => ({ ...prev, [key]: profile.avatar_url }));
-          }
-        });
+    const jobs: { key: 'sender' | 'recipient'; id?: string | null; username?: string | null }[] = [];
+    if (!data.senderAvatarUrl) jobs.push({ key: 'sender', id: data.senderId, username: data.senderUsername });
+    if (!data.recipientAvatarUrl) jobs.push({ key: 'recipient', id: data.recipientId, username: data.recipientUsername });
+    jobs.forEach(async ({ key, id, username }) => {
+      const lookups: { column: 'id' | 'username'; value: string }[] = [];
+      if (username && /^[a-zA-Z0-9_.-]+$/.test(username)) lookups.push({ column: 'username', value: username });
+      if (id && uuidRe.test(id)) lookups.push({ column: 'id', value: id });
+      for (const lookup of lookups) {
+        const { data: profile } = await supabase
+          .from('public_profiles')
+          .select('avatar_url')
+          .eq(lookup.column, lookup.value)
+          .maybeSingle();
+        if (profile?.avatar_url) {
+          setFetchedAvatars((prev) => ({ ...prev, [key]: profile.avatar_url }));
+          break;
+        }
+      }
     });
-  }, [isOpen, data.id, data.senderAvatarUrl, data.recipientAvatarUrl, data.senderId, data.recipientId]);
+  }, [isOpen, data.id, data.senderAvatarUrl, data.recipientAvatarUrl, data.senderId, data.recipientId, data.senderUsername, data.recipientUsername]);
 
   const handleClose = () => {
     // Audio fade được xử lý bởi effect [isOpen] khi parent set isOpen=false.
@@ -225,7 +229,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[440px] w-full p-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[440px] w-full p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] overflow-hidden sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: 'min(94vh, 100dvh)',
@@ -302,7 +306,7 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[172px] block -mt-2"
+                  className="w-[186px] block -mt-2"
                   />
               </div>
 
@@ -331,7 +335,7 @@ export const DonationReceivedCard = ({
             {/* Amount — real amount + token, emerald 3D style like the mẫu */}
             <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-wrap">
               {baseTokenSymbol === 'CAMLY' ? (
-                <img src={camlyLogo} alt="CAMLY" className="w-11 h-11 object-contain shrink-0" />
+                <img src={camlyLogo} alt="CAMLY" className="w-[52px] h-[52px] object-contain shrink-0" />
               ) : (
                 <span className="text-3xl">💰</span>
               )}

@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận vòng 2 sau ảnh preview đối chiếu
+
+- Muse chụp preview biên nhận (Lê Hiếu → Thu Đông 100.000 CAMLY) đối chiếu mẫu: số tiền thẳng hàng, mã không trùng; còn avatar chữ cái, nguyệt quế chưa ôm hai bên, khung trắng quanh modal, mép băng/hoa sen còn rõ.
+- Sửa: tra avatar thật theo username rồi theo id từ public_profiles; nguyệt quế ôm lên hai bên; bỏ khung trắng (sm:p-0) cho biên nhận tràn viền như mẫu; hộp quà + đồng CAMLY to hơn; làm mềm mép băng xanh và hoa sen thêm.
+- Phạm vi/nhánh/cổng preview như vòng tinh chỉnh 19:21, PR #249, chưa merge khi chưa được Ái Vân phê duyệt.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận theo ảnh lỗi 19:21
 
 - Ái Vân gửi ảnh preview đang lỗi và yêu cầu tinh chỉnh giống chính xác ảnh thiết kế: số tiền cùng chiều cao/đường chân chữ (lining-nums tabular-nums), xanh Emerald kim loại không bóng vàng; nền chuyển tiếp tự nhiên không lộ đường cắt/mép ghép; hộp quà pha lê to hơn, hòa vào ánh sáng; avatar thật nếu có + vòng nguyệt quế vàng; xóa mã biên nhận trùng trong hình nền; tổng thể sáng nhẹ sang trọng Vương quốc Ánh sáng 5D. Không đổi thiết kế đã duyệt, không cắt ghép ảnh còn chữ/dữ liệu cũ, giữ nguyên dữ liệu động và chức năng, chỉ chỉnh giao diện.
