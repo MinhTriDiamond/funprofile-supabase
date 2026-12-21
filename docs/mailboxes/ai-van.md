@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: giao diện trang cá nhân máy tính đẹp cân đối, điện thoại giữ nguyên
+
+- **Ngày:** 2026-12-21 (chiều)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram báo nhóm Coordinator Ái Vân đã gửi (xác nhận 16:52).
+- **Việc:** Ái Vân chụp trang cá nhân máy tính thấy chưa đẹp (các nút bên phải kéo dài hết chiều ngang, xếp chồng). Chỉnh máy tính: nút gọn vừa chữ, xếp hàng ngang bên phải cân đối. Điện thoại giữ nguyên không đổi.
+- **Phạm vi:** src/components/profile/ProfileHeader.tsx, chỉ lg (máy tính).
+- **Nhánh:** fix/aivan-profile-desktop-beauty.
+- **Cổng Preview:** gửi Ái Vân link preview duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT: điện thoại hiển thị nguyên bố cục máy tính thu nhỏ như hình 2
 
 - **Ngày:** 2026-12-21 (sáng)
