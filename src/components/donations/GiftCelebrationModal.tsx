@@ -25,6 +25,10 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 const COVER_PARADISE = `data:image/webp;base64,${coverParadiseB64}`;
+import receiptTopB64 from '@/assets/donations/receipt-top.b64.txt?raw';
+import receiptBottomB64 from '@/assets/donations/receipt-bottom.b64.txt?raw';
+const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
+const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
 
 export interface GiftCardData {
   id: string;
@@ -240,7 +244,7 @@ export const GiftCelebrationModal = ({
               {/* Header */}
               <div className="mb-3 flex flex-col items-center -mx-5 -mt-5">
                 <div className="relative w-full">
-                  <img src={COVER_PARADISE} alt="" className="w-full h-36 object-cover" />
+                  <img src={RECEIPT_TOP} alt="" className="w-full h-40 object-cover object-top" />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-emerald-950/70 to-transparent pt-8 pb-2 px-3">
                     <div className="text-white font-extrabold text-lg drop-shadow">FUN Profile – Biên Nhận Tặng</div>
                     <div className="text-amber-200 text-xs font-semibold">#{data.id.slice(0,18)}</div>
@@ -463,6 +467,7 @@ export const GiftCelebrationModal = ({
                 </div>
               </div>
 
+              <img src={RECEIPT_BOTTOM} alt="" className="w-full h-28 object-cover object-bottom rounded-b-xl mt-3" />
               {/* Footer */}
               <div className={`mt-3 text-xs font-medium ${selectedTheme.textColor}`}>
                 🌟 FUN Profile • Mạnh Thường Quân 🌟
