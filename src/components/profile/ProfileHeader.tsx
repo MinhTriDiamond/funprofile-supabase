@@ -332,7 +332,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-end gap-2 pb-2 min-w-0 lg:pt-2">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-end gap-2 pb-2 min-w-0 lg:pt-2 max-w-[290px] ml-auto lg:max-w-none">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
