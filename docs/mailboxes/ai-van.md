@@ -2,7 +2,7 @@
 
 - Ái Vân gửi ảnh biên nhận thật 20:35, dặn giãn chiều rộng thêm 1cm cho đẹp, mặc định khi thông báo/mở biên nhận hiển thị đầy đủ hình ảnh. Telegram Ái Vân xác nhận đã gửi 20:35.
 - Việc: chiều rộng tối đa 440px → 478px (khoảng 1cm), chiều cao tối đa 98dvh để mở lên thấy đầy đủ thiệp nhất có thể; điện thoại vẫn vừa màn hình 96vw. Giữ nguyên thiết kế, dữ liệu, chức năng.
-- Bổ sung 20:35: viền khung lời chúc thật mảnh (1px vàng nhạt, bỏ viền kép đậm).
+- Bổ sung 20:35–20:38: viền của tất cả các khung thật mảnh (khung lời chúc + khung thông tin giao dịch 1px vàng nhạt, bỏ viền kép đậm).
 - Phạm vi: src/components/donations/DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-wider. Cổng Preview: gửi Ái Vân duyệt mới merge.
 
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: biên nhận tặng quà 5D đã lên fun.rich

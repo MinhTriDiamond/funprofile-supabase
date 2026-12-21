@@ -396,7 +396,7 @@ export const DonationReceivedCard = ({
             )}
 
             {/* Transaction details */}
-            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border-2 border-amber-300 shadow-[inset_0_0_0_2px_#fef3c7,0_4px_14px_rgba(180,130,40,0.12)] px-4 py-1">
+            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
               <div className="flex justify-between items-center gap-3 py-2">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Calendar className="w-[18px] h-[18px] text-emerald-700" />
