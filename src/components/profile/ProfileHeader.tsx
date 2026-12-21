@@ -116,7 +116,7 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/240] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/290] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -135,7 +135,7 @@ export const ProfileHeader = ({
           </div>
 
           {/* Điện thoại: bảng bên phải trên bìa, chữ to rõ như bài viết. */}
-          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '66%' }}>
+          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '70%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
