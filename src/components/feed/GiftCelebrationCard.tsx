@@ -371,15 +371,9 @@ const GiftCelebrationCardComponent = ({
       )}
 
       {/* Highlighted badge */}
-      {isHighlighted && (
-        <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
-          <Gift className="w-3.5 h-3.5 text-yellow-300" />
-          <span className="text-xs font-semibold text-yellow-200">🎉 {t('giftCelebration')}</span>
-        </div>
-      )}
 
       {/* Castle banner - mau gift card Ai Van chot 21/12 */}
-      <div className="relative h-36 sm:h-44 overflow-hidden">
+      <div className="relative h-32 sm:h-36 overflow-hidden">
         <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
         <div className="absolute top-2 left-3 text-left text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
@@ -388,12 +382,12 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       {/* Main content */}
-      <div className="p-3 pt-2 relative z-10 -mt-24 sm:-mt-28">
+      <div className="p-3 pt-2 relative z-10 -mt-20 sm:-mt-24">
         {/* Avatars row */}
         <div className="flex items-center justify-center gap-2 mb-2">
           <div className="flex flex-col items-center">
             <Avatar
-              className="w-14 h-14 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
+              className="w-12 h-12 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
               onClick={() => {
                 if (isExternalGift && externalSenderAddress) {
                   const explorerAddr = isBtcGift
@@ -420,11 +414,11 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="text-sm font-bold text-white truncate max-w-[100px] hover:underline">{senderDisplayName}</div>
+              <div className="text-sm font-bold text-white truncate max-w-[150px] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="text-[11px] text-white/85 truncate max-w-[100px] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[150px] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="text-[11px] text-white/85 truncate max-w-[100px] hover:underline">@{senderUsername}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[150px] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -436,7 +430,7 @@ const GiftCelebrationCardComponent = ({
 
           <div className="flex flex-col items-center">
             <Avatar
-              className="w-14 h-14 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
+              className="w-12 h-12 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
               onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}
             >
               <AvatarImage src={recipientProfile?.avatar_url || ''} />
@@ -445,9 +439,9 @@ const GiftCelebrationCardComponent = ({
               </AvatarFallback>
             </Avatar>
             <button className="text-center mt-1 cursor-pointer" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="text-sm font-bold text-white truncate max-w-[80px] hover:underline">{recipientDisplayName}</div>
+              <div className="text-sm font-bold text-white truncate max-w-[150px] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="text-[11px] text-white/85 truncate max-w-[80px] hover:underline">@{recipientUsername}</div>
+                <div className="text-[11px] text-white/85 truncate max-w-[150px] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>
@@ -455,7 +449,7 @@ const GiftCelebrationCardComponent = ({
 
         {/* Main text */}
         <div className="text-center mb-2 mx-auto max-w-[92%] rounded-full px-4 py-1.5 border border-[#D4AF37]/70" style={{ background: 'linear-gradient(90deg, rgba(13,74,42,0.85), rgba(26,125,69,0.9), rgba(13,74,42,0.85))' }}>
-          <p className="text-base font-bold text-white leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
+          <p className="text-sm sm:text-base font-bold text-white leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="text-yellow-300">{amount} {tokenLabel}</span>{' '}
