@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại thu theo đúng tỉ lệ máy tính như hình 2 Ái Vân gửi
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram báo nhóm Coordinator Ái Vân đã gửi (xác nhận 08:11).
+- **Việc:** Ái Vân chụp điện thoại thật thấy chưa chuẩn (chữ bảng bị cắt, ảnh đại diện to che bảng), yêu cầu chỉnh y chang hình 2 (mẫu máy tính): thu phần đầu trang điện thoại theo đúng tỉ lệ máy tính — lâu đài/logo thấy trọn bên trái, bảng gọn bên phải chữ đủ trọn, ảnh đại diện nhỏ lại chồng mép bìa.
+- **Phạm vi:** ProfileHeader.tsx + CoverHonorBoard.tsx, chỉ điện thoại; máy tính giữ nguyên; không đổi số liệu/database.
+- **Nhánh:** fix/aivan-mobile-exact-desktop (từ main 0df84ca).
+- **Cổng Preview:** gửi Ái Vân link preview xem trên điện thoại thật, duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: điện thoại y chang máy tính như hình Ái Vân chụp
 
 - **Ngày:** 2026-12-21 (sáng)
