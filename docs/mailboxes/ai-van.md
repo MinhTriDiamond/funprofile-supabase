@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: phần trên biên nhận một nền liền mạch, đã lên fun.rich
+
+- Ái Vân duyệt preview e008cc8d lúc 22:07. PR #255 (nhánh fix/aivan-gift-receipt-seamless-top) đã merge c070ad9, lên fun.rich.
+- Đã làm: phần trên biên nhận là một nền vương quốc liền mạch (receipt2-topfull.b64.txt, tiêu đề + mã thật phủ lên giữa nền sạch), hai nơ vàng hiện đủ, khung quà tặng nhỏ lại chữ rõ không bị ngắt, hết vệt tròn lỗi phía dưới, avatar người gửi/nhận đơn giản viền vàng mỏng sang trọng bỏ vòng nguyệt quế. Giữ dữ liệu động, chức năng.
+- Còn lại: nhánh fix/aivan-gift-receipt-seamless-top và docs/aivan-gift-receipt-seamless-result Muse không xóa được, nhờ bé Trí xóa giúp.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: phần trên biên nhận liền mạch, nơ hiện đủ
 
 - Ái Vân gửi ảnh 21:29: đoạn trên biên nhận chưa tự nhiên, nơ bị cắt, hình như cắt làm 3 đoạn; chỉnh để thấy đủ cái nơ, hoá làm một nền tự nhiên. Telegram Ái Vân xác nhận đã gửi 21:29.
