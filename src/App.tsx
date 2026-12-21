@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { LanguageProvider } from "@/i18n/LanguageContext";
+import { LanguageProvider, useLanguage } from "@/i18n/LanguageContext";
 import { LawOfLightGuard } from "@/components/auth/LawOfLightGuard";
 import { ConditionalWeb3Provider } from "@/components/providers/ConditionalWeb3Provider";
 import { DonationReceivedNotification } from "@/components/donations/DonationReceivedNotification";
@@ -178,6 +178,8 @@ function AuthenticatedOnlyOverlays() {
 }
 
 function PageLoader() {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const [showRescue, setShowRescue] = useState(false);
 
   useEffect(() => {
@@ -207,13 +209,13 @@ function PageLoader() {
   <div className="min-h-screen bg-background flex items-center justify-center">
     <div className="flex flex-col items-center gap-4 animate-fade-in">
       <div className="w-10 h-10 md:w-12 md:h-12 border-3 md:border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      <p className="text-sm text-muted-foreground">Đang tải...</p>
+      <p className="text-sm text-muted-foreground">{vi ? 'Đang tải...' : 'Loading...'}</p>
       {showRescue && (
         <div className="mt-2 max-w-md space-y-4 rounded-2xl border border-primary/20 bg-card/80 p-5 text-center shadow-sm">
           <div className="space-y-1">
-            <h1 className="text-base font-semibold text-foreground">Ứng dụng đang tải lâu hơn bình thường</h1>
+            <h1 className="text-base font-semibold text-foreground">{vi ? 'Ứng dụng đang tải lâu hơn bình thường' : 'The app is taking longer than usual to load'}</h1>
             <p className="text-sm text-muted-foreground">
-              Có thể trình duyệt vẫn giữ một phần phiên bản cũ. Hãy tải lại bản mới hoặc mở trang chủ ở chế độ nhẹ.
+              {vi ? 'Có thể trình duyệt vẫn giữ một phần phiên bản cũ. Hãy tải lại bản mới hoặc mở trang chủ ở chế độ nhẹ.' : 'Your browser may still be holding part of an old version. Reload the new version or open the home page in light mode.'}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -222,14 +224,14 @@ function PageLoader() {
               onClick={hardReload}
               className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
-              Tải lại bản mới
+{vi ? 'Tải lại bản mới' : 'Reload new version'}
             </button>
             <button
               type="button"
               onClick={openHomeWithoutWeb3}
               className="inline-flex items-center justify-center rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
             >
-              Vào trang chủ không dùng ví
+{vi ? 'Vào trang chủ không dùng ví' : 'Open home without wallet'}
             </button>
           </div>
         </div>

@@ -22,6 +22,7 @@ export interface NavItem {
 export interface EcosystemItem {
   id: string;
   name: string;
+  nameEn?: string;        // English display name (defaults to name)
   avatar: string;           // path to logo image
   path: string;
   isExternal: boolean;
@@ -158,6 +159,7 @@ export const ecosystemItems: EcosystemItem[] = [
   {
     id: 'urantia',
     name: 'Sách Urantia',
+    nameEn: 'Urantia Book',
     avatar: '/urantia-logo-36.png',
     path: 'https://urantia.fun.rich/',
     isExternal: true,

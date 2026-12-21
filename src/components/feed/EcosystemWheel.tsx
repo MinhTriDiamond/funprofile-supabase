@@ -84,7 +84,8 @@ const ecosystemDescriptionKeys: Record<string, { subtitleKey: string; descriptio
 
 export default function EcosystemWheel({ onItemClick }: { onItemClick?: () => void }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const itemName = (item: EcosystemItem) => (language === 'vi' ? item.name : item.nameEn ?? item.name);
   const [rotation, setRotation] = useState(0);
   const [paused, setPaused] = useState(false);
   const rafRef = useRef<number>(0);
@@ -202,7 +203,7 @@ export default function EcosystemWheel({ onItemClick }: { onItemClick?: () => vo
                     >
                       <img
                         src={item.avatar}
-                        alt={item.name}
+                        alt={itemName(item)}
                         loading="lazy"
                         className="block rounded-full object-cover bg-card cursor-pointer w-full h-full"
                         style={{ transform: `scale(${logoScaleOverrides[item.id] || 1.15})` }}
@@ -220,9 +221,9 @@ export default function EcosystemWheel({ onItemClick }: { onItemClick?: () => vo
                     style={{ pointerEvents: 'auto' }}
                   >
                     <div className="flex items-center gap-2.5 mb-2">
-                      <img src={item.avatar} alt={item.name} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+                      <img src={item.avatar} alt={itemName(item)} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-foreground leading-tight">{item.name}</p>
+                        <p className="font-bold text-sm text-foreground leading-tight">{itemName(item)}</p>
                         <p className="text-[11px] text-primary italic leading-tight">{t(ecosystemDescriptionKeys[item.id].subtitleKey)}</p>
                       </div>
                     </div>

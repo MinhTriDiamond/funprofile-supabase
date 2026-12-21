@@ -12,6 +12,7 @@ import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { GIFT_TOKEN_DISPLAY_ORDER, getGiftTokenBaseSymbol } from '@/lib/giftTokenLabel';
 import type { UnifiedFilters } from './types';
 import type { UnifiedSummaryAggregate } from '@/hooks/useUnifiedTransactionHistory';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const TOKEN_ORDER = GIFT_TOKEN_DISPLAY_ORDER;
 
@@ -39,6 +40,8 @@ export function UnifiedTransactionSummary({
   tokenFilter = 'all',
   onTokenClick,
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const dir = filters?.direction ?? 'all';
   const showReceived = dir === 'all' || dir === 'in' || dir === 'unknown';
   const showSent = dir === 'all' || dir === 'out' || dir === 'unknown';
@@ -80,7 +83,7 @@ export function UnifiedTransactionSummary({
     <div className="space-y-1.5">
       {orderedTokens.length === 0 ? (
         <div className="rounded-lg border border-border py-4">
-          <p className="text-xs text-muted-foreground text-center">Chưa có giao dịch phù hợp với bộ lọc.</p>
+          <p className="text-xs text-muted-foreground text-center">{vi ? 'Chưa có giao dịch phù hợp với bộ lọc.' : 'No transactions match the filters.'}</p>
         </div>
       ) : (
         <div className="border border-border rounded-lg overflow-hidden">
@@ -92,20 +95,20 @@ export function UnifiedTransactionSummary({
                   {showReceived && (
                     <>
                       <TableHead className="text-sm font-bold text-green-600 text-right px-2 py-1.5 whitespace-nowrap">
-                        Tổng nhận (gồm swap)
+{vi ? 'Tổng nhận (gồm swap)' : 'Total received (incl. swaps)'}
                       </TableHead>
                       <TableHead className="text-sm font-bold text-green-600 text-right px-2 py-1.5 whitespace-nowrap">
-                        Lệnh
+{vi ? 'Lệnh' : 'Count'}
                       </TableHead>
                     </>
                   )}
                   {showSent && (
                     <>
                       <TableHead className="text-sm font-bold text-red-600 text-right px-2 py-1.5 whitespace-nowrap">
-                        Tổng đã gửi (gồm swap)
+{vi ? 'Tổng đã gửi (gồm swap)' : 'Total sent (incl. swaps)'}
                       </TableHead>
                       <TableHead className="text-sm font-bold text-red-600 text-right px-2 py-1.5 whitespace-nowrap">
-                        Lệnh
+{vi ? 'Lệnh' : 'Count'}
                       </TableHead>
                     </>
                   )}
@@ -170,20 +173,20 @@ export function UnifiedTransactionSummary({
           {showReceived && (
             <div className="flex items-center gap-1">
               <ArrowDownLeft className="w-3.5 h-3.5 text-green-600" />
-              <span className="text-sm text-muted-foreground">Nhận:</span>
-              <span className="text-sm font-bold text-green-600">{receivedCount}</span>
+              <span className="text-sm text-muted-foreground">{vi ? 'Nhận:' : 'Received:'}</span>
+              <span className="text-sm font-bold text-green-600">{receivedCount.toLocaleString(vi ? 'vi-VN' : 'en-US')}</span>
             </div>
           )}
           {showSent && (
             <div className="flex items-center gap-1">
               <ArrowUpRight className="w-3.5 h-3.5 text-red-600" />
-              <span className="text-sm text-muted-foreground">Gửi:</span>
-              <span className="text-sm font-bold text-red-600">{sentCount}</span>
+              <span className="text-sm text-muted-foreground">{vi ? 'Gửi:' : 'Sent:'}</span>
+              <span className="text-sm font-bold text-red-600">{sentCount.toLocaleString(vi ? 'vi-VN' : 'en-US')}</span>
             </div>
           )}
         </div>
         <span className="text-sm font-bold text-foreground">
-          Tổng: {totalCount} GD
+{vi ? 'Tổng:' : 'Total:'} {totalCount.toLocaleString(vi ? 'vi-VN' : 'en-US')} {vi ? 'GD' : 'transactions'}
         </span>
       </div>
     </div>

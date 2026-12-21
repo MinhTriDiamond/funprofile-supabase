@@ -12,6 +12,7 @@ import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { CelebrationCardModal } from './CelebrationCardModal';
 import type { UnifiedTransactionRow } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Props {
   targetUserId?: string | null;
@@ -22,8 +23,10 @@ interface Props {
 }
 
 export function RecentUnifiedTransactions({
-  targetUserId, seeAllHref = '/wallet/history', title = 'Giao dịch gần đây', limit = 5,
+  targetUserId, seeAllHref = '/wallet/history', title, limit = 5,
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const { rows, isLoading } = useUnifiedTransactionHistory({
     targetUserId, pageSize: limit,
   });
@@ -32,16 +35,16 @@ export function RecentUnifiedTransactions({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="text-base">{title ?? (vi ? 'Giao dịch gần đây' : 'Recent transactions')}</CardTitle>
         <Button variant="ghost" size="sm" asChild>
-          <Link to={seeAllHref}>Xem tất cả <ArrowRight className="ml-1 h-3 w-3" /></Link>
+          <Link to={seeAllHref}>{vi ? 'Xem tất cả' : 'See all'} <ArrowRight className="ml-1 h-3 w-3" /></Link>
         </Button>
       </CardHeader>
       <CardContent>
         {isLoading && rows.length === 0 ? (
           <div className="space-y-2">{Array.from({ length: limit }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
         ) : rows.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">Chưa có giao dịch.</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">{vi ? 'Chưa có giao dịch.' : 'No transactions yet.'}</p>
         ) : (
           <div className="space-y-1.5">
             {rows.slice(0, limit).map((r) => (

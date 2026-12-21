@@ -3,6 +3,7 @@ import { usePublicPet } from '../hooks/usePublicPet';
 import { resolvePetSprite } from '../lib/petAssets';
 import { PetQuickViewDialog } from './PetQuickViewDialog';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Props {
   userId: string;
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function PetMiniBadge({ userId, currentUserId, size = 'sm', className }: Props) {
+  const { language } = useLanguage();
   const { data: pet } = usePublicPet(userId);
   const [open, setOpen] = useState(false);
 
@@ -31,8 +33,8 @@ export function PetMiniBadge({ userId, currentUserId, size = 'sm', className }: 
       <button
         type="button"
         onClick={handleClick}
-        title={`Lumi ${pet.name} • Lv ${pet.level} • ${pet.cheers_received_total} cổ vũ`}
-        aria-label={`Xem Linh thú Lumi của ${pet.name}`}
+        title={language === 'vi' ? `Lumi ${pet.name} • Lv ${pet.level} • ${pet.cheers_received_total} cổ vũ` : `Lumi ${pet.name} • Lv ${pet.level} • ${pet.cheers_received_total} cheers`}
+        aria-label={language === 'vi' ? `Xem Linh thú Lumi của ${pet.name}` : `View ${pet.name}'s Lumi Spirit Pet`}
         className={cn(
           'relative inline-flex items-center justify-center rounded-full bg-gradient-to-br from-pink-100 to-purple-100 dark:from-pink-950/60 dark:to-purple-950/40 border border-pink-300/70 dark:border-pink-800/60 shadow-sm hover:scale-110 transition-transform',
           dim,

@@ -117,14 +117,15 @@ export function usePetRename() {
   });
 }
 
-export function petErrorToMessage(err: unknown): string {
+export function petErrorToMessage(err: unknown, language: string = 'vi'): string {
   const msg = (err as { message?: string })?.message || '';
-  if (msg.includes('CANNOT_CHEER_SELF')) return 'Bạn không thể cổ vũ Linh thú của chính mình.';
-  if (msg.includes('ALREADY_CHEERED_TODAY')) return 'Bạn đã cổ vũ người này hôm nay rồi. Quay lại sau nhé!';
-  if (msg.includes('MESSAGE_TOO_LONG')) return 'Lời nhắn tối đa 120 ký tự.';
-  if (msg.includes('INVALID_LENGTH')) return 'Tên Linh thú từ 2 đến 20 ký tự.';
-  if (msg.includes('BLOCKED_WORD')) return 'Tên này không được phép, vui lòng chọn tên khác.';
-  if (msg.includes('RENAME_COOLDOWN')) return 'Bạn chỉ có thể đổi tên Linh thú mỗi 7 ngày một lần.';
-  if (msg.includes('NOT_AUTHENTICATED')) return 'Vui lòng đăng nhập để thực hiện.';
-  return msg || 'Đã có lỗi xảy ra';
+  const vi = language === 'vi';
+  if (msg.includes('CANNOT_CHEER_SELF')) return vi ? 'Bạn không thể cổ vũ Linh thú của chính mình.' : "You can't cheer for your own Lumi Spirit Pet.";
+  if (msg.includes('ALREADY_CHEERED_TODAY')) return vi ? 'Bạn đã cổ vũ người này hôm nay rồi. Quay lại sau nhé!' : 'You already cheered for this person today. Come back later!';
+  if (msg.includes('MESSAGE_TOO_LONG')) return vi ? 'Lời nhắn tối đa 120 ký tự.' : 'Message must be at most 120 characters.';
+  if (msg.includes('INVALID_LENGTH')) return vi ? 'Tên Linh thú từ 2 đến 20 ký tự.' : 'Lumi name must be 2 to 20 characters.';
+  if (msg.includes('BLOCKED_WORD')) return vi ? 'Tên này không được phép, vui lòng chọn tên khác.' : 'That name is not allowed, please choose another.';
+  if (msg.includes('RENAME_COOLDOWN')) return vi ? 'Bạn chỉ có thể đổi tên Linh thú mỗi 7 ngày một lần.' : 'You can rename your Lumi only once every 7 days.';
+  if (msg.includes('NOT_AUTHENTICATED')) return vi ? 'Vui lòng đăng nhập để thực hiện.' : 'Please sign in to continue.';
+  return msg || (vi ? 'Đã có lỗi xảy ra' : 'Something went wrong');
 }

@@ -16,18 +16,19 @@ import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { UnifiedFilters, UnifiedScope } from './types';
 import { useUnifiedCounterparties } from '@/hooks/useUnifiedTransactionHistory';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const DIRECTIONS = [
-  { v: 'all', l: 'Tất cả chiều' },
-  { v: 'in', l: 'Nhận' },
-  { v: 'out', l: 'Gửi' },
+  { v: 'all', l: 'Tất cả chiều', lEn: 'All directions' },
+  { v: 'in', l: 'Nhận', lEn: 'Received' },
+  { v: 'out', l: 'Gửi', lEn: 'Sent' },
 ] as const;
 
 const STATUSES = [
-  { v: 'all', l: 'Tất cả trạng thái' },
-  { v: 'success', l: 'Thành công' },
-  { v: 'pending', l: 'Đang xử lý' },
-  { v: 'failed', l: 'Thất bại' },
+  { v: 'all', l: 'Tất cả trạng thái', lEn: 'All statuses' },
+  { v: 'success', l: 'Thành công', lEn: 'Successful' },
+  { v: 'pending', l: 'Đang xử lý', lEn: 'Processing' },
+  { v: 'failed', l: 'Thất bại', lEn: 'Failed' },
 ] as const;
 
 interface Props {
@@ -44,6 +45,8 @@ export function TransactionFilters({
   filters, onChange, availableTokens = [], availableChains = [], syncUrl = false, targetUserId,
   scope = 'self',
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const isGlobal = scope === 'global';
   const [sp, setSp] = useSearchParams();
 
@@ -162,7 +165,7 @@ export function TransactionFilters({
 
   const externalHint =
     !!filters.search &&
-    filters.search.trim().toLowerCase() === 'ví ngoài' &&
+    ['ví ngoài', 'external wallet'].includes(filters.search.trim().toLowerCase()) &&
     !filters.externalOnly;
 
   return (
@@ -173,7 +176,7 @@ export function TransactionFilters({
           <Input
             value={typingSearch}
             onChange={(e) => setTypingSearch(e.target.value)}
-            placeholder="Tìm tx hash / địa chỉ ví / tên / username / memo…"
+            placeholder={vi ? 'Tìm tx hash / địa chỉ ví / tên / username / memo…' : 'Search tx hash / wallet address / name / username / memo…'}
             className="pl-8"
           />
         </div>
@@ -182,7 +185,7 @@ export function TransactionFilters({
           <Select value={filters.direction ?? 'all'} onValueChange={(v) => update({ direction: v as UnifiedFilters['direction'] })}>
             <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {DIRECTIONS.map(o => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}
+              {DIRECTIONS.map(o => <SelectItem key={o.v} value={o.v}>{vi ? o.l : o.lEn}</SelectItem>)}
             </SelectContent>
           </Select>
         )}
@@ -190,7 +193,7 @@ export function TransactionFilters({
         <Select value={filters.status ?? 'all'} onValueChange={(v) => update({ status: v })}>
           <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {STATUSES.map(o => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}
+            {STATUSES.map(o => <SelectItem key={o.v} value={o.v}>{vi ? o.l : o.lEn}</SelectItem>)}
           </SelectContent>
         </Select>
 
@@ -198,7 +201,7 @@ export function TransactionFilters({
           <Select value={filters.token ?? 'all'} onValueChange={(v) => update({ token: v })}>
             <SelectTrigger className="w-[160px]"><SelectValue placeholder="Token" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả token</SelectItem>
+              <SelectItem value="all">{vi ? 'Tất cả token' : 'All tokens'}</SelectItem>
               {tokenOptions.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -208,7 +211,7 @@ export function TransactionFilters({
           <Select value={filters.chain ?? 'all'} onValueChange={(v) => update({ chain: v })}>
             <SelectTrigger className="w-[140px]"><SelectValue placeholder="Chain" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả chain</SelectItem>
+              <SelectItem value="all">{vi ? 'Tất cả chain' : 'All chains'}</SelectItem>
               {chainOptions.map(c => <SelectItem key={c} value={c}>{c.toUpperCase()}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -228,12 +231,12 @@ export function TransactionFilters({
                           {(selectedUser.display_name ?? selectedUser.username ?? '?').slice(0, 1).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="truncate text-xs">{selectedUser.display_name ?? selectedUser.username ?? 'Người dùng'}</span>
+                      <span className="truncate text-xs">{selectedUser.display_name ?? selectedUser.username ?? (vi ? 'Người dùng' : 'User')}</span>
                     </>
                   ) : (
                     <>
                       <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-xs">Tất cả người dùng</span>
+                      <span className="truncate text-xs">{vi ? 'Tất cả người dùng' : 'All users'}</span>
                     </>
                   )}
                 </span>
@@ -242,10 +245,10 @@ export function TransactionFilters({
             </PopoverTrigger>
             <PopoverContent className="w-[300px] p-0" align="start">
               <Command>
-                <CommandInput placeholder="Tìm tên hoặc @username…" />
+                <CommandInput placeholder={vi ? 'Tìm tên hoặc @username…' : 'Search name or @username…'} />
                 <CommandList className="max-h-[320px]">
                   <CommandEmpty>
-                    {counterpartiesQ.isLoading ? 'Đang tải…' : 'Không có người dùng khớp filter.'}
+                    {counterpartiesQ.isLoading ? (vi ? 'Đang tải…' : 'Loading…') : vi ? 'Không có người dùng khớp filter.' : 'No users match the filters.'}
                   </CommandEmpty>
                   <CommandGroup>
                     <CommandItem
@@ -258,13 +261,13 @@ export function TransactionFilters({
                     >
                       <Check className={cn('h-4 w-4', !filters.counterpartyUserId ? 'opacity-100' : 'opacity-0')} />
                       <Users className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Tất cả người dùng</span>
+                      <span className="text-sm">{vi ? 'Tất cả người dùng' : 'All users'}</span>
                       <span className="ml-auto text-[11px] text-muted-foreground">
-                        {users.reduce((s, u) => s + u.tx_count, 0)} lệnh
+                        {users.reduce((s, u) => s + u.tx_count, 0).toLocaleString(vi ? 'vi-VN' : 'en-US')} {vi ? 'lệnh' : 'transactions'}
                       </span>
                     </CommandItem>
                     {users.map(u => {
-                      const name = u.display_name ?? u.username ?? 'Ẩn danh';
+                      const name = u.display_name ?? u.username ?? (vi ? 'Ẩn danh' : 'Anonymous');
                       const searchable = `${name} ${u.username ?? ''}`;
                       return (
                         <CommandItem
@@ -289,7 +292,7 @@ export function TransactionFilters({
                               <div className="truncate text-[10px] text-muted-foreground">@{u.username}</div>
                             )}
                           </div>
-                          <span className="text-[11px] font-medium text-muted-foreground">{u.tx_count} lệnh</span>
+                          <span className="text-[11px] font-medium text-muted-foreground">{u.tx_count.toLocaleString(vi ? 'vi-VN' : 'en-US')} {vi ? 'lệnh' : 'transactions'}</span>
                         </CommandItem>
                       );
                     })}
@@ -302,7 +305,7 @@ export function TransactionFilters({
 
 
         <div className="flex flex-col gap-0.5">
-          <label className="text-[10px] font-medium text-muted-foreground">Từ ngày</label>
+          <label className="text-[10px] font-medium text-muted-foreground">{vi ? 'Từ ngày' : 'From date'}</label>
           <Input
             type="date"
             value={filters.dateFrom ?? ''}
@@ -311,7 +314,7 @@ export function TransactionFilters({
           />
         </div>
         <div className="flex flex-col gap-0.5">
-          <label className="text-[10px] font-medium text-muted-foreground">Đến ngày</label>
+          <label className="text-[10px] font-medium text-muted-foreground">{vi ? 'Đến ngày' : 'To date'}</label>
           <Input
             type="date"
             value={filters.dateTo ?? ''}
@@ -322,7 +325,7 @@ export function TransactionFilters({
 
         {hasActive ? (
           <Button variant="ghost" size="sm" onClick={reset}>
-            <X className="mr-1 h-4 w-4" /> Xoá filter
+            <X className="mr-1 h-4 w-4" /> {vi ? 'Xoá filter' : 'Clear filters'}
           </Button>
         ) : null}
       </div>
@@ -330,7 +333,7 @@ export function TransactionFilters({
       {isGlobal ? (
         /* Global: Nguồn giao dịch (thay cho quick-badge Ví ngoài) */
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Nguồn giao dịch:</span>
+          <span className="text-[11px] text-muted-foreground">{vi ? 'Nguồn giao dịch:' : 'Transaction source:'}</span>
           <Select
             value={filters.externalOnly ? 'external' : 'all'}
             onValueChange={(v) => {
@@ -341,22 +344,22 @@ export function TransactionFilters({
           >
             <SelectTrigger className="h-8 w-[200px] text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
-              <SelectItem value="external">Ví ngoài</SelectItem>
-              <SelectItem value="p2p" disabled>Người ↔ Người (sắp có)</SelectItem>
+              <SelectItem value="all">{vi ? 'Tất cả' : 'All'}</SelectItem>
+              <SelectItem value="external">{vi ? 'Ví ngoài' : 'External wallet'}</SelectItem>
+              <SelectItem value="p2p" disabled>{vi ? 'Người ↔ Người (sắp có)' : 'Person ↔ Person (coming soon)'}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       ) : (
         /* Filter riêng "Ví ngoài" — không nhồi vào search */
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-muted-foreground">Lọc nhanh:</span>
+          <span className="text-[11px] text-muted-foreground">{vi ? 'Lọc nhanh:' : 'Quick filter:'}</span>
           <Badge
             variant={filters.externalOnly ? 'default' : 'secondary'}
             className="cursor-pointer text-[11px]"
             onClick={() => update({ externalOnly: !filters.externalOnly })}
           >
-            {filters.externalOnly ? '✓ ' : ''}Chỉ ví ngoài
+            {filters.externalOnly ? '✓ ' : ''}{vi ? 'Chỉ ví ngoài' : 'External wallets only'}
           </Badge>
           {externalHint && (
             <Badge
@@ -364,7 +367,7 @@ export function TransactionFilters({
               className="cursor-pointer text-[11px]"
               onClick={() => { setTypingSearch(''); update({ search: '', externalOnly: true }); }}
             >
-              Chuyển sang filter "Ví ngoài"?
+{vi ? 'Chuyển sang filter "Ví ngoài"?' : 'Switch to the "External wallet" filter?'}
             </Badge>
           )}
         </div>

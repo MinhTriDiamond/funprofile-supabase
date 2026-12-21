@@ -9,6 +9,7 @@ import { WALLET_TOKENS } from '@/lib/tokens';
 import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { GIFT_TOKEN_DISPLAY_ORDER, getGiftTokenBaseSymbol } from '@/lib/giftTokenLabel';
 import type { UnifiedSummaryAggregate } from '@/hooks/useUnifiedTransactionHistory';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const TOKEN_ORDER = GIFT_TOKEN_DISPLAY_ORDER;
 
@@ -26,6 +27,9 @@ interface Props {
 }
 
 export function GlobalTransactionSummary({ data, isLoading }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
+  const locale = vi ? 'vi-VN' : 'en-US';
   const byToken = data?.byToken ?? [];
   const totals = data?.totals;
 
@@ -57,7 +61,7 @@ export function GlobalTransactionSummary({ data, isLoading }: Props) {
     <div className="space-y-1.5">
       {rows.length === 0 ? (
         <div className="rounded-lg border border-border py-4">
-          <p className="text-xs text-muted-foreground text-center">Chưa có giao dịch phù hợp với bộ lọc.</p>
+          <p className="text-xs text-muted-foreground text-center">{vi ? 'Chưa có giao dịch phù hợp với bộ lọc.' : 'No transactions match the filters.'}</p>
         </div>
       ) : (
         <div className="border border-border rounded-lg overflow-hidden">
@@ -67,7 +71,7 @@ export function GlobalTransactionSummary({ data, isLoading }: Props) {
                 <TableRow className="bg-gradient-to-r from-emerald-50/60 to-amber-50/60 dark:from-emerald-950/20 dark:to-amber-950/20">
                   <TableHead className="text-sm font-bold w-[80px] px-2 py-1.5 whitespace-nowrap">Token</TableHead>
                   <TableHead className="text-sm font-bold text-right px-2 py-1.5 whitespace-nowrap">Volume</TableHead>
-                  <TableHead className="text-sm font-bold text-right px-2 py-1.5 whitespace-nowrap">Số giao dịch</TableHead>
+                  <TableHead className="text-sm font-bold text-right px-2 py-1.5 whitespace-nowrap">{vi ? 'Số giao dịch' : 'Transactions'}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -86,7 +90,7 @@ export function GlobalTransactionSummary({ data, isLoading }: Props) {
                     </TableCell>
                     <TableCell className="text-right px-2 py-1 whitespace-nowrap">
                       <span className="text-sm font-semibold text-foreground tabular-nums">
-                        {r.count.toLocaleString('vi-VN')}
+                        {r.count.toLocaleString(locale)}
                       </span>
                     </TableCell>
                   </TableRow>
@@ -99,7 +103,7 @@ export function GlobalTransactionSummary({ data, isLoading }: Props) {
 
       <div className="flex items-center justify-end bg-gradient-to-r from-emerald-50/60 to-amber-50/60 dark:from-emerald-950/20 dark:to-amber-950/20 border border-border rounded-lg px-3 py-1.5">
         <span className="text-sm font-bold text-foreground">
-          Tổng: {(totals?.count_total ?? 0).toLocaleString('vi-VN')} giao dịch
+          {vi ? 'Tổng:' : 'Total:'} {(totals?.count_total ?? 0).toLocaleString(locale)} {vi ? 'giao dịch' : 'transactions'}
         </span>
       </div>
     </div>

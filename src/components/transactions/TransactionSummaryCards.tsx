@@ -6,10 +6,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ArrowDownLeft, ArrowUpRight, Wallet, Clock, HelpCircle, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { UnifiedSummary } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
-function fmt(n: number | undefined | null) {
+function fmt(n: number | undefined | null, locale: string) {
   if (n == null) return '0';
-  return n.toLocaleString('vi-VN', { maximumFractionDigits: 6 });
+  return n.toLocaleString(locale, { maximumFractionDigits: 6 });
 }
 
 interface Props {
@@ -19,6 +20,9 @@ interface Props {
 }
 
 export function TransactionSummaryCards({ summary, isLoading, onClickNeedReview }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
+  const locale = vi ? 'vi-VN' : 'en-US';
   if (isLoading || !summary) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -30,15 +34,15 @@ export function TransactionSummaryCards({ summary, isLoading, onClickNeedReview 
   }
 
   const items = [
-    { icon: ArrowDownLeft, label: 'Tổng nhận', value: fmt(summary.sum_in), sub: `${summary.count_in} giao dịch`, color: 'text-emerald-600' },
-    { icon: ArrowUpRight, label: 'Tổng gửi', value: fmt(summary.sum_out), sub: `${summary.count_out} giao dịch`, color: 'text-rose-600' },
-    { icon: Wallet, label: 'Net', value: fmt(summary.net), sub: 'Nhận − Gửi', color: summary.net >= 0 ? 'text-emerald-600' : 'text-rose-600' },
-    { icon: Clock, label: 'Đang chờ', value: String(summary.count_pending), sub: 'Pending', color: 'text-amber-600' },
+    { icon: ArrowDownLeft, label: vi ? 'Tổng nhận' : 'Total received', value: fmt(summary.sum_in, locale), sub: vi ? `${summary.count_in} giao dịch` : `${summary.count_in} transactions`, color: 'text-emerald-600' },
+    { icon: ArrowUpRight, label: vi ? 'Tổng gửi' : 'Total sent', value: fmt(summary.sum_out, locale), sub: vi ? `${summary.count_out} giao dịch` : `${summary.count_out} transactions`, color: 'text-rose-600' },
+    { icon: Wallet, label: 'Net', value: fmt(summary.net, locale), sub: vi ? 'Nhận − Gửi' : 'Received − Sent', color: summary.net >= 0 ? 'text-emerald-600' : 'text-rose-600' },
+    { icon: Clock, label: vi ? 'Đang chờ' : 'Pending', value: String(summary.count_pending), sub: 'Pending', color: 'text-amber-600' },
     {
       icon: summary.count_unknown > 0 ? AlertTriangle : HelpCircle,
-      label: 'Cần kiểm tra',
+      label: vi ? 'Cần kiểm tra' : 'Needs review',
       value: String(summary.count_unknown),
-      sub: 'Chưa rõ chiều',
+      sub: vi ? 'Chưa rõ chiều' : 'Unknown direction',
       color: summary.count_unknown > 0 ? 'text-amber-600' : 'text-muted-foreground',
       onClick: onClickNeedReview,
     },

@@ -4,6 +4,7 @@
  */
 import { CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Props {
   onClick: (e: React.MouseEvent) => void;
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function CardButton({ onClick, className }: Props) {
+  const { language } = useLanguage();
+  const label = language === 'vi' ? 'Hiển thị thiệp chúc mừng' : 'Show celebration card';
   return (
     <button
       type="button"
@@ -18,8 +21,8 @@ export function CardButton({ onClick, className }: Props) {
         e.stopPropagation();
         onClick(e);
       }}
-      title="Hiển thị thiệp chúc mừng"
-      aria-label="Hiển thị thiệp chúc mừng"
+      title={label}
+      aria-label={label}
       className={cn(
         'inline-flex items-center gap-1 rounded-full border border-emerald-300/70 bg-emerald-50 px-2 py-0.5',
         'text-[10px] font-semibold text-emerald-700 transition-colors',

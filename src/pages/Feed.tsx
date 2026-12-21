@@ -67,7 +67,7 @@ MemoRightSidebar.displayName = 'MemoRightSidebar';
 
 const Feed = () => {
   const { userId: currentUserId } = useCurrentUser();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const feedScrollRef = useRef<HTMLElement>(null);
   const refreshingHome = useHomeButtonRefresh(feedScrollRef, currentUserId);
   const { isCompact, isReadingMode, reducedMotion } = useHomeFeedLayout();
@@ -257,7 +257,7 @@ const Feed = () => {
                       ) : (
                         <>
                           <ChevronUp className="h-4 w-4" />
-                          Ẩn LoveHub
+{language === 'vi' ? 'Ẩn LoveHub' : 'Hide LoveHub'}
                         </>
                       )}
                     </button>

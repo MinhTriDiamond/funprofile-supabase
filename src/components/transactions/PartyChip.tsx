@@ -5,6 +5,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export interface PartyChipProps {
   displayName?: string | null;
@@ -36,10 +37,12 @@ const SIZE = {
 export function PartyChip({
   displayName, username, avatarUrl, address, size = 'md', align = 'left', className,
 }: PartyChipProps) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const s = SIZE[size];
   const isExternal = !displayName && !username;
-  const name = displayName || username || (address ? shortAddr(address) : 'Ẩn danh');
-  const sub = username ? `@${username}` : address ? shortAddr(address) : 'Ví ngoài';
+  const name = displayName || username || (address ? shortAddr(address) : vi ? 'Ẩn danh' : 'Anonymous');
+  const sub = username ? `@${username}` : address ? shortAddr(address) : vi ? 'Ví ngoài' : 'External wallet';
 
   return (
     <div className={cn(

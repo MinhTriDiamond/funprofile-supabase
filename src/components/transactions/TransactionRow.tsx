@@ -13,16 +13,17 @@ import { getExplorerTxUrl } from '@/lib/chainTokenMapping';
 import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { getGiftTokenBaseSymbol, getGiftTokenLabel } from '@/lib/giftTokenLabel';
 import type { UnifiedTransactionRow } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 function shortHash(h?: string | null) {
   if (!h) return '';
   return h.length > 14 ? `${h.slice(0, 6)}…${h.slice(-4)}` : h;
 }
 
-function formatTime(iso: string) {
+function formatTime(iso: string, locale: string) {
   try {
     const d = new Date(iso);
-    return d.toLocaleString('vi-VN', {
+    return d.toLocaleString(locale, {
       day: '2-digit', month: '2-digit',
       hour: '2-digit', minute: '2-digit',
     });
@@ -31,20 +32,20 @@ function formatTime(iso: string) {
   }
 }
 
-function directionBadge(row: UnifiedTransactionRow) {
+function directionBadge(row: UnifiedTransactionRow, vi: boolean) {
   if (row.is_external && !row.counterparty_user_id) {
-    return { label: 'Ví ngoài', cls: 'border-slate-300 text-slate-600 bg-slate-50 dark:bg-slate-900/30' };
+    return { label: vi ? 'Ví ngoài' : 'External wallet', cls: 'border-slate-300 text-slate-600 bg-slate-50 dark:bg-slate-900/30' };
   }
   if (row.direction === 'in') {
-    return { label: 'Đã nhận', cls: 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300' };
+    return { label: vi ? 'Đã nhận' : 'Received', cls: 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300' };
   }
   if (row.direction === 'out') {
-    return { label: 'Đã tặng', cls: 'border-rose-300 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300' };
+    return { label: vi ? 'Đã tặng' : 'Gifted', cls: 'border-rose-300 text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300' };
   }
-  return { label: 'Chưa rõ chiều', cls: 'border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300' };
+  return { label: vi ? 'Chưa rõ chiều' : 'Unknown direction', cls: 'border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300' };
 }
 
-function statusBadge(status?: string | null) {
+function statusBadge(status: string | null | undefined, vi: boolean) {
   const s = (status ?? '').toLowerCase();
   const ok = s === 'confirmed' || s === 'success' || s === 'completed';
   const pending = s === 'pending' || s === 'processing';
@@ -53,7 +54,7 @@ function statusBadge(status?: string | null) {
     : pending ? 'border-amber-300 text-amber-600'
     : failed ? 'border-rose-300 text-rose-600'
     : 'text-muted-foreground';
-  const label = ok ? '✅ Thành công' : pending ? 'Đang xử lý' : failed ? 'Thất bại' : (status ?? '—');
+  const label = ok ? (vi ? '✅ Thành công' : '✅ Successful') : pending ? (vi ? 'Đang xử lý' : 'Processing') : failed ? (vi ? 'Thất bại' : 'Failed') : (status ?? '—');
   return { label, cls };
 }
 
@@ -70,6 +71,8 @@ interface Props {
 }
 
 export const TransactionRow = memo(function TransactionRow({ row, onClick, onCardClick }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const dir = row.direction;
   const sign = dir === 'in' ? '+' : dir === 'out' ? '−' : '';
   const amtCls =
@@ -77,8 +80,8 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
     : dir === 'out' ? 'text-rose-600 dark:text-rose-400'
     : 'text-muted-foreground';
 
-  const dirBadge = directionBadge(row);
-  const stBadge = statusBadge(row.status);
+  const dirBadge = directionBadge(row, vi);
+  const stBadge = statusBadge(row.status, vi);
   const tokenLabel = getGiftTokenLabel(row.token_symbol ?? '', row.chain_id);
   const baseTokenSymbol = getGiftTokenBaseSymbol(tokenLabel);
 
@@ -145,7 +148,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
           </Badge>
         ) : null}
         <span className="ml-auto whitespace-nowrap text-[11px] text-muted-foreground">
-          {formatTime(row.occurred_at)}
+          {formatTime(row.occurred_at, vi ? 'vi-VN' : 'en-US')}
         </span>
       </div>
 
@@ -180,7 +183,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
               }}
               className="mt-0.5 inline-flex w-fit cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
-              {expanded ? 'Thu gọn' : 'Mở rộng'}
+              {expanded ? (vi ? 'Thu gọn' : 'Collapse') : vi ? 'Mở rộng' : 'Expand'}
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             </span>
           ) : null}
@@ -203,7 +206,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[10px] text-primary underline decoration-dotted underline-offset-2 hover:text-primary/80"
-                  title="Mở trên blockchain explorer"
+                  title={vi ? 'Mở trên blockchain explorer' : 'Open on blockchain explorer'}
                 >
                   Tx: {shortHash(row.tx_hash)}
                   <ExternalLink className="h-3 w-3" />

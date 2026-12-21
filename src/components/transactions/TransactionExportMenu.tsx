@@ -19,6 +19,7 @@ import type { UnifiedFilters, UnifiedScope, UnifiedTransactionRow } from './type
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { getExplorerTxUrl } from '@/lib/chainTokenMapping';
 import { getGiftTokenBaseSymbol, getGiftTokenChainFilter, getGiftTokenLabel } from '@/lib/giftTokenLabel';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 
 interface Props {
@@ -31,15 +32,15 @@ interface Props {
   isOwner: boolean;
 }
 
-function rowsFromUnified(rows: UnifiedTransactionRow[]): TxExportRow[] {
+function rowsFromUnified(rows: UnifiedTransactionRow[], vi: boolean): TxExportRow[] {
   return rows.map((r, i) => {
     const isExt = !!r.is_external;
     const dir: TxExportRow['direction'] =
       isExt ? 'external'
       : r.direction === 'in' || r.direction === 'out' ? r.direction
       : 'unknown';
-    const senderName = r.sender_display_name ?? r.sender_username ?? (r.direction === 'out' ? 'Bạn' : (isExt ? 'Ví ngoài' : 'Người gửi'));
-    const recipientName = r.recipient_display_name ?? r.recipient_username ?? (r.direction === 'in' ? 'Bạn' : 'Người nhận');
+    const senderName = r.sender_display_name ?? r.sender_username ?? (r.direction === 'out' ? (vi ? 'Bạn' : 'You') : isExt ? (vi ? 'Ví ngoài' : 'External wallet') : vi ? 'Người gửi' : 'Sender');
+    const recipientName = r.recipient_display_name ?? r.recipient_username ?? (r.direction === 'in' ? (vi ? 'Bạn' : 'You') : vi ? 'Người nhận' : 'Recipient');
     const senderAddr = r.sender_wallet_address ?? r.sender_address ?? null;
     const recipientAddr = r.recipient_wallet_address ?? r.recipient_address ?? null;
     const tokenLabel = getGiftTokenLabel(r.token_symbol ?? '', r.chain_id);
@@ -103,13 +104,16 @@ function normStatus(s?: string) {
 export function TransactionExportMenu({
   scope, targetUserId, filters, surface, userDisplayName, userWalletAddress, isOwner,
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
+  const locale = vi ? 'vi-VN' : 'en-US';
   const [loading, setLoading] = useState(false);
   const { userId } = useCurrentUser();
   const { isAdmin } = useAdminRole();
 
   const run = async () => {
     setLoading(true);
-    const toastId = toast.loading('Đang tải dữ liệu để xuất…');
+    const toastId = toast.loading(vi ? 'Đang tải dữ liệu để xuất…' : 'Loading data to export…');
     try {
       // P0: Export Layer tự phân trang. RPC giữ nguyên limit 5000/page.
       // Duyệt page1..pageN đến khi returned_rows < PAGE_SIZE thì dừng.
@@ -151,7 +155,7 @@ export function TransactionExportMenu({
         }
         allRaw.push(...chunk);
         toast.loading(
-          `Đang tải dữ liệu để xuất… ${allRaw.length.toLocaleString('vi-VN')}${totalAvailable ? '/' + totalAvailable.toLocaleString('vi-VN') : ''}`,
+          `${vi ? 'Đang tải dữ liệu để xuất…' : 'Loading data to export…'} ${allRaw.length.toLocaleString(locale)}${totalAvailable ? '/' + totalAvailable.toLocaleString(locale) : ''}`,
           { id: toastId },
         );
         if (chunk.length < PAGE_SIZE) break;
@@ -160,16 +164,16 @@ export function TransactionExportMenu({
       }
 
       if (allRaw.length === 0) {
-        toast.error('Không có giao dịch để xuất.', { id: toastId });
+        toast.error(vi ? 'Không có giao dịch để xuất.' : 'No transactions to export.', { id: toastId });
         return;
       }
 
       // Nếu totalAvailable không có (RPC lỗi cột), fallback bằng số đã tải
       if (!totalAvailable) totalAvailable = allRaw.length;
 
-      const rows = rowsFromUnified(allRaw);
+      const rows = rowsFromUnified(allRaw, vi);
       const meta: ExportMeta = {
-        title: 'Lịch sử giao dịch',
+        title: vi ? 'Lịch sử giao dịch' : 'Transaction history',
         userDisplayName,
         userWalletAddress: userWalletAddress ?? null,
         isOwner,
@@ -187,7 +191,7 @@ export function TransactionExportMenu({
       });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      toast.error(`Xuất thất bại: ${msg}`, { id: toastId });
+      toast.error(vi ? `Xuất thất bại: ${msg}` : `Export failed: ${msg}`, { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -196,7 +200,7 @@ export function TransactionExportMenu({
   return (
     <Button variant="outline" size="sm" onClick={run} disabled={loading}>
       {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-1 h-4 w-4 text-green-600" />}
-      Xuất Excel
+{vi ? 'Xuất Excel' : 'Export Excel'}
     </Button>
   );
 }

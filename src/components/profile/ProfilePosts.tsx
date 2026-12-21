@@ -52,7 +52,7 @@ export const ProfilePosts = ({
   buildInitialStats,
   onRefresh,
 }: ProfilePostsProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const postIds = useMemo(() => {
     return displayedPosts
@@ -154,7 +154,7 @@ export const ProfilePosts = ({
           {hasMorePosts && (
             <div className="flex justify-center py-4">
               <Button variant="secondary" onClick={onLoadMorePosts} disabled={loadingMorePosts} className="w-full max-w-md">
-                {loadingMorePosts ? 'Dang tai...' : `Xem them (${sortedPostsLength} bai da tai)`}
+                {loadingMorePosts ? (language === 'vi' ? 'Đang tải...' : 'Loading...') : language === 'vi' ? `Xem thêm (${sortedPostsLength} bài đã tải)` : `See more (${sortedPostsLength} posts loaded)`}
               </Button>
             </div>
           )}

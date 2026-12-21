@@ -17,7 +17,8 @@ const BELOW_IDS = ['law-of-light', 'about'];
  */
 export function EcosystemBelowItems({ onItemClick }: { onItemClick?: () => void }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const itemName = (item: EcosystemItem) => (language === 'vi' ? item.name : item.nameEn ?? item.name);
   const descriptions: Record<string, { subtitle: string; description: string }> = {
     about: {
       subtitle: 'Web3 Social Network',
@@ -66,7 +67,7 @@ export function EcosystemBelowItems({ onItemClick }: { onItemClick?: () => void 
               ) : (
                 <img
                   src={item.avatar}
-                  alt={item.name}
+                  alt={itemName(item)}
                   width={36}
                   height={36}
                   loading="lazy"
@@ -80,7 +81,7 @@ export function EcosystemBelowItems({ onItemClick }: { onItemClick?: () => void 
                     : 'group-hover:text-primary'
                 }`}
               >
-                {item.id === 'about' ? t('aboutFunProfile') : item.name}
+                {item.id === 'about' ? t('aboutFunProfile') : itemName(item)}
               </span>
             </button>
           </HoverCardTrigger>
@@ -98,12 +99,12 @@ export function EcosystemBelowItems({ onItemClick }: { onItemClick?: () => void 
                 ) : (
                   <img
                     src={item.avatar}
-                    alt={item.name}
+                    alt={itemName(item)}
                     className="w-9 h-9 rounded-full object-cover flex-shrink-0"
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="font-bold text-sm text-foreground leading-tight">{item.name}</p>
+                  <p className="font-bold text-sm text-foreground leading-tight">{itemName(item)}</p>
                   <p className="text-[11px] text-primary italic leading-tight">
                     {descriptions[item.id].subtitle}
                   </p>

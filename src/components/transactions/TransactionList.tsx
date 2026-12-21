@@ -6,6 +6,7 @@ import { TransactionRow } from './TransactionRow';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import type { UnifiedTransactionRow } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Props {
   rows: UnifiedTransactionRow[];
@@ -23,6 +24,8 @@ interface Props {
 export function TransactionList({
   rows, isLoading, isFetchingNextPage, hasNextPage, loadMore, onRowClick, onCardClick, emptyMessage, error, onRetry,
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -46,13 +49,13 @@ export function TransactionList({
   if (error && rows.length === 0) {
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
-        <div className="font-semibold">Chưa tải được lịch sử giao dịch.</div>
+        <div className="font-semibold">{vi ? 'Chưa tải được lịch sử giao dịch.' : 'Could not load transaction history.'}</div>
         <div className="mt-1 text-destructive/80">
-          {error.message || 'Máy chủ tạm thời chưa trả được dữ liệu. Vui lòng thử lại.'}
+          {error.message || (vi ? 'Máy chủ tạm thời chưa trả được dữ liệu. Vui lòng thử lại.' : 'The server could not return data right now. Please try again.')}
         </div>
         {onRetry ? (
           <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-            Tải lại lịch sử
+{vi ? 'Tải lại lịch sử' : 'Reload history'}
           </Button>
         ) : null}
       </div>
@@ -62,7 +65,7 @@ export function TransactionList({
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-        {emptyMessage ?? 'Chưa có giao dịch nào khớp với bộ lọc.'}
+        {emptyMessage ?? (vi ? 'Chưa có giao dịch nào khớp với bộ lọc.' : 'No transactions match the filters.')}
       </div>
     );
   }
@@ -81,7 +84,7 @@ export function TransactionList({
       {hasNextPage && (
         <div ref={sentinelRef} className="flex justify-center py-4">
           <Button variant="outline" size="sm" disabled={isFetchingNextPage} onClick={loadMore}>
-            {isFetchingNextPage ? 'Đang tải…' : 'Tải thêm'}
+            {isFetchingNextPage ? (vi ? 'Đang tải…' : 'Loading…') : vi ? 'Tải thêm' : 'Load more'}
           </Button>
         </div>
       )}

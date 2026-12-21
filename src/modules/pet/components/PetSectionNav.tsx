@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Sparkles, ShoppingBag, BicepsFlexed, ShieldAlert, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export type PetSection = 'home' | 'shop' | 'arena' | 'appeal';
 
@@ -16,11 +17,11 @@ interface PetSectionItem {
   Icon: LucideIcon;
 }
 
-const ITEMS: PetSectionItem[] = [
-  { key: 'home', to: '/pet', label: 'Lumi của tôi', Icon: Sparkles },
-  { key: 'shop', to: '/pet/shop', label: 'Shop CAMLY', Icon: ShoppingBag },
-  { key: 'arena', to: '/pet/arena', label: 'Arena 1v1', Icon: BicepsFlexed },
-  { key: 'appeal', to: '/pet/appeal', label: 'Kháng nghị', Icon: ShieldAlert },
+const ITEMS: (PetSectionItem & { labelEn: string })[] = [
+  { key: 'home', to: '/pet', label: 'Lumi của tôi', labelEn: 'My Lumi', Icon: Sparkles },
+  { key: 'shop', to: '/pet/shop', label: 'Shop CAMLY', labelEn: 'CAMLY Shop', Icon: ShoppingBag },
+  { key: 'arena', to: '/pet/arena', label: 'Arena 1v1', labelEn: 'Arena 1v1', Icon: BicepsFlexed },
+  { key: 'appeal', to: '/pet/appeal', label: 'Kháng nghị', labelEn: 'Appeal', Icon: ShieldAlert },
 ];
 
 /**
@@ -28,9 +29,10 @@ const ITEMS: PetSectionItem[] = [
  * Luôn hiển thị để user nhảy nhanh giữa các mục chơi game.
  */
 export function PetSectionNav({ active, className }: PetSectionNavProps) {
+  const { language } = useLanguage();
   return (
     <nav
-      aria-label="Điều hướng Linh thú Lumi"
+      aria-label={language === 'vi' ? 'Điều hướng Linh thú Lumi' : 'Lumi Spirit Pet navigation'}
       className={cn(
         'sticky top-[6.5rem] z-20 -mx-3 px-3 py-2 border-b border-border/60',
         'bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80',
@@ -38,7 +40,7 @@ export function PetSectionNav({ active, className }: PetSectionNavProps) {
         className,
       )}
     >
-      {ITEMS.map(({ key, to, label, Icon }) => {
+      {ITEMS.map(({ key, to, label, labelEn, Icon }) => {
         const isActive = key === active;
         return (
           <Link
@@ -53,7 +55,7 @@ export function PetSectionNav({ active, className }: PetSectionNavProps) {
             )}
           >
             <Icon className="w-4 h-4" />
-            <span>{label}</span>
+            <span>{language === 'vi' ? label : labelEn}</span>
           </Link>
         );
       })}

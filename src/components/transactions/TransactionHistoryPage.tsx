@@ -23,6 +23,7 @@ import { TransactionExportMenu } from './TransactionExportMenu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import type { UnifiedFilters, UnifiedScope, UnifiedTransactionRow } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Props {
   scope: UnifiedScope;
@@ -47,6 +48,8 @@ export function TransactionHistoryPage({
   scope, targetUserId, userDisplayName, userWalletAddress,
   presetFilters, syncUrl = true, title, subtitle,
 }: Props) {
+  const { language } = useLanguage();
+  const vi = language === 'vi';
   const { userId } = useCurrentUser();
   const { isAdmin } = useAdminRole();
   const isOwner = scope === 'self'
@@ -104,7 +107,7 @@ export function TransactionHistoryPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">{title ?? 'Lịch sử giao dịch'}</h1>
+          <h1 className="text-xl font-bold">{title ?? (vi ? 'Lịch sử giao dịch' : 'Transaction history')}</h1>
           {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
         </div>
         {(isOwner || isAdmin) && (
@@ -156,7 +159,7 @@ export function TransactionHistoryPage({
         onRetry={() => void history.refetch()}
         onRowClick={openModal}
         onCardClick={openModal}
-        emptyMessage={scope === 'profile' && !isOwner ? 'Người dùng này chưa có giao dịch.' : undefined}
+        emptyMessage={scope === 'profile' && !isOwner ? (vi ? 'Người dùng này chưa có giao dịch.' : 'This user has no transactions yet.') : undefined}
       />
 
       <CelebrationCardModal
