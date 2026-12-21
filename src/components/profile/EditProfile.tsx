@@ -20,7 +20,8 @@ import { WALLET_TOKENS } from '@/lib/tokens';
 import { normalizeAddressForCompare } from '@/lib/btc/addressNormalize';
 import {
   connectMetaMaskBitcoin,
-  signBitcoinMessage,
+  signEvmDeclaration,
+  listBitcoinWalletNames,
   MetaMaskBitcoinError,
 } from '@/lib/btc/metamaskBitcoin';
 
@@ -64,6 +65,9 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   const [btcVerifyBusy, setBtcVerifyBusy] = useState(false);
   const [btcMetaMaskBusy, setBtcMetaMaskBusy] = useState(false);
   const [btcVerifyError, setBtcVerifyError] = useState<string | null>(null);
+  // Danh sách ví Bitcoin Wallet Standard tìm thấy để hiện bộ chọn khi
+  // có nhiều ví.
+  const [btcWalletNames, setBtcWalletNames] = useState<string[]>([]);
   const [location, setLocation] = useState('');
   const [workplace, setWorkplace] = useState('');
   const [education, setEducation] = useState('');
@@ -100,6 +104,21 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     if (authUserId) fetchProfile();
   }, [authUserId]);
 
+  // Khám phá ví Bitcoin Wallet Standard để hiện bộ chọn khi có nhiều ví.
+  useEffect(() => {
+    let cancelled = false;
+    listBitcoinWalletNames()
+      .then((names) => {
+        if (!cancelled) setBtcWalletNames(names);
+      })
+      .catch(() => {
+        if (!cancelled) setBtcWalletNames([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const fetchProfile = async () => {
     try {
       if (!authUserId) return;
@@ -131,7 +150,9 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setFullName(row.full_name || '');
       setBio(row.bio || '');
       setPublicWalletAddress(row.public_wallet_address || '');
-      const profileWithBtc = row as typeof row & { btc_address?: string };
+      const profileWithBtc = row as typeof row & {
+        btc_address?: string;
+      };
       setBtcAddress(profileWithBtc.btc_address || '');
       setSavedBtcAddress(profileWithBtc.btc_address || '');
       /* Fields exist in DB but may not be in generated types — narrow cast once */
@@ -225,16 +246,17 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     }
   };
 
-  // ── Kết nối MetaMask Bitcoin (vòng #23) ──
-  // MetaMask không có màn hình ký tay, nhưng ký được khi website yêu cầu qua
-  // Wallet Standard. Luồng: kết nối ví -> lấy mã xác thực -> duyệt ký trong
-  // MetaMask -> máy chủ kiểm chứng. Người dùng vẫn bấm Cập nhật hồ sơ để lưu.
-  const handleConnectMetaMask = async () => {
+  // ── Kết nối ví Bitcoin, ký xác nhận bằng ví EVM (vòng #23) ──
+  // Luồng một tầng duy nhất theo quyết định của Trí 21/12/2026: kết nối ví
+  // Bitcoin lấy địa chỉ từ phiên ví -> lấy mã xác thực -> ký tuyên bố bằng
+  // ví EVM trên hồ sơ -> máy chủ gắn địa chỉ (một địa chỉ một profile).
+  const handleConnectMetaMask = async (walletName?: string) => {
     setBtcMetaMaskBusy(true);
     setBtcVerifyError(null);
-    let stage: 'connect' | 'challenge' | 'sign' | 'verify' = 'connect';
+    let stage: 'connect' | 'challenge' | 'evm_bind' = 'connect';
     try {
-      const { wallet, walletName, account, address } = await connectMetaMaskBitcoin();
+      const { walletName: connectedName, address } =
+        await connectMetaMaskBitcoin(walletName);
       setBtcAddress(address);
 
       stage = 'challenge';
@@ -248,40 +270,49 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setBtcChallengeNonce(payload.nonce);
       setBtcChallengeMessage(payload.message);
 
-      stage = 'sign';
-      const signature = await signBitcoinMessage(wallet, account, payload.message);
-
-      stage = 'verify';
-      const verifyResult = await supabase.functions.invoke('btc-ownership-verify', {
-        body: { action: 'verify', address, nonce: payload.nonce, signature },
+      stage = 'evm_bind';
+      const { evmAddress, evmSignature } = await signEvmDeclaration(payload.message);
+      const bindResult = await supabase.functions.invoke('btc-ownership-verify', {
+        body: {
+          action: 'evm_bind',
+          address,
+          nonce: payload.nonce,
+          evmSignature,
+          evmAddress,
+        },
       });
-      const verifyPayload = verifyResult.data as { success?: boolean; error?: string } | null;
-      if (verifyResult.error || verifyPayload?.error || verifyPayload?.success !== true) {
-        throw new Error(verifyPayload?.error || verifyResult.error?.message || 'verify failed');
+      const bindPayload = bindResult.data as
+        { success?: boolean; error?: string } | null;
+      if (bindResult.error || bindPayload?.error || bindPayload?.success !== true) {
+        throw new Error(bindPayload?.error || bindResult.error?.message || 'evm_bind failed');
       }
 
       setBtcVerifiedFor(normalizeAddressForCompare(address));
       setBtcVerifyStep('verified');
       setBtcSignature('');
-      toast.success(t('btcMetaMaskConnected', { wallet: walletName }));
+      toast.success(t('btcConnected', { wallet: connectedName }));
     } catch (e) {
-      console.error('[EditProfile] MetaMask Bitcoin connect failed', e);
+      console.error('[EditProfile] Bitcoin wallet connect failed', e);
       if (e instanceof MetaMaskBitcoinError) {
         const messageByCode: Record<string, string> = {
           not_found: t('btcMetaMaskNotFound'),
           rejected: t('btcMetaMaskRejected'),
           no_account: t('btcMetaMaskNoAccount'),
           connect_failed: t('btcMetaMaskConnectFailed'),
-          sign_failed: t('btcMetaMaskSignFailed'),
+          evm_not_found: t('btcEvmNotFound'),
+          evm_rejected: t('btcEvmRejected'),
+          evm_sign_failed: t('btcEvmSignFailed'),
         };
-        const baseMessage = e.detail?.includes('Keyring not found')
-          ? t('btcMetaMaskKeyringGuide')
-          : (messageByCode[e.code] ?? e.message);
+        const baseMessage = messageByCode[e.code] ?? e.message;
         setBtcVerifyError(e.detail ? `${baseMessage} (${e.detail})` : baseMessage);
       } else if (stage === 'challenge') {
         setBtcVerifyError(t('btcChallengeFailed'));
+      } else if (stage === 'evm_bind') {
+        // Thông điệp máy chủ đã là tiếng Việt rõ ràng (trùng địa chỉ, ví EVM
+        // không khớp...), hiện nguyên văn.
+        setBtcVerifyError(e instanceof Error && e.message ? e.message : t('btcBindFailed'));
       } else {
-        setBtcVerifyError(t('btcVerifyFailed'));
+        setBtcVerifyError(t('btcBindFailed'));
       }
     } finally {
       setBtcMetaMaskBusy(false);
@@ -576,13 +607,32 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
               <div className="space-y-2 pt-1">
                 <Button
                   type="button"
-                  onClick={handleConnectMetaMask}
+                  onClick={() => handleConnectMetaMask()}
                   disabled={btcMetaMaskBusy || btcVerifyBusy}
                   className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white"
                 >
                   <Bitcoin className="w-4 h-4 mr-2" />
                   {btcMetaMaskBusy ? t('btcConnectingMetaMask') : t('btcConnectMetaMask')}
                 </Button>
+                {btcWalletNames.length > 1 && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">{t('btcChooseWallet')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {btcWalletNames.map((name) => (
+                        <Button
+                          key={name}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleConnectMetaMask(name)}
+                          disabled={btcMetaMaskBusy || btcVerifyBusy}
+                        >
+                          {name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {t('btcConnectMetaMaskHelp')}
                 </p>

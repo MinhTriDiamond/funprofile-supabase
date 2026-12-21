@@ -46,7 +46,10 @@ export type MetaMaskBitcoinErrorCode =
   | 'rejected'
   | 'no_account'
   | 'connect_failed'
-  | 'sign_failed';
+  | 'sign_failed'
+  | 'evm_not_found'
+  | 'evm_rejected'
+  | 'evm_sign_failed';
 
 /** Lỗi có mã rõ ràng, kèm thông điệp tiếng Việt để hiển thị cho người dùng. */
 export class MetaMaskBitcoinError extends Error {
@@ -251,13 +254,35 @@ function pickAccount(
 }
 
 /**
- * Kết nối MetaMask Bitcoin và lấy tài khoản thanh toán (bc1q).
- * Nếu không có MetaMask nhưng có ví Bitcoin Wallet Standard khác, dùng ví
- * đó và trả kèm tên ví để giao diện ghi nhãn đúng.
+ * Liệt kê tên các ví Bitcoin Wallet Standard đang có trên trình duyệt,
+ * chờ đủ timeoutMs để bắt ví đăng ký muộn. Dùng cho bộ chọn ví khi có
+ * nhiều ví cùng lúc (MetaMask, Xverse, Leather, Unisat, OKX...).
  */
-export async function connectMetaMaskBitcoin(): Promise<ConnectedBitcoinWallet> {
+export async function listBitcoinWalletNames(
+  timeoutMs = 1200,
+): Promise<string[]> {
+  ensureDiscoveryInstalled();
+  if (typeof window === 'undefined') return [];
+  await waitForRegistration(timeoutMs, () => false);
+  const names = [...registeredWallets].filter(hasBitcoinConnect).map((w) => w.name);
+  return [...new Set(names)];
+}
+
+/**
+ * Kết nối ví Bitcoin và lấy tài khoản thanh toán (bc1q).
+ * walletName: chọn đúng ví người dùng bấm trong bộ chọn; không truyền thì
+ * ưu tiên MetaMask, không có MetaMask thì dùng ví đầu tiên tìm thấy.
+ */
+export async function connectMetaMaskBitcoin(
+  walletName?: string,
+): Promise<ConnectedBitcoinWallet> {
   const wallets = await discoverBitcoinWallets();
-  const wallet = wallets.find(isMetaMask) ?? wallets[0];
+  const wallet =
+    (walletName
+      ? wallets.find((w) => w.name === walletName)
+      : undefined) ??
+    wallets.find(isMetaMask) ??
+    wallets[0];
   if (!wallet) {
     throw new MetaMaskBitcoinError(
       'not_found',
@@ -476,6 +501,79 @@ export async function signBitcoinMessage(
     'Ký xác thực bằng MetaMask chưa thành công. Vui lòng thử lại.',
     failures.join(' | '),
   );
+}
+
+// ── Tầng 1: ký tuyên bố bằng ví EVM (personal_sign) ──
+//
+// Khi ví Bitcoin không ký được (ví dụ MetaMask lỗi bộ khóa), địa chỉ lấy
+// từ phiên kết nối ví Bitcoin được gắn bằng chữ ký EVM của ví trên hồ sơ.
+// Máy chủ khôi phục người ký và đối chiếu ví EVM công khai của profile.
+
+interface EthereumProvider {
+  request: (args: { method: string; params?: unknown }) => Promise<unknown>;
+}
+
+export async function signEvmDeclaration(
+  message: string,
+): Promise<{ evmAddress: string; evmSignature: string }> {
+  const ethereum = (typeof window !== 'undefined'
+    ? (window as unknown as { ethereum?: EthereumProvider }).ethereum
+    : undefined);
+  if (!ethereum || typeof ethereum.request !== 'function') {
+    throw new MetaMaskBitcoinError(
+      'evm_not_found',
+      'Chưa tìm thấy ví EVM trên trình duyệt này. Hãy mở MetaMask rồi thử lại nhé.',
+    );
+  }
+
+  let accounts: unknown;
+  try {
+    accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+  } catch (error) {
+    if (isUserRejection(error)) {
+      throw new MetaMaskBitcoinError(
+        'evm_rejected',
+        'Bạn đã hủy yêu cầu trong MetaMask. Bấm kết nối lại khi sẵn sàng nhé.',
+      );
+    }
+    throw new MetaMaskBitcoinError(
+      'evm_sign_failed',
+      'Kết nối ví EVM chưa thành công. Vui lòng thử lại.',
+      errorDetail(error),
+    );
+  }
+  const evmAddress = Array.isArray(accounts) && typeof accounts[0] === 'string'
+    ? accounts[0]
+    : '';
+  if (!evmAddress) {
+    throw new MetaMaskBitcoinError(
+      'evm_not_found',
+      'MetaMask chưa có tài khoản EVM. Hãy mở MetaMask, chọn tài khoản ví trên hồ sơ rồi thử lại nhé.',
+    );
+  }
+
+  try {
+    const signature = await ethereum.request({
+      method: 'personal_sign',
+      params: [message, evmAddress],
+    });
+    if (typeof signature !== 'string' || signature.trim() === '') {
+      throw new Error('empty signature');
+    }
+    return { evmAddress, evmSignature: signature };
+  } catch (error) {
+    if (isUserRejection(error)) {
+      throw new MetaMaskBitcoinError(
+        'evm_rejected',
+        'Bạn đã hủy yêu cầu ký trong MetaMask. Bấm kết nối lại khi sẵn sàng nhé.',
+      );
+    }
+    throw new MetaMaskBitcoinError(
+      'evm_sign_failed',
+      'Ký xác nhận bằng ví EVM chưa thành công. Vui lòng thử lại.',
+      errorDetail(error),
+    );
+  }
 }
 
 // ── Gửi BTC bằng MetaMask qua sats-connect provider ──
