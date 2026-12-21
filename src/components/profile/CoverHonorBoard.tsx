@@ -250,10 +250,10 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-2 px-2.5 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex items-center justify-between overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center gap-1 flex-shrink min-w-0">
-        <div className="text-[#F5E6C8] flex-shrink-0 hidden min-[400px]:block">{icon}</div>
+        <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
         <span className="text-[#F5E6C8] text-[8px] truncate font-medium">{label}</span>
       </div>
       <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 font-extrabold`}>{displayValue ?? formatNumber(value)}</span>
@@ -283,17 +283,17 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           boxShadow: '0 8px 28px rgba(13, 74, 42, 0.30), 0 0 16px rgba(212, 175, 55, 0.45)'
         }}
       >
-        <div className="p-2.5 flex flex-col h-full">
+        <div className="p-2 flex flex-col h-full">
           {/* Header - Logo, Title, Avatar - matching desktop */}
           <div className="text-center mb-1.5">
             <div className="flex items-center justify-center gap-2">
               <img 
                 src="/fun-profile-logo-40.webp" 
                 alt="FUN Profile" 
-                className="w-7 h-7 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
+                className="w-6 h-6 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
               />
               <h1 
-                className="text-[15px] tracking-wide uppercase leading-none font-black"
+                className="text-[13px] tracking-wide uppercase leading-none font-black"
                 style={{
                   fontFamily: "'Playfair Display', Georgia, serif",
                   background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -305,7 +305,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               >
                 HONOR BOARD
               </h1>
-              <Avatar className="w-7 h-7 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+              <Avatar className="w-6 h-6 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                 <AvatarImage src={avatarUrl} sizeHint="sm" />
                 <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-xs">
                   {username?.[0]?.toUpperCase() || 'U'}
