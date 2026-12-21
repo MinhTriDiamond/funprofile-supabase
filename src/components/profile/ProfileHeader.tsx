@@ -330,7 +330,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 grid grid-cols-2 gap-1 pb-2 min-w-0 lg:pt-2 w-[320px] -mt-[148px] [zoom:0.58] [&_button]:w-full [&_button]:overflow-hidden lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:flex lg:flex-wrap lg:justify-end lg:w-auto lg:mt-0 ml-auto lg:max-w-none">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 grid grid-cols-2 gap-1 pb-2 min-w-0 lg:pt-2 w-[320px] -mt-[148px] [zoom:0.58] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:flex lg:flex-wrap lg:justify-end lg:w-auto lg:mt-0 ml-auto lg:max-w-none">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
