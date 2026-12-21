@@ -116,11 +116,11 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/205] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/195] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
-              className="w-full h-full object-cover object-[28%_center] md:object-center"
+              className="w-full h-full object-cover object-[22%_center] md:object-center"
               skipTransform
               priority
             />
@@ -136,7 +136,7 @@ export const ProfileHeader = ({
 
           {/* Mobile: Honor Board overlays the cover on the right, full height,
               like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '62%' }}>
+          <div className="md:hidden absolute z-20 top-2.5 bottom-2.5 right-2 flex" style={{ width: '64%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
@@ -151,7 +151,7 @@ export const ProfileHeader = ({
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 -mt-[64px] md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 -mt-[52px] -mb-[46px] md:mb-0 md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top-left scale-[0.72] md:scale-100" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
