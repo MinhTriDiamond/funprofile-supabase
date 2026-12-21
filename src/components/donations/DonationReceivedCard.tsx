@@ -29,6 +29,7 @@ import { RichTextOverlay } from './RichTextOverlay';
 import { playCelebrationMusic, stopCelebrationMusic } from '@/lib/celebrationSounds';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import receiptTopB64 from '@/assets/donations/receipt2-top.b64.txt?raw';
 import receiptBannerB64 from '@/assets/donations/receipt2-banner.b64.txt?raw';
 import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
@@ -43,6 +44,46 @@ const RECEIPT_BANNER = `data:image/webp;base64,${receiptBannerB64}`;
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
 const RECEIPT_LOTUS_RIGHT = `data:image/webp;base64,${receiptLotusRightB64}`;
+
+
+// Gold laurel branches around the avatar, like the approved mẫu.
+const LaurelWreath = () => {
+  const leaves: { x: number; y: number; rotate: number }[] = [];
+  const cx = 50;
+  const cy = 50;
+  const r = 43;
+  for (let i = 0; i < 6; i += 1) {
+    const leftAngle = ((100 + i * 15) * Math.PI) / 180;
+    leaves.push({
+      x: cx + r * Math.cos(leftAngle),
+      y: cy + r * Math.sin(leftAngle),
+      rotate: 100 + i * 15 + 55,
+    });
+    const rightAngle = ((80 - i * 15) * Math.PI) / 180;
+    leaves.push({
+      x: cx + r * Math.cos(rightAngle),
+      y: cy + r * Math.sin(rightAngle),
+      rotate: 80 - i * 15 - 55,
+    });
+  }
+  return (
+    <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+      {leaves.map((leaf, i) => (
+        <ellipse
+          key={i}
+          cx={leaf.x}
+          cy={leaf.y}
+          rx="7.5"
+          ry="3"
+          fill="#e3b34c"
+          stroke="#b8860b"
+          strokeWidth="0.6"
+          transform={`rotate(${leaf.rotate} ${leaf.x} ${leaf.y})`}
+        />
+      ))}
+    </svg>
+  );
+};
 
 export interface DonationReceivedData {
   id: string;
@@ -76,6 +117,7 @@ export const DonationReceivedCard = ({
 }: DonationReceivedCardProps) => {
   const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [fetchedAvatars, setFetchedAvatars] = useState<{ sender?: string | null; recipient?: string | null }>({});
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playedForRef = useRef<string | null>(null);
@@ -107,6 +149,28 @@ export const DonationReceivedCard = ({
       playedForRef.current = null;
     };
   }, []);
+
+  // Real avatar fallback: some receipt paths arrive without avatar_url,
+  // so look the public profile up by user id before showing a letter.
+  useEffect(() => {
+    if (!isOpen) return;
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const jobs: { key: 'sender' | 'recipient'; id?: string | null }[] = [];
+    if (!data.senderAvatarUrl && data.senderId && uuidRe.test(data.senderId)) jobs.push({ key: 'sender', id: data.senderId });
+    if (!data.recipientAvatarUrl && data.recipientId && uuidRe.test(data.recipientId)) jobs.push({ key: 'recipient', id: data.recipientId });
+    jobs.forEach(({ key, id }) => {
+      supabase
+        .from('public_profiles')
+        .select('avatar_url')
+        .eq('id', id as string)
+        .single()
+        .then(({ data: profile }) => {
+          if (profile?.avatar_url) {
+            setFetchedAvatars((prev) => ({ ...prev, [key]: profile.avatar_url }));
+          }
+        });
+    });
+  }, [isOpen, data.id, data.senderAvatarUrl, data.recipientAvatarUrl, data.senderId, data.recipientId]);
 
   const handleClose = () => {
     // Audio fade được xử lý bởi effect [isOpen] khi parent set isOpen=false.
@@ -202,7 +266,6 @@ export const DonationReceivedCard = ({
                 src={RECEIPT_BANNER}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
                 className="w-full block"
-                style={{ mixBlendMode: 'multiply' }}
               />
             </div>
 
@@ -214,12 +277,15 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <Avatar className="w-[76px] h-[76px] shrink-0" style={avatarRing}>
-                  <AvatarImage src={data.senderAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-lg">
-                    {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <span className="relative block w-[94px] h-[94px] shrink-0">
+                  <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
+                    <AvatarImage src={data.senderAvatarUrl || fetchedAvatars.sender || undefined} />
+                    <AvatarFallback className="bg-rose-50 text-rose-500 font-bold text-lg">
+                      {(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <LaurelWreath />
+                </span>
                 <div className="text-center w-full min-w-0 mt-1">
                   <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
                   <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.senderUsername}</div>
@@ -236,9 +302,8 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[150px] block -mt-2"
-                  style={{ mixBlendMode: 'multiply' }}
-                />
+                  className="w-[172px] block -mt-2"
+                  />
               </div>
 
               <button
@@ -247,12 +312,15 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <Avatar className="w-[76px] h-[76px] shrink-0" style={avatarRing}>
-                  <AvatarImage src={data.recipientAvatarUrl || undefined} />
-                  <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-lg">
-                    {(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <span className="relative block w-[94px] h-[94px] shrink-0">
+                  <Avatar className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px]" style={avatarRing}>
+                    <AvatarImage src={data.recipientAvatarUrl || fetchedAvatars.recipient || undefined} />
+                    <AvatarFallback className="bg-emerald-50 text-emerald-600 font-bold text-lg">
+                      {(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <LaurelWreath />
+                </span>
                 <div className="text-center w-full min-w-0 mt-1">
                   <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername || t('youLabel')}</div>
                   <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.recipientUsername || 'you'}</div>
@@ -270,11 +338,12 @@ export const DonationReceivedCard = ({
               <span
                 className={`${amountFontSize} font-black leading-none tracking-tight break-all`}
                 style={{
-                  fontFamily: 'Georgia, "Times New Roman", serif',
-                  background: 'linear-gradient(180deg,#0a7a4b 0%,#065f46 55%,#0b8a56 100%)',
+                  fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+                  fontVariantNumeric: 'lining-nums tabular-nums',
+                  letterSpacing: '0.01em',
+                  background: 'linear-gradient(180deg,#0d8a57 0%,#065f46 52%,#0a7a4b 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
-                  filter: 'drop-shadow(0 2px 0 rgba(246,196,83,0.65)) drop-shadow(0 3px 6px rgba(6,95,70,0.30))',
                 }}
               >
                 {formattedAmount} {data.tokenSymbol}
@@ -358,14 +427,12 @@ export const DonationReceivedCard = ({
                 alt=""
                 aria-hidden="true"
                 className="absolute left-0 bottom-0 w-[92px] pointer-events-none"
-                style={{ mixBlendMode: 'multiply' }}
               />
               <img
                 src={RECEIPT_LOTUS_RIGHT}
                 alt=""
                 aria-hidden="true"
                 className="absolute right-0 bottom-0 w-[92px] pointer-events-none"
-                style={{ mixBlendMode: 'multiply' }}
               />
               <div className="relative z-10 mx-12 space-y-2">
                 <Button

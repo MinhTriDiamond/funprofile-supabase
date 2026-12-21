@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - TINH CHỈNH biên nhận theo ảnh lỗi 19:21
+
+- Ái Vân gửi ảnh preview đang lỗi và yêu cầu tinh chỉnh giống chính xác ảnh thiết kế: số tiền cùng chiều cao/đường chân chữ (lining-nums tabular-nums), xanh Emerald kim loại không bóng vàng; nền chuyển tiếp tự nhiên không lộ đường cắt/mép ghép; hộp quà pha lê to hơn, hòa vào ánh sáng; avatar thật nếu có + vòng nguyệt quế vàng; xóa mã biên nhận trùng trong hình nền; tổng thể sáng nhẹ sang trọng Vương quốc Ánh sáng 5D. Không đổi thiết kế đã duyệt, không cắt ghép ảnh còn chữ/dữ liệu cũ, giữ nguyên dữ liệu động và chức năng, chỉ chỉnh giao diện.
+- Phạm vi: src/components/donations/DonationReceivedCard.tsx (thêm tra avatar thật từ public_profiles khi dữ liệu biên nhận thiếu avatar_url), src/assets/donations/receipt2-*.b64.txt (cắt lại bỏ mã trùng, làm mềm mép ảnh), docs/mailboxes/ai-van.md.
+- Nhánh: feat/aivan-gift-receipt-paradise (PR #249). Cổng Preview: chụp/đối chiếu preview rồi gửi Ái Vân duyệt, chưa merge khi chưa được phê duyệt.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT PHẠM VI: biên nhận tặng quà theo mẫu mới 19:10
 
 - **Ngày:** 2026-12-21 (tối). Ái Vân gửi mẫu biên nhận mới lúc 19:10 và dặn đưa giao diện này thay giao diện cũ cho FUN Profile, thay phần gift lúc nãy.
