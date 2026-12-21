@@ -33,7 +33,7 @@ const WIN = window as unknown as {
   __ga_cleanup?: (() => void) | null;
 };
 
-let _volume = 0.3;
+let _volume = 0.2;
 let _playing = false;
 let _currentTrackId: string = loadInitialTrackId();
 let _currentTime = 0;

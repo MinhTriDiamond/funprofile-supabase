@@ -5,7 +5,7 @@ import { LazyImage } from '@/components/ui/LazyImage';
 
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
-import { CoverHonorBoard, MobileStats } from '@/components/profile/CoverHonorBoard';
+import { CoverHonorBoard } from '@/components/profile/CoverHonorBoard';
 import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
 import { FriendRequestButton } from '@/components/friends/FriendRequestButton';
 import { DonationButton } from '@/components/donations/DonationButton';
@@ -114,13 +114,14 @@ export const ProfileHeader = ({
       {/* Cover keeps the same 1702:630 frame on mobile and desktop. On md+ the
           Honor Board overlays the cover (right) and the avatar straddles its
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
+      <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/205] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
-              className="w-full h-full object-cover object-[28%_center] md:object-center"
+              className="w-full h-full object-cover object-center"
               skipTransform
               priority
             />
@@ -130,16 +131,12 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="hidden md:flex absolute z-20 top-8 bottom-8 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(380px, 42vw, 540px)' }}>
+          <div className="flex absolute z-20 top-3 bottom-3 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(410px, 42vw, 540px)' }}>
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
-          {/* Mobile: Honor Board overlays the cover on the right, full height,
-              like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '62%' }}>
-            <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
-          </div>
         </div>
+      </div>
       </div>
 
       {/* Profile Info */}
@@ -151,7 +148,7 @@ export const ProfileHeader = ({
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 -mt-[64px] md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 -mt-[56px] -mb-[62px] md:mb-0 md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top-left scale-[0.64] md:scale-100" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -192,8 +189,8 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
+              <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left -mt-[34px] lg:mt-0 relative z-30 [overflow-wrap:anywhere]">
+                <h1 className="text-base md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
@@ -220,7 +217,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -283,7 +280,7 @@ export const ProfileHeader = ({
                       onClick={() => setShowBtcQR(true)}
                       className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-orange-500/10 border border-orange-500/20 touch-manipulation active:scale-95 hover:bg-orange-500/20 transition-all cursor-pointer"
                     >
-                      <img src={btcLogo} alt="BTC" className="w-8 h-8 rounded-full flex-shrink-0" />
+                      <img src={btcLogo} alt="BTC" className="w-4 h-4 rounded-full flex-shrink-0" />
                       <span className="text-sm text-foreground font-mono font-medium">{profile.btc_address.slice(0, 8)}...{profile.btc_address.slice(-6)}</span>
                       <QrCode className="w-4 h-4 text-orange-500 flex-shrink-0" />
                     </button>
@@ -296,15 +293,15 @@ export const ProfileHeader = ({
                   </div>
                 ) : showPrivateElements ? (
                   <button onClick={() => onNavigateToTab('edit')} className="flex items-center gap-2 mt-1 text-sm text-orange-500 hover:underline">
-                    <img src={btcLogo} alt="BTC" className="w-8 h-8 rounded-full" /> {t('addBtcAddress')}
+                    <img src={btcLogo} alt="BTC" className="w-4 h-4 rounded-full" /> {t('addBtcAddress')}
                   </button>
                 ) : null}
 
                 {profile?.bio && (
-                  <p className="text-xs sm:text-sm text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
+                  <p className="text-sm lg:text-base text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 mt-2 text-sm sm:text-base text-green-600 font-medium">
+                <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-1 mt-2 text-base text-green-600 font-medium">
                   <div className="flex items-center gap-1.5"><MapPin className="w-5 h-5 flex-shrink-0" /><span>{t('countryVietnam')}</span></div>
                   <div className="flex items-center gap-1.5"><Briefcase className="w-5 h-5 flex-shrink-0" /><span>FUN Ecosystem</span></div>
                 </div>
@@ -333,10 +330,10 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-3 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-center lg:justify-end gap-2 pb-2 min-w-0 lg:pt-2">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 grid grid-cols-2 gap-1 pb-2 min-w-0 lg:pt-2 w-[345px] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:flex lg:flex-wrap lg:justify-end lg:w-auto lg:mt-0 ml-auto lg:max-w-none">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold px-4 h-10" onClick={() => onNavigateToTab('edit')}>
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
                         <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
@@ -349,7 +346,7 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold px-4 h-10" onClick={onStartChat} disabled={chatPending}>
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
                         <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
                       </Button>
                       <DonationButton
@@ -385,7 +382,10 @@ export const ProfileHeader = ({
           </div>
         )}
 
-        {/* Public Pet card */}
+      </div>
+
+      {/* Public Pet card */}
+      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         {profile?.id && (
           <div
             id="lumi"
