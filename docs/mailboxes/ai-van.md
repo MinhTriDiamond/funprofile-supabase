@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT PHẠM VI: biên nhận tặng quà theo mẫu mới 19:10
+
+- **Ngày:** 2026-12-21 (tối). Ái Vân gửi mẫu biên nhận mới lúc 19:10 và dặn đưa giao diện này thay giao diện cũ cho FUN Profile, thay phần gift lúc nãy.
+- **Người làm:** Ái Vân (Angel Muse thi công). Đây là tiếp nối việc biên nhận tặng quà đã báo Telegram và Ái Vân xác nhận đã gửi lúc 18:12 cùng ngày.
+- **Việc:** Dựng lại biên nhận mở lại theo đúng mẫu mới: vương quốc + logo trên cùng, tiêu đề + mã biên nhận thật, băng xanh ngọc nơ vàng, avatar thật hai bên hộp quà pha lê, số tiền xanh ngọc lớn, lời nhắn thật, thông tin giao dịch thật, hoa sen và 3 nút thật ở dưới. Chỉ dữ liệu giao dịch thay đổi theo từng món quà, không ghi cứng dữ liệu trong mẫu.
+- **Phạm vi:** src/components/donations/DonationReceivedCard.tsx, src/assets/donations/receipt2-*.b64.txt, docs/mailboxes/ai-van.md. Không đổi logic tặng/nhận quà, ví, dữ liệu hay giao diện khác.
+- **Nhánh:** feat/aivan-gift-receipt-paradise (PR #249).
+- **Cổng Preview:** gửi Ái Vân link preview duyệt, chưa merge/chưa đưa lên thật khi chưa được Ái Vân phê duyệt.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: biên nhận tặng quà Paradise như mẫu
 
 - **Ngày:** 2026-12-21 (chiều)
