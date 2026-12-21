@@ -1,3 +1,12 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại y chang máy tính như hình Ái Vân chụp
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Người làm:** Ái Vân (Angel Muse thi công). Telegram báo nhóm Coordinator Ái Vân đã gửi (xác nhận 08:01).
+- **Việc Ái Vân yêu cầu:** giao diện máy tính ổn rồi; điện thoại làm y chang hình bé chụp, mở ra là như vậy: lâu đài/cầu vồng thấy rõ bên trái, bảng HONOR BOARD gọn bên phải trên ảnh bìa, ảnh đại diện chồng mép bìa bên trái, tên/thông tin căn trái, danh hiệu ánh sáng một hàng (đã xong ở PR #239).
+- **Phạm vi:** chỉ phần đầu trang cá nhân trên điện thoại: ProfileHeader.tsx (bìa/bảng/avatar/căn trái) + CoverHonorBoard.tsx (bảng điện thoại gọn như máy tính). Máy tính giữ nguyên, không đổi số liệu/database.
+- **Nhánh:** fix/aivan-mobile-like-desktop (từ main 9f7f915).
+- **Cổng Preview:** gửi Ái Vân link preview xem trên điện thoại thật, duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - XONG: bảng HONOR BOARD to sáng rõ cân đối + danh hiệu ánh sáng một hàng
 
 - **Ngày:** 2026-12-21 (sáng)
