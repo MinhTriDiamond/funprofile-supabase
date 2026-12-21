@@ -280,7 +280,7 @@ export const ProfileHeader = ({
                       onClick={() => setShowBtcQR(true)}
                       className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-orange-500/10 border border-orange-500/20 touch-manipulation active:scale-95 hover:bg-orange-500/20 transition-all cursor-pointer"
                     >
-                      <img src={btcLogo} alt="BTC" className="w-8 h-8 rounded-full flex-shrink-0" />
+                      <img src={btcLogo} alt="BTC" className="w-4 h-4 rounded-full flex-shrink-0" />
                       <span className="text-sm text-foreground font-mono font-medium">{profile.btc_address.slice(0, 8)}...{profile.btc_address.slice(-6)}</span>
                       <QrCode className="w-4 h-4 text-orange-500 flex-shrink-0" />
                     </button>
@@ -293,7 +293,7 @@ export const ProfileHeader = ({
                   </div>
                 ) : showPrivateElements ? (
                   <button onClick={() => onNavigateToTab('edit')} className="flex items-center gap-2 mt-1 text-sm text-orange-500 hover:underline">
-                    <img src={btcLogo} alt="BTC" className="w-8 h-8 rounded-full" /> {t('addBtcAddress')}
+                    <img src={btcLogo} alt="BTC" className="w-4 h-4 rounded-full" /> {t('addBtcAddress')}
                   </button>
                 ) : null}
 
@@ -330,10 +330,10 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 grid grid-cols-1 gap-1.5 lg:grid-cols-2 pb-2 min-w-0 lg:pt-2 w-[175px] -mt-[150px] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:flex lg:flex-wrap lg:justify-end lg:w-auto lg:mt-0 ml-auto lg:max-w-none">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 grid grid-cols-1 gap-1 lg:grid-cols-2 pb-2 min-w-0 lg:pt-2 w-[175px] -mt-[150px] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:flex lg:flex-wrap lg:justify-end lg:w-auto lg:mt-0 ml-auto lg:max-w-none">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-8 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
                         <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
@@ -346,7 +346,7 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-8 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
                         <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
                       </Button>
                       <DonationButton
