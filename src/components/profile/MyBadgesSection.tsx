@@ -193,7 +193,7 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                 ? 'grid gap-2 sm:gap-3 max-w-[760px]'
                 : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3'}
               style={visible.length <= 5
-                ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 175px))` }
+                ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 88px))` }
                 : undefined}
             >
               {visible.map((sbt: any) => {
