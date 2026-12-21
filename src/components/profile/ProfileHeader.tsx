@@ -190,7 +190,7 @@ export const ProfileHeader = ({
 
               {/* Name & Info */}
               <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
-                <h1 className="text-lg md:text-2xl font-bold text-green-700">
+                <h1 className="text-base md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
@@ -217,7 +217,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-start gap-1.5 text-base font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -298,7 +298,7 @@ export const ProfileHeader = ({
                 ) : null}
 
                 {profile?.bio && (
-                  <p className="text-base text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
+                  <p className="text-sm lg:text-base text-green-700 mt-1 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>
                 )}
 
                 <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-1 mt-2 text-base text-green-600 font-medium">
