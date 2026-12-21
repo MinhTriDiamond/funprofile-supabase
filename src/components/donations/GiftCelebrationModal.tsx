@@ -18,17 +18,25 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import {
   ExternalLink, Camera, X, Gift, User, Target,
   MessageCircle, Clock, Link2, Sparkles, Copy,
-  Share2, Megaphone, MessageSquare, ArrowLeft,
+  Share2, Megaphone, MessageSquare, ArrowLeft, ArrowRight,
 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import coverParadiseB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
 const COVER_PARADISE = `data:image/webp;base64,${coverParadiseB64}`;
-import receiptTopB64 from '@/assets/donations/receipt-top.b64.txt?raw';
-import receiptBottomB64 from '@/assets/donations/receipt-bottom.b64.txt?raw';
-const RECEIPT_TOP = `data:image/webp;base64,${receiptTopB64}`;
-const RECEIPT_BOTTOM = `data:image/webp;base64,${receiptBottomB64}`;
+import receiptTopFullB64 from '@/assets/donations/receipt2-topfull.b64.txt?raw';
+import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
+import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
+import receiptLotusRightB64 from '@/assets/donations/receipt2-lotus-right.b64.txt?raw';
+import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
+import camlyLogo from '@/assets/tokens/camly-coin-rainbow.png';
+// New receipt design art (same as DonationReceivedCard), base64 text assets.
+const RECEIPT_TOP_FULL = `data:image/webp;base64,${receiptTopFullB64}`;
+const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
+const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
+const RECEIPT_LOTUS_RIGHT = `data:image/webp;base64,${receiptLotusRightB64}`;
+const RECEIPT_WATER = `data:image/webp;base64,${receiptWaterB64}`;
 
 export interface GiftCardData {
   id: string;
@@ -206,87 +214,115 @@ export const GiftCelebrationModal = ({
       {isOpen && <RichTextOverlay />}
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-        <DialogContent className="w-[95vw] max-w-lg p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[96dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+        <DialogContent
+          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
+          overlayClassName="!z-[10002]"
+          style={{ maxHeight: '98dvh', display: 'flex', flexDirection: 'column' }}
+        >
           <div
             ref={cardRef}
-            className="relative rounded-2xl overflow-hidden"
-            style={{ background: 'linear-gradient(135deg, #34d399, #10b981)' }}
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
+            style={{
+              fontFamily: 'system-ui, sans-serif',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+              background:
+                'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
+            }}
           >
-            {/* RICH Text Overlay moved to fixed layer above */}
-            {/* Border glow */}
-            <div
-              className="absolute inset-0 rounded-2xl pointer-events-none"
-              style={{
-                border: '3px solid #10b981',
-                boxShadow: '0 0 30px rgba(16,185,129,0.4), inset 0 0 30px rgba(16,185,129,0.1)',
-              }}
-            />
-
-            {/* Sparkles */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute animate-sparkle-float"
-                  style={{
-                    left: `${10 + i * 15}%`,
-                    top: `${Math.random() * 25}%`,
-                    animationDelay: `${i * 0.4}s`,
-                  }}
-                >
-                  <Sparkles className="w-4 h-4" style={{ color: selectedTheme.accentColor }} />
+            {/* One seamless top background: kingdom, logo, banner with full gold bows.
+                Real title + receipt code overlay the clean centre. */}
+            <div className="relative px-3 pt-1">
+              <img
+                src={RECEIPT_TOP_FULL}
+                alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
+                className="w-full h-auto block"
+                style={{ filter: 'saturate(1.12)' }}
+              />
+              <div className="absolute inset-x-0 top-[35%] text-center px-3">
+                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
+                  FUN Profile – Biên Nhận Tặng
                 </div>
-              ))}
+                <div
+                  className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
+                  style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
+                >
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                  #{data.id.slice(0, 16)}
+                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
+                </div>
+              </div>
             </div>
 
-            {/* Content */}
-            <div className="relative p-5 text-center">
-              {/* Header */}
-              <div className="mb-3 flex flex-col items-center -mx-5 -mt-5">
-                <div className="relative w-full">
-                  <img src={RECEIPT_TOP} alt="" className="w-full h-40 object-cover object-top" />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-emerald-950/70 to-transparent pt-8 pb-2 px-3">
-                    <div className="text-white font-extrabold text-lg drop-shadow">FUN Profile – Biên Nhận Tặng</div>
-                    <div className="text-amber-200 text-xs font-semibold">#{data.id.slice(0,18)}</div>
-                  </div>
-                </div>
-                <div className="mx-3 mt-3 w-[calc(100%-24px)] rounded-full bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-800 border-2 border-amber-300 px-4 py-2.5 shadow-lg">
-                  <div className="text-amber-200 font-extrabold text-base leading-snug">🎁 QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY</div>
-                  <div className="text-emerald-50 text-xs font-semibold mt-0.5">♡ Trao yêu thương – Nhận năng lượng ♡</div>
-                </div>
-                <div className="mt-3 flex items-start justify-center gap-3 w-full px-3">
-                  <div className="flex flex-col items-center w-28">
-                    <Avatar className="w-16 h-16 ring-4 ring-amber-300 shadow-lg"><AvatarImage src={data.senderAvatarUrl || undefined} /><AvatarFallback className="bg-emerald-700 text-white font-bold">{data.senderUsername[0]?.toUpperCase()}</AvatarFallback></Avatar>
-                    <div className="mt-1 font-bold text-emerald-900 text-sm leading-tight">{data.senderDisplayName || data.senderUsername}</div>
-                    <div className="text-emerald-700 text-xs">@{data.senderUsername}</div>
-                  </div>
-                  <div className="text-4xl mt-4">🎁</div>
-                  <div className="flex flex-col items-center w-28">
-                    <Avatar className="w-16 h-16 ring-4 ring-amber-300 shadow-lg"><AvatarImage src={data.recipientAvatarUrl || undefined} /><AvatarFallback className="bg-emerald-700 text-white font-bold">{data.recipientUsername[0]?.toUpperCase()}</AvatarFallback></Avatar>
-                    <div className="mt-1 font-bold text-emerald-900 text-sm leading-tight">{data.recipientDisplayName || data.recipientUsername}</div>
-                    <div className="text-emerald-700 text-xs">@{data.recipientUsername}</div>
-                  </div>
+            {/* Sender — crystal gift box — recipient */}
+            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+              <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                    {data.senderAvatarUrl ? (
+                      <img src={data.senderAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-rose-500 font-bold text-lg">{data.senderUsername[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
+                </span>
+                <div className="text-center w-full min-w-0 mt-1">
+                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
+                  <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.senderUsername}</div>
                 </div>
               </div>
 
-              {/* Amount */}
-              <div
-                className="my-4 py-3 px-5 rounded-full border-2 border-amber-300"
+              <div className="shrink-0 flex flex-col items-center">
+                <img src={RECEIPT_GIFT} alt="" className="w-[116px] block" style={{ filter: 'saturate(1.12)' }} />
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
+                  style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
+                >
+                  <ArrowRight className="w-5 h-5 text-white" />
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                    {data.recipientAvatarUrl ? (
+                      <img src={data.recipientAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-emerald-600 font-bold text-lg">{data.recipientUsername[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
+                </span>
+                <div className="text-center w-full min-w-0 mt-1">
+                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
+                  <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Amount — emerald metallic numerals like the new receipt */}
+            <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-wrap">
+              {data.tokenSymbol?.toUpperCase().includes('CAMLY') ? (
+                <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
+              ) : (
+                <span className="text-3xl">💰</span>
+              )}
+              <span
+                className="text-[38px] font-black leading-none tracking-tight break-all"
                 style={{
-                  background: 'linear-gradient(90deg,#065f46,#059669,#065f46)',
-                  boxShadow: `0 4px 20px ${selectedTheme.accentColor}50`,
+                  fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+                  fontVariantNumeric: 'lining-nums tabular-nums',
+                  letterSpacing: '0.01em',
+                  background: 'linear-gradient(180deg,#0d8a57 0%,#065f46 52%,#0a7a4b 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
                 }}
               >
-                <div className="text-3xl font-extrabold text-amber-200 mb-1" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
-                  {Number(data.amount).toLocaleString()} {data.tokenSymbol}
-                </div>
-                <div className="text-sm text-white/80">
-                  🎁 Trao sung túc – Nhận hạnh phúc 🎁
-                </div>
-              </div>
+                {Number(data.amount).toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 8 })} {data.tokenSymbol}
+              </span>
+            </div>
 
+            <div className="px-3 pb-1 pt-2">
               {/* Details card */}
-              <div className={`bg-white/80 backdrop-blur-sm rounded-xl p-4 space-y-2.5 text-left border shadow-lg ${selectedTheme.borderColor}`}>
+              <div className="rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] p-4 space-y-2.5 text-left">
                 {/* Sender */}
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
@@ -423,7 +459,7 @@ export const GiftCelebrationModal = ({
 
               {/* Customize Section (only in editable mode) */}
               {editable && (
-                <div data-customize-section className="mt-4 space-y-3 bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-border">
+                <div data-customize-section className="mt-3 space-y-3 bg-white/90 rounded-[20px] p-3 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)]">
                   <CardThemeSelector
                     selectedTheme={selectedTheme}
                     selectedBgIndex={selectedBgIndex}
@@ -437,40 +473,54 @@ export const GiftCelebrationModal = ({
                 </div>
               )}
 
-              {/* Action Buttons */}
-              <div data-action-buttons className="mt-4 space-y-2">
-                <Button size="sm" className="w-full gap-2 text-sm font-bold" style={{ background: `linear-gradient(135deg, ${selectedTheme.accentColor}, ${selectedTheme.accentColor}cc)` }} onClick={handleClose}>
-                  <ArrowLeft className="w-4 h-4" />
-                  Quay về
-                </Button>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={handleSaveImage} disabled={isSaving}>
-                    <Camera className="w-3.5 h-3.5" />
-                    {isSaving ? 'Đang lưu...' : 'Lưu hình'}
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={handleShareLink}>
-                    <Share2 className="w-3.5 h-3.5" />
-                    Chia sẻ
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => handleCopy(data.txHash, 'TX Hash')}>
-                    <Copy className="w-3.5 h-3.5" />
-                    Copy TX
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={handlePostToProfile} disabled={isPosting}>
-                    <Megaphone className="w-3.5 h-3.5" />
-                    {isPosting ? 'Đang đăng...' : 'Đăng Profile'}
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={handleSendMessage} disabled={isSendingMsg}>
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    Gửi tin nhắn
-                  </Button>
-                </div>
+              {/* Footer pill */}
+              <div
+                className="mx-5 mt-3 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+                style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
+              >
+                <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
               </div>
 
-              <img src={RECEIPT_BOTTOM} alt="" className="w-full h-28 object-cover object-bottom rounded-b-xl mt-3" />
-              {/* Footer */}
-              <div className={`mt-3 text-xs font-medium ${selectedTheme.textColor}`}>
-                🌟 FUN Profile • Mạnh Thường Quân 🌟
+              {/* Action Buttons over the lotus scenery */}
+              <div data-action-buttons className="relative mt-2.5 -mx-3 pb-4">
+                <img src={RECEIPT_LOTUS_LEFT} alt="" aria-hidden="true" className="absolute left-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+                <img src={RECEIPT_LOTUS_RIGHT} alt="" aria-hidden="true" className="absolute right-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+                <img src={RECEIPT_WATER} alt="" aria-hidden="true" className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+                <div className="relative z-10 mx-12 space-y-2">
+                  <Button
+                    className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                    style={{ background: `linear-gradient(180deg, ${selectedTheme.accentColor} 0%, #065f46 60%, #064e3b 100%)`, boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
+                    onClick={handleClose}
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                    Quay về
+                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2 -mx-6">
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleSaveImage} disabled={isSaving}>
+                      <Camera className="w-3.5 h-3.5" />
+                      {isSaving ? 'Đang lưu...' : 'Lưu hình'}
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleShareLink}>
+                      <Share2 className="w-3.5 h-3.5" />
+                      Chia sẻ
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={() => handleCopy(data.txHash, 'TX Hash')}>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy TX
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handlePostToProfile} disabled={isPosting}>
+                      <Megaphone className="w-3.5 h-3.5" />
+                      {isPosting ? 'Đang đăng...' : 'Đăng Profile'}
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleSendMessage} disabled={isSendingMsg}>
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Gửi tin nhắn
+                    </Button>
+                  </div>
+                  <div className="text-center text-xs font-medium pt-1" style={{ color: '#065f46' }}>
+                    🌟 FUN Profile • Mạnh Thường Quân 🌟
+                  </div>
+                </div>
               </div>
             </div>
           </div>

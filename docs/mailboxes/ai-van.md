@@ -1,3 +1,9 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: thiệp gift khi tặng hiển thị giao diện mới
+
+- Ái Vân dặn 00:18 khi user tặng tiền thì lệnh gift vẫn hiển thị phiên bản cũ, cập nhật để hiển thị gift mới luôn. Telegram Ái Vân xác nhận đã gửi 00:18.
+- Việc: GiftCelebrationModal hiển thị giao diện mới giống biên nhận hiện tại (nền vương quốc liền mạch, avatar viền vàng mỏng, hộp quà pha lê, mũi tên dưới hộp quà, hoa sen). Giữ nguyên chức năng: chọn chủ đề/âm thanh, Light Score, nhiều người nhận, lưu hình/chia sẻ/đăng profile/gửi tin nhắn.
+- Phạm vi: src/components/donations/GiftCelebrationModal.tsx, docs/mailboxes/ai-van.md. Nhánh: feat/aivan-gift-send-new-design. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: Danh Hiệu Ánh Sáng to hơn tên một hàng, đã lên fun.rich
 
 - Ái Vân duyệt preview 9b0b51cf lúc 22:39. PR #259 (nhánh fix/aivan-badges-bigger-one-line) đã merge dbd6d59, lên fun.rich. Huy hiệu to hơn cân đối, tên danh hiệu một hàng không xuống dòng.
