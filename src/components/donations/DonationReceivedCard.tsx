@@ -271,10 +271,10 @@ export const DonationReceivedCard = ({
             }}
           >
             {/* Kingdom + FUN Profile logo */}
-            <img src={RECEIPT_TOP} alt="" className="w-full h-[100px] object-cover object-top block" style={{ filter: 'saturate(1.15)' }} />
+            <img src={RECEIPT_TOP} alt="" className="w-full h-auto block" style={{ filter: 'saturate(1.15)', mixBlendMode: 'multiply' }} />
 
             {/* Title + real receipt code */}
-            <div className="text-center -mt-1 px-3">
+            <div className="text-center -mt-7 px-3 relative z-10">
               <div className="text-[21px] font-extrabold leading-tight" style={{ color: '#065f46' }}>
                 FUN Profile – Biên Nhận Tặng
               </div>
@@ -289,12 +289,12 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Emerald banner with gold bows (fixed programme title from the mẫu) */}
-            <div className="mx-1.5 mt-2">
+            <div className="mx-0 mt-1">
               <img
                 src={RECEIPT_BANNER}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-full h-[86px] object-cover block"
-                style={{ filter: 'saturate(1.12)' }}
+                className="w-full h-auto block"
+                style={{ filter: 'saturate(1.12)', mixBlendMode: 'multiply' }}
               />
             </div>
 
@@ -332,7 +332,7 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[150px] block -mt-3" style={{ filter: 'saturate(1.12)' }}
+                  className="w-[136px] block -mt-3" style={{ filter: 'saturate(1.12)' }}
                   />
               </div>
 

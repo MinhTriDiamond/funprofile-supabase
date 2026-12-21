@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: phần trên biên nhận liền mạch, nơ hiện đủ
+
+- Ái Vân gửi ảnh 21:29: đoạn trên biên nhận chưa tự nhiên, nơ bị cắt, hình như cắt làm 3 đoạn; chỉnh để thấy đủ cái nơ, hoá làm một nền tự nhiên. Telegram Ái Vân xác nhận đã gửi 21:29.
+- Việc: ảnh vương quốc và dải băng hiện đủ chiều cao tự nhiên không cắt nơ, hoà nền liền mạch với tiêu đề ở giữa; giữ mở lên hiện đầy đủ thiệp. Giữ nguyên dữ liệu, chức năng.
+- Phạm vi: src/components/donations/DonationReceivedCard.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-seamless-top. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: tên chính giữa tâm dưới ảnh đại diện, đã lên fun.rich
 
 - Ái Vân duyệt preview 66430cae lúc 21:22. PR #253 (nhánh fix/aivan-profile-name-centered) đã merge d24e69e, lên fun.rich.
