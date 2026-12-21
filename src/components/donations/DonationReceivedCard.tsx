@@ -286,9 +286,9 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Footer banner */}
-            <div className="mx-2 mt-2"><img src={RECEIPT_BANNER} alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY" className="w-full rounded-xl" /></div>
+            <div className="mx-3 mt-2 rounded-full px-3 py-2 text-center border border-amber-300" style={{background:'linear-gradient(135deg,#fffbeb,#fef3c7)'}}><div className="text-xs font-extrabold text-amber-800">🎁 Trao sung túc — Nhận hạnh phúc 🎁</div></div>
 
-            <img src={RECEIPT_BOTTOM} alt="" className="w-full h-24 object-cover object-bottom mt-3" />
+            <img src={RECEIPT_BOTTOM} alt="" className="w-full h-16 object-cover object-bottom mt-3" />
             {/* Actions */}
             <div className="mx-3 mt-3 mb-4 space-y-2">
               <Button
