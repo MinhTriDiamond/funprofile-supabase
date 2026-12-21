@@ -245,7 +245,7 @@ export const DonationReceivedCard = ({
       : 'BSC';
 
   const avatarRing = {
-    boxShadow: '0 0 0 3px #f6c453, 0 0 0 5px #fff7dd, 0 0 0 7px #d9a441, 0 6px 16px rgba(180,130,40,0.35)',
+    boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)',
   } as const;
 
   return (
@@ -274,7 +274,7 @@ export const DonationReceivedCard = ({
           >
             {/* One seamless top background: kingdom, logo, banner with full gold bows.
                 Real title + receipt code overlay the clean centre. */}
-            <div className="relative">
+            <div className="relative px-3 pt-1">
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
@@ -304,7 +304,7 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[94px] h-[94px] shrink-0">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
                   <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.sender || data.senderAvatarUrl) ? (
                       <img src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
@@ -312,7 +312,6 @@ export const DonationReceivedCard = ({
                       <span className="text-rose-500 font-bold text-lg">{(data.senderDisplayName || data.senderUsername)?.[0]?.toUpperCase()}</span>
                     )}
                   </span>
-                  <LaurelWreath />
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
                   <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
@@ -340,7 +339,7 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[94px] h-[94px] shrink-0">
+                <span className="relative block w-[82px] h-[82px] shrink-0">
                   <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.recipient || data.recipientAvatarUrl) ? (
                       <img src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
@@ -348,7 +347,6 @@ export const DonationReceivedCard = ({
                       <span className="text-emerald-600 font-bold text-lg">{(data.recipientDisplayName || data.recipientUsername || 'Me')?.[0]?.toUpperCase()}</span>
                     )}
                   </span>
-                  <LaurelWreath />
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
                   <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername || t('youLabel')}</div>
