@@ -1,3 +1,9 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: tên nằm chính giữa tâm dưới ảnh đại diện
+
+- Ái Vân gửi ảnh máy tính + điện thoại 21:12: tên Angel Ái Vân trên máy tính sát góc trái không đẹp, chỉnh tên nằm giữa tâm dưới ảnh đại diện cả máy tính và điện thoại, nhìn vào thấy tên đúng chính giữa tâm, cân đối đẹp mắt. Telegram Ái Vân xác nhận đã gửi 21:15.
+- Việc: chỉ chỉnh dòng tên hiển thị căn giữa theo tâm ảnh đại diện ở mọi kích thước màn hình; thông tin còn lại giữ nguyên.
+- Phạm vi: src/components/profile/ProfileHeader.tsx, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-profile-name-centered. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - KẾT QUẢ: biên nhận rộng thêm 3cm, viền khung thật mảnh, mở lên hiện đầy đủ, đã lên fun.rich
 
 - Ái Vân duyệt preview b0bf2d23 lúc 20:59. PR #251 (nhánh fix/aivan-gift-receipt-wider) đã merge 23189bb, lên fun.rich.
