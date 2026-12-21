@@ -24,6 +24,8 @@ import { useWalletLabelMap } from '@/hooks/useExternalWalletLabels';
 import camlyCoinImg from '@/assets/camly-coin.png';
 import funMoneyCoinImg from '@/assets/fun-money-coin.png';
 import btcLogoImg from '@/assets/tokens/btc-logo.png';
+import paradiseCoverB64 from '@/assets/profile/cover-paradise.b64.txt?raw';
+const PARADISE_COVER = `data:image/webp;base64,${paradiseCoverB64.trim()}`;
 
 const FLOATING_COINS = [
   // Hàng trên
@@ -376,13 +378,22 @@ const GiftCelebrationCardComponent = ({
         </div>
       )}
 
+      {/* Castle banner - mau gift card Ai Van chot 21/12 */}
+      <div className="relative h-28 sm:h-32 overflow-hidden">
+        <img src={PARADISE_COVER} alt="" className="absolute inset-0 w-full h-full object-cover object-[20%_center]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d4a2a]/70" />
+        <div className="absolute bottom-1.5 left-0 right-0 text-center text-[13px] sm:text-sm font-extrabold tracking-wide text-yellow-200" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+          QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ CAMLY
+        </div>
+      </div>
+
       {/* Main content */}
       <div className="p-3 pt-2">
         {/* Avatars row */}
         <div className="flex items-center justify-center gap-2 mb-2">
           <div className="flex flex-col items-center">
             <Avatar
-              className="w-10 h-10 ring-2 ring-yellow-400/50 cursor-pointer"
+              className="w-14 h-14 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
               onClick={() => {
                 if (isExternalGift && externalSenderAddress) {
                   const explorerAddr = isBtcGift
@@ -425,7 +436,7 @@ const GiftCelebrationCardComponent = ({
 
           <div className="flex flex-col items-center">
             <Avatar
-              className="w-10 h-10 ring-2 ring-yellow-400/50 cursor-pointer"
+              className="w-14 h-14 ring-2 ring-[#D4AF37] shadow-lg cursor-pointer"
               onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}
             >
               <AvatarImage src={recipientProfile?.avatar_url || ''} />
@@ -443,7 +454,7 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* Main text */}
-        <div className="text-center mb-2">
+        <div className="text-center mb-2 mx-auto max-w-[92%] rounded-full px-4 py-1.5 border border-[#D4AF37]/70" style={{ background: 'linear-gradient(90deg, rgba(13,74,42,0.85), rgba(26,125,69,0.9), rgba(13,74,42,0.85))' }}>
           <p className="text-base font-bold text-white leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
