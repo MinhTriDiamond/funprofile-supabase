@@ -1,3 +1,8 @@
+## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - CẬP NHẬT: điện thoại hiển thị nguyên bố cục máy tính thu nhỏ như hình 2
+
+- **Ngày:** 2026-12-21 (sáng)
+- **Cập nhật:** Ái Vân xem bản xem thử vẫn chưa khớp, gửi lại hình 2 và chốt "y chang như vậy cho con". Cách làm: điện thoại hiển thị nguyên bố cục máy tính (bìa 1702:630, bảng HONOR BOARD máy tính bên phải, ảnh đại diện chồng mép bìa) thu nhỏ vừa màn hình điện thoại, thay cho bảng điện thoại riêng. Máy tính giữ nguyên.
+
 ## 2026-12-21 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: điện thoại thu theo đúng tỉ lệ máy tính như hình 2 Ái Vân gửi
 
 - **Ngày:** 2026-12-21 (sáng)
