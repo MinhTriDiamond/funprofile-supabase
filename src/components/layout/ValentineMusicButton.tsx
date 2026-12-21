@@ -78,7 +78,7 @@ const PopoverInner = ({ navigate }: { navigate: ReturnType<typeof useNavigate> }
       {/* Volume */}
       <div className="flex items-center gap-2">
         <Volume2 className="w-4 h-4 shrink-0 text-destructive" />
-        <Slider value={[volume]} onValueChange={handleVolumeChange} max={1} step={0.05} className="flex-1" />
+        <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e)=>{const v=Number(e.target.value); setVolume(v); GA.setVolume(v);}} className="flex-1 accent-emerald-700 h-2 cursor-pointer touch-manipulation" aria-label="Âm lượng" />
         <span className="text-xs font-semibold text-foreground min-w-[28px] text-right">{volumePercent}%</span>
       </div>
 
