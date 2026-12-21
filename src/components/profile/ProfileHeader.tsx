@@ -330,10 +330,10 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-end gap-2 pb-2 min-w-0 lg:pt-2 max-w-[330px] ml-auto lg:max-w-none">
+                <div className="order-2 lg:order-4 lg:col-start-2 lg:row-start-2 flex flex-wrap justify-end gap-2 pb-2 min-w-0 lg:pt-2 max-w-[265px] ml-auto lg:max-w-none">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold text-base px-5 h-11 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
+                      <Button variant="secondary" className="font-semibold text-sm px-3.5 h-9 lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
                         <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
@@ -346,7 +346,7 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold text-base px-5 h-11 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
+                      <Button variant="secondary" className="font-semibold text-sm px-3.5 h-9 lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
                         <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
                       </Button>
                       <DonationButton
