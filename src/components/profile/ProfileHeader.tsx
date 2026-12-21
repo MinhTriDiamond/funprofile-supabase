@@ -116,11 +116,11 @@ export const ProfileHeader = ({
           bottom edge — the reference layout (fun.rich/ngoxuan1969). */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/248] md:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted aspect-[358/205] md:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
-              className="w-full h-full object-cover object-[16%_center] md:object-center"
+              className="w-full h-full object-cover object-[28%_center] md:object-center"
               skipTransform
               priority
             />
@@ -136,7 +136,7 @@ export const ProfileHeader = ({
 
           {/* Mobile: Honor Board overlays the cover on the right, full height,
               like desktop (Ái Vân chốt 21/12). */}
-          <div className="md:hidden absolute z-20 top-5 bottom-5 right-2 flex" style={{ width: '80%' }}>
+          <div className="md:hidden absolute z-20 top-3 bottom-3 right-2 flex" style={{ width: '62%' }}>
             <MobileStats userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
         </div>
@@ -151,7 +151,7 @@ export const ProfileHeader = ({
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
                   avatar stays below the cover (mt-20). */}
-              <div className="order-1 mt-8 md:-mt-[112px] relative z-20 flex justify-center md:justify-start md:ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
+              <div className="order-1 -mt-[64px] md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
                   socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
@@ -192,12 +192,12 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-center lg:text-left relative z-30 [overflow-wrap:anywhere]">
+              <div className="order-2 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left relative z-30 [overflow-wrap:anywhere]">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700">
                   {profile?.display_name || profile?.username}
                 </h1>
                 {profileLive.isLive && (
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                  <div className="mt-2 flex flex-wrap items-center justify-start gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1 text-xs font-black uppercase text-white shadow-sm">
                       <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                       LIVE
@@ -220,7 +220,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-center lg:justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-start gap-1.5 text-sm font-bold text-green-600 mt-0.5 flex-wrap">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -235,7 +235,7 @@ export const ProfileHeader = ({
 
                 {/* Identity badges (DID + Trust Tier + KYC) — public */}
                 {(identityBadge?.did_id || identityBadge?.identity_verified) && (
-                  <div className="flex items-center justify-center lg:justify-start gap-1.5 mt-1.5 flex-wrap">
+                  <div className="flex items-center justify-start gap-1.5 mt-1.5 flex-wrap">
                     {identityBadge?.did_id && (
                       <DIDBadge level={identityBadge.did_level} status={identityBadge.did_status} compact />
                     )}
