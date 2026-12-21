@@ -383,7 +383,7 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-3 mb-4 px-4 py-3 rounded-[20px] bg-white/90 border-2 border-amber-300 shadow-[inset_0_0_0_2px_#fef3c7,0_4px_14px_rgba(180,130,40,0.12)] text-left text-[15px] leading-relaxed text-emerald-950">
+              <div className="relative mx-3 mt-3 mb-4 px-4 py-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
                 <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 <div
                   aria-hidden="true"
