@@ -385,7 +385,6 @@ export const ProfileHeader = ({
         )}
 
       </div>
-      </div>
 
       {/* Public Pet card */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
