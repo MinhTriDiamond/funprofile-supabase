@@ -1,3 +1,8 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: nền biên nhận tràn hết các bên
+
+- Ái Vân chụp biên nhận: hai bên nền vương quốc còn khoảng trống màu kem, muốn nền tràn hết các bên cho tự nhiên. Telegram xác nhận đã gửi 08:21.
+- Phạm vi: DonationReceivedCard.tsx, GiftCelebrationModal.tsx, DonationSuccessCard.tsx (cả 3 mặt biên nhận cùng một nền trên), docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-full-bleed. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - HOÀN THÀNH: fun.rich tải dự phòng khi tệp khởi động lỗi
 
 - PR #267 merge 501dbc6, đã lên fun.rich, Muse kiểm tra bản thật có đoạn tải dự phòng. Ái Vân duyệt đưa lên thật 07:33, chờ Ái Vân vào fun.rich kiểm tra.

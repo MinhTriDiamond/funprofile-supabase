@@ -274,7 +274,7 @@ export const DonationReceivedCard = ({
           >
             {/* One seamless top background: kingdom, logo, banner with full gold bows.
                 Real title + receipt code overlay the clean centre. */}
-            <div className="relative px-3 pt-1">
+            <div className="relative">
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
