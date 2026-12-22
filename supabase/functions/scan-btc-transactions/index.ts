@@ -104,6 +104,149 @@ async function fetchBtcTxHistory(address: string, fullHistory = false): Promise<
   return all;
 }
 
+/** Chính sách xác nhận BTC theo giá trị (vòng #23 lớp 1). */
+function requiredBtcConfirmations(amountBtc: number): number {
+  if (amountBtc < 0.01) return 1;
+  if (amountBtc < 0.1) return 2;
+  if (amountBtc < 1) return 3;
+  return 6;
+}
+
+async function fetchJsonWithFallback(path: string): Promise<unknown | null> {
+  for (const base of ["https://mempool.space/api", "https://blockstream.info/api"]) {
+    try {
+      const res = await fetch(`${base}${path}`);
+      if (res.ok) return await res.json();
+    } catch { /* thử nhà cung cấp còn lại */ }
+  }
+  return null;
+}
+
+/**
+ * Vòng #23 lớp 1: chuyển quà BTC pending thành confirmed khi đủ xác nhận
+ * theo chính sách giá trị. Quà pending quá 72 giờ mà giao dịch biến mất
+ * khỏi mạng (RBF/rơi mempool) thì đánh dấu failed, không tính vinh danh.
+ * Chạy đầu mỗi lượt quét, tối đa 50 món, lỗi nhà cung cấp thì giữ pending.
+ */
+async function promotePendingBtcDonations(adminClient: ReturnType<typeof createAdminClient>): Promise<number> {
+  const { data: pending } = await adminClient
+    .from("donations")
+    .select("id, tx_hash, sender_id, recipient_id, amount, message, created_at, metadata")
+    .eq("chain_id", BTC_CHAIN_ID)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (!pending || pending.length === 0) return 0;
+
+  const tipRaw = await fetchJsonWithFallback("/blocks/tip/height");
+  const tipHeight = typeof tipRaw === "number" ? tipRaw : null;
+  let promoted = 0;
+
+  for (const d of pending) {
+    const tx = await fetchJsonWithFallback(`/tx/${d.tx_hash}`) as MempoolTx | null;
+    const ageMs = Date.now() - new Date(d.created_at as string).getTime();
+    if (!tx || !tx.txid) {
+      if (ageMs > 72 * 60 * 60 * 1000) {
+        await adminClient.from("donations")
+          .update({ status: "failed" })
+          .eq("id", d.id).eq("status", "pending");
+        console.log(`[BTC_PENDING] expired failed tx=${d.tx_hash}`);
+      }
+      continue;
+    }
+    if (!tx.status?.confirmed || !tx.status.block_height || tipHeight === null) continue;
+    const confirmations = tipHeight - tx.status.block_height + 1;
+    const meta = (d.metadata as Record<string, unknown>) || {};
+    const required = typeof meta.required_confirmations === "number"
+      ? meta.required_confirmations
+      : requiredBtcConfirmations(parseFloat(String(d.amount)) || 0);
+    if (confirmations < required) continue;
+
+    const confirmedAt = tx.status.block_time
+      ? new Date(tx.status.block_time * 1000).toISOString()
+      : new Date().toISOString();
+    const { data: updated } = await adminClient
+      .from("donations")
+      .update({
+        status: "confirmed",
+        confirmed_at: confirmedAt,
+        confirmations,
+        block_height: tx.status.block_height,
+      })
+      .eq("id", d.id)
+      .eq("status", "pending")
+      .select("id");
+    if (!updated || updated.length === 0) continue;
+    promoted += 1;
+
+    // Đồng bộ trạng thái sang snapshot lịch sử giao dịch.
+    try {
+      await adminClient
+        .from("unified_transactions_snapshot")
+        .update({ status: "confirmed", confirmed_at: confirmedAt })
+        .eq("source_table", "donations")
+        .eq("source_id", d.id);
+    } catch (e) {
+      console.error("[BTC_PENDING] snapshot update error:", e);
+    }
+
+    // Hiệu ứng cộng đồng hoãn từ lúc pending: bài đăng + thông báo,
+    // chống trùng theo tx_hash + người nhận.
+    try {
+      const { data: existingPosts } = await adminClient
+        .from("posts")
+        .select("id")
+        .eq("post_type", "gift_celebration")
+        .eq("tx_hash", d.tx_hash)
+        .eq("gift_recipient_id", d.recipient_id)
+        .limit(1);
+      let postId: string | null = existingPosts?.[0]?.id ?? null;
+      if (!postId && d.sender_id && d.recipient_id) {
+        const [{ data: senderP }, { data: recipientP }] = await Promise.all([
+          adminClient.from("profiles").select("username").eq("id", d.sender_id).maybeSingle(),
+          adminClient.from("profiles").select("username, display_name").eq("id", d.recipient_id).maybeSingle(),
+        ]);
+        const senderName = senderP?.username || "Người dùng";
+        const recipientName = recipientP?.display_name || recipientP?.username || "User";
+        const { data: post } = await adminClient
+          .from("posts")
+          .insert({
+            user_id: d.sender_id,
+            content: `🎉 @${senderName} đã trao gửi ${d.amount} BTC cho @${recipientName} ❤️${d.message ? `\n\n"${String(d.message).slice(0, 120)}"` : ""}`,
+            post_type: "gift_celebration",
+            tx_hash: d.tx_hash,
+            gift_sender_id: d.sender_id,
+            gift_recipient_id: d.recipient_id,
+            gift_token: "BTC",
+            gift_amount: String(d.amount),
+            gift_message: d.message || null,
+            metadata: { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin" },
+            is_highlighted: true,
+            highlight_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            visibility: "public",
+            moderation_status: "approved",
+          })
+          .select("id")
+          .single();
+        postId = post?.id ?? null;
+        if (postId) {
+          await adminClient.from("donations").update({ post_id: postId }).eq("id", d.id).is("post_id", null);
+        }
+        await adminClient.from("notifications").insert({
+          user_id: d.recipient_id,
+          actor_id: d.sender_id,
+          post_id: postId,
+          type: "donation",
+        });
+      }
+    } catch (e) {
+      console.error("[BTC_PENDING] finalize effects error:", e);
+    }
+    console.log(`[BTC_PENDING] promoted tx=${d.tx_hash} confirmations=${confirmations}/${required}`);
+  }
+  return promoted;
+}
+
 Deno.serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
@@ -138,6 +281,14 @@ Deno.serve(async (req) => {
     } catch { /* ignore */ }
 
     const adminClient = createAdminClient();
+
+    // Vòng #23 lớp 1: chuyển quà pending đủ xác nhận trước lượt quét thường.
+    try {
+      const promotedCount = await promotePendingBtcDonations(adminClient);
+      if (promotedCount > 0) console.log(`[BTC_PENDING] promoted ${promotedCount} donations`);
+    } catch (e) {
+      console.error("[BTC_PENDING] promotion sweep error:", e);
+    }
 
     // Get all profiles with btc_address
     let profileQuery = adminClient

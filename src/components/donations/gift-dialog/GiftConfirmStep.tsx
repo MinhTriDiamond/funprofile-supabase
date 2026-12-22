@@ -63,7 +63,8 @@ export interface GiftConfirmStepProps {
   btcBip21Url?: string;
   btcRecipientAddress?: string;
   btcAmount?: string;
-  btcPollingStatus?: 'idle' | 'polling' | 'found' | 'timeout';
+  btcPollingStatus?: 'idle' | 'polling' | 'found' | 'timeout' | 'error';
+  onBtcRescan?: () => void;
   btcTxid?: string | null;
   onBtcMarkManualSend?: () => void;
   btcManualConfirmEnabled?: boolean;
@@ -251,6 +252,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           pollingStatus={props.btcPollingStatus || 'idle'}
           txid={props.btcTxid || null}
           onCancel={props.onBtcCancelPolling || (() => {})}
+          onRescan={props.onBtcRescan}
           onMetaMaskTxid={props.onBtcMetaMaskTxid}
         />
       )}

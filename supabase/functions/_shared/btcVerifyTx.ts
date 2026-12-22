@@ -11,9 +11,9 @@
  * client). Không tính tiền thừa (change): chỉ cộng vout tới địa chỉ người nhận.
  * Chấp nhận cả tx trong mempool (chưa confirmed) như luồng client hiện tại.
  *
- * Lưu ý còn lại (ngoài phạm vi vòng này): vì chấp nhận tx trong mempool nên còn
- * rủi ro RBF (người gửi tự thay thế giao dịch sau khi quà đã ghi). Muốn chặn hẳn
- * thì cần yêu cầu 1 confirmation + client chờ xác nhận trước khi ghi.
+ * Vòng #23 lớp 1: tx chỉ ở mempool được ghi trạng thái pending, chưa tính
+ * bảng vinh danh và điểm sáng; đủ xác nhận theo chính sách giá trị mới
+ * chuyển confirmed. Rủi ro RBF được chứa trong trạng thái pending.
  */
 import { BtcProviderManager } from "./btcProviderManager.ts";
 import { btcNormalizeAddress } from "./btcAddress.ts";
@@ -39,6 +39,12 @@ export interface BtcVerifyResult {
   expectedSats?: string;
   txid?: string;
   confirmed?: boolean;
+  /** Địa chỉ input của giao dịch (người gửi thật trên chuỗi). */
+  vinAddresses?: string[];
+  /** Địa chỉ người nhận khớp đầu tiên. */
+  recipientAddress?: string;
+  blockHeight?: number;
+  blockTime?: number;
 }
 
 export async function verifyBtcDonationTx(opts: {
@@ -83,12 +89,17 @@ export async function verifyBtcDonationTx(opts: {
   }
 
   let matched = 0n;
+  let recipientAddress: string | undefined;
   for (const vout of tx.vout ?? []) {
     const addr = btcNormalizeAddress(vout?.scriptpubkey_address);
     if (!addr || !expectedSet.has(addr)) continue;
+    if (!recipientAddress) recipientAddress = vout?.scriptpubkey_address;
     const v = vout?.value;
     if (typeof v === "number" && Number.isInteger(v) && v >= 0) matched += BigInt(v);
   }
+  const vinAddresses = (tx.vin ?? [])
+    .map((v) => v?.prevout?.scriptpubkey_address)
+    .filter((a): a is string => typeof a === "string" && a.length > 0);
 
   const diff = matched >= expectedSats ? matched - expectedSats : expectedSats - matched;
   const base = {
@@ -96,6 +107,10 @@ export async function verifyBtcDonationTx(opts: {
     expectedSats: expectedSats.toString(),
     txid,
     confirmed: tx.status?.confirmed ?? false,
+    vinAddresses,
+    recipientAddress,
+    blockHeight: tx.status?.block_height,
+    blockTime: tx.status?.block_time,
   };
   if (diff <= tolerance) return { ok: true, ...base };
   return { ok: false, reason: "amount_mismatch", ...base };

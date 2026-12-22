@@ -22,6 +22,14 @@ interface DonationRequest {
   card_sound?: string;
 }
 
+/** Chính sách xác nhận BTC theo giá trị (vòng #23 lớp 1, thay trần cứng 1 BTC). */
+function requiredBtcConfirmations(amountBtc: number): number {
+  if (amountBtc < 0.01) return 1;
+  if (amountBtc < 0.1) return 2;
+  if (amountBtc < 1) return 3;
+  return 6;
+}
+
 function giftTokenLabel(symbol: string, chainId?: number | null): string {
   const s = (symbol || "UNKNOWN").toUpperCase();
   if (s === "BNB") return chainId === 97 ? "BNB (BSC Testnet)" : "BNB (BSC Chain)";
@@ -56,6 +64,11 @@ serve(async (req: Request) => {
     }
 
     const body: DonationRequest = await req.json();
+    // Chuẩn hóa mã giao dịch BTC về chữ thường để chống trùng không bị
+    // vượt qua bằng cách đổi hoa thường.
+    if (typeof body.tx_hash === "string" && /^[0-9a-fA-F]{64}$/.test(body.tx_hash.trim())) {
+      body.tx_hash = body.tx_hash.trim().toLowerCase();
+    }
 
     // ────────────────────────────────────────────────────────────────
     // BTC re-enable (vòng #18, 11/12/2026) — cờ đóng băng BTC_NEW_TX_DISABLED
@@ -204,13 +217,8 @@ serve(async (req: Request) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    if (body.token_symbol === "BTC" && numericAmount > 1) {
-      console.error(`[record-donation] BTC amount cap exceeded: ${numericAmount} from user ${user.id}, tx: ${body.tx_hash}`);
-      return new Response(
-        JSON.stringify({ error: `Số tiền BTC vượt giới hạn an toàn (${numericAmount} BTC). Liên hệ admin nếu hợp lệ.` }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    // Vòng #23 lớp 1: bỏ trần cứng 1 BTC, thay bằng chính sách xác nhận
+    // theo giá trị và nhật ký kiểm toán cho quà lớn ở khối dưới.
     if (body.token_symbol === "BTC" && numericAmount > 0.1) {
       // Log warning vào audit_logs
       await supabase.from("audit_logs").insert({
@@ -243,14 +251,27 @@ serve(async (req: Request) => {
     // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
     const { data: existingDonation } = await supabase
       .from("donations")
-      .select("id")
+      .select("id, sender_id, status")
       .eq("tx_hash", body.tx_hash)
       .eq("recipient_id", body.recipient_id)
       .maybeSingle();
 
     if (existingDonation) {
+      // Ghi trùng idempotent: cùng người tặng thì coi là thành công,
+      // khác người tặng là xung đột ghi nhận cần chặn.
+      if (existingDonation.sender_id === body.sender_id) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            duplicate: true,
+            donation: { id: existingDonation.id, tx_hash: body.tx_hash },
+            status: existingDonation.status,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       return new Response(
-        JSON.stringify({ error: "Transaction already recorded", donation: existingDonation }),
+        JSON.stringify({ error: "Transaction already recorded", donation: { id: existingDonation.id } }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -264,6 +285,14 @@ serve(async (req: Request) => {
     // Provider không tới được → fail-closed 503, không ghi.
     // Ghi thủ công 'btc-manual-' không đi qua đây (vẫn khóa ở khối MANUAL_LOCK trên).
     // ────────────────────────────────────────────────────────────────
+    // Kết quả xác minh BTC dùng cho trạng thái pending/confirmed ở dưới.
+    let btcVerification: {
+      confirmed: boolean;
+      vinAddresses: string[];
+      recipientAddress?: string;
+      blockHeight?: number;
+      senderVerified: boolean;
+    } | null = null;
     if (isBtcRequest && !(typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"))) {
       const { verifyBtcDonationTx } = await import("../_shared/btcVerifyTx.ts");
       // Địa chỉ BTC của người nhận: địa chỉ chính + địa chỉ phụ đã biết.
@@ -306,11 +335,58 @@ serve(async (req: Request) => {
         );
       }
       console.log(`[record-donation][BTC_VERIFY] ok tx=${body.tx_hash} matched=${verification.matchedSats} sats confirmed=${verification.confirmed}`);
+
+      // ── Xác minh người tặng (vòng #23 lớp 1, quy tắc trung gian) ──
+      // Input thuộc hồ sơ FUN khác người khai tặng: chặn chiếm ghi nhận.
+      // Input thuộc chính người tặng: sender_verified = true.
+      // Input không thuộc hồ sơ nào (ví sàn, ví ngoài như Bitget): ghi nhận
+      // trung thực sender_verified = false, không suy đoán danh tính.
+      const vinAddresses = verification.vinAddresses ?? [];
+      let senderVerified = false;
+      if (vinAddresses.length > 0) {
+        const { data: ownerProfiles } = await supabase
+          .from("profiles")
+          .select("id")
+          .in("btc_address", vinAddresses);
+        const { data: ownerAux } = await supabase
+          .from("profile_btc_aux_addresses")
+          .select("user_id")
+          .in("address", vinAddresses)
+          .eq("verified", true);
+        const ownerIds = new Set<string>([
+          ...((ownerProfiles ?? []).map((r: { id: string }) => r.id)),
+          ...((ownerAux ?? []).map((r: { user_id: string }) => r.user_id)),
+        ]);
+        if (ownerIds.size > 0 && !ownerIds.has(body.sender_id)) {
+          console.warn(`[record-donation][BTC_SENDER] mismatch tx=${body.tx_hash} claimant=${body.sender_id} owners=${[...ownerIds].join(",")}`);
+          return new Response(
+            JSON.stringify({
+              error: "BTC_SENDER_MISMATCH",
+              message: "Địa chỉ gửi Bitcoin thuộc hồ sơ FUN khác, không ghi nhận món quà này cho tài khoản của bạn.",
+            }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        senderVerified = ownerIds.has(body.sender_id);
+      }
+      btcVerification = {
+        confirmed: verification.confirmed ?? false,
+        vinAddresses,
+        recipientAddress: verification.recipientAddress,
+        blockHeight: verification.blockHeight,
+        senderVerified,
+      };
     }
 
     // Calculate Light Score
     const amount = parseFloat(body.amount);
-    const lightScoreEarned = Math.floor(amount / 100);
+    // Vòng #23 lớp 1: quà BTC chỉ ở mempool hoặc chưa đủ xác nhận theo
+    // chính sách giá trị thì ghi pending, chưa tính bảng vinh danh/điểm sáng.
+    // Bộ quét máy chủ chuyển confirmed khi đủ xác nhận.
+    const requiredConfirmations = btcVerification ? requiredBtcConfirmations(amount) : 0;
+    const isPendingBtc = !!btcVerification
+      && (!btcVerification.confirmed || requiredConfirmations > 1);
+    const lightScoreEarned = isPendingBtc ? 0 : Math.floor(amount / 100);
 
     // Create light_action
     let lightActionId = null;
@@ -356,10 +432,20 @@ serve(async (req: Request) => {
         tx_hash: body.tx_hash,
         message: body.message,
         message_template: body.message_template,
-        status: "confirmed",
+        status: isPendingBtc ? "pending" : "confirmed",
         light_score_earned: lightScoreEarned,
         light_action_id: lightActionId,
-        confirmed_at: new Date().toISOString(),
+        confirmed_at: isPendingBtc ? null : new Date().toISOString(),
+        sender_address: btcVerification?.vinAddresses?.[0] ?? null,
+        recipient_address: btcVerification?.recipientAddress ?? null,
+        confirmations: btcVerification?.confirmed ? 1 : 0,
+        block_height: btcVerification?.blockHeight ?? null,
+        metadata: btcVerification ? {
+          sender_verified: btcVerification.senderVerified,
+          required_confirmations: requiredConfirmations,
+          detected_at: new Date().toISOString(),
+          source: "record-donation",
+        } : null,
         card_theme: body.card_theme || "celebration",
         card_sound: body.card_sound || "rich-1",
       })
@@ -367,10 +453,54 @@ serve(async (req: Request) => {
       .single();
 
     if (insertError) {
+      // Đua ghi đồng thời: ràng buộc duy nhất thắng, đọc lại bản ghi có sẵn.
+      if ((insertError as { code?: string }).code === "23505") {
+        const { data: raced } = await supabase
+          .from("donations")
+          .select("id, sender_id, status")
+          .eq("tx_hash", body.tx_hash)
+          .eq("recipient_id", body.recipient_id)
+          .maybeSingle();
+        if (raced && raced.sender_id === body.sender_id) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              duplicate: true,
+              donation: { id: raced.id, tx_hash: body.tx_hash },
+              status: raced.status,
+            }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ error: "Transaction already recorded" }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       console.error("Error inserting donation:", insertError);
       return new Response(
         JSON.stringify({ error: "Failed to record donation", details: insertError.message }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Quà pending: trả về ngay, hoãn bài đăng/thông báo/hộp bí ẩn tới khi
+    // bộ quét chuyển confirmed. Giao diện hiện thẻ quà nhãn đang chờ.
+    if (isPendingBtc) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          donation: { id: donation.id, tx_hash: donation.tx_hash },
+          status: "pending",
+          sender_verified: btcVerification?.senderVerified ?? false,
+          required_confirmations: requiredConfirmations,
+          light_score_earned: 0,
+          conversation_id: null,
+          message_id: null,
+          post_created: false,
+          post_id: null,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -566,6 +696,8 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: true,
         donation: { id: donation.id, tx_hash: donation.tx_hash },
+        status: "confirmed",
+        sender_verified: btcVerification?.senderVerified ?? null,
         light_score_earned: lightScoreEarned,
         conversation_id: conversationId,
         message_id: messageId,
