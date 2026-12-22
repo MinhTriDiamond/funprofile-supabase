@@ -238,7 +238,7 @@ export const GiftCelebrationModal = ({
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[31%] sm:top-[35%] text-center px-3">
+              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   FUN Profile – Biên Nhận Tặng
                 </div>
