@@ -117,7 +117,7 @@ export const ProfileHeader = ({
       <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/800] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -131,7 +131,7 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="flex absolute z-20 top-3 bottom-3 right-3 lg:top-9 lg:bottom-9 lg:right-4" style={{ width: 'clamp(410px, 42vw, 540px)' }}>
+          <div className="flex absolute z-20 top-2 bottom-2 right-2 w-[min(470px,94%)] lg:top-9 lg:bottom-9 lg:right-4 lg:w-[min(540px,42vw)]">
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
@@ -330,7 +330,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-2 gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 lg:pt-2 w-[345px] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-lg:[&_button]:px-2 max-lg:[&_a]:px-2 max-lg:[&_button]:text-[12px] max-lg:[&_a]:text-[12px] lg:pt-2 w-[min(345px,100%)] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
