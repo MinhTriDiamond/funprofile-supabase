@@ -1,3 +1,11 @@
+## 2026-12-22 tối — ĐANG LÀM: Honor Board điện thoại bị cắt chữ
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: bảng Honor Board trên điện thoại cắt chữ, hàng dưới bị che, ô lịch sử tràn; sửa hiện đầy đủ
+- Telegram Coordinator: bé xác nhận đã gửi 20:19
+- Phạm vi: CoverHonorBoard.tsx, ProfileHeader.tsx, chỉ điện thoại
+- Nhánh: fix/aivan-honorboard-mobile-full
+- Cổng xem trước: bé kiểm tra trên điện thoại thật, duyệt rồi mới gộp
+
 ## 2026-12-22 tối — ĐÃ XONG: kết nối MetaMask trên điện thoại
 - PR #280 đã gộp, merge 26f2d9c. Bé kiểm tra điện thoại thật kết nối được rồi.
 - Nhánh còn lại nhờ bé Trí xoá: fix/aivan-mobile-wallet-connect, docs/aivan-wallet-result
