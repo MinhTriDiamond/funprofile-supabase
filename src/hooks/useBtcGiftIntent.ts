@@ -376,7 +376,10 @@ export function useBtcGiftIntent() {
       const { data: rows, error } = await fromBtcGiftIntents()
         .select(INTENT_COLUMNS)
         .eq('sender_id', session.user.id)
-        .in('status', [...OPEN_STATUSES, 'credited'])
+        // Chỉ phiếu đang mở mới hiện băng tiến trình: credited là hoàn
+        // tất, băng tự ẩn. confirmed chưa credited vẫn hiện tới khi
+        // bộ quét nền hoàn tất hiệu ứng cộng đồng.
+        .in('status', OPEN_STATUSES)
         .gt('expires_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false })
         .limit(10);
