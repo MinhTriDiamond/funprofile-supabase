@@ -58,6 +58,7 @@ export interface BtcGiftIntent {
   amountSats: number;
   donationId: string | null;
   expiresAt: string | null;
+  message: string;
 }
 
 export interface CreateBtcGiftIntentParams {
@@ -77,7 +78,7 @@ const OPEN_STATUSES: BtcGiftIntentServerStatus[] = [
 const TERMINAL_STATUSES: BtcGiftIntentServerStatus[] = ['credited', 'expired'];
 
 const INTENT_COLUMNS =
-  'id, status, recipient_id, recipient_btc_address, amount_sats, donation_id, expires_at';
+  'id, status, recipient_id, recipient_btc_address, amount_sats, donation_id, expires_at, message';
 
 /**
  * Kiểu Supabase tự sinh chưa có bảng `btc_gift_intents` (types regen
@@ -96,6 +97,7 @@ interface IntentRowLike {
   amount_sats?: unknown;
   donation_id?: unknown;
   expires_at?: unknown;
+  message?: unknown;
 }
 
 function mapServerStatusToUi(status: BtcGiftIntentServerStatus): BtcGiftIntentUiState {
@@ -130,6 +132,7 @@ function normalizeIntent(row: IntentRowLike | null | undefined): BtcGiftIntent |
     amountSats: Number(row.amount_sats ?? 0) || 0,
     donationId: typeof row.donation_id === 'string' ? row.donation_id : null,
     expiresAt: typeof row.expires_at === 'string' ? row.expires_at : null,
+    message: typeof row.message === 'string' ? row.message : '',
   };
 }
 
@@ -349,6 +352,37 @@ export function useBtcGiftIntent() {
     return () => { cancelled = true; };
   }, [donationId, donationTxid]);
 
+
+  /**
+   * Tra phiếu đang mở / vừa hoàn tất gần nhất cho một người nhận khi
+   * mở lại hộp thoại (không cần user chọn lại đúng số tiền trước).
+   * Đây là đường nối tiếp trường hợp đóng hộp thoại sau khi gửi:
+   * createIntent chỉ chạy ở bước QR nên mở lại hộp thoại ở bước form
+   * phải tra ở đây để hiện băng tiến trình + lời nhắn ngay.
+   */
+  const lookupResumable = useCallback(async (recipientId: string): Promise<BtcGiftIntent | null> => {
+    if (!BTC_GIFT_ENGINE_LAYER2 || !recipientId) return null;
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return null;
+      const { data: rows, error } = await fromBtcGiftIntents()
+        .select(INTENT_COLUMNS)
+        .eq('sender_id', session.user.id)
+        .eq('recipient_id', recipientId)
+        .in('status', [...OPEN_STATUSES, 'credited'])
+        .gt('expires_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (error || !Array.isArray(rows) || rows.length === 0) return null;
+      const found = normalizeIntent(rows[0] as IntentRowLike);
+      if (found) applyIntent(found);
+      return found;
+    } catch (err) {
+      logger.warn('[BTC-INTENT] resume lookup failed', (err as Error)?.message);
+      return null;
+    }
+  }, [applyIntent]);
+
   /**
    * Xóa trạng thái phía trình duyệt khi hủy / đóng hộp thoại. Phiếu
    * phía máy chủ KHÔNG bị hủy: nó sống tới expires_at và lần mở lại
@@ -371,6 +405,7 @@ export function useBtcGiftIntent() {
     serverStatus: intent?.status ?? null,
     donationTxid,
     createIntent,
+    lookupResumable,
     attachTxid,
     reset,
   };
