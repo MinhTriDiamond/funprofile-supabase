@@ -61,6 +61,14 @@ export interface BtcGiftIntent {
   message: string;
 }
 
+export interface ResumableBtcGiftIntent extends BtcGiftIntent {
+  uiState: BtcGiftIntentUiState;
+  recipientUsername: string | null;
+  recipientDisplayName: string | null;
+  recipientAvatarUrl: string | null;
+  recipientWalletAddress: string | null;
+}
+
 export interface CreateBtcGiftIntentParams {
   recipientId: string;
   recipientBtcAddress: string;
@@ -360,28 +368,49 @@ export function useBtcGiftIntent() {
    * createIntent chỉ chạy ở bước QR nên mở lại hộp thoại ở bước form
    * phải tra ở đây để hiện băng tiến trình + lời nhắn ngay.
    */
-  const lookupResumable = useCallback(async (recipientId: string): Promise<BtcGiftIntent | null> => {
-    if (!BTC_GIFT_ENGINE_LAYER2 || !recipientId) return null;
+  const lookupResumableAll = useCallback(async (): Promise<ResumableBtcGiftIntent[]> => {
+    if (!BTC_GIFT_ENGINE_LAYER2) return [];
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return null;
+      if (!session) return [];
       const { data: rows, error } = await fromBtcGiftIntents()
         .select(INTENT_COLUMNS)
         .eq('sender_id', session.user.id)
-        .eq('recipient_id', recipientId)
         .in('status', [...OPEN_STATUSES, 'credited'])
         .gt('expires_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false })
-        .limit(1);
-      if (error || !Array.isArray(rows) || rows.length === 0) return null;
-      const found = normalizeIntent(rows[0] as IntentRowLike);
-      if (found) applyIntent(found);
-      return found;
+        .limit(10);
+      if (error || !Array.isArray(rows) || rows.length === 0) return [];
+      const intents = rows.map((r: IntentRowLike) => normalizeIntent(r)).filter(Boolean) as BtcGiftIntent[];
+      const recipientIds = [...new Set(intents.map((i) => i.recipientId).filter(Boolean))];
+      const profiles = new Map<string, Record<string, unknown>>();
+      if (recipientIds.length) {
+        const { data: profs } = await supabase.from('profiles')
+          .select('id, username, display_name, avatar_url, public_wallet_address, wallet_address')
+          .in('id', recipientIds);
+        for (const p of (profs ?? []) as Record<string, unknown>[]) profiles.set(String(p.id), p);
+      }
+      const enriched = intents.map((i) => {
+        const p = profiles.get(i.recipientId);
+        return { ...i, uiState: mapServerStatusToUi(i.status),
+          recipientUsername: typeof p?.username === 'string' ? p.username : null,
+          recipientDisplayName: typeof p?.display_name === 'string' ? p.display_name : null,
+          recipientAvatarUrl: typeof p?.avatar_url === 'string' ? p.avatar_url : null,
+          recipientWalletAddress: (typeof p?.public_wallet_address === 'string' ? p.public_wallet_address : null)
+            ?? (typeof p?.wallet_address === 'string' ? p.wallet_address : null) };
+      });
+      if (enriched[0]) applyIntent(enriched[0]);
+      return enriched;
     } catch (err) {
       logger.warn('[BTC-INTENT] resume lookup failed', (err as Error)?.message);
-      return null;
+      return [];
     }
   }, [applyIntent]);
+
+  const lookupResumable = useCallback(async (recipientId: string): Promise<BtcGiftIntent | null> => {
+    const all = await lookupResumableAll();
+    return all.find((i) => i.recipientId === recipientId) ?? null;
+  }, [lookupResumableAll]);
 
   /**
    * Xóa trạng thái phía trình duyệt khi hủy / đóng hộp thoại. Phiếu
@@ -406,6 +435,7 @@ export function useBtcGiftIntent() {
     donationTxid,
     createIntent,
     lookupResumable,
+    lookupResumableAll,
     attachTxid,
     reset,
   };

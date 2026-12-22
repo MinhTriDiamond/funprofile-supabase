@@ -49,7 +49,7 @@ import { MultiSendModeBanner } from './gift-dialog/MultiSendModeBanner';
 import { useBtcBalance } from '@/hooks/useBtcBalance';
 import { useBtcManualConfirmFlag, BTC_MANUAL_CONFIRM_LOCK_MESSAGE } from '@/hooks/useBtcManualConfirmFlag';
 import { useBtcTransactionPolling } from '@/hooks/useBtcTransactionPolling';
-import { useBtcGiftIntent, BTC_GIFT_ENGINE_LAYER2, type BtcGiftIntent } from '@/hooks/useBtcGiftIntent';
+import { useBtcGiftIntent, BTC_GIFT_ENGINE_LAYER2, type BtcGiftIntent, type ResumableBtcGiftIntent } from '@/hooks/useBtcGiftIntent';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRecipientSearch } from './gift-dialog/useRecipientSearch';
@@ -165,7 +165,7 @@ export const UnifiedGiftSendDialog = ({
   const [btcRecordErrorTxid, setBtcRecordErrorTxid] = useState<string | null>(null);
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
   // Vòng #27: phiếu Bitcoin đang mở tra được khi mở lại hộp thoại.
-  const [resumableIntent, setResumableIntent] = useState<BtcGiftIntent | null>(null);
+  const [resumableIntents, setResumableIntents] = useState<ResumableBtcGiftIntent[]>([]);
 
   // ── Linked wallet (cross-browser fallback) ──
   const { linkedWalletAddress } = useLinkedWallet();
@@ -320,31 +320,36 @@ export const UnifiedGiftSendDialog = ({
   // người nhận phải thấy tiến trình phiếu cũ ngay ở bước form, không
   // bắt user chọn lại đúng số tiền rồi tới bước QR mới nối tiếp.
   useEffect(() => {
-    if (!isOpen || !BTC_GIFT_ENGINE_LAYER2 || !presetRecipient?.id) return;
+    if (!isOpen || !BTC_GIFT_ENGINE_LAYER2) return;
     let cancelled = false;
-    void btcIntent.lookupResumable(presetRecipient.id).then((found) => {
-      if (!cancelled) setResumableIntent(found);
+    void btcIntent.lookupResumableAll().then((found) => {
+      if (!cancelled) setResumableIntents(found);
     });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, presetRecipient?.id]);
+  }, [isOpen]);
 
-  const handleResumeBtcIntent = useCallback(() => {
-    const found = resumableIntent ?? btcIntent.intent;
-    const recipient = effectiveRecipients[0];
-    if (!found || !recipient) return;
+  const handleResumeBtcIntent = useCallback((found: ResumableBtcGiftIntent) => {
     const amountStr = (found.amountSats / 1e8).toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
     const btcToken = SUPPORTED_TOKENS.find(tk => tk.symbol === 'BTC');
     if (btcToken) setSelectedToken(btcToken);
     setSelectedChainId(BTC_MAINNET);
     setAmount(amountStr);
     if (found.message) setCustomMessage(found.message);
-    const btcAddr = found.recipientBtcAddress || recipient.btcAddress || '';
-    setBtcLocked({ amount: amountStr, sats: found.amountSats, recipient: { ...recipient, btcAddress: btcAddr } });
+    const btcAddr = found.recipientBtcAddress || '';
+    const recipient: ResolvedRecipient = {
+      id: found.recipientId,
+      username: found.recipientUsername ?? '',
+      displayName: found.recipientDisplayName,
+      avatarUrl: found.recipientAvatarUrl,
+      walletAddress: found.recipientWalletAddress,
+      btcAddress: btcAddr || null,
+    };
+    setBtcLocked({ amount: amountStr, sats: found.amountSats, recipient });
     setBtcBip21Url(btcAddr ? `bitcoin:${btcAddr}?amount=${amountStr}` : '');
     setBtcTxStep('signing');
     setFlowStep('confirm');
-  }, [resumableIntent, btcIntent.intent, effectiveRecipients]);
+  }, []);
 
   const formattedBalance = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) return btcBalance;
@@ -1261,30 +1266,31 @@ export const UnifiedGiftSendDialog = ({
               ))}
             </div>
 
-            {flowStep === 'form' && resumableIntent && (
-              <div className="mb-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
-                <div className="font-semibold">{t('btcIntentResumeTitle')}</div>
-                <div className="mt-1">
-                  {(resumableIntent.amountSats / 1e8).toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} BTC
-                  {' - '}{t('btcIntentResumeStatus')}: {t({
-                    idle: 'btcIntentAwaiting',
-                    creating: 'btcIntentCreating',
-                    awaiting: 'btcIntentAwaiting',
-                    detected: 'btcIntentDetected',
-                    pending: 'btcIntentPending',
-                    confirmed: 'btcIntentConfirmed',
-                    credited: 'btcIntentCredited',
-                    ambiguous: 'btcIntentAmbiguous',
-                    expired: 'btcIntentExpired',
-                    unavailable: 'btcIntentAwaiting',
-                  }[btcIntent.uiState])}
-                </div>
-                {resumableIntent.message && (
-                  <div className="mt-1 italic">“{resumableIntent.message}”</div>
-                )}
-                <Button type="button" size="sm" className="mt-2" onClick={handleResumeBtcIntent}>
-                  {t('btcIntentResumeButton')}
-                </Button>
+            {flowStep === 'form' && resumableIntents.length > 0 && (
+              <div className="mb-3 space-y-2">
+                {resumableIntents.map((ri) => (
+                  <div key={ri.id} className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
+                    <div className="font-semibold">{t('btcIntentResumeTitle')}</div>
+                    <div className="mt-1">
+                      {t('btcIntentResumeRecipient')}: {ri.recipientDisplayName ?? ri.recipientUsername ?? ''}
+                      {ri.recipientUsername ? ` (@${ri.recipientUsername})` : ''}
+                    </div>
+                    <div className="mt-1">
+                      {(ri.amountSats / 1e8).toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} BTC
+                      {' - '}{t('btcIntentResumeStatus')}: {t({
+                        idle: 'btcIntentAwaiting', creating: 'btcIntentCreating',
+                        awaiting: 'btcIntentAwaiting', detected: 'btcIntentDetected',
+                        pending: 'btcIntentPending', confirmed: 'btcIntentConfirmed',
+                        credited: 'btcIntentCredited', ambiguous: 'btcIntentAmbiguous',
+                        expired: 'btcIntentExpired', unavailable: 'btcIntentAwaiting',
+                      }[ri.uiState])}
+                    </div>
+                    {ri.message && <div className="mt-1 italic">“{ri.message}”</div>}
+                    <Button type="button" size="sm" className="mt-2" onClick={() => handleResumeBtcIntent(ri)}>
+                      {t('btcIntentResumeButton')}
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
 

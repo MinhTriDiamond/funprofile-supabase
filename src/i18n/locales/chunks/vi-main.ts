@@ -1426,6 +1426,7 @@ const chunk = {
   btcIntentAmbiguous: 'Đang đối chiếu giao dịch, bạn không cần gửi lại',
   btcIntentExpired: 'Phiếu tặng quà đã hết hạn, giao dịch tới muộn vẫn được đối chiếu',
   btcIntentResumeTitle: 'Bạn có món quà Bitcoin đang được máy chủ theo dõi',
+  btcIntentResumeRecipient: 'Người nhận',
   btcIntentResumeStatus: 'Trạng thái',
   btcIntentResumeButton: 'Xem tiến trình món quà',
   btcSigningLockedNote: 'Số lượng và người nhận đã khóa trong lúc chờ phát hiện giao dịch này.',

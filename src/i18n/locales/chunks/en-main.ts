@@ -1456,6 +1456,7 @@ const chunk = {
   btcIntentAmbiguous: 'Matching your transaction, please do not send again',
   btcIntentExpired: 'This gift slip expired; a late transaction is still reconciled',
   btcIntentResumeTitle: 'You have a Bitcoin gift being tracked by the server',
+  btcIntentResumeRecipient: 'Recipient',
   btcIntentResumeStatus: 'Status',
   btcIntentResumeButton: 'View gift progress',
   btcSigningLockedNote: 'The amount and recipient are locked while this payment is being detected.',
