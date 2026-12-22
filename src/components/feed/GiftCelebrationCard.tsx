@@ -303,13 +303,12 @@ const GiftCelebrationCardComponent = ({
         className={`relative w-full overflow-hidden ${showComments ? 'rounded-none' : 'rounded-2xl'} ${isNew && !showComments ? 'animate-pulse' : ''}`}
         style={{
           aspectRatio: '1637 / 960',
-          border: '1px solid rgba(231,194,106,0.85)',
           boxShadow: isHighlighted
             ? '0 0 16px rgba(231,194,106,0.55), 0 2px 8px rgba(0,0,0,0.12)'
             : '0 1px 6px rgba(0,0,0,0.10)',
         }}
       >
-        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-[1.02] object-cover" style={{ filter: 'brightness(1.06) saturate(1.05)' }} />
+        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(1.06) saturate(1.05)' }} />
 
         {isNew && (
           <div className="absolute right-[1.5%] top-[1.5%] z-10 rounded-full bg-yellow-400 px-2 py-0.5 font-bold text-emerald-900 shadow-lg" style={{ fontSize: 'clamp(8px, 1.6cqw, 11px)' }}>
