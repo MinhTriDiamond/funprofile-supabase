@@ -308,7 +308,7 @@ const GiftCelebrationCardComponent = ({
             : '0 1px 6px rgba(0,0,0,0.10)',
         }}
       >
-        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(1.03) saturate(1.04)' }} />
+        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(1.02) saturate(0.98)' }} />
 
         {/* Ornament centred in the empty top pill (no title text) */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center" style={{ top: '5.6%', gap: '1.2cqw', fontSize: 'clamp(11px, 2.9cqw, 22px)', textShadow: '0 0 8px rgba(255,215,0,0.75), 0 1px 3px rgba(0,0,0,0.30)' }}>
@@ -325,7 +325,7 @@ const GiftCelebrationCardComponent = ({
         <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '34.5%', top: '10.5%', width: '24%' }}>
           <Avatar className="aspect-square h-auto w-[38.5%] cursor-pointer ring-2 ring-amber-300/80" onClick={handleSenderClick}>
             <AvatarImage src={senderAvatarUrl} />
-            <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
+            <AvatarFallback className="bg-[#7fb98e] text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
               {isExternalGift ? '🌐' : senderDisplayName[0]?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -343,7 +343,7 @@ const GiftCelebrationCardComponent = ({
         <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '65.5%', top: '10.5%', width: '24%' }}>
           <Avatar className="aspect-square h-auto w-[38.5%] cursor-pointer ring-2 ring-amber-300/80" onClick={handleRecipientClick}>
             <AvatarImage src={recipientProfile?.avatar_url || ''} />
-            <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
+            <AvatarFallback className="bg-[#7fb98e] text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
               {recipientDisplayName[0]?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -360,14 +360,14 @@ const GiftCelebrationCardComponent = ({
           className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center text-center"
           style={{ top: '38.8%', width: '80%', height: '8.5%', padding: '0 2%' }}
         >
-          <p className="truncate font-serif font-bold leading-tight text-white" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)', textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
+          <p className="truncate font-serif font-bold leading-tight text-emerald-900" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)', textShadow: '0 1px 2px rgba(255,255,255,0.8)' }}>
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
-                <span className="text-amber-300" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
+                <span className="text-amber-700" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
                 {t('giftFrom')} <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> ❤️</>
             ) : (
               <>🎉 <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> {t('giftSentTo')}{' '}
-                <span className="text-amber-300" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
+                <span className="text-amber-700" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
                 {t('giftTo')} <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> ❤️</>
             )}
           </p>
