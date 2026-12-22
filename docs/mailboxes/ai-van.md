@@ -1,3 +1,7 @@
+## 2026-12-22 tối — ĐÃ XONG: kết nối MetaMask trên điện thoại
+- PR #280 đã gộp, merge 26f2d9c. Bé kiểm tra điện thoại thật kết nối được rồi.
+- Nhánh còn lại nhờ bé Trí xoá: fix/aivan-mobile-wallet-connect, docs/aivan-wallet-result
+
 ## 2026-12-22 tối — ĐANG LÀM: kết nối MetaMask trên điện thoại
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: hiện danh sách ví, chọn MetaMask không kết nối được; dùng liên kết chính thức MetaMask cho mọi điện thoại
