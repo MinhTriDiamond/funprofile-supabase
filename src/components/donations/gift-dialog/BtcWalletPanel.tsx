@@ -13,6 +13,7 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { toast } from 'sonner';
 import { detectMetaMaskBitcoin, sendBtcWithMetaMask, MetaMaskSendError } from '@/lib/btc/metamaskBitcoin';
 import { useLanguage } from '@/i18n/LanguageContext';
+import type { BtcGiftIntentUiState } from '@/hooks/useBtcGiftIntent';
 
 /**
  * Công tắc nút "Gửi bằng MetaMask" - vòng #23 lớp 1:
@@ -34,6 +35,43 @@ const IS_PREVIEW_HOST =
   typeof window !== 'undefined' && PREVIEW_HOST_PATTERN.test(window.location.hostname);
 const ENABLE_METAMASK_BTC_SEND = ENABLE_METAMASK_BTC_SEND_PRODUCTION || IS_PREVIEW_HOST;
 
+/**
+ * Vòng #27 lớp 2: dòng trạng thái máy chủ từ phiếu ý định tặng quà.
+ * Khóa i18n theo đúng mẫu btcPanel* hiện có; khi khóa chưa có trong
+ * tệp ngôn ngữ (t trả lại chính khóa) thì hiện dự phòng song ngữ
+ * Việt - Anh để không bao giờ hiện khóa thô lên giao diện.
+ */
+const BTC_INTENT_STATUS_TEXT: Partial<Record<BtcGiftIntentUiState, { key: string; fallback: string }>> = {
+  creating: { key: 'btcIntentCreating', fallback: 'Đang tạo phiếu tặng quà trên máy chủ... - Creating your gift slip on the server...' },
+  awaiting: { key: 'btcIntentAwaiting', fallback: 'Máy chủ đang chờ giao dịch Bitcoin của bạn - The server is watching for your Bitcoin transaction' },
+  detected: { key: 'btcIntentDetected', fallback: 'Máy chủ đã thấy giao dịch, đang ghi nhận - The server detected your transaction and is recording it' },
+  pending: { key: 'btcIntentPending', fallback: 'Đã ghi nhận, đang chờ xác nhận trên mạng Bitcoin - Recorded, waiting for Bitcoin network confirmation' },
+  confirmed: { key: 'btcIntentConfirmed', fallback: 'Giao dịch đã đủ xác nhận - Transaction confirmed' },
+  credited: { key: 'btcIntentCredited', fallback: 'Quà đã được ghi chính thức - Your gift has been officially recorded' },
+  ambiguous: { key: 'btcIntentAmbiguous', fallback: 'Đang đối chiếu giao dịch, bạn không cần gửi lại - Matching your transaction, please do not send again' },
+  expired: { key: 'btcIntentExpired', fallback: 'Phiếu tặng quà đã hết hạn, giao dịch tới muộn vẫn được đối chiếu - This gift slip expired; a late transaction is still reconciled' },
+};
+
+function BtcIntentStatusLine({ intentStatus }: { intentStatus?: BtcGiftIntentUiState | null }) {
+  const { t } = useLanguage();
+  if (!intentStatus) return null;
+  const entry = BTC_INTENT_STATUS_TEXT[intentStatus];
+  // idle / unavailable: ẩn hẳn, đường lớp 1 tự hiện trạng thái của nó,
+  // không làm user hoang mang khi lớp 2 chưa khả dụng.
+  if (!entry) return null;
+  const translated = t(entry.key);
+  const text = translated && translated !== entry.key ? translated : entry.fallback;
+  const done = intentStatus === 'confirmed' || intentStatus === 'credited';
+  return (
+    <div className={`flex items-center gap-2 p-2 rounded-lg border w-full justify-center ${done ? 'bg-emerald-50 border-emerald-200' : 'bg-sky-50 border-sky-200'}`}>
+      {done
+        ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+        : <Loader2 className="w-4 h-4 animate-spin text-sky-500 shrink-0" />}
+      <span className={`text-xs font-medium text-center ${done ? 'text-emerald-700' : 'text-sky-700'}`}>{text}</span>
+    </div>
+  );
+}
+
 interface BtcWalletPanelProps {
   bip21Url: string;
   recipientAddress: string;
@@ -54,6 +92,11 @@ interface BtcWalletPanelProps {
   recordErrorTxid?: string | null;
   /** Thử ghi nhận lại giao dịch recordErrorTxid (không gửi lại tiền). */
   onRecordRetry?: () => void;
+  /**
+   * Vòng #27 lớp 2: trạng thái phiếu ý định tặng quà phía máy chủ.
+   * Tùy chọn: không truyền thì panel chạy nguyên đường lớp 1.
+   */
+  intentStatus?: BtcGiftIntentUiState | null;
 }
 
 export function BtcWalletPanel({
@@ -67,6 +110,7 @@ export function BtcWalletPanel({
   onMetaMaskTxid,
   recordErrorTxid,
   onRecordRetry,
+  intentStatus,
 }: BtcWalletPanelProps) {
   const { t } = useLanguage();
   const isMobile = useMemo(
@@ -263,6 +307,9 @@ export function BtcWalletPanel({
       <div className="sm:hidden space-y-1 p-2 rounded-lg bg-muted/50 border text-[10px]">
         <p className="text-emerald-700">✅ {t('btcPanelWalletSupport')}</p>
       </div>
+
+      {/* Vòng #27 lớp 2: trạng thái máy chủ (phiếu ý định tặng quà) */}
+      <BtcIntentStatusLine intentStatus={intentStatus} />
 
       {/* Polling status */}
       <div className="space-y-2 py-1">
