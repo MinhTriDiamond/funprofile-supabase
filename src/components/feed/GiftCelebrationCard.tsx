@@ -308,7 +308,12 @@ const GiftCelebrationCardComponent = ({
             : '0 1px 6px rgba(0,0,0,0.10)',
         }}
       >
-        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(1.06) saturate(1.05)' }} />
+        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(1.03) saturate(1.04)' }} />
+
+        {/* Ornament centred in the empty top pill (no title text) */}
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center" style={{ top: '5.6%', gap: '1.2cqw', fontSize: 'clamp(11px, 2.9cqw, 22px)', textShadow: '0 0 8px rgba(255,215,0,0.75), 0 1px 3px rgba(0,0,0,0.30)' }}>
+          <span style={{ fontSize: '0.72em' }}>✨</span><span>🎁</span><span style={{ fontSize: '0.72em' }}>✨</span>
+        </div>
 
         {isNew && (
           <div className="absolute right-[1.5%] top-[1.5%] z-10 rounded-full bg-yellow-400 px-2 py-0.5 font-bold text-emerald-900 shadow-lg" style={{ fontSize: 'clamp(8px, 1.6cqw, 11px)' }}>
@@ -357,29 +362,29 @@ const GiftCelebrationCardComponent = ({
         >
           <p className="truncate font-serif font-bold leading-tight text-white" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)', textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
             {isTreasurySender ? (
-              <>🎉 <span className="cursor-pointer hover:underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
+              <>🎉 <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="text-amber-300">{amount} {tokenLabel}</span>{' '}
-                {t('giftFrom')} <span className="cursor-pointer hover:underline" onClick={handleSenderClick}>{senderDisplayName}</span> ❤️</>
+                {t('giftFrom')} <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> ❤️</>
             ) : (
-              <>🎉 <span className="cursor-pointer hover:underline" onClick={handleSenderClick}>{senderDisplayName}</span> {t('giftSentTo')}{' '}
+              <>🎉 <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> {t('giftSentTo')}{' '}
                 <span className="text-amber-300">{amount} {tokenLabel}</span>{' '}
-                {t('giftTo')} <span className="cursor-pointer hover:underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> ❤️</>
+                {t('giftTo')} <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> ❤️</>
             )}
           </p>
         </div>
 
         {/* Message text directly inside the baked message box */}
         <div
-          className="absolute left-1/2 flex -translate-x-1/2 flex-col overflow-hidden"
+          className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center justify-center overflow-hidden text-center"
           style={{ top: '45.5%', width: '88%', height: '21%', padding: '0 1%' }}
         >
           {post.gift_message ? (
             <>
-              <div className="min-h-0" style={{ fontSize: 'clamp(10px, 2.35cqw, 18px)', lineHeight: 1.45 }}>
-                <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[8.5cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-2'} />
+              <div className="min-h-0" style={{ fontSize: 'clamp(11px, 3cqw, 22px)', lineHeight: 1.4 }}>
+                <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[9cqw] overflow-y-auto text-center text-emerald-950' : 'text-center text-emerald-950 line-clamp-2'} />
               </div>
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6cqw] shrink-0 self-start font-semibold leading-tight text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6cqw] shrink-0 self-center font-semibold leading-tight text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
