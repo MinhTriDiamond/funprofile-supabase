@@ -363,11 +363,11 @@ const GiftCelebrationCardComponent = ({
           <p className="truncate font-serif font-bold leading-tight text-white" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)', textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
-                <span className="text-amber-300">{amount} {tokenLabel}</span>{' '}
+                <span className="text-amber-300" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
                 {t('giftFrom')} <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> ❤️</>
             ) : (
               <>🎉 <span className="cursor-pointer no-underline" onClick={handleSenderClick}>{senderDisplayName}</span> {t('giftSentTo')}{' '}
-                <span className="text-amber-300">{amount} {tokenLabel}</span>{' '}
+                <span className="text-amber-300" style={{ fontFamily: 'inherit', fontSize: '1em', fontWeight: 'inherit', lineHeight: 'inherit', fontVariantNumeric: 'lining-nums tabular-nums', verticalAlign: 'baseline', letterSpacing: 'normal' }}>{amount} {tokenLabel}</span>{' '}
                 {t('giftTo')} <span className="cursor-pointer no-underline" onClick={handleRecipientClick}>{recipientDisplayName}</span> ❤️</>
             )}
           </p>
