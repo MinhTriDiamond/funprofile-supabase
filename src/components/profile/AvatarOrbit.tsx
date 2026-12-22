@@ -587,7 +587,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                   zIndex: (isEditing || isPending || isPrompting || isDraggingThis || isHovered) ? 9999 : 20,
                   opacity: isDraggingThis ? 0.6 : 1,
                   transition: isDragging.current ? 'none' : 'opacity 0.2s',
-                  cursor: isOwner && !isPending ? 'grab' : 'default',
+                  cursor: isOwner && !isPending ? (isEmpty ? 'pointer' : 'grab') : 'default',
                   overflow: 'visible',
                   pointerEvents: 'auto',
                 }}
@@ -595,7 +595,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                 onMouseLeave={() => { if (!isEditing && !isPrompting) { setHoveredPlatform(null); if (!isDragging.current) isOrbitHovered.current = false; } }}
                 onTouchStart={() => { setHoveredPlatform(link.platform); isOrbitHovered.current = true; }}
                 onTouchEnd={() => { if (!isEditing && !isPrompting) { setTimeout(() => { setHoveredPlatform(null); isOrbitHovered.current = false; }, 1500); } }}
-                draggable={isOwner && !isPending && !isEditing && !isPrompting}
+                draggable={isOwner && !isPending && !isEmpty && !isEditing && !isPrompting}
                 onDragStart={() => handleDragStart(i)}
                 onDragOver={(e) => { e.preventDefault(); handleDragOver(i); }}
                 onDragEnd={handleDragEnd}
@@ -626,7 +626,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                         <X className="w-4 h-4 text-muted-foreground" />
                       </button>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">Nhập link trang cá nhân của bạn (có thể bỏ qua)</p>
+                    <p className="text-xs text-muted-foreground mb-2">Dán link trang cá nhân của bạn vào đây rồi bấm Lưu</p>
                     <input
                       autoFocus
                       type="url"
@@ -733,7 +733,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                     )}
                     {!link.url && isOwner && (
                       <div className="px-2 py-1 rounded-md text-xs shadow-md font-semibold" style={{ background: 'rgba(255,255,255,0.97)', color: '#15803d', whiteSpace: 'nowrap', border: '1px solid #bbf7d0' }}>
-                        Nhấn ✏️ để thêm link
+                        Nhấn để dán link
                       </div>
                     )}
                   </div>
@@ -763,7 +763,8 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                   /* Empty-url slot — show favicon with dashed border */
                   <button
                     type="button"
-                    aria-label={isOwner ? `Thêm liên kết ${link.label}` : link.label}
+                    aria-label={isOwner ? `Dán liên kết ${link.label}` : link.label}
+                    title={isOwner ? 'Nhấn để dán link' : link.label}
                     onClick={(event) => { event.stopPropagation(); if (isOwner) { setPromptingPlatform(link.platform); setPromptUrl(''); } }}
                     className="w-full h-full rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden transition-transform duration-200 hover:scale-110"
                     style={{ border: `2.5px dashed ${link.color}`, boxShadow: `0 0 8px ${link.color}44` }}
@@ -824,20 +825,16 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                   </a>
                 )}
 
-                {/* Pencil edit button (owner only, on hover) */}
-                {isOwner && isHovered && !isEditing && !isPending && !isPrompting && (
+                {/* Pencil edit button — only AFTER a link is saved (owner, on hover).
+                    Empty slots: clicking the icon itself opens the paste-link popup. */}
+                {isOwner && isHovered && !isEmpty && !isEditing && !isPending && !isPrompting && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      if (isEmpty) {
-                        setPromptingPlatform(link.platform);
-                        setPromptUrl('');
-                      } else {
-                        setEditingPlatform(link.platform);
-                        setEditUrl(link.url);
-                      }
+                      setEditingPlatform(link.platform);
+                      setEditUrl(link.url);
                     }}
                     className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-card border border-border shadow flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors z-40"
                     title="Sửa link"
@@ -847,7 +844,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                 )}
 
                 {/* Drag handle indicator on hover */}
-                {isOwner && isHovered && !isEditing && !isPending && !isPrompting && (
+                {isOwner && isHovered && !isEmpty && !isEditing && !isPending && !isPrompting && (
                   <div className="absolute -bottom-1.5 -left-1.5 w-5 h-5 rounded-full bg-card border border-border shadow flex items-center justify-center cursor-grab z-40 opacity-70">
                     <GripVertical className="w-2.5 h-2.5 text-muted-foreground" />
                   </div>
