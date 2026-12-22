@@ -314,7 +314,7 @@ const GiftCelebrationCardComponent = ({
         }}
       >
         {/* ── TOP: kingdom scenery, avatars + names ── */}
-        <div className="relative w-full" style={{ aspectRatio: '1637 / 325' }}>
+        <div className="relative w-full" style={{ aspectRatio: '1637 / 335' }}>
           <img src={KINGDOM_TOP} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }} />
           {isNew && (
             <div className="absolute right-[1.5%] top-[4%] z-10 rounded-full bg-yellow-400 px-2 py-0.5 font-bold text-emerald-900 shadow-lg" style={{ fontSize: 'clamp(8px, 1.6cqw, 11px)' }}>
@@ -322,8 +322,8 @@ const GiftCelebrationCardComponent = ({
             </div>
           )}
           {/* Sender */}
-          <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '35.1%', top: '16%', width: '26%' }}>
-            <Avatar className="aspect-square h-auto w-[40%] cursor-pointer ring-2 ring-amber-300/90 shadow" onClick={handleSenderClick}>
+          <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '35.1%', top: '17%', width: '26%' }}>
+            <Avatar className="aspect-square h-auto w-[42%] cursor-pointer ring-2 ring-amber-300/90 shadow" onClick={handleSenderClick}>
               <AvatarImage src={senderAvatarUrl} />
               <AvatarFallback className="text-emerald-800" style={{ background: 'linear-gradient(145deg,#eaf7ee 0%,#bfe3c8 55%,#8fc7a2 100%)', fontSize: 'clamp(12px, 3cqw, 22px)' }}>
                 {isExternalGift ? '🌐' : senderDisplayName[0]?.toUpperCase()}
@@ -339,8 +339,8 @@ const GiftCelebrationCardComponent = ({
             </button>
           </div>
           {/* Recipient */}
-          <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '64.9%', top: '16%', width: '26%' }}>
-            <Avatar className="aspect-square h-auto w-[40%] cursor-pointer ring-2 ring-amber-300/90 shadow" onClick={handleRecipientClick}>
+          <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '64.9%', top: '17%', width: '26%' }}>
+            <Avatar className="aspect-square h-auto w-[42%] cursor-pointer ring-2 ring-amber-300/90 shadow" onClick={handleRecipientClick}>
               <AvatarImage src={recipientProfile?.avatar_url || ''} />
               <AvatarFallback className="text-emerald-800" style={{ background: 'linear-gradient(145deg,#eaf7ee 0%,#bfe3c8 55%,#8fc7a2 100%)', fontSize: 'clamp(12px, 3cqw, 22px)' }}>
                 {recipientDisplayName[0]?.toUpperCase()}
@@ -356,7 +356,7 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* ── MIDDLE: ribbon sentence on bow strip ── */}
-        <div className="relative w-full" style={{ aspectRatio: '1637 / 135' }}>
+        <div className="relative w-full" style={{ aspectRatio: '1637 / 125' }}>
           <img src={KINGDOM_MID} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 88%, transparent 100%)' }} />
           <div className="absolute inset-0 flex items-center justify-center" style={{ padding: '0 13%' }}>
             <p className="truncate text-center font-serif font-bold leading-tight text-emerald-900" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)' }}>
@@ -410,9 +410,9 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* ── BOTTOM: crystal/diamond + buttons ── */}
-        <div className="relative w-full" style={{ aspectRatio: '1637 / 200' }}>
+        <div className="relative w-full" style={{ aspectRatio: '1637 / 205' }}>
           <img src={KINGDOM_BOTTOM} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 16%)', maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%)' }} />
-          <div className="absolute left-1/2 flex -translate-x-1/2 items-stretch" style={{ top: '14%', width: '76%', height: '52%', gap: '2.5%' }}>
+          <div className="absolute left-1/2 flex -translate-x-1/2 items-stretch" style={{ top: '39%', width: '76%', height: '40%', gap: '2.5%' }}>
             <div className="flex min-w-0 flex-1 items-center justify-center [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:rounded-full [&_button]:bg-transparent [&_button]:text-emerald-900 [&_button]:[font-size:inherit]" style={{ fontSize: 'clamp(10px, 2.3cqw, 17px)' }}>
               <ReactionButton
                 postId={post.id}
