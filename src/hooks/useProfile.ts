@@ -675,19 +675,31 @@ export const useProfile = () => {
   }, [navigate, userId, username, fetchProfile, currentUserId]);
 
   const scrollToTabs = useCallback(() => {
-    setTimeout(() => {
+    const doScroll = (behavior: ScrollBehavior) => {
       const tabsEl = document.getElementById('profile-tabs');
       if (!tabsEl) return;
       const scrollContainer = document.querySelector('[data-app-scroll]') as HTMLElement | null;
-      if (scrollContainer) {
+      if (scrollContainer && scrollContainer.scrollHeight > scrollContainer.clientHeight + 4) {
         const containerRect = scrollContainer.getBoundingClientRect();
         const tabsRect = tabsEl.getBoundingClientRect();
-        const offset = tabsRect.top - containerRect.top + scrollContainer.scrollTop;
-        scrollContainer.scrollTo({ top: offset, behavior: 'smooth' });
-      } else {
-        tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const offset = tabsRect.top - containerRect.top + scrollContainer.scrollTop - 8;
+        scrollContainer.scrollTo({ top: Math.max(0, offset), behavior });
       }
-    }, 100);
+      // Window fallback: on mobile the app shell may scroll the window
+      // instead of [data-app-scroll]; scrolling both is harmless because
+      // the non-scrolling one simply does not move.
+      const rect = tabsEl.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > window.innerHeight * 0.6) {
+        window.scrollTo({ top: Math.max(0, rect.top + window.scrollY - 8), behavior });
+      }
+    };
+    // The edit tab content renders after the tab switch and can change the
+    // page height, so retry once layout settles — otherwise on phones the
+    // edit form stays below the fold and the tap looks like it did nothing.
+    requestAnimationFrame(() => doScroll('smooth'));
+    setTimeout(() => doScroll('smooth'), 150);
+    setTimeout(() => doScroll('auto'), 450);
+    setTimeout(() => doScroll('auto'), 900);
   }, []);
 
   const navigateToTab = useCallback((tab: string) => {

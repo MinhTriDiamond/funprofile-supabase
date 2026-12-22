@@ -145,7 +145,7 @@ const Profile = () => {
           {/* Tabs Section */}
           <div className="max-w-[1100px] mx-auto px-0 sm:px-6 lg:px-8">
             <div className="border-t border-border px-0 sm:px-4 md:px-8">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" id="profile-tabs">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full scroll-mt-16" id="profile-tabs">
                 <TabsList className="h-auto bg-transparent p-0 border-0 justify-start gap-1 flex overflow-x-auto scrollbar-hide -mb-px snap-x snap-mandatory px-2 sm:px-0">
                   {['posts', 'about', 'friends', 'photos', 'videos'].map(tab => (
                     <TabsTrigger
