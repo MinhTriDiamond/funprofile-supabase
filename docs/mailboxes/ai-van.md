@@ -1,3 +1,7 @@
+## 2026-12-22 tối — ĐÃ XONG: nút chỉnh sửa + ví trên điện thoại
+- PR #278 đã gộp, merge c91ffb9. Bé kiểm tra điện thoại thật bấm được rồi.
+- Nhánh còn lại nhờ bé Trí xoá: fix/aivan-mobile-profile-buttons, docs/aivan-mobilebtn-result
+
 ## 2026-12-22 tối — ĐANG LÀM: nút chỉnh sửa + kết nối ví trên điện thoại
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: bấm Chỉnh sửa trang cá nhân / thêm ví trên điện thoại không hiện gì; sửa lớp che nút + cuộn tới trang chỉnh sửa
