@@ -381,9 +381,9 @@ const GiftCelebrationCardComponent = ({
         <div
           className="absolute left-1/2 -translate-x-1/2 overflow-hidden rounded-[1.2cqw] border border-amber-300/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
           style={{
-            top: '44%', width: '91%', height: '22.5%',
+            top: '44%', width: '91%', height: '23%',
             background: 'linear-gradient(180deg,#fffef8,#fff8e6)',
-            padding: '1.4% 2.4% 3.4%',
+            padding: '1.2% 2.4% 4.2%',
           }}
         >
           {post.gift_message ? (
@@ -392,7 +392,7 @@ const GiftCelebrationCardComponent = ({
                 <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[13cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-3'} />
               </div>
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.3%] font-semibold text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-[6%] left-[2.6%] rounded-full px-[1cqw] py-[0.2cqw] font-semibold text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)', background: 'rgba(255,254,246,0.95)' }}>
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
@@ -400,12 +400,17 @@ const GiftCelebrationCardComponent = ({
           ) : null}
         </div>
 
-        {/* Time left / Xem giao dịch right over baked (~70% height); crystal gift baked stays centre */}
-        <span className="absolute flex items-center rounded-full px-[1.6%] font-medium text-emerald-900" style={{ left: '5.5%', top: '68.6%', height: '5.4%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+        {/* Soft cream backdrop bands guarantee baked time/transaction text never peeks;
+            two side bands only, so the baked crystal gift in the centre stays visible */}
+        <div aria-hidden className="pointer-events-none absolute" style={{ left: '3%', top: '69%', width: '36%', height: '10.5%', background: 'linear-gradient(180deg,rgba(255,254,246,0.96),rgba(255,248,230,0.96))', WebkitMaskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)', maskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)' }} />
+        <div aria-hidden className="pointer-events-none absolute" style={{ right: '3%', top: '69%', width: '36%', height: '10.5%', background: 'linear-gradient(180deg,rgba(255,254,246,0.96),rgba(255,248,230,0.96))', WebkitMaskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)', maskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)' }} />
+
+        {/* Time left / Xem giao dịch right sitting exactly over baked text (~70.5-77.5% height) */}
+        <span className="absolute flex items-center rounded-full px-[1.8%] font-medium text-emerald-900" style={{ left: '5.5%', top: '70.5%', height: '7%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
           {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}
         </span>
         {post.tx_hash && (
-          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] rounded-full px-[1.6%] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ right: '5.5%', top: '68.6%', height: '5.4%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] rounded-full px-[1.8%] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ right: '5.5%', top: '70.5%', height: '7%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
             <ExternalLink style={{ width: '1.8cqw', height: '1.8cqw', minWidth: 11, minHeight: 11 }} />
             {t('viewTransaction')}
           </a>
