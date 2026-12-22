@@ -1,3 +1,11 @@
+## 2026-12-22 tối — ĐANG LÀM: ô liên kết nhấp vào dán link luôn
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: ô liên kết chưa gắn link nhấp vào hiện ô dán link luôn; lưu rồi mới hiện cây bút chỉnh sửa
+- Telegram Coordinator: bé xác nhận đã gửi 19:15
+- Phạm vi: src/components/profile/AvatarOrbit.tsx; mở rộng 19:18 thêm ProfileHeader.tsx sửa nút Chỉnh sửa trang cá nhân trên điện thoại không bấm được
+- Nhánh: fix/aivan-link-paste-direct
+- Cổng xem trước: bé kiểm tra bản xem trước, duyệt rồi mới gộp
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: dịch dòng Trao yêu thương xuống dưới
 
 - Ái Vân: dòng "Trao yêu thương – Nhận năng lượng" dịch xuống dưới chút nữa. Telegram xác nhận đã gửi 09:14.
