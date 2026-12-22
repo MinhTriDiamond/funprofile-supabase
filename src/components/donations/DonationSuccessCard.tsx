@@ -218,7 +218,7 @@ export const DonationSuccessCard = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[85%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(11px, 3.2vw, 16px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
