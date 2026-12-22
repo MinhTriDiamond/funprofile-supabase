@@ -1,3 +1,7 @@
+## 2026-12-22 tối — ĐÃ XONG: Honor Board điện thoại hiện đầy đủ
+- PR #282 đã gộp, merge 5fcb161. Bé kiểm tra điện thoại thật đẹp rồi.
+- Nhánh còn lại nhờ bé Trí xoá: fix/aivan-honorboard-mobile-full, docs/aivan-honor-result
+
 ## 2026-12-22 tối — ĐANG LÀM: Honor Board điện thoại bị cắt chữ
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: bảng Honor Board trên điện thoại cắt chữ, hàng dưới bị che, ô lịch sử tràn; sửa hiện đầy đủ
