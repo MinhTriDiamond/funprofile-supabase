@@ -19,13 +19,18 @@ import { useLanguage } from '@/i18n/LanguageContext';
  * mã gửi đã rà soát đúng chuẩn sats-connect sendTransfer (satoshi nguyên).
  * Lần test 21/12/2026 thất bại nhiều khả năng do số dư ví không đủ
  * (khoảng 885 satoshi so với món test 2.000 satoshi), chưa chứng minh nút hỏng.
- * Vì vậy nút CHỈ hiện trên bản preview (*.pages.dev) để Trí test lại với
- * số dư đủ; production fun.rich vẫn ẩn cho tới khi test preview đạt và
- * đổi ENABLE_METAMASK_BTC_SEND_PRODUCTION thành true.
+ * Vì vậy nút CHỈ hiện trên bản preview để Trí test lại với số dư đủ;
+ * production fun.rich vẫn ẩn cho tới khi test preview đạt và đổi
+ * ENABLE_METAMASK_BTC_SEND_PRODUCTION thành true.
+ * Host preview của Cloudflare Pages có dạng
+ * <8 ký tự hex>.funprofile-supabase.pages.dev; host production
+ * funprofile-supabase.pages.dev (không có nhãn hash) KHÔNG được khớp,
+ * nên không dùng endsWith('.pages.dev').
  */
 const ENABLE_METAMASK_BTC_SEND_PRODUCTION = false;
+const PREVIEW_HOST_PATTERN = /^[0-9a-f]{8}\.funprofile-supabase\.pages\.dev$/;
 const IS_PREVIEW_HOST =
-  typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev');
+  typeof window !== 'undefined' && PREVIEW_HOST_PATTERN.test(window.location.hostname);
 const ENABLE_METAMASK_BTC_SEND = ENABLE_METAMASK_BTC_SEND_PRODUCTION || IS_PREVIEW_HOST;
 
 interface BtcWalletPanelProps {
@@ -39,6 +44,15 @@ interface BtcWalletPanelProps {
   onCancel: () => void;
   /** MetaMask đã phát sóng giao dịch: báo txid lên hộp tặng quà để ghi nhận ngay. */
   onMetaMaskTxid?: (txid: string) => void;
+  /**
+   * Giao dịch đã phát hiện nhưng ghi nhận thất bại: txid của giao dịch
+   * đã trả. Khi có giá trị này panel ẩn toàn bộ hành động gửi (QR,
+   * MetaMask, mở ví, sao chép) để tránh trả lần hai, chỉ hiện txid và
+   * nút thử ghi nhận lại.
+   */
+  recordErrorTxid?: string | null;
+  /** Thử ghi nhận lại giao dịch recordErrorTxid (không gửi lại tiền). */
+  onRecordRetry?: () => void;
 }
 
 export function BtcWalletPanel({
@@ -50,6 +64,8 @@ export function BtcWalletPanel({
   onCancel,
   onRescan,
   onMetaMaskTxid,
+  recordErrorTxid,
+  onRecordRetry,
 }: BtcWalletPanelProps) {
   const { t } = useLanguage();
   const isMobile = useMemo(
@@ -102,6 +118,32 @@ export function BtcWalletPanel({
       }
     }, 900);
   };
+
+  // Đã trả tiền, chỉ lỗi ghi nhận: tuyệt đối không hiện lại QR/nút gửi
+  // (trả lần hai), chỉ hiện txid đã trả và nút thử ghi nhận lại.
+  if (recordErrorTxid) {
+    return (
+      <div className="text-center space-y-3 py-4">
+        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+        <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
+        <a
+          href={`https://mempool.space/tx/${recordErrorTxid}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-mono text-primary hover:underline flex items-center justify-center gap-1"
+        >
+          {recordErrorTxid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
+        </a>
+        <p className="text-xs text-red-700">{t('btcRecordFailed')}</p>
+        <p className="text-xs font-medium text-amber-700">{t('btcRecordDoNotResend')}</p>
+        {onRecordRetry && (
+          <Button size="sm" className="w-full" onClick={onRecordRetry}>
+            {t('btcRecordRetry')}
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (pollingStatus === 'found') {
     return (

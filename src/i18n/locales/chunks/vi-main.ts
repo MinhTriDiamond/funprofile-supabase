@@ -1416,6 +1416,8 @@ const chunk = {
   btcPanelMetaMaskNote: 'MetaMask sẽ hiện cửa sổ duyệt gửi. Hãy kiểm tra đúng địa chỉ nhận và số lượng trước khi duyệt.',
   btcRecordFailed: 'Đã phát hiện giao dịch nhưng chưa ghi nhận được món quà. Bạn bấm thử lại giúp mình nhé, giao dịch trên mạng Bitcoin vẫn an toàn.',
   btcRecordRetry: 'Thử ghi nhận lại',
+  btcRecordDoNotResend: 'Bạn đã trả rồi, đừng gửi lại lần nữa nhé.',
+  btcSigningLockedNote: 'Số lượng và người nhận đã khóa trong lúc chờ phát hiện giao dịch này.',
   btcPendingNote: 'Món quà đang chờ xác nhận trên blockchain, sẽ chính thức ghi vào bảng vinh danh khi đủ xác nhận.',
   txRejected: 'Giao dịch bị từ chối',
   txFailedOnChain: 'Giao dịch thất bại trên blockchain',

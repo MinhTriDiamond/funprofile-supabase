@@ -383,7 +383,13 @@ export const UnifiedGiftSendDialog = ({
     }
     setBtcTxStep('success');
     await new Promise(r => setTimeout(r, 500));
-    const cardData = buildCardData(txid, recipient, btcLocked ? btcLocked.sats / 1e8 : parsedAmountNum);
+    // Thẻ ăn mừng dùng số tiền đã khóa, không dùng số tiền đang sửa dở.
+    const cardData = buildCardData(
+      txid,
+      recipient,
+      btcLocked ? btcLocked.sats / 1e8 : parsedAmountNum,
+      btcLocked?.amount,
+    );
     setCelebrationData(cardData);
     setShowCelebration(true);
     setFlowStep('celebration');
@@ -988,8 +994,8 @@ export const UnifiedGiftSendDialog = ({
   const shortenAddr = (addr?: string | null) =>
     addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : 'Người nhận';
 
-  const buildCardData = (hash: string, recipient: ResolvedRecipient, parsedAmount: number): GiftCardData => ({
-    id: crypto.randomUUID(), amount, tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId), chainId: selectedChainId,
+  const buildCardData = (hash: string, recipient: ResolvedRecipient, parsedAmount: number, amountOverride?: string): GiftCardData => ({
+    id: crypto.randomUUID(), amount: amountOverride ?? amount, tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId), chainId: selectedChainId,
     senderUsername: senderProfile?.username || 'Người gửi',
     senderDisplayName: senderProfile?.display_name || senderProfile?.username || 'Người gửi',
     senderAvatarUrl: senderProfile?.avatar_url, senderId: senderUserId || undefined,
@@ -1078,6 +1084,18 @@ export const UnifiedGiftSendDialog = ({
   }, [effectiveRecipients, selectedToken.symbol, t]);
 
   const showMainDialog = isOpen && flowStep !== 'celebration';
+
+  // Khi đang chờ thanh toán BTC, mọi thứ hiện trên bước xác nhận (số
+  // tiền, người nhận, panel QR/MetaMask) dùng bản đã khóa lúc hiện QR,
+  // không dùng giá trị đang sửa dở ở biểu mẫu.
+  const isBtcSigning = isBtcNetwork && btcTxStep === 'signing';
+  const confirmAmount = isBtcSigning && btcLocked ? btcLocked.amount : amount;
+  const confirmParsedAmountNum = isBtcSigning && btcLocked ? btcLocked.sats / 1e8 : parsedAmountNum;
+  const confirmRecipients = isBtcSigning && btcLocked ? [btcLocked.recipient] : recipientsWithWallet;
+  const confirmTotalAmount = isBtcSigning && btcLocked ? confirmParsedAmountNum : totalAmount;
+  const confirmTotalEstimatedUsd = isBtcSigning && btcLocked
+    ? confirmParsedAmountNum * (selectedTokenPrice || 0)
+    : totalEstimatedUsd;
 
   // ── Mobile UX: Watchdog reset nếu tx kẹt quá 90s (user bỏ ví, không quay lại) ──
   useEffect(() => {
@@ -1250,14 +1268,14 @@ export const UnifiedGiftSendDialog = ({
                 senderProfile={senderProfile}
                 address={address}
                 selectedToken={selectedToken}
-                amount={amount}
-                parsedAmountNum={parsedAmountNum}
-                totalAmount={totalAmount}
-                totalEstimatedUsd={totalEstimatedUsd}
+                amount={confirmAmount}
+                parsedAmountNum={confirmParsedAmountNum}
+                totalAmount={confirmTotalAmount}
+                totalEstimatedUsd={confirmTotalEstimatedUsd}
                 selectedTokenPrice={selectedTokenPrice}
                 isMultiMode={isMultiMode}
                 selectedChainId={selectedChainId}
-                recipientsWithWallet={recipientsWithWallet}
+                recipientsWithWallet={confirmRecipients}
                 customMessage={customMessage}
                 multiSendProgress={multiSendProgress}
                 isMultiSending={isMultiSending}
@@ -1270,7 +1288,7 @@ export const UnifiedGiftSendDialog = ({
                 scanUrl={scanUrl}
                 isSendDisabled={isSendDisabled}
                 onSend={handleSend}
-                onGoBack={() => !isInProgress && !isMultiSending && setFlowStep('form')}
+                onGoBack={() => !isInProgress && !isMultiSending && !isBtcSigning && setFlowStep('form')}
                 onClose={handleDialogClose}
                 onRecheckReceipt={recheckReceipt}
                 onCopyAddress={handleCopyAddress}
@@ -1287,10 +1305,10 @@ export const UnifiedGiftSendDialog = ({
                   toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
                 }}
                 onReopenWallet={reopenWalletApp}
-                isBtcSigning={isBtcNetwork && btcTxStep === 'signing'}
+                isBtcSigning={isBtcSigning}
                 btcBip21Url={btcBip21Url}
-                btcRecipientAddress={btcRecipientAddr || ''}
-                btcAmount={amount}
+                btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}
+                btcAmount={btcLocked?.amount ?? amount}
                 btcPollingStatus={btcPolling.status}
                 btcTxid={btcPolling.txid}
                 btcManualConfirmEnabled={btcManualConfirm.data === true}
@@ -1302,22 +1320,19 @@ export const UnifiedGiftSendDialog = ({
                 onBtcCancelPolling={() => {
                   setBtcPollingEnabled(false);
                   setBtcTxStep('idle');
+                  setBtcLocked(null);
+                  setBtcRecordErrorTxid(null);
+                  setBtcBip21Url('');
                 }}
                 onBtcMetaMaskTxid={handleBtcMetaMaskTxid}
                 onBtcRescan={() => { setBtcPollingEnabled(true); btcPolling.retry(); }}
+                btcRecordErrorTxid={btcRecordErrorTxid}
+                onBtcRecordRetry={() => {
+                  if (!btcRecordErrorTxid) return;
+                  btcFinalizedTxidRef.current = btcRecordErrorTxid;
+                  void finalizeBtcGift(btcRecordErrorTxid);
+                }}
               />
-              {btcRecordErrorTxid && (
-                <div className="mt-3 space-y-2 rounded-lg border border-red-200 bg-red-50 p-3">
-                  <p className="text-xs text-red-700">{t('btcRecordFailed')}</p>
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    onClick={() => { btcFinalizedTxidRef.current = btcRecordErrorTxid; void finalizeBtcGift(btcRecordErrorTxid); }}
-                  >
-                    {t('btcRecordRetry')}
-                  </Button>
-                </div>
-              )}
               </>
             )}
           </>)}

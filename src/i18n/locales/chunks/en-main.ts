@@ -1446,6 +1446,8 @@ const chunk = {
   btcPanelMetaMaskNote: 'MetaMask will show a send approval window. Please check the recipient address and amount before approving.',
   btcRecordFailed: 'The transaction was detected but the gift could not be recorded yet. Please tap retry, your Bitcoin transaction is safe on the network.',
   btcRecordRetry: 'Retry recording',
+  btcRecordDoNotResend: 'You have already paid, please do not send again.',
+  btcSigningLockedNote: 'The amount and recipient are locked while this payment is being detected.',
   btcPendingNote: 'Your gift is waiting for blockchain confirmation and will officially count on the Honor Board once confirmed.',
   txRejected: 'Transaction rejected',
   txFailedOnChain: 'Transaction failed on blockchain',

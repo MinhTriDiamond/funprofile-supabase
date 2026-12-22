@@ -247,15 +247,96 @@ serve(async (req: Request) => {
     // Note: on_hold/rejected only affects claim-reward, not donations
     // Donations are blockchain transactions that must be recorded for transparency
 
+    // ────────────────────────────────────────────────────────────────
+    // Nhận diện người tặng cho quà ví ngoài (vòng #23): bộ quét có thể ghi
+    // trước một món quà external với sender_id null; người tặng thật gửi
+    // từ ví ngoài (ví sàn như Bitget) sau đó ghi nhận qua đây phải nhận
+    // được món quà về mình, thay vì bị chặn 409 vĩnh viễn. Chỉ nhận diện
+    // sau khi qua xác minh BTC on-chain + quy tắc trung gian người tặng ở
+    // khối BTC_VERIFY dưới đây, và cập nhật có điều kiện sender_id IS NULL
+    // để hai người cùng nhận diện thì chỉ một người thắng.
+    // ────────────────────────────────────────────────────────────────
+    const isClaimableExternal = (
+      row: { sender_id: string | null; status: string } | null | undefined,
+    ): boolean =>
+      !!row
+      && row.sender_id === null
+      && (row.status === "pending" || row.status === "confirmed")
+      && isBtcRequest
+      && !(typeof body.tx_hash === "string" && body.tx_hash.startsWith("btc-manual-"));
+
+    const claimExternalDonation = async (
+      existing: { id: string; status: string; metadata: unknown },
+      senderVerified: boolean,
+    ): Promise<{ outcome: "claimed" | "already_mine" | "conflict" | "error"; status?: string }> => {
+      const existingMeta = existing.metadata && typeof existing.metadata === "object"
+        ? existing.metadata as Record<string, unknown>
+        : {};
+      const claimUpdate: Record<string, unknown> = {
+        sender_id: body.sender_id,
+        is_external: false,
+        metadata: {
+          ...existingMeta,
+          is_external: false,
+          sender_verified: senderVerified,
+          claimed_at: new Date().toISOString(),
+        },
+      };
+      if (body.message) claimUpdate.message = body.message;
+      if (body.message_template) claimUpdate.message_template = body.message_template;
+      const { data: claimed, error: claimErr } = await supabase
+        .from("donations")
+        .update(claimUpdate)
+        .eq("id", existing.id)
+        .is("sender_id", null)
+        .in("status", ["pending", "confirmed"])
+        .select("id, status");
+      if (claimErr) {
+        console.error(`[record-donation][BTC_CLAIM] update error tx=${body.tx_hash}:`, claimErr);
+        return { outcome: "error" };
+      }
+      if (claimed && claimed.length > 0) {
+        console.log(`[record-donation][BTC_CLAIM] claimed tx=${body.tx_hash} donation=${existing.id} sender=${body.sender_id} sender_verified=${senderVerified}`);
+        return { outcome: "claimed", status: claimed[0].status as string };
+      }
+      // Thua đua nhận diện: đọc lại để phân biệt chính mình đã thắng ở
+      // một yêu cầu song song (thành công idempotent) với người khác thắng.
+      const { data: current } = await supabase
+        .from("donations")
+        .select("id, sender_id, status")
+        .eq("id", existing.id)
+        .maybeSingle();
+      if (current && current.sender_id === body.sender_id) {
+        return { outcome: "already_mine", status: current.status as string };
+      }
+      return { outcome: "conflict" };
+    };
+
+    const claimedResponse = (donationId: string, status: string, senderVerified: boolean) =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          duplicate: true,
+          claimed: true,
+          donation: { id: donationId, tx_hash: body.tx_hash },
+          status,
+          sender_verified: senderVerified,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+
     // Check duplicate — dedup theo CẶP (tx_hash, recipient_id) để hỗ trợ FunDisperse
     // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
     const { data: existingDonation } = await supabase
       .from("donations")
-      .select("id, sender_id, status")
+      .select("id, sender_id, status, metadata")
       .eq("tx_hash", body.tx_hash)
       .eq("recipient_id", body.recipient_id)
       .maybeSingle();
 
+    // Quà external sender_id null có thể nhận diện: không trả về sớm,
+    // đi tiếp qua xác minh BTC rồi mới nhận diện ở dưới.
+    let claimTarget: { id: string; status: string; metadata: unknown } | null = null;
     if (existingDonation) {
       // Ghi trùng idempotent: cùng người tặng thì coi là thành công,
       // khác người tặng là xung đột ghi nhận cần chặn.
@@ -270,10 +351,14 @@ serve(async (req: Request) => {
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      return new Response(
-        JSON.stringify({ error: "Transaction already recorded", donation: { id: existingDonation.id } }),
-        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      if (isClaimableExternal(existingDonation)) {
+        claimTarget = existingDonation;
+      } else {
+        return new Response(
+          JSON.stringify({ error: "Transaction already recorded", donation: { id: existingDonation.id } }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
     }
 
     // ────────────────────────────────────────────────────────────────
@@ -304,7 +389,8 @@ serve(async (req: Request) => {
       const { data: recipientAux } = await supabase
         .from("profile_btc_aux_addresses")
         .select("address")
-        .eq("user_id", body.recipient_id);
+        .eq("user_id", body.recipient_id)
+        .eq("verified", true);
       const expectedAddresses = [
         (recipientBtc as { btc_address?: string | null } | null)?.btc_address,
         ...((recipientAux ?? []).map((a: { address?: string | null }) => a.address)),
@@ -376,6 +462,33 @@ serve(async (req: Request) => {
         blockHeight: verification.blockHeight,
         senderVerified,
       };
+    }
+
+    // Nhận diện quà external: tới đây xác minh BTC on-chain và quy tắc
+    // trung gian người tặng đã qua (mọi nhánh lỗi đã trả về ở trên).
+    if (claimTarget) {
+      if (!btcVerification) {
+        // Phòng thủ: claimTarget chỉ đặt cho yêu cầu BTC không phải
+        // btc-manual-, nên xác minh luôn đã chạy; thiếu kết quả thì chặn.
+        return new Response(
+          JSON.stringify({ error: "Transaction already recorded", donation: { id: claimTarget.id } }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const claimResult = await claimExternalDonation(claimTarget, btcVerification.senderVerified);
+      if (claimResult.outcome === "claimed" || claimResult.outcome === "already_mine") {
+        return claimedResponse(claimTarget.id, claimResult.status ?? claimTarget.status, btcVerification.senderVerified);
+      }
+      if (claimResult.outcome === "error") {
+        return new Response(
+          JSON.stringify({ error: "Failed to claim donation" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ error: "Transaction already recorded", donation: { id: claimTarget.id } }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Calculate Light Score
@@ -457,10 +570,28 @@ serve(async (req: Request) => {
       if ((insertError as { code?: string }).code === "23505") {
         const { data: raced } = await supabase
           .from("donations")
-          .select("id, sender_id, status")
+          .select("id, sender_id, status, metadata")
           .eq("tx_hash", body.tx_hash)
           .eq("recipient_id", body.recipient_id)
           .maybeSingle();
+        // Bộ quét vừa ghi quà external sender_id null trong lúc yêu cầu
+        // này đang xác minh: xác minh đã qua nên nhận diện luôn tại đây.
+        if (raced && btcVerification && isClaimableExternal(raced)) {
+          const claimResult = await claimExternalDonation(raced, btcVerification.senderVerified);
+          if (claimResult.outcome === "claimed" || claimResult.outcome === "already_mine") {
+            return claimedResponse(raced.id, claimResult.status ?? raced.status, btcVerification.senderVerified);
+          }
+          if (claimResult.outcome === "error") {
+            return new Response(
+              JSON.stringify({ error: "Failed to claim donation" }),
+              { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            );
+          }
+          return new Response(
+            JSON.stringify({ error: "Transaction already recorded" }),
+            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
         if (raced && raced.sender_id === body.sender_id) {
           return new Response(
             JSON.stringify({

@@ -131,7 +131,7 @@ async function fetchJsonWithFallback(path: string): Promise<unknown | null> {
 async function promotePendingBtcDonations(adminClient: ReturnType<typeof createAdminClient>): Promise<number> {
   const { data: pending } = await adminClient
     .from("donations")
-    .select("id, tx_hash, sender_id, recipient_id, amount, message, created_at, metadata")
+    .select("id, tx_hash, sender_id, recipient_id, amount, message, created_at, metadata, is_external, sender_address")
     .eq("chain_id", BTC_CHAIN_ID)
     .eq("status", "pending")
     .order("created_at", { ascending: true })
@@ -201,18 +201,26 @@ async function promotePendingBtcDonations(adminClient: ReturnType<typeof createA
         .eq("gift_recipient_id", d.recipient_id)
         .limit(1);
       let postId: string | null = existingPosts?.[0]?.id ?? null;
-      if (!postId && d.sender_id && d.recipient_id) {
-        const [{ data: senderP }, { data: recipientP }] = await Promise.all([
-          adminClient.from("profiles").select("username").eq("id", d.sender_id).maybeSingle(),
-          adminClient.from("profiles").select("username, display_name").eq("id", d.recipient_id).maybeSingle(),
-        ]);
-        const senderName = senderP?.username || "Người dùng";
+      // Quà ví ngoài (sender_id null, is_external) chưa được nhận diện người
+      // tặng vẫn tạo bài đăng/thông báo như lượt quét thường vẫn làm cho quà
+      // external confirmed; nếu không, quà lớn external qua pending sẽ mất
+      // hẳn bài đăng sau khi chuyển confirmed.
+      const isExternalPending = !d.sender_id && d.is_external === true;
+      if (!postId && d.recipient_id && (d.sender_id || isExternalPending)) {
+        const { data: recipientP } = await adminClient
+          .from("profiles").select("username, display_name").eq("id", d.recipient_id).maybeSingle();
+        let senderName = "Ví ngoài";
+        if (d.sender_id) {
+          const { data: senderP } = await adminClient
+            .from("profiles").select("username").eq("id", d.sender_id).maybeSingle();
+          senderName = senderP?.username || "Người dùng";
+        }
         const recipientName = recipientP?.display_name || recipientP?.username || "User";
         const { data: post } = await adminClient
           .from("posts")
           .insert({
-            user_id: d.sender_id,
-            content: `🎉 @${senderName} đã trao gửi ${d.amount} BTC cho @${recipientName} ❤️${d.message ? `\n\n"${String(d.message).slice(0, 120)}"` : ""}`,
+            user_id: d.sender_id || d.recipient_id,
+            content: `🎉 ${d.sender_id ? `@${senderName}` : senderName} đã trao gửi ${d.amount} BTC cho @${recipientName} ❤️${d.message ? `\n\n"${String(d.message).slice(0, 120)}"` : ""}`,
             post_type: "gift_celebration",
             tx_hash: d.tx_hash,
             gift_sender_id: d.sender_id,
@@ -220,7 +228,9 @@ async function promotePendingBtcDonations(adminClient: ReturnType<typeof createA
             gift_token: "BTC",
             gift_amount: String(d.amount),
             gift_message: d.message || null,
-            metadata: { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin" },
+            metadata: isExternalPending
+              ? { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin", is_external: true, sender_address: d.sender_address ?? null }
+              : { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin" },
             is_highlighted: true,
             highlight_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
             visibility: "public",
@@ -234,7 +244,7 @@ async function promotePendingBtcDonations(adminClient: ReturnType<typeof createA
         }
         await adminClient.from("notifications").insert({
           user_id: d.recipient_id,
-          actor_id: d.sender_id,
+          actor_id: d.sender_id || d.recipient_id,
           post_id: postId,
           type: "donation",
         });
@@ -393,6 +403,18 @@ Deno.serve(async (req) => {
       auxByUser.set(row.user_id as string, list);
     }
 
+    // Vòng #23 lớp 1: chiều cao đỉnh chuỗi lấy 1 lần cho cả lượt quét để
+    // tính số xác nhận thật của từng giao dịch theo chính sách giá trị.
+    // Không lấy được đỉnh chuỗi thì tipHeight = null: quà cần hơn 1 xác
+    // nhận sẽ ghi pending (fail-closed), quà nhỏ dưới 0.01 BTC vẫn
+    // confirmed như trước vì bộ lọc đã đòi giao dịch nằm trong block.
+    const tipRaw = await fetchJsonWithFallback("/blocks/tip/height");
+    const tipHeight = typeof tipRaw === "number" ? tipRaw : null;
+    const detectedAt = new Date().toISOString();
+    if (tipHeight === null) {
+      console.warn("[BTC_SCAN] tip height unavailable; gifts needing >1 confirmation will be recorded pending");
+    }
+
     let totalNewTransfers = 0;
 
     // Process each profile (batch 10 at a time to respect rate limits)
@@ -538,6 +560,23 @@ Deno.serve(async (req) => {
 
             const isRecognizedByFun = !!matchedSenderProfile && !!matchedRecipientProfile;
 
+            // Vòng #23 lớp 1: chính sách xác nhận theo giá trị áp dụng cả ở
+            // lượt quét chính, không chỉ ở record-donation. Chưa đủ xác
+            // nhận (hoặc không biết đỉnh chuỗi mà quà cần hơn 1 xác nhận)
+            // thì ghi pending, confirmed_at null; promotePendingBtcDonations
+            // chuyển confirmed + tạo bài đăng/thông báo khi đủ xác nhận.
+            const requiredConfirmations = requiredBtcConfirmations(numAmount);
+            const confirmations = tipHeight !== null && tx.status.block_height
+              ? Math.max(MIN_CONFIRMATIONS, tipHeight - tx.status.block_height + 1)
+              : MIN_CONFIRMATIONS;
+            const isPendingDonation = requiredConfirmations > 1
+              && (tipHeight === null || !tx.status.block_height || confirmations < requiredConfirmations);
+            const donationStatus = isPendingDonation ? "pending" : "confirmed";
+            const donationConfirmedAt = isPendingDonation ? null : blockTime;
+            // Quà pending lấy thời điểm phát hiện làm created_at để mốc hết
+            // hạn 72 giờ của bước chuyển confirmed tính từ lúc ghi nhận.
+            const donationCreatedAt = isPendingDonation ? detectedAt : blockTime;
+
             // Determine direction for wallet_transfers
             const direction = isSender ? "out" : "in";
             const counterpartyAddr = isSender ? output.address : (senderAddr || "");
@@ -555,12 +594,12 @@ Deno.serve(async (req) => {
                 chain_id: BTC_CHAIN_ID,
                 chain_family: "bitcoin",
                 tx_hash: tx.txid,
-                status: "confirmed",
-                confirmed_at: blockTime,
-                created_at: blockTime,
+                status: donationStatus,
+                confirmed_at: donationConfirmedAt,
+                created_at: donationCreatedAt,
                 is_external: false,
                 fee: satsToBtc(feeSats),
-                confirmations: MIN_CONFIRMATIONS,
+                confirmations,
                 block_height: tx.status.block_height || null,
                 card_theme: "celebration",
                 card_sound: "rich-1",
@@ -570,6 +609,10 @@ Deno.serve(async (req) => {
                   chain_family: "bitcoin",
                   sender_name: matchedSenderProfile!.display_name || matchedSenderProfile!.username,
                   recipient_name: matchedRecipientProfile!.display_name || matchedRecipientProfile!.username,
+                  sender_verified: true,
+                  required_confirmations: requiredConfirmations,
+                  detected_at: detectedAt,
+                  source: "scan-btc-transactions",
                 },
               });
             } else if (isRecipient && matchedRecipientProfile && !matchedSenderProfile) {
@@ -585,12 +628,12 @@ Deno.serve(async (req) => {
                 chain_id: BTC_CHAIN_ID,
                 chain_family: "bitcoin",
                 tx_hash: tx.txid,
-                status: "confirmed",
-                confirmed_at: blockTime,
-                created_at: blockTime,
+                status: donationStatus,
+                confirmed_at: donationConfirmedAt,
+                created_at: donationCreatedAt,
                 is_external: true,
                 fee: satsToBtc(feeSats),
-                confirmations: MIN_CONFIRMATIONS,
+                confirmations,
                 block_height: tx.status.block_height || null,
                 card_theme: "celebration",
                 card_sound: "rich-1",
@@ -602,6 +645,10 @@ Deno.serve(async (req) => {
                   sender_address: senderAddr,
                   sender_name: "Ví ngoài",
                   recipient_name: matchedRecipientProfile.display_name || matchedRecipientProfile.username,
+                  sender_verified: false,
+                  required_confirmations: requiredConfirmations,
+                  detected_at: detectedAt,
+                  source: "scan-btc-transactions",
                 },
               });
             }
@@ -656,9 +703,18 @@ Deno.serve(async (req) => {
             totalNewTransfers += (inserted || []).length;
             console.log(`Inserted ${(inserted || []).length} BTC donations for user ${profile.username}`);
 
+            // Quà pending chưa tạo bài đăng/thông báo/tin nhắn: hiệu ứng
+            // cộng đồng hoãn tới khi promotePendingBtcDonations chuyển
+            // confirmed đủ xác nhận. Light Score của scanner luôn 0.
+            const confirmedDonations = dedupedDonations.filter(d => d.status !== "pending");
+            const pendingCount = dedupedDonations.length - confirmedDonations.length;
+            if (pendingCount > 0) {
+              console.log(`Recorded ${pendingCount} BTC donations pending confirmation for user ${profile.username}`);
+            }
+
             // Create gift_celebration posts cho cả nội bộ và ví ngoài (ví ngoài KHÔNG tính Light Score)
             const postsToInsert: Record<string, unknown>[] = [];
-            for (const d of dedupedDonations) {
+            for (const d of confirmedDonations) {
               const isExternal = (d as Record<string, unknown>).is_external as boolean;
               const senderId = d.sender_id as string | null;
 
@@ -732,7 +788,7 @@ Deno.serve(async (req) => {
               }
 
               // Backfill donations.post_id để các UI dựa vào link donation→post hoạt động đúng
-              for (const d of dedupedDonations) {
+              for (const d of confirmedDonations) {
                 const key = `${d.tx_hash}__${d.recipient_id}`;
                 const postId = postIdByKey.get(key);
                 if (!postId) continue;
@@ -745,7 +801,7 @@ Deno.serve(async (req) => {
               }
 
               // Notifications
-              const notificationsToInsert = dedupedDonations
+              const notificationsToInsert = confirmedDonations
                 .filter(d => !existingPostSet.has(d.tx_hash as string) && d.recipient_id && d.sender_id)
                 .map(d => ({
                   user_id: d.recipient_id as string,
@@ -756,7 +812,7 @@ Deno.serve(async (req) => {
                 }));
 
               // For external donations (no sender_id), create notification with recipient as actor
-              const externalNotifications = dedupedDonations
+              const externalNotifications = confirmedDonations
                 .filter(d => !existingPostSet.has(d.tx_hash as string) && d.recipient_id && !d.sender_id)
                 .map(d => ({
                   user_id: d.recipient_id as string,
@@ -773,7 +829,7 @@ Deno.serve(async (req) => {
               }
 
               // Auto chat messages
-              for (const d of dedupedDonations) {
+              for (const d of confirmedDonations) {
                 if (existingPostSet.has(d.tx_hash as string)) continue;
                 const senderId = d.sender_id as string;
                 const recipientId = d.recipient_id as string;
