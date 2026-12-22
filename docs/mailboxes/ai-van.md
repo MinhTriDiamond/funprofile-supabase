@@ -1,3 +1,8 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: dịch dòng Trao yêu thương xuống dưới
+
+- Ái Vân: dòng "Trao yêu thương – Nhận năng lượng" dịch xuống dưới chút nữa. Telegram xác nhận đã gửi 09:14.
+- Phạm vi: 3 mặt biên nhận, docs/mailboxes/ai-van.md. Nhánh: fix/aivan-gift-receipt-subtitle-down. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - HOÀN THÀNH: nền biên nhận tràn hết các bên
 
 - PR #269 merge 5c6ba27, đã lên fun.rich. Nền vương quốc tràn sát các bên, mép dưới tản ra tự nhiên, khung "Trao yêu thương – Nhận năng lượng" chữ thật rõ nét, tiêu đề không bị che trên điện thoại, ô mã nhỏ lại. Ái Vân duyệt 09:11.
