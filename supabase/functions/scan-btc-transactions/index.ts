@@ -115,7 +115,9 @@ function requiredBtcConfirmations(amountBtc: number): number {
 async function fetchJsonWithFallback(path: string): Promise<unknown | null> {
   for (const base of ["https://mempool.space/api", "https://blockstream.info/api"]) {
     try {
-      const res = await fetch(`${base}${path}`);
+      // Giới hạn 8 giây mỗi nhà cung cấp: fetch treo không được chặn
+      // bước thăng pending thành confirmed ở đầu lượt quét.
+      const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(8000) });
       if (res.ok) return await res.json();
     } catch { /* thử nhà cung cấp còn lại */ }
   }
