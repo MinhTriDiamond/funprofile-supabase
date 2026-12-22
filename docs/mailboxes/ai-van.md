@@ -2,7 +2,7 @@
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: ô liên kết chưa gắn link nhấp vào hiện ô dán link luôn; lưu rồi mới hiện cây bút chỉnh sửa
 - Telegram Coordinator: bé xác nhận đã gửi 19:15
-- Phạm vi: src/components/profile/AvatarOrbit.tsx
+- Phạm vi: src/components/profile/AvatarOrbit.tsx; mở rộng 19:18 thêm ProfileHeader.tsx sửa nút Chỉnh sửa trang cá nhân trên điện thoại không bấm được
 - Nhánh: fix/aivan-link-paste-direct
 - Cổng xem trước: bé kiểm tra bản xem trước, duyệt rồi mới gộp
 
