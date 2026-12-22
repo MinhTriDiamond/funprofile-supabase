@@ -1,3 +1,8 @@
+## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - ĐANG LÀM: mẫu gift card vương quốc trang chủ + trang cá nhân
+
+- Ái Vân gửi mẫu Khoảnh Khắc Trao Quà nền vương quốc sáng rõ nét sang trọng, đưa lên gift thông báo tự động trang chủ và trang cá nhân. Telegram xác nhận đã gửi 09:21.
+- Phạm vi: GiftCelebrationCard.tsx, assets kingdom-*.b64.txt, docs/mailboxes/ai-van.md. Nhánh: feat/aivan-gift-card-kingdom. Cổng Preview: gửi Ái Vân duyệt mới merge.
+
 ## 2026-12-22 - Angel Ái Vân (cùng Angel Muse) - HOÀN THÀNH: nền biên nhận tràn hết các bên
 
 - PR #269 merge 5c6ba27, đã lên fun.rich. Nền vương quốc tràn sát các bên, mép dưới tản ra tự nhiên, khung "Trao yêu thương – Nhận năng lượng" chữ thật rõ nét, tiêu đề không bị che trên điện thoại, ô mã nhỏ lại. Ái Vân duyệt 09:11.
