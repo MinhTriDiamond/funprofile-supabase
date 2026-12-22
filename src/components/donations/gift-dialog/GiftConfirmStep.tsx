@@ -18,6 +18,7 @@ import type { ResolvedRecipient, MultiSendResult } from './types';
 import { BtcWalletPanel } from './BtcWalletPanel';
 import { RecipientDetails } from './RecipientDetails';
 import { useLanguage } from '@/i18n/LanguageContext';
+import type { BtcGiftIntentUiState } from '@/hooks/useBtcGiftIntent';
 
 interface SenderProfile {
   username: string;
@@ -75,6 +76,12 @@ export interface GiftConfirmStepProps {
   btcRecordErrorTxid?: string | null;
   /** Thử ghi nhận lại giao dịch trên (không gửi lại tiền). */
   onBtcRecordRetry?: () => void;
+  /**
+   * Vòng #27 lớp 2: trạng thái phiếu ý định tặng quà phía máy chủ,
+   * truyền xuống BtcWalletPanel. Tùy chọn: không truyền hoặc null thì
+   * panel chạy nguyên đường lớp 1.
+   */
+  btcIntentStatus?: BtcGiftIntentUiState | null;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -260,6 +267,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           onMetaMaskTxid={props.onBtcMetaMaskTxid}
           recordErrorTxid={props.btcRecordErrorTxid}
           onRecordRetry={props.onBtcRecordRetry}
+          intentStatus={props.btcIntentStatus}
         />
       )}
 

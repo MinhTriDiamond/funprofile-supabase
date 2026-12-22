@@ -49,6 +49,7 @@ import { MultiSendModeBanner } from './gift-dialog/MultiSendModeBanner';
 import { useBtcBalance } from '@/hooks/useBtcBalance';
 import { useBtcManualConfirmFlag, BTC_MANUAL_CONFIRM_LOCK_MESSAGE } from '@/hooks/useBtcManualConfirmFlag';
 import { useBtcTransactionPolling } from '@/hooks/useBtcTransactionPolling';
+import { useBtcGiftIntent, BTC_GIFT_ENGINE_LAYER2, type BtcGiftIntent, type ResumableBtcGiftIntent } from '@/hooks/useBtcGiftIntent';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRecipientSearch } from './gift-dialog/useRecipientSearch';
@@ -163,6 +164,8 @@ export const UnifiedGiftSendDialog = ({
   // Lỗi ghi nhận thật (không thành công giả): giữ txid để thử ghi lại.
   const [btcRecordErrorTxid, setBtcRecordErrorTxid] = useState<string | null>(null);
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
+  // Vòng #27: phiếu Bitcoin đang mở tra được khi mở lại hộp thoại.
+  const [resumableIntents, setResumableIntents] = useState<ResumableBtcGiftIntent[]>([]);
 
   // ── Linked wallet (cross-browser fallback) ──
   const { linkedWalletAddress } = useLinkedWallet();
@@ -308,6 +311,45 @@ export const UnifiedGiftSendDialog = ({
     senderBtcAddresses.length ? senderBtcAddresses : null,
   );
   const btcManualConfirm = useBtcManualConfirmFlag();
+  // Vòng #27 lớp 2: phiếu ý định tặng quà phía máy chủ. Chạy song song
+  // polling lớp 1 ở trên làm dự phòng; tạo phiếu thất bại không bao giờ
+  // chặn món quà (hook tự chuyển 'unavailable', hộp thoại đi lớp 1).
+  const btcIntent = useBtcGiftIntent();
+
+  // Vòng #27 trường hợp đóng hộp thoại: mở lại hộp tặng quà cho cùng
+  // người nhận phải thấy tiến trình phiếu cũ ngay ở bước form, không
+  // bắt user chọn lại đúng số tiền rồi tới bước QR mới nối tiếp.
+  useEffect(() => {
+    if (!isOpen || !BTC_GIFT_ENGINE_LAYER2) return;
+    let cancelled = false;
+    void btcIntent.lookupResumableAll().then((found) => {
+      if (!cancelled) setResumableIntents(found);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const handleResumeBtcIntent = useCallback((found: ResumableBtcGiftIntent) => {
+    const amountStr = (found.amountSats / 1e8).toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
+    const btcToken = SUPPORTED_TOKENS.find(tk => tk.symbol === 'BTC');
+    if (btcToken) setSelectedToken(btcToken);
+    setSelectedChainId(BTC_MAINNET);
+    setAmount(amountStr);
+    if (found.message) setCustomMessage(found.message);
+    const btcAddr = found.recipientBtcAddress || '';
+    const recipient: ResolvedRecipient = {
+      id: found.recipientId,
+      username: found.recipientUsername ?? '',
+      displayName: found.recipientDisplayName,
+      avatarUrl: found.recipientAvatarUrl,
+      walletAddress: found.recipientWalletAddress,
+      btcAddress: btcAddr || null,
+    };
+    setBtcLocked({ amount: amountStr, sats: found.amountSats, recipient });
+    setBtcBip21Url(btcAddr ? `bitcoin:${btcAddr}?amount=${amountStr}` : '');
+    setBtcTxStep('signing');
+    setFlowStep('confirm');
+  }, []);
 
   const formattedBalance = useMemo(() => {
     if (selectedChainId === BTC_MAINNET) return btcBalance;
@@ -369,11 +411,23 @@ export const UnifiedGiftSendDialog = ({
     if (!recipient?.id) return;
     setBtcTxStep('finalizing');
     setBtcRecordErrorTxid(null);
-    let recorded = false;
-    try {
-      recorded = await recordDonationBackground(txid, recipient);
-    } catch (err) {
-      logger.error('[GIFT] BTC recordDonation error:', (err as Error)?.message);
+    // Vòng #27: phiếu máy chủ đã confirmed / credited và đã phân bổ
+    // vào donations (donationId + đúng txid) nghĩa là món quà ĐÃ ghi
+    // nhận thật. Tuyệt đối không gọi ghi nhận lại: gọi lại ở bước form
+    // (chưa khóa số tiền) từng trả thất bại và hiện lỗi đỏ giả kèm nút
+    // thử ghi lại dù quà đã hoàn tất. Nút thử lại chỉ dành cho lỗi ghi
+    // nhận thật khi chưa có phân bổ nào.
+    const alreadyRecorded = BTC_GIFT_ENGINE_LAYER2
+      && (btcIntent.uiState === 'confirmed' || btcIntent.uiState === 'credited')
+      && !!btcIntent.intent?.donationId
+      && btcIntent.donationTxid === txid;
+    let recorded = alreadyRecorded;
+    if (!alreadyRecorded) {
+      try {
+        recorded = await recordDonationBackground(txid, recipient);
+      } catch (err) {
+        logger.error('[GIFT] BTC recordDonation error:', (err as Error)?.message);
+      }
     }
     if (!recorded) {
       setBtcTxStep('signing');
@@ -394,7 +448,7 @@ export const UnifiedGiftSendDialog = ({
     setShowCelebration(true);
     setFlowStep('celebration');
     onSuccess?.();
-  }, [btcLocked, recipientsWithWallet, parsedAmountNum, t, onSuccess]);
+  }, [btcLocked, recipientsWithWallet, parsedAmountNum, t, onSuccess, btcIntent.uiState, btcIntent.intent?.donationId, btcIntent.donationTxid]);
 
   // ── BTC polling effect ──
   useEffect(() => {
@@ -407,6 +461,30 @@ export const UnifiedGiftSendDialog = ({
       void finalizeBtcGift(btcPolling.txid);
     }
   }, [btcPolling.status, btcPolling.txid, btcPollingEnabled, finalizeBtcGift]);
+
+  // ── Vòng #27 lớp 2: máy chủ báo phiếu confirmed / credited ──
+  // Chỉ hiện thẻ thành công ở hai trạng thái này (hoặc khi lớp 1 đã ghi
+  // pending như trước qua finalizeBtcGift). detected / pending /
+  // ambiguous chỉ hiện dòng trạng thái trong panel, không ăn mừng sớm.
+  // finalizeBtcGift ghi qua record-donation: phiếu đã phân bổ thì máy
+  // chủ trả bản ghi có sẵn (409 / duplicate) và vẫn tính là thành công
+  // thật, không ghi trùng. btcFinalizedTxidRef chống chạy hai lần khi
+  // cả lớp 1 lẫn lớp 2 cùng báo một txid.
+  useEffect(() => {
+    if (!BTC_GIFT_ENGINE_LAYER2) return;
+    if (btcIntent.uiState !== 'confirmed' && btcIntent.uiState !== 'credited') return;
+    // Phiếu nối tiếp đã confirmed: chỉ hoàn tất khi user bấm xem tiến
+    // trình (bước confirm), không tự nhảy thẻ ăn mừng ngay ở bước form
+    // và không để lỗi ghi nhận giả xuất hiện trước khi user bấm.
+    if (flowStep !== 'confirm') return;
+    const txid = btcIntent.donationTxid;
+    if (!txid || btcFinalizedTxidRef.current === txid) return;
+    btcFinalizedTxidRef.current = txid;
+    setBtcRecordErrorTxid(null);
+    setBtcTxStep('confirming');
+    setBtcPollingEnabled(false);
+    void finalizeBtcGift(txid);
+  }, [btcIntent.uiState, btcIntent.donationTxid, finalizeBtcGift, flowStep]);
 
   // ── Effects ──
   useEffect(() => {
@@ -777,6 +855,26 @@ export const UnifiedGiftSendDialog = ({
       if (!btcAddr) { toast.error('Người nhận chưa có địa chỉ ví BTC'); return; }
       const lockedSats = btcAmountStringToSats(amount);
       if (!lockedSats) { toast.error('Số lượng BTC không hợp lệ, tối đa 8 chữ số thập phân'); return; }
+      // Vòng #27 lớp 2: tạo phiếu ý định tặng quà TRƯỚC khi hiện QR /
+      // nút sao chép / nút MetaMask, để máy chủ quan sát địa chỉ nhận
+      // và giữ lời nhắn kể cả khi user đóng hộp thoại. Chờ tối đa 4
+      // giây; phiếu tạo chậm hoặc thất bại thì vẫn hiện QR và đi đường
+      // lớp 1 nguyên vẹn, phiếu về muộn vẫn được hook hỏi tiếp và gắn
+      // txid chờ sẵn. Người nhận ngoài FUN.Rich không có phiếu.
+      if (BTC_GIFT_ENGINE_LAYER2 && recipient.id && !recipient.isExternal) {
+        await Promise.race([
+          btcIntent.createIntent({
+            recipientId: recipient.id,
+            recipientBtcAddress: btcAddr,
+            amountSats: lockedSats,
+            message: customMessage,
+            messageTemplate: selectedTemplate?.id,
+            cardTheme: 'celebration',
+            sendMethod: 'qr',
+          }),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]).catch(() => null);
+      }
       // Khóa số tiền + người nhận: từ đây QR, quét khớp và ghi nhận
       // cùng dùng một giá trị satoshi nguyên duy nhất.
       setBtcLocked({ amount, sats: lockedSats, recipient: { ...recipient } });
@@ -1010,6 +1108,9 @@ export const UnifiedGiftSendDialog = ({
   // MetaMask đã phát sóng giao dịch BTC: đi đúng đường ghi nhận + ăn mừng
   // như khi polling phát hiện giao dịch, chỉ khác là txid đã biết ngay.
   const handleBtcMetaMaskTxid = (txid: string) => {
+    // Vòng #27 lớp 2: gắn txid vào phiếu làm bằng chứng cấp 3, chạy
+    // nền không chặn ghi nhận lớp 1 bên dưới.
+    if (BTC_GIFT_ENGINE_LAYER2) void btcIntent.attachTxid(txid);
     if (btcFinalizedTxidRef.current === txid) return;
     btcFinalizedTxidRef.current = txid;
     setBtcTxStep('confirming');
@@ -1165,6 +1266,34 @@ export const UnifiedGiftSendDialog = ({
               ))}
             </div>
 
+            {flowStep === 'form' && resumableIntents.length > 0 && (
+              <div className="mb-3 space-y-2">
+                {resumableIntents.map((ri) => (
+                  <div key={ri.id} className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
+                    <div className="font-semibold">{t('btcIntentResumeTitle')}</div>
+                    <div className="mt-1">
+                      {t('btcIntentResumeRecipient')}: {ri.recipientDisplayName ?? ri.recipientUsername ?? ''}
+                      {ri.recipientUsername ? ` (@${ri.recipientUsername})` : ''}
+                    </div>
+                    <div className="mt-1">
+                      {(ri.amountSats / 1e8).toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} BTC
+                      {' - '}{t('btcIntentResumeStatus')}: {t({
+                        idle: 'btcIntentAwaiting', creating: 'btcIntentCreating',
+                        awaiting: 'btcIntentAwaiting', detected: 'btcIntentDetected',
+                        pending: 'btcIntentPending', confirmed: 'btcIntentConfirmed',
+                        credited: 'btcIntentCredited', ambiguous: 'btcIntentAmbiguous',
+                        expired: 'btcIntentExpired', unavailable: 'btcIntentAwaiting',
+                      }[ri.uiState])}
+                    </div>
+                    {ri.message && <div className="mt-1 italic">“{ri.message}”</div>}
+                    <Button type="button" size="sm" className="mt-2" onClick={() => handleResumeBtcIntent(ri)}>
+                      {t('btcIntentResumeButton')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {flowStep === 'form' && (
               <GiftFormStep
                 senderProfile={senderProfile}
@@ -1310,6 +1439,7 @@ export const UnifiedGiftSendDialog = ({
                 btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}
                 btcAmount={btcLocked?.amount ?? amount}
                 btcPollingStatus={btcPolling.status}
+                btcIntentStatus={BTC_GIFT_ENGINE_LAYER2 ? btcIntent.uiState : null}
                 btcTxid={btcPolling.txid}
                 btcManualConfirmEnabled={btcManualConfirm.data === true}
                 onBtcMarkManualSend={() => {
@@ -1318,6 +1448,10 @@ export const UnifiedGiftSendDialog = ({
                   });
                 }}
                 onBtcCancelPolling={() => {
+                  // Chỉ xóa trạng thái phiếu phía trình duyệt; phiếu
+                  // phía máy chủ sống tới hạn và mở lại cùng người nhận
+                  // + số tiền sẽ nối tiếp (xem useBtcGiftIntent).
+                  btcIntent.reset();
                   setBtcPollingEnabled(false);
                   setBtcTxStep('idle');
                   setBtcLocked(null);
