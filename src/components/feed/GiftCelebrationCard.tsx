@@ -379,20 +379,20 @@ const GiftCelebrationCardComponent = ({
 
         {/* Pearl message box over baked message (~44-66% height) */}
         <div
-          className="absolute left-1/2 -translate-x-1/2 overflow-hidden rounded-[1.2cqw] border border-amber-300/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+          className="absolute left-1/2 flex -translate-x-1/2 flex-col overflow-hidden rounded-[1.2cqw] border border-amber-300/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
           style={{
             top: '44%', width: '91%', height: '23%',
             background: 'linear-gradient(180deg,#fffef8,#fff8e6)',
-            padding: '1.2% 2.4% 4.2%',
+            padding: '1.2% 2.4%',
           }}
         >
           {post.gift_message ? (
             <>
-              <div style={{ fontSize: 'clamp(10px, 2.35cqw, 18px)', lineHeight: 1.45 }}>
-                <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[13cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-3'} />
+              <div className="min-h-0" style={{ fontSize: 'clamp(10px, 2.35cqw, 18px)', lineHeight: 1.45 }}>
+                <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[8.5cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-2'} />
               </div>
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-[6%] left-[2.6%] rounded-full px-[1cqw] py-[0.2cqw] font-semibold text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)', background: 'rgba(255,254,246,0.95)' }}>
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6cqw] shrink-0 self-start rounded-full px-[1cqw] py-[0.2cqw] font-semibold leading-tight text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)', background: 'rgba(255,254,246,0.95)' }}>
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
