@@ -1,103 +1,222 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { fetchBtcManualConfirmEnabled } from './useBtcManualConfirmFlag';
 
+/**
+ * Vòng #23 lớp 1 (C+ Secure Bitcoin Gift Engine) — ghi nhận nhanh an toàn.
+ *
+ * Bài học sự cố 21/12/2026: bản cũ gọi 4 endpoint mỗi 5 giây
+ * (1.440 yêu cầu/giờ/nhà cung cấp) vượt trần 700/giờ/IP của Blockstream,
+ * lỗi bị nuốt lặng thành danh sách rỗng và giao diện vẫn hiện "Đang chờ".
+ *
+ * Bản này:
+ * - Mỗi tick chỉ gọi MỘT endpoint /txs/mempool của MỘT nhà cung cấp,
+ *   luân phiên mempool.space và blockstream.info, chu kỳ 10 giây
+ *   (180 yêu cầu/giờ/nhà cung cấp, dưới trần với biên rộng).
+ * - Khóa chống chồng tick; lỗi/429 giãn cách lũy tiến 10-20-40-60 giây.
+ *   Mọi tick (kể cả khi tab hiện lại và khi bấm quét lại) đều cách lần
+ *   gọi mạng trước ít nhất 10 giây.
+ * - Lỗi phát hiện hiện lên giao diện (status 'error') kèm nút quét lại,
+ *   không còn dòng "Đang chờ" giả.
+ * - Baseline đúng nghĩa: giao dịch đã thấy ở lần quét đầu KHÔNG BAO GIỜ
+ *   khớp; chỉ giao dịch xuất hiện sau khi mở hộp thoại mới khớp.
+ *   Baseline thuộc về phiên tặng (người nhận + số tiền đã khóa) và được
+ *   GIỮ NGUYÊN qua các lần quét lại: quét lại chỉ đặt lại đồng hồ và
+ *   bộ đếm lỗi, không bao giờ chụp baseline mới (nếu chụp lại, giao dịch
+ *   user đã gửi và đang nằm trong mempool sẽ thành baseline và không
+ *   bao giờ khớp nữa). Phiên chỉ kết thúc khi tắt polling (hủy, đã tìm
+ *   thấy, đóng hộp thoại) hoặc đổi người nhận/số tiền đã khóa.
+ * - Nếu các lần quét đầu bị lỗi nên baseline bị chụp muộn, lúc đó user
+ *   có thể đã gửi xong: giao dịch khớp đúng người nhận + đúng từng
+ *   satoshi trong lần quét thành công đầu tiên được coi là ứng viên
+ *   thay vì bị nuốt vào baseline (máy chủ vẫn kiểm chứng lại, xem dưới).
+ * - Số tiền kỳ vọng tính bằng satoshi nguyên và phải khớp TUYỆT ĐỐI
+ *   từng satoshi, không dung sai; expectedSats = 0 không bao giờ khớp.
+ * - Input người tặng KHÔNG còn là điều kiện cứng ở client: user có địa
+ *   chỉ BTC đã đăng ký nhưng trả từ ví ngoài (Bitget/Trust...) sẽ có
+ *   input không thuộc địa chỉ đã đăng ký, chặn cứng sẽ không bao giờ
+ *   phát hiện được món quà thật. Client chỉ cần người nhận + đúng từng
+ *   satoshi + không thuộc baseline; input khớp địa chỉ đã đăng ký chỉ
+ *   nâng độ tin cậy (ưu tiên chọn trước). Ứng viên input ngoài vẫn được
+ *   đưa lên máy chủ kiểm chứng: máy chủ áp quy tắc trung gian — input
+ *   thuộc hồ sơ người khác thì chặn, input ngoài thật thì ghi với
+ *   sender_verified = false.
+ */
 
 export interface BtcPollingResult {
-  status: 'idle' | 'polling' | 'found' | 'timeout';
+  status: 'idle' | 'polling' | 'found' | 'timeout' | 'error';
   txid: string | null;
   confirmed: boolean;
 }
 
-const POLL_INTERVAL = 5_000;       // 5s
-const TIMEOUT = 20 * 60_000;        // 20 minutes
-const TIME_WINDOW_BEFORE = 30 * 60; // chấp nhận tx có block_time trong vòng 30' trước khi bật polling
+const POLL_INTERVAL = 10_000; // 10 giây — cũng là khoảng cách tối thiểu giữa hai lần gọi mạng
+const BACKOFF_STEPS = [10_000, 20_000, 40_000, 60_000];
+const TIMEOUT = 20 * 60_000; // 20 phút
+const ERROR_TICKS_TO_SURFACE = 3; // 3 tick lỗi liên tiếp thì hiện lỗi thật
 
+interface VinLike {
+  prevout?: { scriptpubkey_address?: string };
+}
 interface VoutLike {
   scriptpubkey_address?: string;
   value?: number;
 }
 interface TxLike {
   txid: string;
+  vin?: VinLike[];
   vout?: VoutLike[];
   status?: { confirmed?: boolean; block_time?: number };
-  firstSeen?: number;
 }
 
-async function fetchJsonList(url: string): Promise<TxLike[]> {
+export const BTC_POLL_PROVIDERS = [
+  (addr: string, confirmed: boolean) =>
+    `https://mempool.space/api/address/${addr}/txs${confirmed ? '' : '/mempool'}`,
+  (addr: string, confirmed: boolean) =>
+    `https://blockstream.info/api/address/${addr}/txs${confirmed ? '' : '/mempool'}`,
+];
+
+/** Chuẩn hóa địa chỉ bech32 về chữ thường để so khớp; base58 giữ nguyên. */
+function normalizeAddress(addr: string): string {
+  const a = addr.trim();
+  return /^(bc1|tb1)/i.test(a) ? a.toLowerCase() : a;
+}
+
+type FetchOutcome =
+  | { ok: true; txs: TxLike[] }
+  | { ok: false; rateLimited: boolean };
+
+async function fetchMempoolOnce(url: string): Promise<FetchOutcome> {
   try {
-    // Vòng #22: chặn một provider treo làm kẹt cả tick — giới hạn mỗi fetch 8 giây,
-    // và buộc trình duyệt không trả danh sách tx đã cache (cache: 'no-store').
-    // Nếu fetch lỗi, trả [] như trước (caller vẫn chạy tiếp bằng provider còn lại).
     const signal =
       typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
         ? AbortSignal.timeout(8_000)
         : undefined;
     const r = await fetch(url, { cache: 'no-store', signal });
-    if (!r.ok) return [];
+    if (r.status === 429) return { ok: false, rateLimited: true };
+    if (!r.ok) return { ok: false, rateLimited: false };
     const data = await r.json();
-    return Array.isArray(data) ? data : [];
+    return { ok: true, txs: Array.isArray(data) ? data : [] };
   } catch {
-    return [];
+    return { ok: false, rateLimited: false };
   }
 }
 
-async function fetchMempool(addr: string): Promise<TxLike[]> {
-  // Vòng #21: lấy thêm endpoint /txs/mempool chuyên biệt để giao dịch chưa
-  // xác nhận được thấy chắc chắn, không chỉ trông chờ danh sách /txs gộp có
-  // chứa nó (danh sách này có thể trễ hoặc bị cắt ở 50 giao dịch gần nhất).
-  const [txs, mempoolTxs] = await Promise.all([
-    fetchJsonList(`https://mempool.space/api/address/${addr}/txs`),
-    fetchJsonList(`https://mempool.space/api/address/${addr}/txs/mempool`),
-  ]);
-  return [...txs, ...mempoolTxs];
-}
+/**
+ * Phân loại khớp quà thuần, tách ra để kiểm thử độc lập.
+ * - 'sender': đúng người nhận + đúng từng satoshi + input thuộc địa chỉ
+ *   BTC đã đăng ký của người tặng (tin cậy cao).
+ * - 'external': đúng người nhận + đúng từng satoshi nhưng input không
+ *   thuộc địa chỉ đã đăng ký (ví ngoài Bitget/Trust... hoặc chưa biết
+ *   địa chỉ người tặng). Vẫn là ứng viên: máy chủ kiểm chứng lại và áp
+ *   quy tắc trung gian (input thuộc hồ sơ khác thì chặn, ngoài thật thì
+ *   sender_verified = false). Khớp tuyệt đối từng satoshi là hàng rào
+ *   chống khớp nhầm chính cho đường này.
+ * - null: không khớp.
+ */
+export type BtcTxMatchKind = 'sender' | 'external';
 
-async function fetchBlockstream(addr: string): Promise<TxLike[]> {
-  // Vòng #21: như trên, lấy thêm /txs/mempool của blockstream.info.
-  const [txs, mempoolTxs] = await Promise.all([
-    fetchJsonList(`https://blockstream.info/api/address/${addr}/txs`),
-    fetchJsonList(`https://blockstream.info/api/address/${addr}/txs/mempool`),
-  ]);
-  return [...txs, ...mempoolTxs];
-}
-
-export async function fetchAllTxs(addr: string): Promise<TxLike[]> {
-  const [a, b] = await Promise.all([fetchMempool(addr), fetchBlockstream(addr)]);
-  const map = new Map<string, TxLike>();
-  for (const tx of [...a, ...b]) {
-    if (!map.has(tx.txid)) map.set(tx.txid, tx);
+export function classifyBtcTxMatch(
+  tx: TxLike,
+  opts: {
+    recipientAddress: string;
+    expectedSats: number;
+    baselineTxids: Set<string>;
+    senderAddresses?: string[] | null;
+    startTimeMs: number;
+  },
+): BtcTxMatchKind | null {
+  if (opts.baselineTxids.has(tx.txid)) return null;
+  if (opts.expectedSats <= 0) return null;
+  const recipientNorm = normalizeAddress(opts.recipientAddress);
+  let totalSat = 0;
+  for (const o of tx.vout || []) {
+    if (o.scriptpubkey_address && normalizeAddress(o.scriptpubkey_address) === recipientNorm) {
+      totalSat += o.value || 0;
+    }
   }
-  return Array.from(map.values());
+  if (totalSat !== opts.expectedSats) return null;
+  if (tx.status?.confirmed) {
+    const bt = tx.status.block_time || 0;
+    if (bt < Math.floor(opts.startTimeMs / 1000) - 120) return null;
+  }
+  const senderSet = new Set((opts.senderAddresses || []).map(normalizeAddress));
+  if (senderSet.size > 0) {
+    const fromSender = (tx.vin || []).some(
+      (v) => v.prevout?.scriptpubkey_address
+        && senderSet.has(normalizeAddress(v.prevout.scriptpubkey_address)),
+    );
+    if (fromSender) return 'sender';
+  }
+  return 'external';
+}
+
+/** Logic khớp quà thuần, tách ra để kiểm thử độc lập. */
+export function btcTxMatchesGift(
+  tx: TxLike,
+  opts: {
+    recipientAddress: string;
+    expectedSats: number;
+    baselineTxids: Set<string>;
+    senderAddresses?: string[] | null;
+    startTimeMs: number;
+  },
+): boolean {
+  return classifyBtcTxMatch(tx, opts) !== null;
+}
+
+/** Chọn ứng viên: ưu tiên input khớp người tặng, sau đó mới tới ví ngoài. */
+function pickCandidate(
+  txs: TxLike[],
+  classify: (tx: TxLike) => BtcTxMatchKind | null,
+): TxLike | undefined {
+  return txs.find((tx) => classify(tx) === 'sender')
+    ?? txs.find((tx) => classify(tx) === 'external');
+}
+
+interface BtcPollingSession {
+  /** Khóa phiên: người nhận + số satoshi đã khóa. */
+  key: string;
+  baselineTxids: Set<string>;
+  baselineDone: boolean;
+  /** Số lần quét lỗi trước khi chụp được baseline (baseline bị muộn). */
+  errorsBeforeBaseline: number;
+  /** Mốc mở phiên, giữ nguyên qua quét lại để lọc giao dịch confirmed cũ. */
+  startTimeMs: number;
 }
 
 export function useBtcTransactionPolling(
   recipientBtcAddress: string | null | undefined,
-  expectedAmountBtc: number,
+  expectedAmountSats: number,
   enabled: boolean,
+  senderBtcAddresses?: string[] | null,
 ) {
   const [result, setResult] = useState<BtcPollingResult>({ status: 'idle', txid: null, confirmed: false });
-  const baselineTxidsRef = useRef<Set<string>>(new Set());
-  const startTimeRef = useRef<number>(0);
-  const startTimeSecRef = useRef<number>(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
-  // Vòng #22: đếm số tick liên tiếp mà discovery trả về 0 giao dịch.
-  // Nếu fetch tới mempool.space/blockstream.info lỗi trong trình duyệt,
-  // fetchAllTxs trả [] lặng lẽ và tick không bao giờ khớp — cần báo ra console
-  // để lần test sau nhìn thấy ngay, thay vì chờ hết 20 phút không có tín hiệu.
-  const emptyTicksRef = useRef<number>(0);
+  const [retryNonce, setRetryNonce] = useState(0);
 
-  const stop = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = undefined;
-    }
+  // Trạng thái dùng chung mọi lượt effect của cùng một phiên: baseline,
+  // khóa chống chồng tick và mốc gọi mạng gần nhất phải sống qua quét
+  // lại / đổi danh sách địa chỉ người tặng, nếu không quét lại sẽ chụp
+  // baseline mới nuốt mất giao dịch đã gửi và hai lượt tick chồng nhau.
+  const sessionRef = useRef<BtcPollingSession | null>(null);
+  const tickInFlightRef = useRef(false);
+  const lastFetchAtRef = useRef(0);
+  const providerIndexRef = useRef(0);
+  const foundRef = useRef(false);
+
+  /**
+   * Quét lại ngay: chỉ đặt lại đồng hồ 20 phút và bộ đếm lỗi.
+   * Baseline của phiên được giữ nguyên, giao dịch đã gửi vẫn khớp.
+   */
+  const retry = useCallback(() => {
+    if (foundRef.current) return;
+    setRetryNonce((n) => n + 1);
   }, []);
+
+  const stopRef = useRef<() => void>(() => {});
+  const stop = useCallback(() => stopRef.current(), []);
 
   /**
    * markManualSend — ĐANG TẠM KHOÁ (P0).
-   * Chỉ chạy khi `app_settings.btc_manual_confirm_enabled = true`
-   * (đọc qua RPC `btc_manual_confirm_enabled`). Không xoá hàm để dễ mở lại.
-   * Trả về true nếu ghi nhận thủ công được cho phép, false nếu bị chặn.
+   * Chỉ chạy khi `app_settings.btc_manual_confirm_enabled = true`.
    */
   const markManualSend = useCallback(async (): Promise<boolean> => {
     const allowed = await fetchBtcManualConfirmEnabled();
@@ -107,132 +226,176 @@ export function useBtcTransactionPolling(
     }
     stop();
     const manualHash = `btc-manual-${Date.now()}`;
+    foundRef.current = true;
     setResult({ status: 'found', txid: manualHash, confirmed: false });
     return true;
   }, [stop]);
 
+  const senderKey = (senderBtcAddresses || []).map(normalizeAddress).sort().join(',');
 
   useEffect(() => {
     if (!enabled || !recipientBtcAddress) {
+      // Tắt polling = kết thúc phiên (hủy, đã tìm thấy, đóng hộp thoại).
+      // Lần bật sau là phiên tặng mới, chụp baseline mới để giao dịch
+      // của món quà trước không khớp lại.
+      sessionRef.current = null;
+      foundRef.current = false;
       setResult({ status: 'idle', txid: null, confirmed: false });
       return;
     }
 
+    const recipientNorm = normalizeAddress(recipientBtcAddress);
+    const sessionKey = `${recipientNorm}|${expectedAmountSats}`;
+    if (!sessionRef.current || sessionRef.current.key !== sessionKey) {
+      sessionRef.current = {
+        key: sessionKey,
+        baselineTxids: new Set<string>(),
+        baselineDone: false,
+        errorsBeforeBaseline: 0,
+        startTimeMs: Date.now(),
+      };
+      foundRef.current = false;
+    }
+    const session = sessionRef.current;
+
     let cancelled = false;
-    startTimeRef.current = Date.now();
-    startTimeSecRef.current = Math.floor(Date.now() / 1000);
-    // Reset baseline mỗi lần bật để tránh kẹt giữa các lần gửi
-    baselineTxidsRef.current = new Set<string>();
-    emptyTicksRef.current = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let consecutiveErrors = 0;
+    // Đồng hồ hết hạn của lượt quét này; quét lại đặt lại đồng hồ này,
+    // còn mốc mở phiên (lọc confirmed cũ) nằm trong session.
+    const windowStart = Date.now();
 
-    const expectedSat = Math.round((expectedAmountBtc || 0) * 1e8);
+    const classify = (tx: TxLike): BtcTxMatchKind | null => classifyBtcTxMatch(tx, {
+      recipientAddress: recipientBtcAddress,
+      expectedSats: expectedAmountSats,
+      baselineTxids: session.baselineTxids,
+      senderAddresses: senderKey ? senderKey.split(',') : null,
+      startTimeMs: session.startTimeMs,
+    });
 
-    const matchTx = (tx: TxLike): boolean => {
-      const outs = tx.vout || [];
-      // Tổng giá trị output gửi tới recipient (1 tx có thể có nhiều vout cùng addr)
-      let totalSat = 0;
-      for (const o of outs) {
-        if (o.scriptpubkey_address === recipientBtcAddress) totalSat += o.value || 0;
-      }
-      if (totalSat <= 0) return false;
-      // Nếu biết amount mong đợi → so khớp tuyệt đối (sai số 2 sat cho phép phí round)
-      if (expectedSat > 0 && Math.abs(totalSat - expectedSat) > 2) return false;
-
-      // Tx phải "mới" — chưa confirmed (mempool) HOẶC block_time >= startTime - 30'
-      const confirmed = !!tx.status?.confirmed;
-      if (!confirmed) return true;
-      const bt = tx.status?.block_time || 0;
-      return bt >= startTimeSecRef.current - TIME_WINDOW_BEFORE;
+    const schedule = (delay: number) => {
+      if (cancelled) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { void tick(); }, delay);
     };
 
     const tick = async () => {
       if (cancelled) return;
-
-      if (Date.now() - startTimeRef.current > TIMEOUT) {
-        stop();
+      if (Date.now() - windowStart > TIMEOUT) {
         setResult((prev) => (prev.status === 'found' ? prev : { status: 'timeout', txid: null, confirmed: false }));
         return;
       }
-
-      // Vòng #22: bọc fetch để một lỗi bất ngờ không làm chết lặng tick.
-      let txs: TxLike[] = [];
+      // Chống chồng tick kể cả khi quét lại giữa lúc tick cũ đang gọi
+      // mạng: chờ tick cũ xong rồi mới xét tiếp, không gọi song song.
+      if (tickInFlightRef.current) {
+        schedule(500);
+        return;
+      }
+      // Khoảng cách tối thiểu 10 giây từ lần gọi mạng trước, áp cho mọi
+      // đường vào tick: hẹn giờ, tab hiện lại, quét lại, effect chạy lại.
+      const sinceLastFetch = Date.now() - lastFetchAtRef.current;
+      if (lastFetchAtRef.current > 0 && sinceLastFetch < POLL_INTERVAL) {
+        schedule(POLL_INTERVAL - sinceLastFetch);
+        return;
+      }
+      tickInFlightRef.current = true;
+      lastFetchAtRef.current = Date.now();
       try {
-        txs = await fetchAllTxs(recipientBtcAddress);
-      } catch (err) {
-        console.warn('[useBtcTransactionPolling] fetchAllTxs threw:', err);
-        txs = [];
-      }
+        // Mỗi tick một endpoint duy nhất; mỗi tick thứ 6 dùng /txs gộp để
+        // bắt giao dịch xác nhận quá nhanh rời mempool trước lượt quét.
+        const providerIndex = providerIndexRef.current;
+        providerIndexRef.current += 1;
+        const useConfirmedList = providerIndex % 6 === 5;
+        const url = BTC_POLL_PROVIDERS[providerIndex % BTC_POLL_PROVIDERS.length](recipientBtcAddress, useConfirmedList);
+        const outcome = await fetchMempoolOnce(url);
+        if (cancelled) return;
 
-      // Vòng #22: nếu discovery trả 0 giao dịch liên tiếp, báo ra console.
-      // Địa chỉ nhận thường đã có lịch sử giao dịch, nên 0 tx liên tiếp trong
-      // 30 giây (6 tick) là dấu hiệu fetch tới các provider đang lỗi, không
-      // phải "chưa có giao dịch". Cảnh báo mỗi 30 giây, không spam từng tick.
-      if (txs.length === 0) {
-        emptyTicksRef.current += 1;
-        if (emptyTicksRef.current >= 6) {
-          console.warn(
-            '[useBtcTransactionPolling] discovery returned 0 txs for 6 consecutive ticks — mempool.space/blockstream.info may be unreachable from this browser',
-            recipientBtcAddress,
-          );
-          emptyTicksRef.current = 0;
-        }
-      } else {
-        emptyTicksRef.current = 0;
-      }
-
-      // Lần đầu chạy: ghi nhận txid đã có nhưng KHÔNG match (cũ) — chỉ dùng làm tie-breaker phụ
-      const isFirstScan = baselineTxidsRef.current.size === 0;
-
-      let candidate: TxLike | null = null;
-      for (const tx of txs) {
-        if (matchTx(tx)) {
-          // Ưu tiên tx chưa từng thấy trong baseline → tránh nhầm tx cũ giống amount
-          if (!baselineTxidsRef.current.has(tx.txid) || isFirstScan === false) {
-            candidate = tx;
-            break;
+        if (!outcome.ok) {
+          consecutiveErrors += 1;
+          if (!session.baselineDone) session.errorsBeforeBaseline += 1;
+          if (consecutiveErrors >= ERROR_TICKS_TO_SURFACE) {
+            // Hiện lỗi thật lên giao diện, vẫn tiếp tục thử với giãn cách.
+            setResult((prev) => (prev.status === 'found' ? prev : { status: 'error', txid: null, confirmed: false }));
           }
+          const step = BACKOFF_STEPS[Math.min(consecutiveErrors - 1, BACKOFF_STEPS.length - 1)];
+          schedule(step);
+          return;
         }
-      }
 
-      if (isFirstScan) {
-        // Sau lần đầu: lưu mọi txid cũ vào baseline cho lần sau (nhưng vẫn cho phép match nếu thấy đúng amount + time window)
-        for (const tx of txs) baselineTxidsRef.current.add(tx.txid);
-      }
+        consecutiveErrors = 0;
+        const txs = outcome.txs;
 
-      if (candidate) {
-        stop();
-        setResult({
-          status: 'found',
-          txid: candidate.txid,
-          confirmed: !!candidate.status?.confirmed,
-        });
+        if (!session.baselineDone) {
+          session.baselineDone = true;
+          if (session.errorsBeforeBaseline > 0) {
+            // Baseline bị chụp muộn vì các lần quét đầu lỗi: user có thể
+            // đã gửi xong trong lúc chờ. Giao dịch khớp đúng người nhận
+            // + đúng từng satoshi là ứng viên, không nuốt vào baseline;
+            // phần còn lại mới là baseline. Máy chủ kiểm chứng ứng viên
+            // (input thuộc hồ sơ khác bị chặn, ví ngoài sender_verified
+            // = false) nên khớp nhầm quà cũ cùng số tiền không tự ghi.
+            const candidate = pickCandidate(txs, classify);
+            for (const tx of txs) {
+              if (!candidate || tx.txid !== candidate.txid) session.baselineTxids.add(tx.txid);
+            }
+            if (candidate) {
+              foundRef.current = true;
+              setResult({
+                status: 'found',
+                txid: candidate.txid,
+                confirmed: !!candidate.status?.confirmed,
+              });
+              return;
+            }
+          } else {
+            // Lần quét đầu chỉ ghi baseline, không khớp bất kỳ giao dịch nào.
+            for (const tx of txs) session.baselineTxids.add(tx.txid);
+          }
+          setResult({ status: 'polling', txid: null, confirmed: false });
+          schedule(POLL_INTERVAL);
+          return;
+        }
+
+        const candidate = pickCandidate(txs, classify);
+        if (candidate) {
+          foundRef.current = true;
+          setResult({
+            status: 'found',
+            txid: candidate.txid,
+            confirmed: !!candidate.status?.confirmed,
+          });
+          return;
+        }
+
+        setResult((prev) => (prev.status === 'found' ? prev : { status: 'polling', txid: null, confirmed: false }));
+        schedule(POLL_INTERVAL);
+      } finally {
+        tickInFlightRef.current = false;
       }
     };
 
-    setResult({ status: 'polling', txid: null, confirmed: false });
-    // Quét ngay 1 lần, rồi đặt interval
-    tick();
-    intervalRef.current = setInterval(tick, POLL_INTERVAL);
+    stopRef.current = () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
 
-    // Vòng #21: trình duyệt hay giảm tốc setInterval ở tab nền trong lúc user
-    // mở ví để gửi. Khi tab hiện lại (hoặc được focus), quét ngay 1 lần thay
-    // vì chờ tới lượt interval sau, để giao dịch mempool được thấy sớm nhất.
+    setResult((prev) => (prev.status === 'found' ? prev : { status: 'polling', txid: null, confirmed: false }));
+    void tick();
+
+    // Tab hiện lại sau khi user chuyển sang ví: quét ngay một lần, nhưng
+    // vẫn qua cổng khoảng cách tối thiểu 10 giây từ lần gọi mạng trước
+    // và khóa chống chồng tick trong tick().
     const onVisible = () => {
       if (document.visibilityState === 'visible') void tick();
     };
-    const onFocus = () => {
-      void tick();
-    };
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onFocus);
 
     return () => {
       cancelled = true;
-      stop();
+      if (timer) clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', onFocus);
     };
-  }, [enabled, recipientBtcAddress, expectedAmountBtc, stop]);
+  }, [enabled, recipientBtcAddress, expectedAmountSats, senderKey, retryNonce]);
 
-  return { ...result, stop, markManualSend };
+  return { ...result, stop, retry, markManualSend };
 }

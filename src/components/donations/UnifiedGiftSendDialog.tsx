@@ -6,7 +6,7 @@
  * Donation recording remains here (interacts with celebration state).
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -75,6 +75,19 @@ function getStepConfig(t: (key: any) => string): Record<string, { label: string;
 
 type FlowStep = 'form' | 'confirm' | 'celebration';
 
+/**
+ * Vòng #23 lớp 1: đổi chuỗi BTC sang satoshi nguyên chính xác tuyệt đối,
+ * không qua float. Trả null nếu số tiền không hợp lệ hoặc quá 8 chữ số
+ * thập phân (máy chủ cũng từ chối dạng này).
+ */
+function btcAmountStringToSats(value: string): number | null {
+  const m = value.trim().match(/^(\d+)(?:\.(\d{1,8}))?$/);
+  if (!m) return null;
+  const sats = BigInt(m[1]) * 100_000_000n + BigInt((m[2] ?? '').padEnd(8, '0') || '0');
+  if (sats <= 0n || sats > 2_100_000_000_000_000n) return null;
+  return Number(sats);
+}
+
 interface SenderProfile {
   username: string;
   display_name: string | null;
@@ -82,6 +95,7 @@ interface SenderProfile {
   wallet_address: string | null;
   public_wallet_address: string | null;
   btc_address?: string | null;
+  btc_addresses?: unknown;
 }
 
 export interface UnifiedGiftSendDialogProps {
@@ -141,6 +155,13 @@ export const UnifiedGiftSendDialog = ({
   const [btcTxStep, setBtcTxStep] = useState<string>('idle');
   const [btcPollingEnabled, setBtcPollingEnabled] = useState(false);
   const [btcBip21Url, setBtcBip21Url] = useState<string>('');
+  // Chống ghi nhận trùng khi cả polling lẫn MetaMask cùng báo một txid.
+  const btcFinalizedTxidRef = useRef<string | null>(null);
+  // Vòng #23 lớp 1: khóa số tiền + người nhận ngay khi hiện QR. Số tiền
+  // user trả, số tiền quét khớp và số tiền máy chủ ghi là một giá trị duy nhất.
+  const [btcLocked, setBtcLocked] = useState<{ amount: string; sats: number; recipient: ResolvedRecipient } | null>(null);
+  // Lỗi ghi nhận thật (không thành công giả): giữ txid để thử ghi lại.
+  const [btcRecordErrorTxid, setBtcRecordErrorTxid] = useState<string | null>(null);
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
 
   // ── Linked wallet (cross-browser fallback) ──
@@ -262,11 +283,30 @@ export const UnifiedGiftSendDialog = ({
 
   // BTC balance
   const senderBtcAddress = senderProfile?.btc_address || null;
+  const senderBtcAddresses = useMemo(() => {
+    const list = new Set<string>();
+    if (senderBtcAddress) list.add(senderBtcAddress);
+    const extra = senderProfile?.btc_addresses;
+    if (Array.isArray(extra)) {
+      for (const item of extra) {
+        if (typeof item === 'string') list.add(item);
+        else if (item && typeof item === 'object' && typeof (item as { address?: unknown }).address === 'string') {
+          list.add((item as { address: string }).address);
+        }
+      }
+    }
+    return Array.from(list);
+  }, [senderBtcAddress, senderProfile?.btc_addresses]);
   const { balance: btcBalance } = useBtcBalance(selectedChainId === BTC_MAINNET ? senderBtcAddress : null);
 
   // BTC transaction polling (hook called unconditionally, enabled flag controls it)
   const btcRecipientAddr = recipientsWithWallet[0]?.btcAddress || null;
-  const btcPolling = useBtcTransactionPolling(btcRecipientAddr, parseFloat(amount) || 0, btcPollingEnabled);
+  const btcPolling = useBtcTransactionPolling(
+    btcLocked?.recipient.btcAddress || btcRecipientAddr,
+    btcLocked?.sats ?? btcAmountStringToSats(amount) ?? 0,
+    btcPollingEnabled,
+    senderBtcAddresses.length ? senderBtcAddresses : null,
+  );
   const btcManualConfirm = useBtcManualConfirmFlag();
 
   const formattedBalance = useMemo(() => {
@@ -320,32 +360,53 @@ export const UnifiedGiftSendDialog = ({
   const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
   const isSendDisabled = (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit;
 
+  // ── BTC finalize: KHÔNG thành công giả (vòng #23 lớp 1) ──
+  // Chỉ hiện thẻ ăn mừng khi máy chủ ghi nhận thành công thật.
+  // Ghi thất bại: hiện lỗi thật kèm nút thử ghi lại, giao dịch vẫn an toàn
+  // trên mạng Bitcoin và bộ quét máy chủ vẫn ghi dự phòng khi xác nhận.
+  const finalizeBtcGift = useCallback(async (txid: string) => {
+    const recipient = btcLocked?.recipient || recipientsWithWallet[0];
+    if (!recipient?.id) return;
+    setBtcTxStep('finalizing');
+    setBtcRecordErrorTxid(null);
+    let recorded = false;
+    try {
+      recorded = await recordDonationBackground(txid, recipient);
+    } catch (err) {
+      logger.error('[GIFT] BTC recordDonation error:', (err as Error)?.message);
+    }
+    if (!recorded) {
+      setBtcTxStep('signing');
+      setBtcRecordErrorTxid(txid);
+      toast.error(t('btcRecordFailed'), { duration: 10000 });
+      return;
+    }
+    setBtcTxStep('success');
+    await new Promise(r => setTimeout(r, 500));
+    // Thẻ ăn mừng dùng số tiền đã khóa, không dùng số tiền đang sửa dở.
+    const cardData = buildCardData(
+      txid,
+      recipient,
+      btcLocked ? btcLocked.sats / 1e8 : parsedAmountNum,
+      btcLocked?.amount,
+    );
+    setCelebrationData(cardData);
+    setShowCelebration(true);
+    setFlowStep('celebration');
+    onSuccess?.();
+  }, [btcLocked, recipientsWithWallet, parsedAmountNum, t, onSuccess]);
+
   // ── BTC polling effect ──
   useEffect(() => {
     if (!btcPollingEnabled) return;
     if (btcPolling.status === 'found' && btcPolling.txid) {
-      const recipient = recipientsWithWallet[0];
+      if (btcFinalizedTxidRef.current === btcPolling.txid) return;
+      btcFinalizedTxidRef.current = btcPolling.txid;
       setBtcTxStep('confirming');
       setBtcPollingEnabled(false);
-      
-      const finalize = async () => {
-        setBtcTxStep('finalizing');
-        try {
-          if (recipient?.id) await recordDonationBackground(btcPolling.txid!, recipient);
-        } catch (err) {
-          logger.error('[GIFT] BTC recordDonation error:', (err as Error)?.message);
-        }
-        setBtcTxStep('success');
-        await new Promise(r => setTimeout(r, 500));
-        const cardData = buildCardData(btcPolling.txid!, recipient, parsedAmountNum);
-        setCelebrationData(cardData);
-        setShowCelebration(true);
-        setFlowStep('celebration');
-        onSuccess?.();
-      };
-      finalize();
+      void finalizeBtcGift(btcPolling.txid);
     }
-  }, [btcPolling.status, btcPolling.txid, btcPollingEnabled]);
+  }, [btcPolling.status, btcPolling.txid, btcPollingEnabled, finalizeBtcGift]);
 
   // ── Effects ──
   useEffect(() => {
@@ -354,7 +415,7 @@ export const UnifiedGiftSendDialog = ({
       setSenderUserId(currentUserId);
       const { data } = await supabase
         .from('profiles')
-        .select('username, display_name, avatar_url, wallet_address, public_wallet_address, btc_address')
+        .select('username, display_name, avatar_url, wallet_address, public_wallet_address, btc_address, btc_addresses')
         .eq('id', currentUserId)
         .single();
       if (data) setSenderProfile(data as SenderProfile);
@@ -382,6 +443,8 @@ export const UnifiedGiftSendDialog = ({
       setSelectedToken(initialAsset?.token || defaultToken); setExternalTransferRecipients([]); setExternalTransferResults([]); setShowCelebration(false); setCelebrationData(null);
       setMultiSendProgress(null); setIsMultiSending(false); setFlowStep('form');
       setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
+      btcFinalizedTxidRef.current = null;
+      setBtcLocked(null); setBtcRecordErrorTxid(null);
       setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
       search.resetSearch(); resetState();
 
@@ -591,8 +654,9 @@ export const UnifiedGiftSendDialog = ({
       toast.error('Lỗi: thông tin người nhận không hợp lệ, không ghi giao dịch');
       return false;
     }
+    const recordAmount = selectedChainId === BTC_MAINNET && btcLocked ? btcLocked.amount : amount;
     const body = {
-      sender_id: session.user.id, recipient_id: recipient.id, amount,
+      sender_id: session.user.id, recipient_id: recipient.id, amount: recordAmount,
       token_symbol: selectedToken.symbol, token_address: resolvedTokenAddress || null,
       chain_id: selectedChainId, tx_hash: hash, message: customMessage,
       message_template: selectedTemplate?.id, post_id: postId,
@@ -604,7 +668,7 @@ export const UnifiedGiftSendDialog = ({
     try {
       localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
         txHash: hash, recipientId: recipient.id, senderId: session.user.id,
-        amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
+        amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
         chainId: selectedChainId, message: customMessage, messageTemplate: selectedTemplate?.id,
         postId, timestamp: Date.now(),
       }));
@@ -612,6 +676,14 @@ export const UnifiedGiftSendDialog = ({
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { data: donationData, error } = await supabase.functions.invoke('record-donation', { body });
+        // Vòng #23 lớp 1: 409 kèm bản ghi có sẵn nghĩa là giao dịch ĐÃ được
+        // ghi (bộ quét máy chủ thắng đường hộp thoại) - coi là thành công.
+        const httpStatus = (error as { context?: { status?: number } } | null)?.context?.status;
+        if (httpStatus === 409 || donationData?.duplicate === true) {
+          logger.debug('[GIFT] record-donation duplicate - already recorded');
+          localStorage.removeItem(`pending_donation_${hash}`);
+          return true;
+        }
         if (!error && donationData?.donation?.id) {
           logger.debug(`[GIFT] record-donation OK (attempt ${attempt + 1}):`, donationData.donation.id);
           localStorage.removeItem(`pending_donation_${hash}`);
@@ -625,21 +697,22 @@ export const UnifiedGiftSendDialog = ({
     }
     localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
       txHash: hash, recipientId: recipient.id, senderId: session.user.id,
-      amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
+      amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
       chainId: selectedChainId, message: customMessage, messageTemplate: selectedTemplate?.id,
       postId, timestamp: Date.now(),
     }));
     return false;
-  }, [amount, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken]);
+  }, [amount, btcLocked, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken]);
 
-  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient) => {
-    if (recipient.isExternal) { invalidateDonationCache(); return; }
+  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient): Promise<boolean> => {
+    if (recipient.isExternal) { invalidateDonationCache(); return true; }
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) return false;
       const ok = await recordDonationWithRetry(hash, recipient, session);
       if (ok) invalidateDonationCache();
-    } catch (err) { logger.error('[GIFT] recordDonationBackground error:', err); }
+      return ok;
+    } catch (err) { logger.error('[GIFT] recordDonationBackground error:', err); return false; }
   }, [recordDonationWithRetry, invalidateDonationCache]);
 
   const recordMultiDonationsSequential = useCallback(async (results: MultiSendResult[]) => {
@@ -702,6 +775,13 @@ export const UnifiedGiftSendDialog = ({
       const recipient = recipientsWithWallet[0];
       const btcAddr = recipient?.btcAddress;
       if (!btcAddr) { toast.error('Người nhận chưa có địa chỉ ví BTC'); return; }
+      const lockedSats = btcAmountStringToSats(amount);
+      if (!lockedSats) { toast.error('Số lượng BTC không hợp lệ, tối đa 8 chữ số thập phân'); return; }
+      // Khóa số tiền + người nhận: từ đây QR, quét khớp và ghi nhận
+      // cùng dùng một giá trị satoshi nguyên duy nhất.
+      setBtcLocked({ amount, sats: lockedSats, recipient: { ...recipient } });
+      setBtcRecordErrorTxid(null);
+      btcFinalizedTxidRef.current = null;
       const bip21Url = `bitcoin:${btcAddr}?amount=${amount}`;
       setBtcBip21Url(bip21Url);
       setBtcPollingEnabled(true);
@@ -914,8 +994,8 @@ export const UnifiedGiftSendDialog = ({
   const shortenAddr = (addr?: string | null) =>
     addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : 'Người nhận';
 
-  const buildCardData = (hash: string, recipient: ResolvedRecipient, parsedAmount: number): GiftCardData => ({
-    id: crypto.randomUUID(), amount, tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId), chainId: selectedChainId,
+  const buildCardData = (hash: string, recipient: ResolvedRecipient, parsedAmount: number, amountOverride?: string): GiftCardData => ({
+    id: crypto.randomUUID(), amount: amountOverride ?? amount, tokenSymbol: getGiftTokenLabel(selectedToken.symbol, selectedChainId), chainId: selectedChainId,
     senderUsername: senderProfile?.username || 'Người gửi',
     senderDisplayName: senderProfile?.display_name || senderProfile?.username || 'Người gửi',
     senderAvatarUrl: senderProfile?.avatar_url, senderId: senderUserId || undefined,
@@ -926,6 +1006,16 @@ export const UnifiedGiftSendDialog = ({
     recipientWalletAddress: recipient.walletAddress, message: customMessage, txHash: hash,
     lightScoreEarned: Math.floor(parsedAmount / 100), createdAt: new Date().toISOString(),
   });
+
+  // MetaMask đã phát sóng giao dịch BTC: đi đúng đường ghi nhận + ăn mừng
+  // như khi polling phát hiện giao dịch, chỉ khác là txid đã biết ngay.
+  const handleBtcMetaMaskTxid = (txid: string) => {
+    if (btcFinalizedTxidRef.current === txid) return;
+    btcFinalizedTxidRef.current = txid;
+    setBtcTxStep('confirming');
+    setBtcPollingEnabled(false);
+    void finalizeBtcGift(txid);
+  };
 
 
   const buildMultiCardData = (successResults: MultiSendResult[], allResults: MultiSendResult[], parsedAmount: number): GiftCardData => {
@@ -994,6 +1084,18 @@ export const UnifiedGiftSendDialog = ({
   }, [effectiveRecipients, selectedToken.symbol, t]);
 
   const showMainDialog = isOpen && flowStep !== 'celebration';
+
+  // Khi đang chờ thanh toán BTC, mọi thứ hiện trên bước xác nhận (số
+  // tiền, người nhận, panel QR/MetaMask) dùng bản đã khóa lúc hiện QR,
+  // không dùng giá trị đang sửa dở ở biểu mẫu.
+  const isBtcSigning = isBtcNetwork && btcTxStep === 'signing';
+  const confirmAmount = isBtcSigning && btcLocked ? btcLocked.amount : amount;
+  const confirmParsedAmountNum = isBtcSigning && btcLocked ? btcLocked.sats / 1e8 : parsedAmountNum;
+  const confirmRecipients = isBtcSigning && btcLocked ? [btcLocked.recipient] : recipientsWithWallet;
+  const confirmTotalAmount = isBtcSigning && btcLocked ? confirmParsedAmountNum : totalAmount;
+  const confirmTotalEstimatedUsd = isBtcSigning && btcLocked
+    ? confirmParsedAmountNum * (selectedTokenPrice || 0)
+    : totalEstimatedUsd;
 
   // ── Mobile UX: Watchdog reset nếu tx kẹt quá 90s (user bỏ ví, không quay lại) ──
   useEffect(() => {
@@ -1166,14 +1268,14 @@ export const UnifiedGiftSendDialog = ({
                 senderProfile={senderProfile}
                 address={address}
                 selectedToken={selectedToken}
-                amount={amount}
-                parsedAmountNum={parsedAmountNum}
-                totalAmount={totalAmount}
-                totalEstimatedUsd={totalEstimatedUsd}
+                amount={confirmAmount}
+                parsedAmountNum={confirmParsedAmountNum}
+                totalAmount={confirmTotalAmount}
+                totalEstimatedUsd={confirmTotalEstimatedUsd}
                 selectedTokenPrice={selectedTokenPrice}
                 isMultiMode={isMultiMode}
                 selectedChainId={selectedChainId}
-                recipientsWithWallet={recipientsWithWallet}
+                recipientsWithWallet={confirmRecipients}
                 customMessage={customMessage}
                 multiSendProgress={multiSendProgress}
                 isMultiSending={isMultiSending}
@@ -1186,7 +1288,7 @@ export const UnifiedGiftSendDialog = ({
                 scanUrl={scanUrl}
                 isSendDisabled={isSendDisabled}
                 onSend={handleSend}
-                onGoBack={() => !isInProgress && !isMultiSending && setFlowStep('form')}
+                onGoBack={() => !isInProgress && !isMultiSending && !isBtcSigning && setFlowStep('form')}
                 onClose={handleDialogClose}
                 onRecheckReceipt={recheckReceipt}
                 onCopyAddress={handleCopyAddress}
@@ -1203,10 +1305,10 @@ export const UnifiedGiftSendDialog = ({
                   toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
                 }}
                 onReopenWallet={reopenWalletApp}
-                isBtcSigning={isBtcNetwork && btcTxStep === 'signing'}
+                isBtcSigning={isBtcSigning}
                 btcBip21Url={btcBip21Url}
-                btcRecipientAddress={btcRecipientAddr || ''}
-                btcAmount={amount}
+                btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}
+                btcAmount={btcLocked?.amount ?? amount}
                 btcPollingStatus={btcPolling.status}
                 btcTxid={btcPolling.txid}
                 btcManualConfirmEnabled={btcManualConfirm.data === true}
@@ -1218,6 +1320,17 @@ export const UnifiedGiftSendDialog = ({
                 onBtcCancelPolling={() => {
                   setBtcPollingEnabled(false);
                   setBtcTxStep('idle');
+                  setBtcLocked(null);
+                  setBtcRecordErrorTxid(null);
+                  setBtcBip21Url('');
+                }}
+                onBtcMetaMaskTxid={handleBtcMetaMaskTxid}
+                onBtcRescan={() => { setBtcPollingEnabled(true); btcPolling.retry(); }}
+                btcRecordErrorTxid={btcRecordErrorTxid}
+                onBtcRecordRetry={() => {
+                  if (!btcRecordErrorTxid) return;
+                  btcFinalizedTxidRef.current = btcRecordErrorTxid;
+                  void finalizeBtcGift(btcRecordErrorTxid);
                 }}
               />
               </>

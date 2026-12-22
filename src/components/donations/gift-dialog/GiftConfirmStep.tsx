@@ -63,11 +63,18 @@ export interface GiftConfirmStepProps {
   btcBip21Url?: string;
   btcRecipientAddress?: string;
   btcAmount?: string;
-  btcPollingStatus?: 'idle' | 'polling' | 'found' | 'timeout';
+  btcPollingStatus?: 'idle' | 'polling' | 'found' | 'timeout' | 'error';
+  onBtcRescan?: () => void;
   btcTxid?: string | null;
   onBtcMarkManualSend?: () => void;
   btcManualConfirmEnabled?: boolean;
   onBtcCancelPolling?: () => void;
+  /** MetaMask đã phát sóng giao dịch BTC: txid để ghi nhận ngay. */
+  onBtcMetaMaskTxid?: (txid: string) => void;
+  /** Đã phát hiện giao dịch BTC nhưng ghi nhận thất bại: txid đã trả. */
+  btcRecordErrorTxid?: string | null;
+  /** Thử ghi nhận lại giao dịch trên (không gửi lại tiền). */
+  onBtcRecordRetry?: () => void;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -249,6 +256,10 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           pollingStatus={props.btcPollingStatus || 'idle'}
           txid={props.btcTxid || null}
           onCancel={props.onBtcCancelPolling || (() => {})}
+          onRescan={props.onBtcRescan}
+          onMetaMaskTxid={props.onBtcMetaMaskTxid}
+          recordErrorTxid={props.btcRecordErrorTxid}
+          onRecordRetry={props.onBtcRecordRetry}
         />
       )}
 
@@ -274,12 +285,19 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
       {/* Actions — sticky bottom để luôn hiển thị trên mobile dù nội dung dài */}
       <div className="sticky bottom-0 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t z-10 space-y-2">
         {props.isBtcSigning ? (
-          // BTC native: BtcWalletPanel ở trên đã có nút Huỷ.
-          // Chỉ giữ nút Quay lại để tránh rối UI (vòng #19: bỏ nút Đóng và nút "Tôi đã gửi xong").
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={onGoBack} className="flex-1 gap-2">
-              <ArrowLeft className="w-4 h-4" />{t('goBackLabel')}
-            </Button>
+          // BTC native: số tiền + người nhận đã khóa khi hiện QR.
+          // Khóa nút Quay lại trong lúc chờ thanh toán: quay lại sửa số
+          // tiền rồi gửi bằng MetaMask/QR sẽ trả khác số đã khóa và đã
+          // ghi nhận. Muốn đổi thì bấm Huỷ trong panel trước.
+          <div className="space-y-2">
+            <div className="flex gap-3">
+              <Button variant="outline" onClick={onGoBack} className="flex-1 gap-2" disabled>
+                <ArrowLeft className="w-4 h-4" />{t('goBackLabel')}
+              </Button>
+            </div>
+            <p className="text-[11px] text-center text-muted-foreground">
+              {t('btcSigningLockedNote')}
+            </p>
           </div>
         ) : (
           <>

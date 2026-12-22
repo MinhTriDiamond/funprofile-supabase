@@ -5,19 +5,37 @@
  * input", RC1). Dùng BIP-322 (không dùng bitcoinjs-message kiểu cũ, chỉ hỗ trợ P2PKH) vì hệ
  * thống có cả địa chỉ SegWit (bc1q...) và Taproot (bc1p...).
  *
- * KHÔNG đụng profiles.btc_address hay bất kỳ bảng dữ liệu sản xuất nào — chỉ ghi vào
- * btc_address_ownership_history qua claim_btc_ownership() (Phase 1, xem migration
- * 20260823124512). Wiring vào luồng đổi ví thật là việc của Phase 3.
+ * Bộ xác thực chữ ký là bản tự viết trong _shared/bip322Verify.ts (vòng #23): bản cũ dùng
+ * npm:bip322-js@4.0.0 ném lỗi trên mọi chữ ký nên chưa từng xác thực thành công.
+ *
+ * Verify tầng 2 ghi lịch sử sở hữu qua claim_btc_ownership() và gắn
+ * profiles.btc_address + mức 2. EvM bind tầng 1 gắn địa chỉ + mức 1.
  *
  * actions:
  *   { action: 'challenge', address }              → { nonce, message, expires_at }
- *   { action: 'verify', address, nonce, signature } → { success, ownership }
+ *   { action: 'verify', address, nonce, signature } → { success, ownership, level: 2 }
+ *   { action: 'evm_bind', address, nonce, evmSignature, evmAddress }
+ *       → { success, level: 1 }
+ *
+ * Xác thực hai tầng (Trí duyệt 21/12/2026, vòng #23): MetaMask tiện ích
+ * ký Bitcoin lỗi "Keyring not found" phía MetaMask, nên:
+ *   - Tầng 1 (evm_bind): địa chỉ lấy từ phiên kết nối ví Bitcoin, user ký
+ *     tuyên bố bằng ví EVM trên profile (personal_sign). Máy chủ khôi phục
+ *     người ký, đối chiếu ví EVM công khai của profile, một địa chỉ Bitcoin
+ *     chỉ thuộc một profile (khai trước giữ quyền).
+ *   - Tầng 2 (verify): ký bằng chính ví Bitcoin, bằng chứng tuyệt đối.
+ *     Ghi đè khai nhận tầng 1 của profile khác (chuyển địa chỉ, ghi nhật
+ *     ký); profile khác đã ở tầng 2 thì từ chối.
+ * profiles.btc_verification_level: 0 chưa gắn, 1 tầng 1, 2 tầng 2.
+ * Ghi profiles qua service_role nên qua được trigger khóa địa chỉ BTC.
  *
  * Auth: bắt buộc đăng nhập (requireUser) — khác wallet_challenges (EVM login, ẩn danh),
  * đây là luồng "chứng minh sở hữu địa chỉ cho tài khoản đang có".
  */
 import { corsHeaders, json, createAdminClient, requireUser, normalizeError } from "../_shared/httpAuth.ts";
-import { Verifier } from "npm:bip322-js@4.0.0";
+import { verifyBip322Signature } from "../_shared/bip322Verify.ts";
+import { secp256k1 } from "npm:@noble/curves@1.9.1/secp256k1";
+import { keccak_256 } from "npm:@noble/hashes@1.8.0/sha3";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 phút, cùng TTL với wagmi challenge (EVM) đã có.
 const RATE_WINDOW_MS = 60 * 1000;
@@ -72,6 +90,98 @@ function randomNonce(): string {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+/**
+ * Nhận challenge nguyên tử (UPDATE ... WHERE used_at IS NULL RETURNING),
+ * kiểm tra đúng user và đúng địa chỉ. Trả { challenge } hoặc { error, status }.
+ */
+async function claimChallenge(
+  admin: AdminClient,
+  userId: string,
+  nonce: string,
+  address: string,
+): Promise<{ challenge?: Record<string, unknown>; error?: string; status?: number }> {
+  const { data: claimedRows, error: challengeError } = await admin
+    .from("btc_ownership_challenges")
+    .update({ used_at: new Date().toISOString() })
+    .eq("nonce", nonce)
+    .is("used_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("*");
+
+  const challenge = claimedRows?.[0];
+  if (challengeError || !challenge) {
+    return { error: "Invalid or expired nonce. Please request a new challenge.", status: 401 };
+  }
+  if (challenge.user_id !== userId) {
+    console.warn(`[btc-ownership-verify] nonce/user mismatch: challenge.user=${challenge.user_id} caller=${userId}`);
+    return { error: "Nonce không thuộc phiên đăng nhập này", status: 401 };
+  }
+  if (challenge.address !== address) {
+    console.warn(`[btc-ownership-verify] nonce/address mismatch: challenge.address=${challenge.address} body.address=${address}`);
+    return { error: "Địa chỉ không khớp challenge đã cấp", status: 401 };
+  }
+  return { challenge };
+}
+
+/**
+ * Khôi phục địa chỉ EVM người ký personal_sign (EIP-191).
+ * Trả địa chỉ lowercase hoặc null nếu chữ ký không hợp lệ. Không ném lỗi.
+ */
+function recoverEvmSigner(message: string, signatureHex: string): string | null {
+  try {
+    const clean = signatureHex.trim().replace(/^0x/i, "");
+    if (!/^[0-9a-fA-F]{130}$/.test(clean)) return null;
+    const raw = new Uint8Array(65);
+    for (let i = 0; i < 65; i++) raw[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    let v = raw[64];
+    if (v >= 27) v -= 27;
+    if (v !== 0 && v !== 1) return null;
+    const messageBytes = new TextEncoder().encode(message);
+    const prefix = new TextEncoder().encode(
+      `\x19Ethereum Signed Message:\n${messageBytes.length}`,
+    );
+    const prefixed = new Uint8Array(prefix.length + messageBytes.length);
+    prefixed.set(prefix);
+    prefixed.set(messageBytes, prefix.length);
+    const hash = keccak_256(prefixed);
+    const point = secp256k1.Signature.fromCompact(raw.slice(0, 64))
+      .addRecoveryBit(v)
+      .recoverPublicKey(hash);
+    const pub = point.toRawBytes(false);
+    const digest = keccak_256(pub.slice(1));
+    return "0x" + Array.from(digest.slice(12))
+      .map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
+interface AddressHolder {
+  id: string;
+  btc_address: string | null;
+  btc_verification_level: number | null;
+}
+
+/** Các profile khác đang giữ địa chỉ này (so khớp không phân biệt hoa thường). */
+async function findOtherHolders(
+  admin: AdminClient,
+  address: string,
+  userId: string,
+): Promise<AddressHolder[]> {
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, btc_address, btc_verification_level")
+    .ilike("btc_address", address)
+    .neq("id", userId);
+  if (error) {
+    console.error("[btc-ownership-verify] holder lookup error:", error);
+    throw new Error("Failed to check address ownership");
+  }
+  return (data ?? []) as AddressHolder[];
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -104,7 +214,8 @@ Deno.serve(async (req) => {
       const issuedAt = new Date();
       const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
       const message = [
-        "FUN Profile — Xác thực sở hữu địa chỉ BTC",
+        // ASCII thuần: một số ví (MetaMask) từ chối ký nội dung có dấu.
+        "FUN Profile - Verify BTC address ownership",
         `Address: ${address}`,
         `Account: ${user.id}`,
         `Nonce: ${nonce}`,
@@ -142,39 +253,15 @@ Deno.serve(async (req) => {
       }
       const address = btcNormalizeAddress(rawAddress);
 
-      // Nonce: 1 lần dùng, chưa hết hạn, đúng user, đúng address (cùng bài học sso-web3-auth).
-      //
-      // UPDATE ... WHERE used_at IS NULL ... RETURNING nguyên tử — KHÔNG tách SELECT rồi
-      // UPDATE riêng. Với SELECT-rồi-UPDATE, 2 request đồng thời cùng nonce đều có thể pass
-      // qua SELECT (used_at vẫn NULL ở cả 2 lần đọc) trước khi request nào kịp UPDATE — race
-      // condition cho phép dùng 1 nonce 2 lần. UPDATE ... RETURNING dựa vào row lock của
-      // chính Postgres: request thứ 2 phải đợi request thứ 1 commit, rồi thấy used_at đã khác
-      // NULL nên WHERE không khớp, trả về 0 dòng — không có khoảng hở giữa đọc và ghi.
-      const { data: claimedRows, error: challengeError } = await admin
-        .from("btc_ownership_challenges")
-        .update({ used_at: new Date().toISOString() })
-        .eq("nonce", nonce)
-        .is("used_at", null)
-        .gt("expires_at", new Date().toISOString())
-        .select("*");
-
-      const challenge = claimedRows?.[0];
-      if (challengeError || !challenge) {
-        return json({ error: "Invalid or expired nonce. Please request a new challenge." }, 401);
+      const claimed = await claimChallenge(admin, user.id, nonce, address);
+      if (!claimed.challenge) {
+        return json({ error: claimed.error }, claimed.status ?? 401);
       }
-
-      if (challenge.user_id !== user.id) {
-        console.warn(`[btc-ownership-verify] nonce/user mismatch: challenge.user=${challenge.user_id} caller=${user.id}`);
-        return json({ error: "Nonce không thuộc phiên đăng nhập này" }, 401);
-      }
-      if (challenge.address !== address) {
-        console.warn(`[btc-ownership-verify] nonce/address mismatch: challenge.address=${challenge.address} body.address=${address}`);
-        return json({ error: "Địa chỉ không khớp challenge đã cấp" }, 401);
-      }
+      const challenge = claimed.challenge as { id: string; message: string };
 
       let signatureValid = false;
       try {
-        signatureValid = Verifier.verifySignature(address, challenge.message, signature);
+        signatureValid = verifyBip322Signature(address, challenge.message, signature);
       } catch (e) {
         console.warn(`[btc-ownership-verify] BIP-322 verify threw for address=${address}:`, normalizeError(e).message);
         signatureValid = false;
@@ -188,6 +275,15 @@ Deno.serve(async (req) => {
           ip_address: ipAddress,
         });
         return json({ error: "Invalid signature" }, 401);
+      }
+
+      // Tầng 2 là bằng chứng tuyệt đối: ghi đè khai nhận tầng 1 của profile
+      // khác, nhưng không ghi đè profile khác đã đạt tầng 2.
+      const otherHolders = await findOtherHolders(admin, address, user.id);
+      if (otherHolders.some((h) => (h.btc_verification_level ?? 0) >= 2)) {
+        return json({
+          error: "Địa chỉ Bitcoin này đã được xác thực sở hữu bởi một tài khoản khác.",
+        }, 409);
       }
 
       const { data: ownership, error: claimError } = await admin.rpc("claim_btc_ownership", {
@@ -204,14 +300,126 @@ Deno.serve(async (req) => {
         return json({ error: "Failed to record ownership" }, 500);
       }
 
+      for (const holder of otherHolders) {
+        await admin.from("profiles")
+          .update({ btc_address: null, btc_verification_level: 0 })
+          .eq("id", holder.id);
+        await admin.from("account_activity_logs").insert({
+          user_id: holder.id,
+          action: "btc_ownership_transferred",
+          details: { address, to_user_id: user.id, from_level: holder.btc_verification_level ?? 1 },
+          ip_address: ipAddress,
+        });
+      }
+
+      const { error: profileError } = await admin.from("profiles")
+        .update({ btc_address: address, btc_verification_level: 2 })
+        .eq("id", user.id);
+      if (profileError) {
+        console.error("[btc-ownership-verify] profile level 2 update error:", profileError);
+        return json({ error: "Failed to attach verified address" }, 500);
+      }
+
       await admin.from("account_activity_logs").insert({
         user_id: user.id,
         action: "btc_ownership_verify_succeeded",
-        details: { address },
+        details: { address, level: 2 },
         ip_address: ipAddress,
       });
 
-      return json({ success: true, ownership });
+      return json({ success: true, ownership, level: 2 });
+    }
+
+    if (action === "evm_bind") {
+      const rawAddress: string | undefined = body.address;
+      const nonce: string | undefined = body.nonce;
+      const evmSignature: string | undefined = body.evmSignature;
+      const evmAddress: string | undefined = body.evmAddress;
+      if (!rawAddress || !nonce || !evmSignature || !evmAddress) {
+        return json({ error: "address, nonce, evmSignature, evmAddress required" }, 400);
+      }
+      if (!(await checkRateLimit(admin, `btc_ownership_verify:${user.id}`, VERIFY_RATE_LIMIT))) {
+        return json({ error: "Too many requests" }, 429);
+      }
+      const address = btcNormalizeAddress(rawAddress);
+      if (!SUPPORTED_ADDRESS_RE.test(address)) {
+        return json({ error: "Định dạng địa chỉ BTC không hợp lệ" }, 400);
+      }
+
+      const claimed = await claimChallenge(admin, user.id, nonce, address);
+      if (!claimed.challenge) {
+        return json({ error: claimed.error }, claimed.status ?? 401);
+      }
+      const challenge = claimed.challenge as { id: string; message: string };
+
+      const signer = recoverEvmSigner(challenge.message, evmSignature);
+      if (!signer || signer !== evmAddress.trim().toLowerCase()) {
+        await admin.from("account_activity_logs").insert({
+          user_id: user.id,
+          action: "btc_ownership_evm_bind_failed",
+          details: { address, reason: "evm_signature_invalid" },
+          ip_address: ipAddress,
+        });
+        return json({ error: "Chữ ký ví EVM không hợp lệ" }, 401);
+      }
+
+      const { data: profile, error: profileFetchError } = await admin
+        .from("profiles")
+        .select("public_wallet_address, wallet_address, btc_address, btc_verification_level")
+        .eq("id", user.id)
+        .single();
+      if (profileFetchError || !profile) {
+        console.error("[btc-ownership-verify] profile fetch error:", profileFetchError);
+        return json({ error: "Failed to load profile" }, 500);
+      }
+
+      const profileEvm = (profile.public_wallet_address || profile.wallet_address || "")
+        .trim().toLowerCase();
+      if (!profileEvm) {
+        return json({
+          error: "Hồ sơ chưa có địa chỉ ví EVM công khai. Hãy gắn ví EVM vào hồ sơ trước nhé.",
+        }, 400);
+      }
+      if (signer !== profileEvm) {
+        await admin.from("account_activity_logs").insert({
+          user_id: user.id,
+          action: "btc_ownership_evm_bind_failed",
+          details: { address, reason: "evm_signer_mismatch" },
+          ip_address: ipAddress,
+        });
+        return json({
+          error: "Ví EVM vừa ký không khớp ví EVM trên hồ sơ. Hãy chuyển MetaMask sang đúng tài khoản ví trên hồ sơ rồi thử lại nhé.",
+        }, 401);
+      }
+
+      // Một địa chỉ Bitcoin chỉ thuộc một profile: khai trước giữ quyền.
+      const otherHolders = await findOtherHolders(admin, address, user.id);
+      if (otherHolders.length > 0) {
+        return json({
+          error: "Địa chỉ Bitcoin này đã gắn với một tài khoản khác. Nếu đây là ví của bạn, hãy ký bằng chính ví Bitcoin để xác thực sở hữu nhé.",
+        }, 409);
+      }
+
+      const currentLevel = profile.btc_verification_level ?? 0;
+      const sameAddress = (profile.btc_address ?? "").toLowerCase() === address.toLowerCase();
+      const nextLevel = sameAddress && currentLevel >= 2 ? 2 : 1;
+
+      const { error: updateError } = await admin.from("profiles")
+        .update({ btc_address: address, btc_verification_level: nextLevel })
+        .eq("id", user.id);
+      if (updateError) {
+        console.error("[btc-ownership-verify] evm_bind profile update error:", updateError);
+        return json({ error: "Failed to attach address" }, 500);
+      }
+
+      await admin.from("account_activity_logs").insert({
+        user_id: user.id,
+        action: "btc_ownership_evm_bound",
+        details: { address, evm_address: signer, level: nextLevel },
+        ip_address: ipAddress,
+      });
+
+      return json({ success: true, level: nextLevel });
     }
 
     return json({ error: "Unknown action" }, 400);

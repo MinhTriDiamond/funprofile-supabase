@@ -1,36 +1,59 @@
 /**
- * BtcWalletPanel — Panel hướng dẫn gửi BTC native
- * Desktop: ưu tiên QR + copy (KHÔNG auto deep-link để tránh MetaMask cướp protocol).
+ * BtcWalletPanel — Panel gửi BTC native
+ * Desktop có MetaMask Bitcoin: nút "Gửi bằng MetaMask" (ví tự ký và phát sóng),
+ * QR + copy vẫn giữ làm đường dự phòng (KHÔNG auto deep-link để tránh cướp protocol).
  * Mobile: có nút "Mở ví BTC" deep-link `bitcoin:` cho ví native (Trust/Bitget/Xverse).
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
-import { Copy, ExternalLink, Loader2, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { Copy, ExternalLink, Loader2, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toast } from 'sonner';
-import { detectBtcAddressType } from "@/lib/btc/addressNormalize";
+import { detectMetaMaskBitcoin, sendBtcWithMetaMask, MetaMaskSendError } from '@/lib/btc/metamaskBitcoin';
+import { useLanguage } from '@/i18n/LanguageContext';
+
+/**
+ * Công tắc nút "Gửi bằng MetaMask" - vòng #23 lớp 1:
+ * mã gửi đã rà soát đúng chuẩn sats-connect sendTransfer (satoshi nguyên).
+ * Lần test 21/12/2026 thất bại nhiều khả năng do số dư ví không đủ
+ * (khoảng 885 satoshi so với món test 2.000 satoshi), chưa chứng minh nút hỏng.
+ * Test preview 22/12/2026 đạt cả hai đường: sao chép địa chỉ
+ * 0,00002 BTC và nút gửi MetaMask 0,000025 BTC đều ghi nhận pending,
+ * nút nhanh hơn sao chép. Nút chính thức bật trên production từ
+ * vòng #23 lớp 1.
+ * Host preview của Cloudflare Pages có dạng
+ * <8 ký tự hex>.funprofile-supabase.pages.dev; host production
+ * funprofile-supabase.pages.dev (không có nhãn hash) KHÔNG được khớp,
+ * nên không dùng endsWith('.pages.dev').
+ */
+const ENABLE_METAMASK_BTC_SEND_PRODUCTION = true;
+const PREVIEW_HOST_PATTERN = /^[0-9a-f]{8}\.funprofile-supabase\.pages\.dev$/;
+const IS_PREVIEW_HOST =
+  typeof window !== 'undefined' && PREVIEW_HOST_PATTERN.test(window.location.hostname);
+const ENABLE_METAMASK_BTC_SEND = ENABLE_METAMASK_BTC_SEND_PRODUCTION || IS_PREVIEW_HOST;
 
 interface BtcWalletPanelProps {
   bip21Url: string;
   recipientAddress: string;
   amount: string;
-  pollingStatus: 'idle' | 'polling' | 'found' | 'timeout';
+  pollingStatus: 'idle' | 'polling' | 'found' | 'timeout' | 'error';
+  /** Quét lại ngay khi lỗi phát hiện hoặc hết hạn: đặt lại đồng hồ quét. */
+  onRescan?: () => void;
   txid: string | null;
   onCancel: () => void;
-}
-
-function detectAddressKind(addr: string): { label: string; isNative: boolean } {
-  // Không lowercase địa chỉ: legacy Base58 case-SENSITIVE. Chỉ so prefix case-insensitive.
-  switch (detectBtcAddressType(addr)) {
-    case 'p2tr': return { label: 'Taproot (bc1p…)', isNative: true };
-    case 'p2wpkh': return { label: 'SegWit (bc1q…)', isNative: true };
-    case 'segwit': return { label: 'SegWit (bc1…)', isNative: true };
-    case 'p2sh': return { label: 'P2SH (3…)', isNative: true };
-    case 'p2pkh': return { label: 'Legacy (1…)', isNative: true };
-    default: return { label: 'BTC', isNative: false };
-  }
+  /** MetaMask đã phát sóng giao dịch: báo txid lên hộp tặng quà để ghi nhận ngay. */
+  onMetaMaskTxid?: (txid: string) => void;
+  /**
+   * Giao dịch đã phát hiện nhưng ghi nhận thất bại: txid của giao dịch
+   * đã trả. Khi có giá trị này panel ẩn toàn bộ hành động gửi (QR,
+   * MetaMask, mở ví, sao chép) để tránh trả lần hai, chỉ hiện txid và
+   * nút thử ghi nhận lại.
+   */
+  recordErrorTxid?: string | null;
+  /** Thử ghi nhận lại giao dịch recordErrorTxid (không gửi lại tiền). */
+  onRecordRetry?: () => void;
 }
 
 export function BtcWalletPanel({
@@ -40,16 +63,50 @@ export function BtcWalletPanel({
   pollingStatus,
   txid,
   onCancel,
+  onRescan,
+  onMetaMaskTxid,
+  recordErrorTxid,
+  onRecordRetry,
 }: BtcWalletPanelProps) {
+  const { t } = useLanguage();
   const isMobile = useMemo(
     () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent),
     [],
   );
-  const kind = useMemo(() => detectAddressKind(recipientAddress), [recipientAddress]);
+  const [metaMaskAvailable, setMetaMaskAvailable] = useState(false);
+  const [metaMaskSending, setMetaMaskSending] = useState(false);
+  const [metaMaskError, setMetaMaskError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ENABLE_METAMASK_BTC_SEND || isMobile) return;
+    let cancelled = false;
+    detectMetaMaskBitcoin().then((available) => {
+      if (!cancelled) setMetaMaskAvailable(available);
+    }).catch(() => { /* không dò được thì giữ đường QR/copy */ });
+    return () => { cancelled = true; };
+  }, [isMobile]);
+
+  const handleSendWithMetaMask = async () => {
+    if (metaMaskSending) return;
+    setMetaMaskSending(true);
+    setMetaMaskError(null);
+    try {
+      const { txid: sentTxid } = await sendBtcWithMetaMask({ recipientAddress, amountBtc: amount });
+      toast.success(t('btcPanelMetaMaskSent'));
+      onMetaMaskTxid?.(sentTxid);
+    } catch (err) {
+      const message = err instanceof MetaMaskSendError
+        ? err.message
+        : t('btcPanelMetaMaskFailed');
+      setMetaMaskError(message);
+    } finally {
+      setMetaMaskSending(false);
+    }
+  };
 
   const handleCopy = (text: string, label: string) => {
     copyToClipboard(text);
-    toast.success(`Đã sao chép ${label}`);
+    toast.success(`${t('btcPanelCopied')} ${label}`);
   };
 
   const handleTryOpenWallet = () => {
@@ -58,16 +115,42 @@ export function BtcWalletPanel({
     // Nếu sau 900ms vẫn ở trang → không có app ví BTC → gợi ý cài
     setTimeout(() => {
       if (document.visibilityState === 'visible' && Date.now() - before < 1500) {
-        toast.info('Chưa thấy ví BTC native. Hãy cài Trust Wallet, Bitget hoặc Xverse rồi thử lại.');
+        toast.info(t('btcPanelNoNativeWallet'));
       }
     }, 900);
   };
+
+  // Đã trả tiền, chỉ lỗi ghi nhận: tuyệt đối không hiện lại QR/nút gửi
+  // (trả lần hai), chỉ hiện txid đã trả và nút thử ghi nhận lại.
+  if (recordErrorTxid) {
+    return (
+      <div className="text-center space-y-3 py-4">
+        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+        <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
+        <a
+          href={`https://mempool.space/tx/${recordErrorTxid}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-mono text-primary hover:underline flex items-center justify-center gap-1"
+        >
+          {recordErrorTxid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
+        </a>
+        <p className="text-xs text-red-700">{t('btcRecordFailed')}</p>
+        <p className="text-xs font-medium text-amber-700">{t('btcRecordDoNotResend')}</p>
+        {onRecordRetry && (
+          <Button size="sm" className="w-full" onClick={onRecordRetry}>
+            {t('btcRecordRetry')}
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (pollingStatus === 'found') {
     return (
       <div className="text-center space-y-3 py-4">
         <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-        <p className="text-sm font-semibold text-emerald-700">Đã phát hiện giao dịch BTC!</p>
+        <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
         {txid && !txid.startsWith('btc-manual') && (
           <a
             href={`https://mempool.space/tx/${txid}`}
@@ -84,15 +167,26 @@ export function BtcWalletPanel({
 
   return (
     <div className="space-y-3 py-2">
-      {/* Cảnh báo MetaMask không hỗ trợ BTC native */}
-      {kind.isNative && (
-        <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-amber-800 leading-snug">
-            Địa chỉ <span className="font-mono">{kind.label}</span> là BTC native.
-            <b> MetaMask không gửi được</b> — hãy dùng ví Bitcoin native
-            (Trust, Bitget, Xverse, Muun…) hoặc gửi <b>BTCB</b> trên mạng BSC.
+      {/* Gửi bằng MetaMask (desktop): đường chính khi ví sẵn sàng */}
+      {ENABLE_METAMASK_BTC_SEND && !isMobile && metaMaskAvailable && (
+        <div className="space-y-1.5">
+          <Button
+            size="sm"
+            className="w-full gap-1.5"
+            onClick={handleSendWithMetaMask}
+            disabled={metaMaskSending}
+          >
+            {metaMaskSending
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : <Wallet className="w-4 h-4" />}
+            {metaMaskSending ? t('btcPanelMetaMaskWaiting') : t('btcPanelMetaMaskSend').replace('{amount}', amount)}
+          </Button>
+          <p className="text-[11px] text-center text-muted-foreground">
+            {t('btcPanelMetaMaskNote')}
           </p>
+          {metaMaskError && (
+            <p className="text-[11px] text-center text-destructive">{metaMaskError}</p>
+          )}
         </div>
       )}
 
@@ -110,28 +204,26 @@ export function BtcWalletPanel({
       </div>
 
       <p className="text-xs text-center text-amber-700 font-medium">
-        {isMobile
-          ? 'Quét QR hoặc nhấn "Mở ví BTC" bên dưới'
-          : 'Quét QR bằng ví BTC trên điện thoại (Trust, Bitget, Xverse, Muun…)'}
+        {isMobile ? t('btcPanelScanQrMobile') : t('btcPanelScanQrDesktop')}
       </p>
 
       {/* Address + Amount copy */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 border">
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-muted-foreground mb-0.5">Địa chỉ nhận</p>
+            <p className="text-[10px] text-muted-foreground mb-0.5">{t('btcPanelRecipientAddress')}</p>
             <p className="text-xs font-mono break-all">{recipientAddress}</p>
           </div>
-          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => handleCopy(recipientAddress, 'địa chỉ')}>
+          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => handleCopy(recipientAddress, t('btcPanelRecipientAddress'))}>
             <Copy className="w-3.5 h-3.5" />
           </Button>
         </div>
         <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 border">
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-muted-foreground mb-0.5">Số lượng</p>
+            <p className="text-[10px] text-muted-foreground mb-0.5">{t('btcPanelAmount')}</p>
             <p className="text-xs font-mono">{amount} BTC</p>
           </div>
-          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => handleCopy(amount, 'số lượng')}>
+          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => handleCopy(amount, t('btcPanelAmount'))}>
             <Copy className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -142,7 +234,7 @@ export function BtcWalletPanel({
         {isMobile && (
           <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={handleTryOpenWallet}>
             <ExternalLink className="w-3.5 h-3.5" />
-            Mở ví BTC
+            {t('btcPanelOpenWallet')}
           </Button>
         )}
         <Button
@@ -152,25 +244,24 @@ export function BtcWalletPanel({
           onClick={() => handleCopy(bip21Url, 'BIP21 URL')}
         >
           <Copy className="w-3.5 h-3.5" />
-          Copy link
+          {t('btcPanelCopyLink')}
         </Button>
         {!isMobile && (
           <Button
             variant="outline"
             size="sm"
             className="flex-1 gap-1.5"
-            onClick={() => handleCopy(recipientAddress, 'địa chỉ')}
+            onClick={() => handleCopy(recipientAddress, t('btcPanelRecipientAddress'))}
           >
             <Copy className="w-3.5 h-3.5" />
-            Copy địa chỉ
+            {t('btcPanelCopyAddress')}
           </Button>
         )}
       </div>
 
       {/* Wallet compatibility note - mobile only */}
       <div className="sm:hidden space-y-1 p-2 rounded-lg bg-muted/50 border text-[10px]">
-        <p className="text-emerald-700">✅ Trust Wallet, Bitget Wallet, Xverse: Hỗ trợ BTC native</p>
-        <p className="text-amber-700">⚠️ MetaMask mobile: Dùng BTCB (mạng BSC) để giao dịch</p>
+        <p className="text-emerald-700">✅ {t('btcPanelWalletSupport')}</p>
       </div>
 
       {/* Polling status */}
@@ -178,20 +269,39 @@ export function BtcWalletPanel({
         {pollingStatus === 'polling' && (
           <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 w-full justify-center">
             <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
-            <span className="text-xs text-amber-700 font-medium">Đang chờ giao dịch trên blockchain...</span>
+            <span className="text-xs text-amber-700 font-medium">{t('btcPanelWaiting')}</span>
           </div>
         )}
         {pollingStatus === 'timeout' && (
           <div className="text-center space-y-2 w-full">
             <div className="flex items-center justify-center gap-2">
               <Clock className="w-4 h-4 text-amber-500" />
-              <span className="text-xs text-amber-700">Chưa phát hiện giao dịch sau 20 phút</span>
+              <span className="text-xs text-amber-700">{t('btcPanelTimeout')}</span>
             </div>
             <div className="flex gap-2">
+              {onRescan && (
+                <Button size="sm" className="flex-1" onClick={onRescan}>
+                  {t('btcPanelRescan')}
+                </Button>
+              )}
               <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
-                Hủy
+                {t('btcPanelCancel')}
               </Button>
             </div>
+          </div>
+        )}
+
+        {pollingStatus === 'error' && (
+          <div className="space-y-2 w-full">
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-red-50 border border-red-200 w-full justify-center">
+              <Clock className="w-4 h-4 text-red-500" />
+              <span className="text-xs text-red-700 font-medium">{t('btcPanelDetectError')}</span>
+            </div>
+            {onRescan && (
+              <Button size="sm" className="w-full" onClick={onRescan}>
+                {t('btcPanelRescan')}
+              </Button>
+            )}
           </div>
         )}
 
@@ -199,7 +309,7 @@ export function BtcWalletPanel({
         {pollingStatus !== 'timeout' && (
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
-              Huỷ
+              {t('btcPanelCancel')}
             </Button>
           </div>
         )}
