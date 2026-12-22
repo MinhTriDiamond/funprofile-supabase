@@ -1,3 +1,7 @@
+## 2026-12-22 tối — ĐÃ XONG: ô liên kết dán link trực tiếp + nút chỉnh sửa điện thoại
+- PR #276 đã gộp, merge b8ffd52. Ô chưa gắn link nhấp vào hiện ô dán link, lưu rồi mới hiện cây bút; nút Chỉnh sửa trang cá nhân trên điện thoại bấm được.
+- Nhánh còn lại nhờ bé Trí xoá: fix/aivan-link-paste-direct, docs/aivan-link-result
+
 ## 2026-12-22 tối — ĐANG LÀM: ô liên kết nhấp vào dán link luôn
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: ô liên kết chưa gắn link nhấp vào hiện ô dán link luôn; lưu rồi mới hiện cây bút chỉnh sửa
