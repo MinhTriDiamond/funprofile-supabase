@@ -202,7 +202,7 @@ export const DonationSuccessCard = ({
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-full h-auto block"
+                className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.12)' }}
               />
               <div className="absolute inset-x-0 top-[31%] sm:top-[35%] text-center px-3">
