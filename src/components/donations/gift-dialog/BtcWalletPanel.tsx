@@ -164,6 +164,20 @@ export function BtcWalletPanel({
     }, 900);
   };
 
+  // Phiếu máy chủ đã confirmed / credited là món quà đã ghi nhận thật:
+  // trạng thái này thắng mọi lỗi ghi nhận cũ, không bao giờ hiện lỗi đỏ
+  // giả hay nút thử ghi lại. Nút thử lại chỉ cho lỗi thật chưa phân bổ.
+  const intentDone = intentStatus === 'confirmed' || intentStatus === 'credited';
+  if (intentDone) {
+    return (
+      <div className="text-center space-y-3 py-4">
+        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+        <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
+        <BtcIntentStatusLine intentStatus={intentStatus} />
+      </div>
+    );
+  }
+
   // Đã trả tiền, chỉ lỗi ghi nhận: tuyệt đối không hiện lại QR/nút gửi
   // (trả lần hai), chỉ hiện txid đã trả và nút thử ghi nhận lại.
   if (recordErrorTxid) {
