@@ -19,15 +19,16 @@ import { useLanguage } from '@/i18n/LanguageContext';
  * mã gửi đã rà soát đúng chuẩn sats-connect sendTransfer (satoshi nguyên).
  * Lần test 21/12/2026 thất bại nhiều khả năng do số dư ví không đủ
  * (khoảng 885 satoshi so với món test 2.000 satoshi), chưa chứng minh nút hỏng.
- * Vì vậy nút CHỈ hiện trên bản preview để Trí test lại với số dư đủ;
- * production fun.rich vẫn ẩn cho tới khi test preview đạt và đổi
- * ENABLE_METAMASK_BTC_SEND_PRODUCTION thành true.
+ * Test preview 22/12/2026 đạt cả hai đường: sao chép địa chỉ
+ * 0,00002 BTC và nút gửi MetaMask 0,000025 BTC đều ghi nhận pending,
+ * nút nhanh hơn sao chép. Nút chính thức bật trên production từ
+ * vòng #23 lớp 1.
  * Host preview của Cloudflare Pages có dạng
  * <8 ký tự hex>.funprofile-supabase.pages.dev; host production
  * funprofile-supabase.pages.dev (không có nhãn hash) KHÔNG được khớp,
  * nên không dùng endsWith('.pages.dev').
  */
-const ENABLE_METAMASK_BTC_SEND_PRODUCTION = false;
+const ENABLE_METAMASK_BTC_SEND_PRODUCTION = true;
 const PREVIEW_HOST_PATTERN = /^[0-9a-f]{8}\.funprofile-supabase\.pages\.dev$/;
 const IS_PREVIEW_HOST =
   typeof window !== 'undefined' && PREVIEW_HOST_PATTERN.test(window.location.hostname);
