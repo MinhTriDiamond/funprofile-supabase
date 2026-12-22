@@ -189,7 +189,7 @@ export const ProfileHeader = ({
               </div>
 
               {/* Name & Info */}
-              <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left -mt-[34px] lg:mt-0 relative z-30 [overflow-wrap:anywhere]">
+              <div className="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 min-w-0 text-left -mt-[34px] lg:mt-0 relative z-30 [overflow-wrap:anywhere] max-lg:pointer-events-none max-lg:[&_button]:pointer-events-auto max-lg:[&_a]:pointer-events-auto max-lg:[&_[role=button]]:pointer-events-auto">
                 <h1 className="text-base md:text-2xl font-bold text-green-700 w-[220px] -ml-[46px] text-center md:w-[280px] md:-ml-[28px] lg:-ml-[12px]">
                   {profile?.display_name || profile?.username}
                 </h1>
@@ -330,7 +330,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-40 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-2 gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 lg:pt-2 w-[345px] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-2 gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 lg:pt-2 w-[345px] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>

@@ -1,3 +1,11 @@
+## 2026-12-22 tối — ĐANG LÀM: nút chỉnh sửa + kết nối ví trên điện thoại
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: bấm Chỉnh sửa trang cá nhân / thêm ví trên điện thoại không hiện gì; sửa lớp che nút + cuộn tới trang chỉnh sửa
+- Telegram Coordinator: bé xác nhận đã gửi 19:27
+- Phạm vi: ProfileHeader.tsx, Profile.tsx, useProfile.ts
+- Nhánh: fix/aivan-mobile-profile-buttons
+- Cổng xem trước: bé kiểm tra trên điện thoại thật, duyệt rồi mới gộp
+
 ## 2026-12-22 tối — ĐÃ XONG: ô liên kết dán link trực tiếp + nút chỉnh sửa điện thoại
 - PR #276 đã gộp, merge b8ffd52. Ô chưa gắn link nhấp vào hiện ô dán link, lưu rồi mới hiện cây bút; nút Chỉnh sửa trang cá nhân trên điện thoại bấm được.
 - Nhánh còn lại nhờ bé Trí xoá: fix/aivan-link-paste-direct, docs/aivan-link-result
