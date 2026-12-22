@@ -297,3 +297,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
   - Cổng kiểm chứng: gửi thật nhỏ ba đường nút MetaMask, QR, sao chép địa chỉ; đóng hộp thoại và chuyển ví điện thoại không mất phiếu và lời nhắn; mô phỏng va chạm số tiền, RBF, reorg, nhà cung cấp lỗi 429 và timeout; ghi trùng đồng thời từ phiếu, record-donation và bộ quét nền chỉ cho một donations và một lần cộng hiệu ứng; kiểm tra quyền truy cập phiếu người khác và bảng giao dịch phía máy chủ. Preview với dữ liệu thật và Trí test thật trước khi mở PR và hợp nhất.
   - Ghi chú trình tự: vòng #26 Connector và Connections Statistics giữ nguyên số đã dành, lớp 2 vòng #27 làm trước về thứ tự triển khai vì nền ghi nhận đúng người tặng làm Connector chắc chắn hơn.
   - Trạng thái: đang thực hiện.
+
+## #27 - Hoàn thành 2026-12-22 - Bitcoin lớp hai, máy chủ tự phát hiện giao dịch
+
+- PR #274 hợp nhất 95812a8b, PR #275 sửa băng tiến trình và giới hạn thời gian bộ quét hợp nhất 12742326.
+- Trí test thật đạt cả ba đường: nút MetaMask 0,00003 BTC, sao chép địa chỉ 0,00004 BTC, đóng hộp thoại 0,00005 BTC ghi nhận trọn vẹn, băng nối tiếp hiện ở mọi hộp tặng quà kèm lời nhắn.
+- Ba món test đã confirmed và credited, lịch sử hiện đủ năm món cùng hai món lớp một.
+- Máy chủ quan sát mỗi 15 giây, phiếu ý định giữ lời nhắn, bằng chứng người tặng ba cấp độ, quà đang chờ chưa tính bảng vinh danh.
