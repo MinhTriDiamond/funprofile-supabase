@@ -191,15 +191,12 @@ export function getMetaMaskDeepLink(): string {
   if (typeof window === 'undefined') return '';
   const url = new URL(getCurrentDappUrl());
   const dappPath = `${url.host}${url.pathname}${url.search}${url.hash}`;
-  const universalLink = `https://metamask.app.link/dapp/${dappPath}`;
-  if (!/Android/i.test(navigator.userAgent)) return universalLink;
-
-  // Launch MetaMask's BROWSABLE activity directly, carrying the /dapp/ target.
-  // Keep any DApp fragment before the final #Intent marker (Android URI syntax).
-  // Trigger this href synchronously from a tap; do not retry via timers/popups.
-  const fallback = encodeURIComponent(`https://link.metamask.io/dapp/${dappPath}`);
-  return `intent://metamask.app.link/dapp/${dappPath}#Intent;scheme=https;package=io.metamask;S.browser_fallback_url=${fallback};end`;
-
+  // Official MetaMask universal link for every platform. The Android
+  // intent:// variant is blocked/fails silently in some mobile browsers
+  // and in-app webviews, so choosing MetaMask appeared to do nothing.
+  // The universal link opens the MetaMask app when installed and falls
+  // back to MetaMask's install/landing page otherwise.
+  return `https://metamask.app.link/dapp/${dappPath}`;
 }
 
 export function getTrustWalletDeepLink(): string {

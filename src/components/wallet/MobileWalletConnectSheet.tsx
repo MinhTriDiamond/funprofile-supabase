@@ -94,7 +94,14 @@ export const MobileWalletConnectSheet = ({
               if (injectedType === 'metamask' && !isTrustWalletMobileBrowser() && !isBitgetMobileBrowser() && onInjectedConnect) {
                 event.preventDefault();
                 onInjectedConnect();
+                return;
               }
+              // Navigate synchronously from the tap. Relying on the anchor's
+              // default navigation inside the vaul Drawer can be swallowed
+              // by drag/pointer handling in some mobile browsers/webviews,
+              // so set the location explicitly and prevent a double nav.
+              event.preventDefault();
+              window.location.href = getMetaMaskDeepLink();
             }}
             className="flex w-full items-center justify-between rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left transition-colors hover:bg-orange-100"
           >

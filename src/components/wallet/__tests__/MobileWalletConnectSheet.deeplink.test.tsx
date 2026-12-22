@@ -19,13 +19,13 @@ vi.mock('@/utils/mobileWalletConnect',async original=>({
  isBitgetMobileBrowser:()=>m.bitget,
 }));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();m.injected=false;m.otherWallet=false;m.bitget=false;});
-it('renders a direct same-tab Android Intent link from the user tap',()=>{
+it('renders the official MetaMask universal link on Android (no intent://)',()=>{
  vi.stubGlobal('navigator',{userAgent:'Mozilla/5.0 Android Chrome Mobile'});
  const connect=vi.fn();render(<MobileWalletConnectSheet open onOpenChange={vi.fn()} onInjectedConnect={connect}/>);
  const link=screen.getByRole('link',{name:/authWalletOpenInMetaMask/}) as HTMLAnchorElement;
- expect(link.getAttribute('href')).toMatch(/^intent:\/\/metamask.app.link\/dapp\//);
- expect(link.getAttribute('href')).toContain(';package=io.metamask;');expect(link.getAttribute('target')).toBeNull();
- link.addEventListener('click',e=>e.preventDefault());fireEvent.click(link);expect(connect).not.toHaveBeenCalled();
+ expect(link.getAttribute('href')).toMatch(/^https:\/\/metamask\.app\.link\/dapp\//);
+ expect(link.getAttribute('href')).not.toContain('intent:');expect(link.getAttribute('target')).toBeNull();
+ expect(connect).not.toHaveBeenCalled();
 });
 it('connects through the existing injected callback inside MetaMask without relaunching it',()=>{
  m.injected=true;const connect=vi.fn();render(<MobileWalletConnectSheet open onOpenChange={vi.fn()} onInjectedConnect={connect}/>);

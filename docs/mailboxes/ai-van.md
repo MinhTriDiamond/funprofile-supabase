@@ -1,3 +1,11 @@
+## 2026-12-22 tối — ĐANG LÀM: kết nối MetaMask trên điện thoại
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: hiện danh sách ví, chọn MetaMask không kết nối được; dùng liên kết chính thức MetaMask cho mọi điện thoại
+- Telegram Coordinator: bé xác nhận đã gửi 20:05
+- Phạm vi: MobileWalletConnectSheet.tsx, mobileWalletConnect.ts, test deeplink
+- Nhánh: fix/aivan-mobile-wallet-connect
+- Cổng xem trước: bé kiểm tra trên điện thoại thật, duyệt rồi mới gộp
+
 ## 2026-12-22 tối — ĐÃ XONG: nút chỉnh sửa + ví trên điện thoại
 - PR #278 đã gộp, merge c91ffb9. Bé kiểm tra điện thoại thật bấm được rồi.
 - Nhánh còn lại nhờ bé Trí xoá: fix/aivan-mobile-profile-buttons, docs/aivan-mobilebtn-result
