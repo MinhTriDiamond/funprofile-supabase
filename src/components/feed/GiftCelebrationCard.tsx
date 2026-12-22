@@ -286,11 +286,8 @@ const GiftCelebrationCardComponent = ({
   };
 
 
-  const namePill = {
-    background: 'rgba(255,254,246,0.88)',
-    backdropFilter: 'blur(2px)',
-    textShadow: '0 1px 0 rgba(255,255,255,0.9)',
-  } as const;
+  // Text sits directly on the mẫu image: soft white halo only, no pills/boxes.
+  const halo = { textShadow: '0 1px 2px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.85)' } as const;
 
   return (
     <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
@@ -306,12 +303,13 @@ const GiftCelebrationCardComponent = ({
         className={`relative w-full overflow-hidden ${showComments ? 'rounded-none' : 'rounded-2xl'} ${isNew && !showComments ? 'animate-pulse' : ''}`}
         style={{
           aspectRatio: '1637 / 960',
+          border: '1px solid rgba(231,194,106,0.85)',
           boxShadow: isHighlighted
-            ? '0 0 20px rgba(6,95,70,0.5), 0 4px 20px rgba(0,0,0,0.2)'
-            : '0 2px 10px rgba(0,0,0,0.15)',
+            ? '0 0 16px rgba(231,194,106,0.55), 0 2px 8px rgba(0,0,0,0.12)'
+            : '0 1px 6px rgba(0,0,0,0.10)',
         }}
       >
-        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'saturate(1.08)' }} />
+        <img src={KINGDOM_FULL} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-[1.02] object-cover" style={{ filter: 'brightness(1.06) saturate(1.05)' }} />
 
         {isNew && (
           <div className="absolute right-[1.5%] top-[1.5%] z-10 rounded-full bg-yellow-400 px-2 py-0.5 font-bold text-emerald-900 shadow-lg" style={{ fontSize: 'clamp(8px, 1.6cqw, 11px)' }}>
@@ -321,13 +319,13 @@ const GiftCelebrationCardComponent = ({
 
         {/* Sender avatar + name over baked sender (centre ~34.5%, 19%) */}
         <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '34.5%', top: '10.5%', width: '24%' }}>
-          <Avatar className="aspect-square h-auto w-[34%] cursor-pointer ring-[3px] ring-amber-400" onClick={handleSenderClick}>
+          <Avatar className="aspect-square h-auto w-[38.5%] cursor-pointer ring-2 ring-amber-300/80" onClick={handleSenderClick}>
             <AvatarImage src={senderAvatarUrl} />
             <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
               {isExternalGift ? '🌐' : senderDisplayName[0]?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <button className="mt-[2%] max-w-full cursor-pointer rounded-full px-[6%] py-[1%] text-center" style={namePill} onClick={handleSenderClick}>
+          <button className="mt-[2%] max-w-full cursor-pointer text-center" style={halo} onClick={handleSenderClick}>
             <div className="truncate font-bold leading-tight text-emerald-900 hover:underline" style={{ fontSize: 'clamp(10px, 2.5cqw, 19px)' }}>{senderDisplayName}</div>
             {isExternalGift ? (
               <div className="truncate leading-tight text-emerald-800/90 hover:underline" style={{ fontSize: 'clamp(8px, 1.9cqw, 15px)' }}>{shortenAddr(externalSenderAddress || '')}</div>
@@ -339,13 +337,13 @@ const GiftCelebrationCardComponent = ({
 
         {/* Recipient avatar + name over baked recipient (centre ~65.5%, 19%) */}
         <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '65.5%', top: '10.5%', width: '24%' }}>
-          <Avatar className="aspect-square h-auto w-[34%] cursor-pointer ring-[3px] ring-amber-400" onClick={handleRecipientClick}>
+          <Avatar className="aspect-square h-auto w-[38.5%] cursor-pointer ring-2 ring-amber-300/80" onClick={handleRecipientClick}>
             <AvatarImage src={recipientProfile?.avatar_url || ''} />
             <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
               {recipientDisplayName[0]?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <button className="mt-[2%] max-w-full cursor-pointer rounded-full px-[6%] py-[1%] text-center" style={namePill} onClick={handleRecipientClick}>
+          <button className="mt-[2%] max-w-full cursor-pointer text-center" style={halo} onClick={handleRecipientClick}>
             <div className="truncate font-bold leading-tight text-emerald-900 hover:underline" style={{ fontSize: 'clamp(10px, 2.5cqw, 19px)' }}>{recipientDisplayName}</div>
             {recipientUsername && recipientUsername !== 'User' && (
               <div className="truncate leading-tight text-emerald-800/90 hover:underline" style={{ fontSize: 'clamp(8px, 1.9cqw, 15px)' }}>@{recipientUsername}</div>
@@ -353,16 +351,10 @@ const GiftCelebrationCardComponent = ({
           </button>
         </div>
 
-        {/* Emerald ribbon text over baked ribbon (~38.5% height, bows stay visible) */}
+        {/* Ribbon sentence directly on the baked ribbon, bows stay visible */}
         <div
-          className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md text-center"
-          style={{
-            top: '39.5%', width: '82%', height: '8.5%',
-            boxShadow: '0 0 0 0.7cqw rgba(4,92,46,0.45), 0 2px 8px rgba(4,92,46,0.35)',
-            background: 'linear-gradient(180deg,#0a8a44 0%,#06703a 55%,#045c2e 100%)',
-            borderTop: '2px solid #e7c26a', borderBottom: '2px solid #e7c26a',
-            padding: '0 2%',
-          }}
+          className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center text-center"
+          style={{ top: '38.8%', width: '80%', height: '8.5%', padding: '0 2%' }}
         >
           <p className="truncate font-serif font-bold leading-tight text-white" style={{ fontSize: 'clamp(10px, 2.7cqw, 21px)', textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
             {isTreasurySender ? (
@@ -377,14 +369,10 @@ const GiftCelebrationCardComponent = ({
           </p>
         </div>
 
-        {/* Pearl message box over baked message (~44-66% height) */}
+        {/* Message text directly inside the baked message box */}
         <div
-          className="absolute left-1/2 flex -translate-x-1/2 flex-col overflow-hidden rounded-[1.2cqw] border border-amber-300/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
-          style={{
-            top: '44%', width: '91%', height: '23%',
-            background: 'linear-gradient(180deg,#fffef8,#fff8e6)',
-            padding: '1.2% 2.4%',
-          }}
+          className="absolute left-1/2 flex -translate-x-1/2 flex-col overflow-hidden"
+          style={{ top: '45.5%', width: '88%', height: '21%', padding: '0 1%' }}
         >
           {post.gift_message ? (
             <>
@@ -392,7 +380,7 @@ const GiftCelebrationCardComponent = ({
                 <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[8.5cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-2'} />
               </div>
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6cqw] shrink-0 self-start rounded-full px-[1cqw] py-[0.2cqw] font-semibold leading-tight text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)', background: 'rgba(255,254,246,0.95)' }}>
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6cqw] shrink-0 self-start font-semibold leading-tight text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
@@ -400,25 +388,20 @@ const GiftCelebrationCardComponent = ({
           ) : null}
         </div>
 
-        {/* Soft cream backdrop bands guarantee baked time/transaction text never peeks;
-            two side bands only, so the baked crystal gift in the centre stays visible */}
-        <div aria-hidden className="pointer-events-none absolute" style={{ left: '3%', top: '69%', width: '36%', height: '10.5%', background: 'linear-gradient(180deg,rgba(255,254,246,0.96),rgba(255,248,230,0.96))', WebkitMaskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)', maskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)' }} />
-        <div aria-hidden className="pointer-events-none absolute" style={{ right: '3%', top: '69%', width: '36%', height: '10.5%', background: 'linear-gradient(180deg,rgba(255,254,246,0.96),rgba(255,248,230,0.96))', WebkitMaskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)', maskImage: 'radial-gradient(ellipse 90% 90% at 50% 50%, black 55%, transparent 98%)' }} />
-
-        {/* Time left / Xem giao dịch right sitting exactly over baked text (~70.5-77.5% height) */}
-        <span className="absolute flex items-center rounded-full px-[1.8%] font-medium text-emerald-900" style={{ left: '5.5%', top: '70.5%', height: '7%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+        {/* Time left / Xem giao dịch right, plain text on the scenery */}
+        <span className="absolute flex items-center font-medium text-emerald-900" style={{ ...halo, left: '6%', top: '71.5%', height: '6%', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
           {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}
         </span>
         {post.tx_hash && (
-          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] rounded-full px-[1.8%] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ right: '5.5%', top: '70.5%', height: '7%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ ...halo, right: '6%', top: '71.5%', height: '6%', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
             <ExternalLink style={{ width: '1.8cqw', height: '1.8cqw', minWidth: 11, minHeight: 11 }} />
             {t('viewTransaction')}
           </a>
         )}
 
-        {/* Three pearl pills over baked buttons (~90% height) */}
+        {/* Icon+label directly on the baked button pills */}
         <div className="absolute left-1/2 flex -translate-x-1/2 items-stretch" style={{ top: '84.5%', width: '76%', height: '9%', gap: '2.5%' }}>
-          <div className="flex min-w-0 flex-1 items-center justify-center rounded-full border border-amber-300 shadow-[0_2px_6px_rgba(180,130,40,0.25)] [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:rounded-full [&_button]:text-emerald-900" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)' }}>
+          <div className="flex min-w-0 flex-1 items-center justify-center [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:rounded-full [&_button]:bg-transparent [&_button]:text-emerald-900 [&_button]:[font-size:inherit]" style={{ fontSize: 'clamp(10px, 2.3cqw, 17px)' }}>
             <ReactionButton
               postId={post.id}
               currentUserId={currentUserId}
@@ -429,15 +412,15 @@ const GiftCelebrationCardComponent = ({
           </div>
           <button
             onClick={openComments}
-            className="flex min-w-0 flex-1 items-center justify-center gap-[0.6cqw] rounded-full border border-amber-300 font-medium text-emerald-900 shadow-[0_2px_6px_rgba(180,130,40,0.25)] transition-colors hover:brightness-105"
-            style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', fontSize: 'clamp(10px, 2.3cqw, 17px)' }}
+            className="flex min-w-0 flex-1 items-center justify-center gap-[0.6cqw] rounded-full font-medium text-emerald-900 transition-colors hover:brightness-105"
+            style={{ fontSize: 'clamp(10px, 2.3cqw, 17px)' }}
           >
             <MessageCircle style={{ width: '2.4cqw', height: '2.4cqw', minWidth: 13, minHeight: 13 }} className="shrink-0" />
             <span className="truncate">{t('comment')}</span>
           </button>
           <button
-            className="flex min-w-0 flex-1 items-center justify-center gap-[0.6cqw] rounded-full border border-amber-300 font-medium text-emerald-900 shadow-[0_2px_6px_rgba(180,130,40,0.25)] transition-colors hover:brightness-105"
-            style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', fontSize: 'clamp(10px, 2.3cqw, 17px)' }}
+            className="flex min-w-0 flex-1 items-center justify-center gap-[0.6cqw] rounded-full font-medium text-emerald-900 transition-colors hover:brightness-105"
+            style={{ fontSize: 'clamp(10px, 2.3cqw, 17px)' }}
             onClick={() => {
               navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
             }}
