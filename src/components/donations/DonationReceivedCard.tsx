@@ -286,7 +286,7 @@ export const DonationReceivedCard = ({
                   FUN Profile – Biên Nhận Tặng
                 </div>
                 <div
-                  className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
+                  className="inline-flex items-center gap-2 mt-1 px-3 py-[2px] sm:px-4 sm:py-[3px] rounded-full border border-amber-400 text-[11px] sm:text-[13px] font-semibold"
                   style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
                 >
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
