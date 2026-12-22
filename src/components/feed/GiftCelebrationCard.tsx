@@ -320,7 +320,7 @@ const GiftCelebrationCardComponent = ({
         )}
 
         {/* Sender avatar + name over baked sender (centre ~34.5%, 19%) */}
-        <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '34.5%', top: '12%', width: '24%' }}>
+        <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '34.5%', top: '10.5%', width: '24%' }}>
           <Avatar className="aspect-square h-auto w-[34%] cursor-pointer ring-[3px] ring-amber-400" onClick={handleSenderClick}>
             <AvatarImage src={senderAvatarUrl} />
             <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
@@ -338,7 +338,7 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* Recipient avatar + name over baked recipient (centre ~65.5%, 19%) */}
-        <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '65.5%', top: '12%', width: '24%' }}>
+        <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '65.5%', top: '10.5%', width: '24%' }}>
           <Avatar className="aspect-square h-auto w-[34%] cursor-pointer ring-[3px] ring-amber-400" onClick={handleRecipientClick}>
             <AvatarImage src={recipientProfile?.avatar_url || ''} />
             <AvatarFallback className="bg-emerald-700 text-white" style={{ fontSize: 'clamp(12px, 3cqw, 22px)' }}>
@@ -357,7 +357,8 @@ const GiftCelebrationCardComponent = ({
         <div
           className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md text-center"
           style={{
-            top: '38.5%', width: '76%', height: '8.5%',
+            top: '39.5%', width: '82%', height: '8.5%',
+            boxShadow: '0 0 0 0.7cqw rgba(4,92,46,0.45), 0 2px 8px rgba(4,92,46,0.35)',
             background: 'linear-gradient(180deg,#0a8a44 0%,#06703a 55%,#045c2e 100%)',
             borderTop: '2px solid #e7c26a', borderBottom: '2px solid #e7c26a',
             padding: '0 2%',
@@ -382,7 +383,7 @@ const GiftCelebrationCardComponent = ({
           style={{
             top: '44%', width: '91%', height: '22.5%',
             background: 'linear-gradient(180deg,#fffef8,#fff8e6)',
-            padding: '1.6% 2.4%',
+            padding: '1.4% 2.4% 3.4%',
           }}
         >
           {post.gift_message ? (
@@ -391,7 +392,7 @@ const GiftCelebrationCardComponent = ({
                 <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'max-h-[13cqw] overflow-y-auto text-emerald-950' : 'text-emerald-950 line-clamp-3'} />
               </div>
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.6%] font-semibold text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-[0.3%] font-semibold text-emerald-800 hover:underline" style={{ fontSize: 'clamp(9px, 2cqw, 15px)' }}>
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
@@ -400,11 +401,11 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* Time left / Xem giao dịch right over baked (~70% height); crystal gift baked stays centre */}
-        <span className="absolute rounded-full px-[1.2%] py-[0.3%] font-medium text-emerald-900" style={{ ...namePill, left: '6.5%', top: '69.5%', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+        <span className="absolute flex items-center rounded-full px-[1.6%] font-medium text-emerald-900" style={{ left: '5.5%', top: '68.6%', height: '5.4%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
           {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}
         </span>
         {post.tx_hash && (
-          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] rounded-full px-[1.2%] py-[0.3%] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ ...namePill, right: '6.5%', top: '69.5%', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
+          <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="absolute flex items-center gap-[0.4cqw] rounded-full px-[1.6%] font-medium text-emerald-900 transition-colors hover:text-emerald-700" style={{ right: '5.5%', top: '68.6%', height: '5.4%', background: '#fffef6', boxShadow: '0 1px 4px rgba(180,130,40,0.2)', fontSize: 'clamp(9px, 2.1cqw, 16px)' }}>
             <ExternalLink style={{ width: '1.8cqw', height: '1.8cqw', minWidth: 11, minHeight: 11 }} />
             {t('viewTransaction')}
           </a>
