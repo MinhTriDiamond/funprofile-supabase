@@ -79,6 +79,15 @@ const TERMINAL_STATUSES: BtcGiftIntentServerStatus[] = ['credited', 'expired'];
 const INTENT_COLUMNS =
   'id, status, recipient_id, recipient_btc_address, amount_sats, donation_id, expires_at';
 
+/**
+ * Kiểu Supabase tự sinh chưa có bảng `btc_gift_intents` (types regen
+ * pending sau migration vòng #27), nên chỉ hỏi bảng này qua cast hẹp
+ * dưới đây cho tới khi kiểu được sinh lại. Dòng trả về vẫn được chuẩn
+ * hóa qua IntentRowLike / normalizeIntent như cũ.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const fromBtcGiftIntents = (): any => (supabase.from as any)('btc_gift_intents');
+
 interface IntentRowLike {
   id?: unknown;
   status?: unknown;
@@ -222,8 +231,7 @@ export function useBtcGiftIntent() {
 
         // Nối tiếp phiếu đang mở: RLS cho đọc cả phiếu mình là người
         // nhận nên lọc rõ sender_id = mình, chưa hết hạn, mới nhất.
-        const { data: openRows, error: openError } = await supabase
-          .from('btc_gift_intents')
+        const { data: openRows, error: openError } = await fromBtcGiftIntents()
           .select(INTENT_COLUMNS)
           .eq('sender_id', session.user.id)
           .eq('recipient_id', params.recipientId)
@@ -296,8 +304,7 @@ export function useBtcGiftIntent() {
       if (cancelled || inFlight) return;
       inFlight = true;
       try {
-        const { data, error } = await supabase
-          .from('btc_gift_intents')
+        const { data, error } = await fromBtcGiftIntents()
           .select(INTENT_COLUMNS)
           .eq('id', intentId)
           .maybeSingle();
