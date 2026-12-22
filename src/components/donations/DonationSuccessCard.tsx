@@ -198,25 +198,28 @@ export const DonationSuccessCard = ({
           >
             {/* One seamless top background: kingdom, logo, banner with full gold bows.
                 Real title + receipt code overlay the clean centre. */}
-            <div className="relative px-3 pt-1">
+            <div className="relative">
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-full h-auto block"
-                style={{ filter: 'saturate(1.12)' }}
+                className="w-[106%] max-w-none -ml-[3%] h-auto block"
+                style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[35%] text-center px-3">
-                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(16px, 4.4vw, 23px)' }}>
+              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
+                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   {t('donationReceiptHeader')}
                 </div>
                 <div
-                  className="inline-flex items-center gap-2 mt-1 px-4 py-[3px] rounded-full border border-amber-400 text-[13px] font-semibold"
+                  className="inline-flex items-center gap-2 mt-1 px-3 py-[2px] sm:px-4 sm:py-[3px] rounded-full border border-amber-400 text-[11px] sm:text-[13px] font-semibold"
                   style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
                 >
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                   #{data.id?.slice(0, 16)}
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
+              </div>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[85%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(11px, 3.2vw, 16px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+                ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
 
@@ -241,7 +244,7 @@ export const DonationSuccessCard = ({
               </div>
 
               <div className="shrink-0 flex flex-col items-center">
-                <img src={RECEIPT_GIFT} alt="" className="w-[116px] block" style={{ filter: 'saturate(1.12)' }} />
+                <img src={RECEIPT_GIFT} alt="" className="w-[116px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }} />
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
                   style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
