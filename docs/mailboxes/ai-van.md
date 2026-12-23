@@ -1,3 +1,9 @@
+## 2026-12-23 chiều — ĐANG LÀM: chữ trang cá nhân to rõ đầy đủ
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 17:11
+- Phạm vi: MyBadgesSection, CoverHonorBoard, ProfileHeader
+- Nhánh: fix/aivan-profile-text-full
+
 ## 2026-12-23 chiều — ĐANG LÀM: MetaMask không thấy nút xác nhận
 - Ai: bé Ái Vân (Muse làm giúp), bé bảo làm rồi đưa lên thật luôn
 - Telegram Coordinator: bé xác nhận đã gửi 16:28

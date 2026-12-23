@@ -117,7 +117,7 @@ export const ProfileHeader = ({
       <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/800] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/920] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -330,15 +330,15 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-lg:[&_button]:px-2 max-lg:[&_a]:px-2 max-lg:[&_button]:text-[12px] max-lg:[&_a]:text-[12px] lg:pt-2 w-[min(345px,100%)] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-lg:[&_button]:h-auto max-lg:[&_a]:h-auto max-lg:[&_button]:min-h-[46px] max-lg:[&_a]:min-h-[46px] max-lg:[&_button]:py-2 max-lg:[&_a]:py-2 max-lg:[&_button]:px-2.5 max-lg:[&_a]:px-2.5 max-lg:[&_button]:text-[13px] max-lg:[&_a]:text-[13px] max-lg:[&_button]:leading-snug max-lg:[&_a]:leading-snug max-lg:[&_button]:whitespace-normal max-lg:[&_a]:whitespace-normal max-lg:[&_button]:break-words max-lg:[&_a]:break-words max-lg:[&_svg]:shrink-0 lg:[&_button]:h-10 lg:[&_a]:h-10 lg:pt-2 w-[min(360px,76%)] sm:w-[min(420px,70%)] -mt-[176px] [&_button]:w-full [&_a]:w-full [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
-                        <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-auto min-h-[46px] py-2 whitespace-normal leading-snug lg:text-sm lg:px-4 lg:h-10 lg:min-h-0 lg:py-0" onClick={() => onNavigateToTab('edit')}>
+                        <PenSquare className="w-4 h-4 mr-1.5 shrink-0" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
                         <Button variant="outline" className="font-semibold px-4 h-10 border-primary/30 text-primary hover:bg-primary/10" onClick={() => navigate('/admin')}>
-                          <Shield className="w-4 h-4 mr-2" />Admin
+                          <Shield className="w-4 h-4 mr-1.5 shrink-0" />Admin
                         </Button>
                       )}
                       <ProfileHistoryEntry userId={profile.id} walletAddress={displayAddress} userDisplayName={profile.display_name} userAvatarUrl={profile.avatar_url} username={profile.username} userCreatedAt={profile.created_at} />
@@ -346,8 +346,8 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
-                        <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-auto min-h-[46px] py-2 whitespace-normal leading-snug lg:text-sm lg:px-4 lg:h-10 lg:min-h-0 lg:py-0" onClick={onStartChat} disabled={chatPending}>
+                        <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />{t('sendMessage')}
                       </Button>
                       <DonationButton
                         recipientId={profile.id}

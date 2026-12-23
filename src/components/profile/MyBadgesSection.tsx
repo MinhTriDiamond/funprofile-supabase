@@ -190,7 +190,7 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
           ) : (
             <div
               className={visible.length <= 5
-                ? 'grid gap-2 sm:gap-4 max-w-[860px]'
+                ? 'grid gap-x-2 gap-y-4 sm:gap-4 max-w-[860px]'
                 : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3'}
               style={visible.length <= 5
                 ? { gridTemplateColumns: `repeat(${visible.length}, minmax(0, 124px))` }
@@ -203,12 +203,12 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                 const grad = CAT_COLOR[sbt.sbt_category] ?? 'from-slate-400 to-slate-500';
                 const Icon = CAT_ICON[sbt.sbt_category] ?? Award;
                 return (
-                  <div key={sbt.token_id} className="relative group text-left w-full">
+                  <div key={sbt.token_id} className="relative group text-center w-full min-w-0">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div>
                           <SBTEvidenceDialog sbt={sbt}>
-                            <button className="group text-left w-full">
+                            <button className="group text-center w-full min-w-0">
                               <div className={`aspect-square rounded-2xl bg-gradient-to-br ${grad} flex items-center justify-center relative overflow-hidden shadow-md group-hover:shadow-xl transition-all duration-500 group-hover:scale-[1.03]`}>
                                 {/* Cầu vồng xoay nền */}
                                 <div className="absolute -inset-2 opacity-60 mix-blend-screen [background:conic-gradient(from_0deg,#ff5e7e,#ffb347,#fff176,#7cf5a4,#5ec8ff,#b388ff,#ff7ad9,#ff5e7e)] animate-[spin_12s_linear_infinite] blur-[6px]" />
@@ -232,9 +232,9 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                                 {/* Shimmer sweep khi hover */}
                                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12" />
                               </div>
-                              <p className="mt-2 text-[11px] sm:text-[13px] font-semibold leading-tight whitespace-nowrap">{name}</p>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">{CAT_VI[sbt.sbt_category] ?? sbt.sbt_category}</p>
-                              <p className="text-[9px] sm:text-[10px] text-muted-foreground/80 whitespace-nowrap">Cấp {formatDate(sbt.issued_at)}</p>
+                              <p className="mt-2 min-h-[2.5em] text-[12px] sm:text-[13px] font-semibold leading-snug text-center break-words [overflow-wrap:anywhere]">{name}</p>
+                              <p className="text-[11px] sm:text-[11px] text-muted-foreground text-center leading-snug break-words">{CAT_VI[sbt.sbt_category] ?? sbt.sbt_category}</p>
+                              <p className="text-[10px] sm:text-[10px] text-muted-foreground/80 text-center leading-snug break-words">Cấp {formatDate(sbt.issued_at)}</p>
                             </button>
                           </SBTEvidenceDialog>
                         </div>
@@ -277,8 +277,8 @@ export function MyBadgesSection({ userId, isOwner }: { userId: string; isOwner: 
                       <Award className="w-6 h-6 text-white" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold leading-tight truncate">{r.display_name}</p>
-                      <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{r.description}</p>
+                      <p className="text-[13px] font-semibold leading-snug break-words">{r.display_name}</p>
+                      <p className="text-[11px] text-muted-foreground leading-snug break-words mt-0.5">{r.description}</p>
                       {r.progress && (
                         <div className="mt-1.5 space-y-0.5">
                           <Progress value={pct} className="h-1" />
