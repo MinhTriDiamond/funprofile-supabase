@@ -216,7 +216,7 @@ export const GiftCelebrationModal = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[505px] sm:max-w-[505px] w-[min(505px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
+          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '98dvh', display: 'flex', flexDirection: 'column' }}
         >
@@ -225,7 +225,7 @@ export const GiftCelebrationModal = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.72 : 0.85,
+              zoom: messageExpanded ? 0.8 : 0.95,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
