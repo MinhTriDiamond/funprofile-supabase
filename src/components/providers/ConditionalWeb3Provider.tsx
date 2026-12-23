@@ -48,6 +48,7 @@ interface ConditionalWeb3ProviderProps {
 interface Web3BoundaryProps {
   children: ReactNode;
   onRetry: () => void;
+  fallback?: ReactNode;
 }
 
 interface Web3BoundaryState {
@@ -67,6 +68,7 @@ class Web3Boundary extends Component<Web3BoundaryProps, Web3BoundaryState> {
 
   render() {
     if (this.state.error) {
+      if (this.props.fallback !== undefined) return <>{this.props.fallback}</>;
       return <Web3Status failed errorDetail={this.state.error.message} onRetry={this.props.onRetry} />;
     }
     return this.props.children;
@@ -92,9 +94,17 @@ const AUTH_ONLY_ROUTES = new Set([
   '/verify-email',
 ]);
 
+function isCriticalWeb3Route(pathname: string): boolean {
+  return WEB3_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 function needsWeb3(pathname: string): boolean {
   if (AUTH_ONLY_ROUTES.has(pathname) || pathname.startsWith('/auth/')) return false;
-  return WEB3_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  if (isCriticalWeb3Route(pathname)) return true;
+  // Gift dialog opens on home/profile: mount Web3 early so the wallet
+  // session is reconnected before the user taps confirm. Non-critical:
+  // app renders while the chunk loads and if it fails.
+  return pathname === '/' || pathname === '/profile' || pathname.startsWith('/profile/') || pathname.startsWith('/@') || /^\/[^/]+$/.test(pathname);
 }
 
 export const ConditionalWeb3Provider = ({ children }: ConditionalWeb3ProviderProps) => {
@@ -112,6 +122,16 @@ export const ConditionalWeb3Provider = ({ children }: ConditionalWeb3ProviderPro
     return <>{children}</>;
   }
 
+  const critical = isCriticalWeb3Route(location.pathname);
+  if (!critical) {
+    return (
+      <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)} fallback={children}>
+        <Suspense fallback={children}>
+          <Web3Provider>{children}</Web3Provider>
+        </Suspense>
+      </Web3Boundary>
+    );
+  }
   return (
     <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)}>
       <Suspense fallback={<Web3Status />}>

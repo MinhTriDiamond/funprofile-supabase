@@ -44,12 +44,14 @@ interface GiftNavButtonProps {
 export const GiftNavButton = memo(({ variant, className = '' }: GiftNavButtonProps) => {
   const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const { userId, isAuthenticated } = useCurrentUser();
 
   const handleOpen = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     if (!isAuthenticated) return;
+    setHasOpened(true);
     setIsDialogOpen(true);
   };
 
@@ -71,7 +73,7 @@ export const GiftNavButton = memo(({ variant, className = '' }: GiftNavButtonPro
           </TooltipContent>
         </Tooltip>
 
-        {isDialogOpen && (
+        {hasOpened && (
           <GiftDialogBoundary>
             <Suspense fallback={null}>
               <OptionalWeb3Provider>
@@ -100,7 +102,7 @@ export const GiftNavButton = memo(({ variant, className = '' }: GiftNavButtonPro
         <span className="text-[10px] mt-1 font-medium truncate max-w-[52px]">{t('gift') || 'Tặng'}</span>
       </button>
 
-      {isDialogOpen && (
+      {hasOpened && (
         <GiftDialogBoundary>
           <Suspense fallback={null}>
             <OptionalWeb3Provider>
