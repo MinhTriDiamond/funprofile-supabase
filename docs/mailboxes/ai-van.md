@@ -1,3 +1,9 @@
+## 2026-12-23 chiều — ĐANG LÀM: MetaMask không thấy nút xác nhận
+- Ai: bé Ái Vân (Muse làm giúp), bé bảo làm rồi đưa lên thật luôn
+- Telegram Coordinator: bé xác nhận đã gửi 16:28
+- Phạm vi: src/hooks/useSendToken.ts
+- Nhánh: fix/aivan-metamask-confirm-button
+
 ## 2026-12-23 chiều — KẾT QUẢ: tặng quà đến ví xác nhận ĐÃ LÊN THẬT
 - PR #290 gộp 161c0bc, bé xác nhận đến ví được
 - Nhánh còn lại nhờ bé Trí xóa: fix/aivan-gift-wallet-confirm
