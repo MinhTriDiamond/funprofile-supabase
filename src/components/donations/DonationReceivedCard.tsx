@@ -235,7 +235,7 @@ export const DonationReceivedCard = ({
   // Dynamic font size for amount
   const formattedAmount = Number(data.amount).toLocaleString(numLocale, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   const amountText = `${formattedAmount} ${data.tokenSymbol}`;
-  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-[32px]' : 'text-[42px]';
+  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-[28px]' : 'text-[34px]';
   const baseTokenSymbol = getGiftTokenBaseSymbol(data.tokenSymbol);
   const txUrl = data.chainId != null ? getExplorerTxUrl(data.txHash, data.chainId) : getBscScanTxUrl(data.txHash, data.tokenSymbol);
   const networkLabel = data.chainId != null
@@ -278,10 +278,10 @@ export const DonationReceivedCard = ({
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-[106%] max-w-none -ml-[3%] h-auto block"
+                className="w-[106%] max-w-none -ml-[3%] h-[168px] sm:h-[188px] object-cover object-[50%_72%] block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
+              <div className="absolute inset-x-0 top-[30%] sm:top-[31%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   FUN Profile – Biên Nhận Tặng
                 </div>
@@ -294,7 +294,7 @@ export const DonationReceivedCard = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[86%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
@@ -307,8 +307,8 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[64px] h-[64px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.sender || data.senderAvatarUrl) ? (
                       <img src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -326,10 +326,10 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[136px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
+                  className="w-[104px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
                   />
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
+                  className="w-7 h-7 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
                   style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
                 >
                   <ArrowRight className="w-5 h-5 text-white" />
@@ -342,8 +342,8 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[64px] h-[64px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.recipient || data.recipientAvatarUrl) ? (
                       <img src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -361,7 +361,7 @@ export const DonationReceivedCard = ({
             {/* Amount — real amount + token, emerald 3D style like the mẫu */}
             <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-wrap">
               {baseTokenSymbol === 'CAMLY' ? (
-                <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
+                <img src={camlyLogo} alt="CAMLY" className="w-[36px] h-[36px] object-contain shrink-0" />
               ) : (
                 <span className="text-3xl">💰</span>
               )}
@@ -382,7 +382,7 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-2 mb-3 px-4 py-2.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
+              <div className="relative mx-3 mt-1.5 mb-2.5 px-4 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-sm leading-snug text-emerald-950">
                 <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 <div
                   aria-hidden="true"
@@ -395,8 +395,8 @@ export const DonationReceivedCard = ({
             )}
 
             {/* Transaction details */}
-            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
-              <div className="flex justify-between items-center gap-3 py-1.5">
+            <div className="mx-3 mt-1.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
+              <div className="flex justify-between items-center gap-3 py-1">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Calendar className="w-[18px] h-[18px] text-emerald-700" />
                   {t('timeLabel')}
@@ -405,14 +405,14 @@ export const DonationReceivedCard = ({
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
                 </span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Tag className="w-[18px] h-[18px] text-emerald-700" />
                   {t('networkLabel')}
                 </span>
                 <span className="text-sm font-bold" style={{ color: '#064e3b' }}>{networkLabel}</span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <Network className="w-[18px] h-[18px] text-emerald-700" />
                   TX Hash
@@ -428,7 +428,7 @@ export const DonationReceivedCard = ({
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
+              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
                 <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
                   <CheckCircle2 className="w-[18px] h-[18px] text-emerald-700" />
                   {t('statusLabel')}
@@ -444,36 +444,36 @@ export const DonationReceivedCard = ({
 
             {/* Footer pill */}
             <div
-              className="mx-8 mt-2.5 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2 rounded-full px-3 py-1 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
               <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-2.5 pb-4">
+            <div className="relative mt-2 pb-2.5">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
                 aria-hidden="true"
-                className="absolute left-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
+                className="absolute left-0 bottom-0 w-[96px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
               />
               <img
                 src={RECEIPT_LOTUS_RIGHT}
                 alt=""
                 aria-hidden="true"
-                className="absolute right-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
+                className="absolute right-0 bottom-0 w-[96px] pointer-events-none" style={{ filter: 'saturate(1.15)' }}
               />
               <img
                 src={RECEIPT_WATER}
                 alt=""
                 aria-hidden="true"
-                className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none"
+                className="absolute left-0 right-0 bottom-0 w-full h-[30px] object-cover pointer-events-none"
                 style={{ filter: 'saturate(1.15)' }}
               />
-              <div className="relative z-10 mx-12 space-y-2">
+              <div className="relative z-10 mx-12 space-y-1.5">
                 <Button
-                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                  className="w-full gap-2 rounded-full text-white font-bold text-sm h-9 border border-amber-300"
                   style={{ background: 'linear-gradient(180deg, #0a7a4b 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
                   onClick={handleClose}
                 >
@@ -483,7 +483,7 @@ export const DonationReceivedCard = ({
                 <div className="flex gap-2 -mx-4">
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleCopyLink}
                   >
                     {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -491,7 +491,7 @@ export const DonationReceivedCard = ({
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleSendThanks}
                   >
                     <Heart className="w-4 h-4" />
