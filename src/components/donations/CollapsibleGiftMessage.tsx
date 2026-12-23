@@ -1,11 +1,11 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { GiftMessageContent } from './GiftMessageContent';
 
 const PREVIEW_LINES = 4;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
-export function CollapsibleGiftMessage({ message, className = '' }: { message: string; className?: string }) {
+export function CollapsibleGiftMessage({ message, className = '', onExpandedChange }: { message: string; className?: string; onExpandedChange?: (expanded: boolean) => void }) {
   const { t } = useLanguage();
   const id = useId();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -13,6 +13,7 @@ export function CollapsibleGiftMessage({ message, className = '' }: { message: s
   const [measurement, setMeasurement] = useState<{ message: string; height: number; overflow: boolean } | null>(null);
   const expanded = expandedMessage === message;
   const measured = measurement?.message === message ? measurement : null;
+  useEffect(() => { onExpandedChange?.(expanded); }, [expanded, onExpandedChange]);
   const overflow = measured?.overflow ?? (message.length > 240 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > PREVIEW_LINES);
 
   useLayoutEffect(() => {
