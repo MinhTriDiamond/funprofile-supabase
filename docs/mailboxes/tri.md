@@ -304,3 +304,14 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Trí test thật đạt cả ba đường: nút MetaMask 0,00003 BTC, sao chép địa chỉ 0,00004 BTC, đóng hộp thoại 0,00005 BTC ghi nhận trọn vẹn, băng nối tiếp hiện ở mọi hộp tặng quà kèm lời nhắn.
 - Ba món test đã confirmed và credited, lịch sử hiện đủ năm món cùng hai món lớp một.
 - Máy chủ quan sát mỗi 15 giây, phiếu ý định giữ lời nhắn, bằng chứng người tặng ba cấp độ, quà đang chờ chưa tính bảng vinh danh.
+
+## #28 - Quà Bitcoin hiện ngay lịch sử và bài chúc mừng Home khi phát hiện - 23/12/2026
+- Ngày mở: 23/12/2026. Trí trực tiếp ra lệnh sửa ngay; Angel Muse phụ trách thông báo team theo điều phối của Trí.
+- Nhánh: fix/btc-gift-immediate-history-home (từ main e278ef3b, repo MinhTriDiamond/funprofile-supabase).
+- Người làm: bé Trí cùng Angel Muse.
+- Bối cảnh: quà Bitcoin đã ghi nhận ngay khi phát hiện nhưng còn chờ xác nhận blockchain thì chưa hiện trong lịch sử của người tặng và người nhận, chưa có bài chúc mừng trên Home, chưa có tin nhắn và thông báo. Ba đường ghi record-donation, btc-gift-monitor và scan-btc-transactions đều hoãn hiệu ứng cộng đồng tới khi confirmed; bước chuyển confirmed còn thiếu tin nhắn và thông báo bị kẹt trong nhánh chưa có bài đăng.
+- Quyết định của Trí: quà vừa phát hiện là hiện ngay lịch sử và bài chúc mừng công khai trên Home cùng một lúc, kèm tin nhắn và thông báo, lời chúc bình thường. Xác nhận blockchain chỉ là trạng thái nội bộ: không chữ chờ trên bài đăng công khai hay thẻ quà, trạng thái pending trong cơ sở dữ liệu giữ thật, bảng vinh danh và điểm sáng chỉ tính sau khi confirmed, điểm sáng quà pending bằng 0.
+- Phạm vi: helper chung idempotent cho bài đăng, tin nhắn, thông báo và đồng bộ lịch sử ở cả ba đường ghi; bước chuyển confirmed chỉ sửa bổ sung phần còn thiếu, không tạo trùng; quà hết hạn hoặc bị thay thế phí xung đột thì gỡ mềm bài đăng công khai; lịch sử chỉ cho người tặng và người nhận xem quà còn chờ xác nhận, phạm vi toàn cục chỉ quà confirmed, tổng kết không tính quà pending; chỉ mục duy nhất theo khóa hiệu ứng sau khi kiểm tra trùng lặp chỉ đọc.
+- Lưu ý phối hợp: Angel GPT đang làm nhánh fix/bitcoin-gift-engine-v3 song song cho các sửa P0 của máy quà Bitcoin. Vòng này giữ thay đổi tối thiểu, file có thể cần hợp nhất tay khi hai nhánh gặp nhau là btc-gift-monitor và các file máy quà dùng chung.
+- Cổng kiểm chứng: quét TypeScript 0 lỗi TS2304 ở file đã sửa, test helper, preview Cloudflare đúng trạng thái gộp của vòng, Trí test preview bằng quà Bitcoin thật nhỏ trước khi hợp nhất. Chưa hợp nhất khi chưa qua cổng này.
+- Trạng thái: đang thực hiện.

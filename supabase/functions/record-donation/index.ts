@@ -1,6 +1,7 @@
 // @ts-ignore Deno types
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { ensureBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -312,8 +313,12 @@ serve(async (req: Request) => {
       return { outcome: "conflict" };
     };
 
-    const claimedResponse = (donationId: string, status: string, senderVerified: boolean) =>
-      new Response(
+    const claimedResponse = async (donationId: string, status: string, senderVerified: boolean) => {
+      // Vòng #28: quà đã có bài đăng/thông báo từ lúc phát hiện; nhận diện
+      // người tặng xong thì bổ sung tin nhắn và sửa tên người tặng trên bài
+      // đăng, vẫn idempotent theo khóa hiệu ứng.
+      const effects = await ensureBtcGiftEffects(supabase, donationId);
+      return new Response(
         JSON.stringify({
           success: true,
           duplicate: true,
@@ -321,9 +326,14 @@ serve(async (req: Request) => {
           donation: { id: donationId, tx_hash: body.tx_hash },
           status,
           sender_verified: senderVerified,
+          conversation_id: effects.conversationId,
+          message_id: effects.messageId,
+          post_created: !!effects.postId,
+          post_id: effects.postId,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
+    };
 
     // Check duplicate — dedup theo CẶP (tx_hash, recipient_id) để hỗ trợ FunDisperse
     // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
@@ -341,12 +351,21 @@ serve(async (req: Request) => {
       // Ghi trùng idempotent: cùng người tặng thì coi là thành công,
       // khác người tặng là xung đột ghi nhận cần chặn.
       if (existingDonation.sender_id === body.sender_id) {
+        // Ghi lại idempotent: đồng thời sửa/bổ sung hiệu ứng quà BTC nếu
+        // lần ghi đầu còn thiếu bài đăng, tin nhắn hoặc thông báo.
+        const effects = isBtcRequest
+          ? await ensureBtcGiftEffects(supabase, existingDonation.id)
+          : null;
         return new Response(
           JSON.stringify({
             success: true,
             duplicate: true,
             donation: { id: existingDonation.id, tx_hash: body.tx_hash },
             status: existingDonation.status,
+            conversation_id: effects?.conversationId ?? null,
+            message_id: effects?.messageId ?? null,
+            post_created: !!effects?.postId,
+            post_id: effects?.postId ?? null,
           }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
@@ -477,7 +496,7 @@ serve(async (req: Request) => {
       }
       const claimResult = await claimExternalDonation(claimTarget, btcVerification.senderVerified);
       if (claimResult.outcome === "claimed" || claimResult.outcome === "already_mine") {
-        return claimedResponse(claimTarget.id, claimResult.status ?? claimTarget.status, btcVerification.senderVerified);
+        return await claimedResponse(claimTarget.id, claimResult.status ?? claimTarget.status, btcVerification.senderVerified);
       }
       if (claimResult.outcome === "error") {
         return new Response(
@@ -579,7 +598,7 @@ serve(async (req: Request) => {
         if (raced && btcVerification && isClaimableExternal(raced)) {
           const claimResult = await claimExternalDonation(raced, btcVerification.senderVerified);
           if (claimResult.outcome === "claimed" || claimResult.outcome === "already_mine") {
-            return claimedResponse(raced.id, claimResult.status ?? raced.status, btcVerification.senderVerified);
+            return await claimedResponse(raced.id, claimResult.status ?? raced.status, btcVerification.senderVerified);
           }
           if (claimResult.outcome === "error") {
             return new Response(
@@ -593,12 +612,19 @@ serve(async (req: Request) => {
           );
         }
         if (raced && raced.sender_id === body.sender_id) {
+          const effects = btcVerification
+            ? await ensureBtcGiftEffects(supabase, raced.id)
+            : null;
           return new Response(
             JSON.stringify({
               success: true,
               duplicate: true,
               donation: { id: raced.id, tx_hash: body.tx_hash },
               status: raced.status,
+              conversation_id: effects?.conversationId ?? null,
+              message_id: effects?.messageId ?? null,
+              post_created: !!effects?.postId,
+              post_id: effects?.postId ?? null,
             }),
             { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
@@ -615,47 +641,55 @@ serve(async (req: Request) => {
       );
     }
 
-    // Quà pending: trả về ngay, hoãn bài đăng/thông báo/hộp bí ẩn tới khi
-    // bộ quét chuyển confirmed. Giao diện hiện thẻ quà nhãn đang chờ.
-    if (isPendingBtc) {
+    // Vòng #28 (Trí quyết 23/12/2026): quà BTC vừa phát hiện là có ngay
+    // lịch sử, bài đăng chúc mừng công khai, tin nhắn và thông báo cùng
+    // một lúc, lời chúc bình thường như mọi món quà. Trạng thái xác nhận
+    // blockchain chỉ là nội bộ: pending vẫn ghi pending thật, điểm sáng
+    // và bảng vinh danh chỉ tính khi confirmed. Hộp bí ẩn và sự kiện thú
+    // cưng là phần thưởng nội bộ nên vẫn chờ confirmed như trước.
+    const fireConfirmedRewards = () => {
+      try {
+        fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/pet-event-hook`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${(Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))}`,
+          },
+          body: JSON.stringify({ user_id: body.sender_id, event: 'donation_sent' }),
+        }).catch(() => null);
+      } catch { /* ignore */ }
+      try {
+        import('../_shared/grantMysteryBox.ts').then(({ grantMysteryBox }) =>
+          grantMysteryBox({
+            user_id: body.sender_id,
+            source: 'gift_sent',
+            source_ref_id: body.tx_hash ?? null,
+          }).catch(() => null)
+        ).catch(() => null);
+      } catch { /* ignore */ }
+    };
+
+    if (btcVerification) {
+      if (!isPendingBtc) fireConfirmedRewards();
+      const effects = await ensureBtcGiftEffects(supabase, donation.id);
       return new Response(
         JSON.stringify({
           success: true,
           donation: { id: donation.id, tx_hash: donation.tx_hash },
-          status: "pending",
-          sender_verified: btcVerification?.senderVerified ?? false,
+          status: isPendingBtc ? "pending" : "confirmed",
+          sender_verified: btcVerification.senderVerified,
           required_confirmations: requiredConfirmations,
-          light_score_earned: 0,
-          conversation_id: null,
-          message_id: null,
-          post_created: false,
-          post_id: null,
+          light_score_earned: lightScoreEarned,
+          conversation_id: effects.conversationId,
+          message_id: effects.messageId,
+          post_created: !!effects.postId,
+          post_id: effects.postId,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Pet event: donation_sent (fire-and-forget)
-    try {
-      fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/pet-event-hook`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))}`,
-        },
-        body: JSON.stringify({ user_id: body.sender_id, event: 'donation_sent' }),
-      }).catch(() => null);
-    } catch { /* ignore */ }
-
-    // Mystery Box: gift_sent (fire-and-forget, idempotent theo tx_hash)
-    try {
-      const { grantMysteryBox } = await import('../_shared/grantMysteryBox.ts');
-      grantMysteryBox({
-        user_id: body.sender_id,
-        source: 'gift_sent',
-        source_ref_id: body.tx_hash ?? null,
-      }).catch(() => null);
-    } catch { /* ignore */ }
+    fireConfirmedRewards();
 
     // Create conversation & message
     let conversationId = null;
