@@ -183,7 +183,7 @@ export const DonationSuccessCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
+          className="max-w-[505px] sm:max-w-[505px] w-[min(505px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] [&>button]:z-[10] [&>button]:top-2 [&>button]:right-2 [&>button]:rounded-full [&>button]:bg-white/80 [&>button]:backdrop-blur-sm [&>button]:shadow-md [&>button]:w-7 [&>button]:h-7 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100 sm:w-[94vw] inset-x-0 mx-auto rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
           style={{ maxHeight: '98dvh', display: 'flex', flexDirection: 'column' }}
         >
@@ -192,7 +192,7 @@ export const DonationSuccessCard = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.64 : 0.8,
+              zoom: messageExpanded ? 0.72 : 0.85,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -207,7 +207,7 @@ export const DonationSuccessCard = ({
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[32%] sm:top-[33%] text-center px-3">
+              <div className="absolute inset-x-0 top-[36%] sm:top-[37%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   {t('donationReceiptHeader')}
                 </div>
@@ -219,9 +219,6 @@ export const DonationSuccessCard = ({
                   #{data.id?.slice(0, 16)}
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
-              </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[92%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
-                ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
 
@@ -299,7 +296,7 @@ export const DonationSuccessCard = ({
               <div className="text-xs font-semibold text-emerald-700 mt-1">{t('pricelessLove')}</div>
               {data.message && (
                 <div
-                  className="mt-2 mx-0 p-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-emerald-900"
+                  className={`mt-2 mx-0 p-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-emerald-900 ${messageExpanded ? 'max-h-[180px] overflow-y-auto' : ''}`}
                   style={{
                     wordBreak: 'break-word',
                     textAlign: 'left',
@@ -312,7 +309,7 @@ export const DonationSuccessCard = ({
 
             {/* Details — 2 rows: time/network, TX/status */}
             <div className="mx-1 mt-2 rounded-[20px] overflow-hidden bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)]">
-              <div className="grid grid-cols-2 gap-x-3 px-3 py-1">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 py-2 px-3 py-1">
                 <div className="flex justify-between items-center gap-2 min-w-0 py-1">
                   <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1 whitespace-nowrap"><Clock className="w-3.5 h-3.5 shrink-0" />{t('timeLabel')}</span>
                   <span className="text-xs font-bold text-emerald-800 whitespace-nowrap">
