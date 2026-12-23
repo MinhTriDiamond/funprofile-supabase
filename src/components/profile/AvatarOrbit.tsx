@@ -766,7 +766,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                     aria-label={isOwner ? `Dán liên kết ${link.label}` : link.label}
                     title={isOwner ? 'Nhấn để dán link' : link.label}
                     onClick={(event) => { event.stopPropagation(); if (isOwner) { setPromptingPlatform(link.platform); setPromptUrl(''); } }}
-                    className="w-full h-full rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden transition-transform duration-200 hover:scale-110"
+                    className="relative w-full h-full rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden transition-transform duration-200 ease-out will-change-transform hover:scale-[1.35] active:scale-[1.35] focus-visible:scale-[1.35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 hover:z-50 active:z-50 focus-visible:z-50 touch-manipulation"
                     style={{ border: `2.5px dashed ${link.color}`, boxShadow: `0 0 8px ${link.color}44` }}
                   >
                     <img src={link.favicon} alt={link.label} className="w-6 h-6 object-cover rounded-full" style={{ pointerEvents: 'none' }}
@@ -789,7 +789,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
                     href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full h-full rounded-full bg-white flex items-center justify-center transition-transform duration-200 shadow-md hover:scale-110 cursor-pointer overflow-hidden"
+                    className="relative w-full h-full rounded-full bg-white flex items-center justify-center transition-transform duration-200 ease-out will-change-transform shadow-md hover:scale-[1.35] active:scale-[1.35] focus-visible:scale-[1.35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 hover:z-50 active:z-50 focus-visible:z-50 cursor-pointer overflow-hidden touch-manipulation"
                     style={{ display: 'flex', border: `2.5px solid ${link.color}`, boxShadow: `0 0 8px ${link.color}66` }}
                   >
                     {link.avatarUrl ? (
@@ -910,7 +910,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
             <button
               type="button"
               onClick={() => setShowAddPicker(!showAddPicker)}
-              className="w-full h-full rounded-full bg-primary text-primary-foreground hover:scale-110 hover:bg-primary/90 transition-all duration-200 shadow-md flex items-center justify-center"
+              className="relative w-full h-full rounded-full bg-primary text-primary-foreground hover:scale-[1.35] active:scale-[1.35] focus-visible:scale-[1.35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 hover:z-50 active:z-50 focus-visible:z-50 hover:bg-primary/90 transition-transform duration-200 ease-out will-change-transform shadow-md flex items-center justify-center touch-manipulation"
               style={{ boxShadow: '0 0 10px hsl(var(--primary) / 0.5)' }}
               title="Thêm mạng xã hội"
             >
