@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[25px] min-[420px]:max-[639px]:text-[23px] sm:text-[13px] lg:text-base';
-    if (digits <= 6) return 'text-[22px] min-[420px]:max-[639px]:text-[20px] sm:text-xs lg:text-sm';
-    if (digits <= 8) return 'text-[20px] min-[420px]:max-[639px]:text-[18px] sm:text-[11px] lg:text-[13px]';
-    return 'text-[18px] min-[420px]:max-[639px]:text-[17px] sm:text-[10px] lg:text-xs';
+    if (digits <= 4) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[11px] lg:text-[13px]';
+    return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -82,7 +82,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[22px] min-[420px]:max-[639px]:text-[20px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
+          className="text-[#F5E6C8] text-[20px] min-[420px]:max-[639px]:text-[19px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -149,22 +149,22 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
             {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối.
                 Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
                 phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
-            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0 max-sm:flex-none max-sm:[grid-template-columns:calc(min(138px,38vw)/0.54)_calc(min(138px,38vw)/0.54)] max-sm:[grid-template-rows:repeat(4,calc(32px/0.54))] min-[420px]:max-[639px]:[grid-template-columns:calc(min(138px,38vw)/0.6)_calc(min(138px,38vw)/0.6)] min-[420px]:max-[639px]:[grid-template-rows:repeat(4,calc(32px/0.6))] sm:[grid-template-columns:repeat(2,minmax(0,1fr))] sm:[grid-template-rows:repeat(4,minmax(0,1fr))]">
-              <StatRow icon={<ArrowUp className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
-              <StatRow icon={<Users className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
-              <StatRow icon={<Calendar className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0 max-sm:flex-none max-sm:[grid-template-columns:calc(min(128px,36vw)/0.54)_calc(min(128px,36vw)/0.54)] max-sm:[grid-template-rows:repeat(4,calc(30px/0.54))] min-[420px]:max-[639px]:[grid-template-columns:calc(min(128px,36vw)/0.6)_calc(min(128px,36vw)/0.6)] min-[420px]:max-[639px]:[grid-template-rows:repeat(4,calc(30px/0.6))] sm:[grid-template-columns:repeat(2,minmax(0,1fr))] sm:[grid-template-rows:repeat(4,minmax(0,1fr))]">
+              <StatRow icon={<ArrowUp className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow icon={<Users className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow icon={<Calendar className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
               <StatRow
-                icon={<Send className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Send className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalSent')}
                 value={sentBreakdown?.totalUsd || 0}
                 displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
-              <StatRow icon={<Gift className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
-              <StatRow icon={<Coins className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
-              <StatRow icon={<BadgeDollarSign className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
+              <StatRow icon={<Gift className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow icon={<Coins className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow icon={<BadgeDollarSign className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
               <StatRow
-                icon={<Heart className="w-[22px] h-[22px] min-[420px]:max-[639px]:w-5 min-[420px]:max-[639px]:h-5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Heart className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalReceived')}
                 value={receivedBreakdown?.totalUsd || 0}
                 displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
@@ -231,10 +231,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   // Helper to get font size based on number of digits for mobile
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[17px]';
-    if (digits <= 6) return 'text-base';
-    if (digits <= 8) return 'text-[15px]';
-    return 'text-sm';
+    return 'text-[13px]';
   };
 
   // Mobile stat cell with auto-scaling font - matching homepage green style
@@ -250,13 +247,13 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-col justify-center overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-0.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-row items-center justify-between gap-1 overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center gap-1 min-w-0">
         <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[13px] leading-none whitespace-nowrap font-semibold">{label}</span>
+        <span className="text-[#F5E6C8] text-[11px] leading-none whitespace-nowrap font-semibold">{label}</span>
       </div>
-      <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums font-extrabold leading-tight`}>{displayValue ?? formatNumber(value)}</span>
+      <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums font-extrabold leading-none whitespace-nowrap`}>{displayValue ?? formatNumber(value)}</span>
     </div>
   );
 
@@ -316,7 +313,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
-          <div className="grid grid-cols-[min(138px,38vw)_min(138px,38vw)] grid-rows-[repeat(4,32px)] grid-flow-col gap-x-1 gap-y-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border mx-auto">
+          <div className="grid grid-cols-[min(128px,36vw)_min(128px,36vw)] grid-rows-[repeat(4,30px)] grid-flow-col gap-x-1 gap-y-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border mx-auto">
             <MobileTotalRow icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
             <MobileTotalRow icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
             <MobileTotalRow icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
