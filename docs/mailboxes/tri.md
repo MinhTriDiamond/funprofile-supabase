@@ -315,3 +315,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Lưu ý phối hợp: Angel GPT đang làm nhánh fix/bitcoin-gift-engine-v3 song song cho các sửa P0 của máy quà Bitcoin. Vòng này giữ thay đổi tối thiểu, file có thể cần hợp nhất tay khi hai nhánh gặp nhau là btc-gift-monitor và các file máy quà dùng chung.
 - Cổng kiểm chứng: quét TypeScript 0 lỗi TS2304 ở file đã sửa, test helper, preview Cloudflare đúng trạng thái gộp của vòng, Trí test preview bằng quà Bitcoin thật nhỏ trước khi hợp nhất. Chưa hợp nhất khi chưa qua cổng này.
 - Trạng thái: đang thực hiện.
+
+### Hoàn thành #28 - 23/12/2026
+- Trí test thật trên preview fbe6e099 thành công và duyệt đưa lên production.
+- Migration 20261223150000_btc_gift_immediate_effects đã áp dụng production, ba hàm record-donation, btc-gift-monitor, scan-btc-transactions đã triển khai và hoạt động.
+- PR #287 squash merge 59d19696, production deploy f7e88d1c active đúng commit, fun.rich HTTP 200.
+- Món test mới nhất 0,00002 BTC: lịch sử hai phía người tặng và người nhận, bài chúc mừng Home 1, tin nhắn 1, thông báo 1, không trùng.
+- Lưu ý Angel GPT: nhánh fix/bitcoin-gift-engine-v3 chồng file btc-gift-monitor/index.ts, cần rebase và hợp nhất tay file này khi V3 vào.
