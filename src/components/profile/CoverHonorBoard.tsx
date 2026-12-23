@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[17px] sm:text-[13px] lg:text-base';
-    if (digits <= 6) return 'text-[15px] sm:text-xs lg:text-sm';
-    if (digits <= 8) return 'text-[14px] sm:text-[11px] lg:text-[13px]';
-    return 'text-[12px] sm:text-[10px] lg:text-xs';
+    if (digits <= 4) return 'text-[28px] min-[420px]:max-[639px]:text-[25px] sm:text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-[24px] min-[420px]:max-[639px]:text-[22px] sm:text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[22px] min-[420px]:max-[639px]:text-[20px] sm:text-[11px] lg:text-[13px]';
+    return 'text-[20px] min-[420px]:max-[639px]:text-[18px] sm:text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -82,7 +82,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[13px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
+          className="text-[#F5E6C8] text-[24px] min-[420px]:max-[639px]:text-[22px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -121,10 +121,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 <img 
                   src="/fun-profile-logo-40.webp" 
                   alt="FUN Profile" 
-                  className="w-6 h-6 sm:w-6 sm:h-6 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
+                  className="w-11 h-11 min-[420px]:max-[639px]:w-10 min-[420px]:max-[639px]:h-10 sm:w-6 sm:h-6 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
                 />
                 <h1 
-                  className="text-[16px] sm:text-[15px] lg:text-[22px] whitespace-nowrap tracking-wider uppercase leading-none font-black"
+                  className="text-[28px] min-[420px]:max-[639px]:text-[25px] sm:text-[15px] lg:text-[22px] whitespace-nowrap tracking-wider uppercase leading-none font-black"
                   style={{
                     fontFamily: "'Playfair Display', Georgia, serif",
                     background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -137,7 +137,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                   HONOR BOARD
                 </h1>
                 {/* User Avatar */}
-                <Avatar className="w-6 h-6 sm:w-6 sm:h-6 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+                <Avatar className="w-11 h-11 min-[420px]:max-[639px]:w-10 min-[420px]:max-[639px]:h-10 sm:w-6 sm:h-6 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                   <AvatarImage src={avatarUrl} sizeHint="sm" />
                   <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-sm">
                     {username?.[0]?.toUpperCase() || 'U'}
@@ -149,22 +149,22 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
             {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối.
                 Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
                 phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
-            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0">
-              <StatRow icon={<ArrowUp className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
-              <StatRow icon={<Users className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
-              <StatRow icon={<Calendar className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0 max-sm:flex-none max-sm:[grid-template-columns:calc(min(154px,42vw)/0.54)_calc(min(154px,42vw)/0.54)] max-sm:[grid-template-rows:repeat(4,calc(34px/0.54))] min-[420px]:max-[639px]:[grid-template-columns:calc(min(154px,42vw)/0.6)_calc(min(154px,42vw)/0.6)] min-[420px]:max-[639px]:[grid-template-rows:repeat(4,calc(34px/0.6))] sm:[grid-template-columns:repeat(2,minmax(0,1fr))] sm:[grid-template-rows:repeat(4,minmax(0,1fr))]">
+              <StatRow icon={<ArrowUp className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow icon={<Users className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow icon={<Calendar className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
               <StatRow
-                icon={<Send className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Send className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalSent')}
                 value={sentBreakdown?.totalUsd || 0}
                 displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
-              <StatRow icon={<Gift className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
-              <StatRow icon={<Coins className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
-              <StatRow icon={<BadgeDollarSign className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
+              <StatRow icon={<Gift className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow icon={<Coins className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow icon={<BadgeDollarSign className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
               <StatRow
-                icon={<Heart className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Heart className="w-6 h-6 min-[420px]:max-[639px]:w-[22px] min-[420px]:max-[639px]:h-[22px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalReceived')}
                 value={receivedBreakdown?.totalUsd || 0}
                 displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}
@@ -316,7 +316,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
-          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col gap-x-1 gap-y-1 flex-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border">
+          <div className="grid grid-cols-[min(154px,42vw)_min(154px,42vw)] grid-rows-[repeat(4,34px)] grid-flow-col gap-x-1 gap-y-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border mx-auto">
             <MobileTotalRow icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
             <MobileTotalRow icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
             <MobileTotalRow icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
