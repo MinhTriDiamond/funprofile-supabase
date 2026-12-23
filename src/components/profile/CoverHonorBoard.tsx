@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[20px] sm:text-[13px] lg:text-base';
-    if (digits <= 6) return 'text-[18px] sm:text-xs lg:text-sm';
-    if (digits <= 8) return 'text-[16px] sm:text-[11px] lg:text-[13px]';
-    return 'text-[14px] sm:text-[10px] lg:text-xs';
+    if (digits <= 4) return 'text-[17px] sm:text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-[15px] sm:text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[14px] sm:text-[11px] lg:text-[13px]';
+    return 'text-[12px] sm:text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -75,14 +75,14 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className="flex h-full min-h-0 items-center justify-between gap-1 py-1 lg:py-2 px-2.5 sm:px-2 lg:px-4 rounded-[20px] sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
+      className="flex h-full min-h-0 items-center justify-between gap-0.5 py-1 lg:py-2 px-2 sm:px-2 lg:px-4 rounded-[20px] sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
     >
-      <div className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-shrink min-w-0 sm:overflow-hidden">
+      <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 overflow-hidden">
         <div className="text-[#F5E6C8] flex-shrink-0">
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[15px] sm:text-[10px] lg:text-[13px] leading-tight tracking-normal lg:tracking-wide whitespace-normal sm:whitespace-nowrap sm:truncate break-words font-semibold sm:font-medium"
+          className="text-[#F5E6C8] text-[13px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -241,8 +241,8 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const MobileStatCell = ({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) => (
     <div className="bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-lg py-1.5 px-1 border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02]">
       <div className="mx-auto text-[#F5E6C8] mb-0.5 flex justify-center">{icon}</div>
-      <div className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums break-words font-extrabold`}>{formatNumber(value)}</div>
-      <div className="text-[#F5E6C8]/90 text-[10px] uppercase leading-tight break-words font-bold">{label}</div>
+      <div className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums whitespace-nowrap font-extrabold`}>{formatNumber(value)}</div>
+      <div className="text-[#F5E6C8]/90 text-[10px] uppercase leading-none whitespace-nowrap font-bold">{label}</div>
     </div>
   );
 
@@ -254,7 +254,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
     >
       <div className="flex items-center gap-1 min-w-0">
         <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[13px] leading-tight break-words font-semibold">{label}</span>
+        <span className="text-[#F5E6C8] text-[13px] leading-none whitespace-nowrap font-semibold">{label}</span>
       </div>
       <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums font-extrabold leading-tight`}>{displayValue ?? formatNumber(value)}</span>
     </div>
