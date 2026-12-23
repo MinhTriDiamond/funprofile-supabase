@@ -192,7 +192,7 @@ export const DonationSuccessCard = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.8 : 1,
+              zoom: messageExpanded ? 0.72 : 0.86,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -204,10 +204,10 @@ export const DonationSuccessCard = ({
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-[106%] max-w-none -ml-[3%] h-[168px] sm:h-[188px] object-cover object-[50%_72%] block"
+                className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[30%] sm:top-[31%] text-center px-3">
+              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   {t('donationReceiptHeader')}
                 </div>
@@ -220,7 +220,7 @@ export const DonationSuccessCard = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[86%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
