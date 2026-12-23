@@ -117,7 +117,7 @@ export const ProfileHeader = ({
       <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/920] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/860] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -217,7 +217,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap max-sm:max-w-[51%]">
+                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap max-sm:max-w-[56%]">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -330,7 +330,7 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:w-[min(172px,47%)] max-sm:pb-0 max-sm:grid-cols-1 max-sm:auto-rows-[38px] max-sm:gap-1.5 max-sm:[&>*]:h-[38px] max-sm:[&_button]:!h-[38px] max-sm:[&_a]:!h-[38px] max-sm:[&_button]:max-h-[38px] max-sm:[&_a]:max-h-[38px] max-sm:[&_button]:min-h-0 max-sm:[&_a]:min-h-0 max-sm:[&_button]:py-1 max-sm:[&_a]:py-1 max-sm:[&_button]:px-2 max-sm:[&_a]:px-2 max-sm:[&_button]:text-[13px] max-sm:[&_a]:text-[13px] max-sm:[&_button]:leading-tight max-sm:[&_a]:leading-tight max-sm:[&_button]:whitespace-nowrap max-sm:[&_a]:whitespace-nowrap max-sm:[&_button]:rounded-full max-sm:[&_a]:rounded-full max-sm:[&_svg]:shrink-0 lg:pt-2 w-[min(345px,100%)] sm:-mt-[148px] sm:[zoom:0.54] lg:[zoom:1] lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:w-[min(154px,42%)] max-sm:pb-0 max-sm:grid-cols-1 max-sm:auto-rows-[34px] max-sm:gap-1 max-sm:[&>*]:h-[34px] max-sm:[&_button]:!h-[34px] max-sm:[&_a]:!h-[34px] max-sm:[&_button]:max-h-[34px] max-sm:[&_a]:max-h-[34px] max-sm:[&_button]:min-h-0 max-sm:[&_a]:min-h-0 max-sm:[&_button]:py-0.5 max-sm:[&_a]:py-0.5 max-sm:[&_button]:px-2 max-sm:[&_a]:px-2 max-sm:[&_button]:text-[13px] max-sm:[&_a]:text-[13px] max-sm:[&_button]:leading-tight max-sm:[&_a]:leading-tight max-sm:[&_button]:whitespace-nowrap max-sm:[&_a]:whitespace-nowrap max-sm:[&_button]:rounded-full max-sm:[&_a]:rounded-full max-sm:[&_svg]:shrink-0 lg:pt-2 w-[min(345px,100%)] sm:-mt-[148px] sm:[zoom:0.54] lg:[zoom:1] lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
                       <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
