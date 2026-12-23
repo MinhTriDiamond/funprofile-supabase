@@ -3,6 +3,7 @@ import { createAdminClient } from "../_shared/supabase.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { dispatchBtcResolverShadowLog } from "../_shared/btcResolverShadowLog.ts";
 import { btcNormalizeAddress } from '../_shared/btcAddress.ts';
+import { ensureBtcGiftEffects, retireBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 
 const MEMPOOL_API = "https://mempool.space/api";
 const BTC_CHAIN_ID = 0;
@@ -152,6 +153,7 @@ async function promotePendingBtcDonations(adminClient: ReturnType<typeof createA
         await adminClient.from("donations")
           .update({ status: "failed" })
           .eq("id", d.id).eq("status", "pending");
+        await retireBtcGiftEffects(adminClient, d.id);
         console.log(`[BTC_PENDING] expired failed tx=${d.tx_hash}`);
       }
       continue;
@@ -192,67 +194,19 @@ async function promotePendingBtcDonations(adminClient: ReturnType<typeof createA
       console.error("[BTC_PENDING] snapshot update error:", e);
     }
 
-    // Hiệu ứng cộng đồng hoãn từ lúc pending: bài đăng + thông báo,
-    // chống trùng theo tx_hash + người nhận.
+    // Vòng #28: bài đăng, tin nhắn và thông báo đã có từ lúc phát hiện;
+    // bước chuyển confirmed chỉ sửa/bổ sung phần còn thiếu, idempotent
+    // và tách rời nhau (thiếu bài đăng không chặn thông báo nữa).
+    await ensureBtcGiftEffects(adminClient, d.id);
     try {
-      const { data: existingPosts } = await adminClient
-        .from("posts")
-        .select("id")
-        .eq("post_type", "gift_celebration")
+      await adminClient
+        .from("wallet_transfers")
+        .update({ status: "confirmed", confirmations })
         .eq("tx_hash", d.tx_hash)
-        .eq("gift_recipient_id", d.recipient_id)
-        .limit(1);
-      let postId: string | null = existingPosts?.[0]?.id ?? null;
-      // Quà ví ngoài (sender_id null, is_external) chưa được nhận diện người
-      // tặng vẫn tạo bài đăng/thông báo như lượt quét thường vẫn làm cho quà
-      // external confirmed; nếu không, quà lớn external qua pending sẽ mất
-      // hẳn bài đăng sau khi chuyển confirmed.
-      const isExternalPending = !d.sender_id && d.is_external === true;
-      if (!postId && d.recipient_id && (d.sender_id || isExternalPending)) {
-        const { data: recipientP } = await adminClient
-          .from("profiles").select("username, display_name").eq("id", d.recipient_id).maybeSingle();
-        let senderName = "Ví ngoài";
-        if (d.sender_id) {
-          const { data: senderP } = await adminClient
-            .from("profiles").select("username").eq("id", d.sender_id).maybeSingle();
-          senderName = senderP?.username || "Người dùng";
-        }
-        const recipientName = recipientP?.display_name || recipientP?.username || "User";
-        const { data: post } = await adminClient
-          .from("posts")
-          .insert({
-            user_id: d.sender_id || d.recipient_id,
-            content: `🎉 ${d.sender_id ? `@${senderName}` : senderName} đã trao gửi ${d.amount} BTC cho @${recipientName} ❤️${d.message ? `\n\n"${String(d.message).slice(0, 120)}"` : ""}`,
-            post_type: "gift_celebration",
-            tx_hash: d.tx_hash,
-            gift_sender_id: d.sender_id,
-            gift_recipient_id: d.recipient_id,
-            gift_token: "BTC",
-            gift_amount: String(d.amount),
-            gift_message: d.message || null,
-            metadata: isExternalPending
-              ? { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin", is_external: true, sender_address: d.sender_address ?? null }
-              : { chain_id: BTC_CHAIN_ID, chain_family: "bitcoin" },
-            is_highlighted: true,
-            highlight_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-            visibility: "public",
-            moderation_status: "approved",
-          })
-          .select("id")
-          .single();
-        postId = post?.id ?? null;
-        if (postId) {
-          await adminClient.from("donations").update({ post_id: postId }).eq("id", d.id).is("post_id", null);
-        }
-        await adminClient.from("notifications").insert({
-          user_id: d.recipient_id,
-          actor_id: d.sender_id || d.recipient_id,
-          post_id: postId,
-          type: "donation",
-        });
-      }
+        .eq("user_id", d.recipient_id)
+        .eq("status", "pending");
     } catch (e) {
-      console.error("[BTC_PENDING] finalize effects error:", e);
+      console.error("[BTC_PENDING] wallet transfer update error:", e);
     }
     console.log(`[BTC_PENDING] promoted tx=${d.tx_hash} confirmations=${confirmations}/${required}`);
   }
@@ -678,8 +632,8 @@ Deno.serve(async (req) => {
                 chain_id: BTC_CHAIN_ID,
                 chain_family: "bitcoin",
                 fee: satsToBtc(feeSats),
-                confirmations: MIN_CONFIRMATIONS,
-                status: "confirmed",
+                confirmations,
+                status: donationStatus,
                 created_at: blockTime,
               });
             }
@@ -705,190 +659,16 @@ Deno.serve(async (req) => {
             totalNewTransfers += (inserted || []).length;
             console.log(`Inserted ${(inserted || []).length} BTC donations for user ${profile.username}`);
 
-            // Quà pending chưa tạo bài đăng/thông báo/tin nhắn: hiệu ứng
-            // cộng đồng hoãn tới khi promotePendingBtcDonations chuyển
-            // confirmed đủ xác nhận. Light Score của scanner luôn 0.
-            const confirmedDonations = dedupedDonations.filter(d => d.status !== "pending");
-            const pendingCount = dedupedDonations.length - confirmedDonations.length;
+            // Vòng #28: mọi quà vừa ghi, kể cả còn chờ xác nhận nội bộ,
+            // đều có ngay bài đăng chúc mừng, tin nhắn và thông báo qua
+            // helper chung idempotent. Điểm sáng của scanner luôn 0 và
+            // bảng vinh danh chỉ tính quà confirmed.
+            const pendingCount = dedupedDonations.filter(d => d.status === "pending").length;
             if (pendingCount > 0) {
               console.log(`Recorded ${pendingCount} BTC donations pending confirmation for user ${profile.username}`);
             }
-
-            // Create gift_celebration posts cho cả nội bộ và ví ngoài (ví ngoài KHÔNG tính Light Score)
-            const postsToInsert: Record<string, unknown>[] = [];
-            for (const d of confirmedDonations) {
-              const isExternal = (d as Record<string, unknown>).is_external as boolean;
-              const senderId = d.sender_id as string | null;
-
-              const senderName = (d.metadata as Record<string, unknown>)?.sender_name
-                || (isExternal || !senderId ? "Ví ngoài" : "Unknown");
-              const recipientName = (d.metadata as Record<string, unknown>)?.recipient_name || "Unknown";
-
-              const baseMeta = (d.metadata as Record<string, unknown>) || { chain_family: "bitcoin" };
-              const meta = (isExternal || !senderId)
-                ? { ...baseMeta, is_external: true, sender_address: (d as Record<string, unknown>).sender_address ?? null }
-                : baseMeta;
-
-              postsToInsert.push({
-                user_id: senderId || (d.recipient_id as string),
-                content: `🎉 ${senderName} đã trao gửi ${d.amount} BTC cho ${recipientName} ❤️`,
-                post_type: "gift_celebration",
-                tx_hash: d.tx_hash,
-                gift_sender_id: senderId,
-                gift_recipient_id: d.recipient_id,
-                gift_token: "BTC",
-                gift_amount: String(d.amount),
-                gift_message: null,
-                is_highlighted: true,
-                highlight_expires_at: null,
-                visibility: "public",
-                moderation_status: "approved",
-                created_at: d.created_at,
-                metadata: meta,
-              });
-            }
-
-            // Deduplicate posts by tx_hash + recipient
-            const postDedupKey = (p: Record<string, unknown>) => `${p.tx_hash}__${p.gift_recipient_id}`;
-            const dedupedPostsToInsert = Array.from(
-              new Map(postsToInsert.map(p => [postDedupKey(p), p])).values()
-            );
-            const postTxHashes = dedupedPostsToInsert.map(p => p.tx_hash as string).filter(Boolean);
-            if (postTxHashes.length > 0) {
-              const { data: existingPosts } = await adminClient
-                .from("posts")
-                .select("tx_hash, gift_recipient_id")
-                .eq("post_type", "gift_celebration")
-                .in("tx_hash", postTxHashes);
-              const existingPostSet = new Set((existingPosts || []).map(p => `${p.tx_hash}__${p.gift_recipient_id}`));
-              const newPosts = dedupedPostsToInsert.filter(p => !existingPostSet.has(postDedupKey(p)));
-
-              // Map (tx_hash + recipient_id) -> post_id (NEW + EXISTING) để cập nhật donations.post_id
-              const postIdByKey = new Map<string, string>();
-              // Pre-load existing posts với id để có thể link ngược
-              const { data: existingPostRows } = await adminClient
-                .from("posts")
-                .select("id, tx_hash, gift_recipient_id")
-                .eq("post_type", "gift_celebration")
-                .in("tx_hash", postTxHashes);
-              for (const p of existingPostRows || []) {
-                postIdByKey.set(`${p.tx_hash}__${p.gift_recipient_id}`, p.id);
-              }
-
-              if (newPosts.length > 0) {
-                const { data: insertedPosts, error: postErr } = await adminClient
-                  .from("posts")
-                  .insert(newPosts)
-                  .select("id, tx_hash, gift_recipient_id");
-                if (postErr) console.error("BTC post insert error:", postErr);
-                else {
-                  for (const p of insertedPosts || []) {
-                    postIdByKey.set(`${p.tx_hash}__${p.gift_recipient_id}`, p.id);
-                  }
-                  console.log(`Created ${newPosts.length} BTC gift_celebration posts`);
-                }
-              }
-
-              // Backfill donations.post_id để các UI dựa vào link donation→post hoạt động đúng
-              for (const d of confirmedDonations) {
-                const key = `${d.tx_hash}__${d.recipient_id}`;
-                const postId = postIdByKey.get(key);
-                if (!postId) continue;
-                await adminClient
-                  .from("donations")
-                  .update({ post_id: postId })
-                  .eq("tx_hash", d.tx_hash as string)
-                  .eq("recipient_id", d.recipient_id as string)
-                  .is("post_id", null);
-              }
-
-              // Notifications
-              const notificationsToInsert = confirmedDonations
-                .filter(d => !existingPostSet.has(d.tx_hash as string) && d.recipient_id && d.sender_id)
-                .map(d => ({
-                  user_id: d.recipient_id as string,
-                  actor_id: d.sender_id as string,
-                  post_id: postIdByKey.get(`${d.tx_hash}__${d.recipient_id}`) || null,
-                  type: "donation",
-                  read: false,
-                }));
-
-              // For external donations (no sender_id), create notification with recipient as actor
-              const externalNotifications = confirmedDonations
-                .filter(d => !existingPostSet.has(d.tx_hash as string) && d.recipient_id && !d.sender_id)
-                .map(d => ({
-                  user_id: d.recipient_id as string,
-                  actor_id: d.recipient_id as string,
-                  post_id: postIdByKey.get(`${d.tx_hash}__${d.recipient_id}`) || null,
-                  type: "donation",
-                  read: false,
-                }));
-              notificationsToInsert.push(...externalNotifications);
-
-              if (notificationsToInsert.length > 0) {
-                const { error: notifErr } = await adminClient.from("notifications").insert(notificationsToInsert);
-                if (notifErr) console.error("BTC notification error:", notifErr);
-              }
-
-              // Auto chat messages
-              for (const d of confirmedDonations) {
-                if (existingPostSet.has(d.tx_hash as string)) continue;
-                const senderId = d.sender_id as string;
-                const recipientId = d.recipient_id as string;
-                if (!senderId || !recipientId || senderId === recipientId) continue;
-
-                try {
-                  const senderName = (d.metadata as Record<string, unknown>)?.sender_name || "Unknown";
-                  const txHashShort = (d.tx_hash as string).substring(0, 10) + "...";
-
-                  // Find or create conversation
-                  const { data: existingConvs } = await adminClient
-                    .from("conversations")
-                    .select("id, conversation_participants!inner(user_id)")
-                    .eq("type", "direct");
-
-                  let conversationId: string | null = null;
-                  if (existingConvs) {
-                    for (const conv of existingConvs) {
-                      const parts = (conv.conversation_participants as { user_id: string }[]).map(p => p.user_id);
-                      if (parts.length === 2 && parts.includes(senderId) && parts.includes(recipientId)) {
-                        conversationId = conv.id;
-                        break;
-                      }
-                    }
-                  }
-
-                  if (!conversationId) {
-                    const { data: newConv } = await adminClient
-                      .from("conversations")
-                      .insert({ type: "direct", created_by: senderId })
-                      .select("id")
-                      .single();
-                    if (newConv) {
-                      conversationId = newConv.id;
-                      await adminClient.from("conversation_participants").insert([
-                        { conversation_id: conversationId, user_id: senderId, role: "member" },
-                        { conversation_id: conversationId, user_id: recipientId, role: "member" },
-                      ]);
-                    }
-                  }
-
-                  if (conversationId) {
-                    const msgContent = `🎁 ${senderName} đã tặng bạn ${d.amount} BTC trên mạng Bitcoin!\n₿ TX: ${txHashShort}\n🔗 https://mempool.space/tx/${d.tx_hash}`;
-                    await adminClient.from("messages").insert({
-                      conversation_id: conversationId,
-                      sender_id: senderId,
-                      content: msgContent,
-                    });
-                    await adminClient.from("conversations").update({
-                      last_message_at: new Date().toISOString(),
-                      last_message_preview: msgContent.substring(0, 100),
-                    }).eq("id", conversationId);
-                  }
-                } catch (chatErr) {
-                  console.error(`BTC chat error for tx ${d.tx_hash}:`, chatErr);
-                }
-              }
+            for (const row of inserted || []) {
+              await ensureBtcGiftEffects(adminClient, row.id);
             }
           }
         }

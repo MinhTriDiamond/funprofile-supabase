@@ -73,6 +73,9 @@ export function usePublicDonationHistory(userId: string | undefined, userCreated
     let sentCount = 0;
 
     for (const d of records) {
+      // Vòng #28: quà còn chờ xác nhận nội bộ hiện ngay trong lịch sử
+      // của người tặng/người nhận nhưng không tính vào tổng kết.
+      if (d.status === 'pending' || d.status === 'processing') continue;
       if (d.type === 'swap') {
         // swap FROM = sent, swap TO = received
         const fromSym = getGiftTokenLabel(d.from_symbol || d.token_symbol, d.chain_id);
