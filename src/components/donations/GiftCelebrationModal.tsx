@@ -225,7 +225,7 @@ export const GiftCelebrationModal = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.72 : 0.86,
+              zoom: messageExpanded ? 0.64 : 0.8,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -240,7 +240,7 @@ export const GiftCelebrationModal = ({
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
+              <div className="absolute inset-x-0 top-[32%] sm:top-[33%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   FUN Profile – Biên Nhận Tặng
                 </div>
@@ -253,13 +253,13 @@ export const GiftCelebrationModal = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[92%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
 
             {/* Sender — crystal gift box — recipient */}
-            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+            <div className="mx-2 mt-3 grid grid-cols-[1fr_auto_1fr] items-start">
               <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
                 <span className="relative block w-[64px] h-[64px] shrink-0">
                   <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
@@ -325,9 +325,9 @@ export const GiftCelebrationModal = ({
               </span>
             </div>
 
-            <div className="px-3 pb-1 pt-2">
+            <div className="px-1 pb-1 pt-2">
               {/* Details card */}
-              <div className="rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] p-4 space-y-1.5.5 text-left">
+              <div className="rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] p-3 space-y-1.5 text-left">
                 {/* Sender */}
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
@@ -415,34 +415,35 @@ export const GiftCelebrationModal = ({
                 {data.message && (
                   <div className="flex items-start gap-2">
                     <MessageCircle className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                    <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Lời nhắn:</span>
+                    <span className={`${selectedTheme.textColor} w-auto shrink-0 text-sm font-medium`}>Lời nhắn:</span>
                     <CollapsibleGiftMessage onExpandedChange={setMessageExpanded} key={`${data.id}:${isOpen}`} message={data.message} className={`${selectedTheme.textColor} flex-1 min-w-0 text-sm`} />
                   </div>
                 )}
 
+                <div className="grid grid-cols-2 gap-x-3">
                 {/* Time */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 min-w-0 py-1">
                   <Clock className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                  <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>{t('timeLabel')}:</span>
-                  <span className={`${selectedTheme.textColor} text-sm`}>
+                  <span className={`${selectedTheme.textColor} w-auto shrink-0 text-xs font-medium whitespace-nowrap`}>{t('timeLabel')}:</span>
+                  <span className={`${selectedTheme.textColor} text-xs whitespace-nowrap truncate min-w-0`}>
                     {format(new Date(data.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: dateLocale })}
                   </span>
                 </div>
 
                 {/* Chain */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 min-w-0 py-1">
                   <Link2 className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                  <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Chain:</span>
-                  <span className={`${selectedTheme.textColor} text-sm`}>{data.tokenSymbol === 'BTC' ? 'BTC' : 'BSC (BNB Smart Chain)'}</span>
+                  <span className={`${selectedTheme.textColor} w-auto shrink-0 text-xs font-medium whitespace-nowrap`}>Chain:</span>
+                  <span className={`${selectedTheme.textColor} text-xs truncate min-w-0`}>{data.tokenSymbol === 'BTC' ? 'BTC' : 'BSC (BNB Smart Chain)'}</span>
                 </div>
 
                 {/* TX Hash */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 min-w-0 py-1 col-span-2 border-t border-amber-100">
                   <ExternalLink className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                  <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>TX Hash:</span>
+                  <span className={`${selectedTheme.textColor} w-auto shrink-0 text-xs font-medium whitespace-nowrap`}>TX Hash:</span>
                   <div className="flex items-center gap-1 flex-1 min-w-0">
                     <a href={scanUrl} target="_blank" rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline font-mono text-xs truncate">
+                      className="text-blue-600 hover:underline font-mono text-xs truncate min-w-0">
                       {data.txHash.slice(0, 10)}...{data.txHash.slice(-8)}
                     </a>
                     <button type="button" onClick={() => handleCopy(data.txHash, 'TX Hash')} className="p-0.5 hover:bg-muted rounded">
@@ -450,7 +451,8 @@ export const GiftCelebrationModal = ({
                     </button>
                   </div>
                 </div>
-              </div>
+                            </div>
+</div>
 
               {/* Light Score */}
               {data.lightScoreEarned > 0 && (

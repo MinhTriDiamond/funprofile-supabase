@@ -268,7 +268,7 @@ export const DonationReceivedCard = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.72 : 0.86,
+              zoom: messageExpanded ? 0.64 : 0.8,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -283,7 +283,7 @@ export const DonationReceivedCard = ({
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
+              <div className="absolute inset-x-0 top-[32%] sm:top-[33%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   FUN Profile – Biên Nhận Tặng
                 </div>
@@ -296,13 +296,13 @@ export const DonationReceivedCard = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[92%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
 
             {/* Sender — crystal gift box — recipient */}
-            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+            <div className="mx-2 mt-3 grid grid-cols-[1fr_auto_1fr] items-start">
               <button
                 type="button"
                 disabled={!data.senderId}
@@ -384,8 +384,8 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-1.5 mb-2.5 px-4 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-sm leading-snug text-emerald-950">
-                <CollapsibleGiftMessage onExpandedChange={setMessageExpanded} key={`${data.id}:${isOpen}`} message={data.message} />
+              <div className="relative mx-1 mt-1.5 mb-2.5 p-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-sm leading-snug text-emerald-950">
+                <CollapsibleGiftMessage onExpandedChange={setMessageExpanded} key={`${data.id}:${isOpen}`} message={data.message} className="text-sm" />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"
@@ -397,45 +397,45 @@ export const DonationReceivedCard = ({
             )}
 
             {/* Transaction details */}
-            <div className="mx-3 mt-1.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
-              <div className="flex justify-between items-center gap-3 py-1">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Calendar className="w-[18px] h-[18px] text-emerald-700" />
+            <div className="mx-1 mt-1.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-3 py-1 grid grid-cols-2 gap-x-3">
+              <div className="flex justify-between items-center gap-2 min-w-0 py-1">
+                <span className="flex items-center gap-2 text-xs font-medium whitespace-nowrap" style={{ color: '#065f46' }}>
+                  <Calendar className="w-4 h-4 shrink-0 text-emerald-700" />
                   {t('timeLabel')}
                 </span>
-                <span className="text-sm font-bold text-right" style={{ color: '#064e3b' }}>
+                <span className="text-xs font-bold text-right whitespace-nowrap" style={{ color: '#064e3b' }}>
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
                 </span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Tag className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="flex justify-between items-center gap-2 min-w-0 py-1 ">
+                <span className="flex items-center gap-2 text-xs font-medium whitespace-nowrap" style={{ color: '#065f46' }}>
+                  <Tag className="w-4 h-4 shrink-0 text-emerald-700" />
                   {t('networkLabel')}
                 </span>
-                <span className="text-sm font-bold" style={{ color: '#064e3b' }}>{networkLabel}</span>
+                <span className="text-xs font-bold whitespace-nowrap" style={{ color: '#064e3b' }}>{networkLabel}</span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Network className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="flex justify-between items-center gap-2 min-w-0 py-1 border-t border-amber-100">
+                <span className="flex items-center gap-2 text-xs font-medium whitespace-nowrap" style={{ color: '#065f46' }}>
+                  <Network className="w-4 h-4 shrink-0 text-emerald-700" />
                   TX Hash
                 </span>
                 <a
                   href={txUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-mono font-bold flex items-center gap-1"
+                  className="text-xs font-mono font-bold flex items-center gap-1 min-w-0 truncate"
                   style={{ color: '#047857' }}
                 >
                   {shortTxHash}
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <CheckCircle2 className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="flex justify-between items-center gap-2 min-w-0 py-1 border-t border-amber-100">
+                <span className="flex items-center gap-2 text-xs font-medium whitespace-nowrap" style={{ color: '#065f46' }}>
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
                   {t('statusLabel')}
                 </span>
-                <span className={`text-sm font-bold flex items-center gap-1 ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
+                <span className={`text-xs font-bold flex items-center gap-1 whitespace-nowrap ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
                   {isSuccess
                     ? <CheckCircle2 className="w-4 h-4" />
                     : <Clock className="w-4 h-4" />}
