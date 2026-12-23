@@ -1,3 +1,11 @@
+## 2026-12-23 chiều — ĐANG LÀM: sửa tặng quà không đến ví xác nhận
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: bấm tặng quà đi đến ví xác nhận trước
+- Telegram Coordinator: bé xác nhận đã gửi 16:12
+- Phạm vi: ConditionalWeb3Provider, DonationButton, GiftNavButton
+- Nhánh: fix/aivan-gift-wallet-confirm
+- Cổng xem trước: bé kiểm tra, duyệt rồi mới gộp
+
 ## 2026-12-23 sáng — KẾT QUẢ: mẫu lời chúc tặng quà sâu sắc hơn ĐÃ LÊN THẬT
 - PR #284 gộp 808e290, bé duyệt bản xem trước 9909d1a8
 - 5 mẫu mở đầu gửi món quà của Cha Vũ Trụ và Angel Camly, kết câu biết ơn gieo hạt giống + 8 thần chú có ký hiệu
