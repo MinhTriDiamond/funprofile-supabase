@@ -166,7 +166,7 @@ export const DonationSuccessCard = ({
   // Dynamic font size for amount - scale down for long numbers
   const formattedAmount = Number(data.amount).toLocaleString(numLocale, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   const amountText = `${formattedAmount} ${data.tokenSymbol}`;
-  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-3xl' : 'text-[38px]';
+  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-3xl' : 'text-[34px]';
   const baseTokenSymbol = getGiftTokenBaseSymbol(data.tokenSymbol);
   const txUrl = data.chainId != null ? getExplorerTxUrl(data.txHash, data.chainId) : getBscScanTxUrl(data.txHash, data.tokenSymbol);
   const networkLabel = data.chainId != null
@@ -202,10 +202,10 @@ export const DonationSuccessCard = ({
               <img
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
-                className="w-[106%] max-w-none -ml-[3%] h-auto block"
+                className="w-[106%] max-w-none -ml-[3%] h-[168px] sm:h-[188px] object-cover object-[50%_72%] block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
+              <div className="absolute inset-x-0 top-[30%] sm:top-[31%] text-center px-3">
                 <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
                   {t('donationReceiptHeader')}
                 </div>
@@ -218,7 +218,7 @@ export const DonationSuccessCard = ({
                   <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
+              <div className="absolute left-1/2 -translate-x-1/2 top-[86%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
                 ♡ Trao yêu thương – Nhận năng lượng ♡
               </div>
             </div>
@@ -226,8 +226,8 @@ export const DonationSuccessCard = ({
             {/* Sender — crystal gift box — recipient */}
             <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
               <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                <span className="relative block w-[64px] h-[64px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
                     {data.senderAvatarUrl ? (
                       <img src={data.senderAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -244,9 +244,9 @@ export const DonationSuccessCard = ({
               </div>
 
               <div className="shrink-0 flex flex-col items-center">
-                <img src={RECEIPT_GIFT} alt="" className="w-[116px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }} />
+                <img src={RECEIPT_GIFT} alt="" className="w-[100px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }} />
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
+                  className="w-7 h-7 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
                   style={{ background: 'linear-gradient(135deg, #047857, #10b981)' }}
                 >
                   <ArrowRight className="w-5 h-5 text-white" />
@@ -254,8 +254,8 @@ export const DonationSuccessCard = ({
               </div>
 
               <div className="flex flex-col items-center gap-1 min-w-0 pt-1">
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
+                <span className="relative block w-[64px] h-[64px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={{ boxShadow: '0 0 0 2px #e7c26a, 0 0 0 3.5px #fff7dd, 0 4px 12px rgba(180,130,40,0.22)' }}>
                     {data.recipientAvatarUrl ? (
                       <img src={data.recipientAvatarUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -276,7 +276,7 @@ export const DonationSuccessCard = ({
             <div className="mx-3 mt-3 text-center py-3">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {baseTokenSymbol === 'CAMLY' ? (
-                  <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
+                  <img src={camlyLogo} alt="CAMLY" className="w-[36px] h-[36px] object-contain shrink-0" />
                 ) : (
                   <span className="text-3xl">💰</span>
                 )}
@@ -386,18 +386,18 @@ export const DonationSuccessCard = ({
 
             {/* Footer banner */}
             <div
-              className="mx-8 mt-3 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2 rounded-full px-3 py-1 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
               <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>{t('abundanceHappiness')}</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div data-action-buttons className="relative mt-2.5 pb-5">
-              <img src={RECEIPT_LOTUS_LEFT} alt="" aria-hidden="true" className="absolute left-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
-              <img src={RECEIPT_LOTUS_RIGHT} alt="" aria-hidden="true" className="absolute right-0 bottom-0 w-[118px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
-              <img src={RECEIPT_WATER} alt="" aria-hidden="true" className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
-              <div className="relative z-10 mx-12 space-y-2">
+            <div data-action-buttons className="relative mt-2 pb-2.5">
+              <img src={RECEIPT_LOTUS_LEFT} alt="" aria-hidden="true" className="absolute left-0 bottom-0 w-[96px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <img src={RECEIPT_LOTUS_RIGHT} alt="" aria-hidden="true" className="absolute right-0 bottom-0 w-[96px] pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <img src={RECEIPT_WATER} alt="" aria-hidden="true" className="absolute left-0 right-0 bottom-0 w-full h-[30px] object-cover pointer-events-none" style={{ filter: 'saturate(1.15)' }} />
+              <div className="relative z-10 mx-12 space-y-1.5">
                 <div className="flex gap-2 -mx-6">
                   <Button
                     variant="outline"
@@ -420,7 +420,7 @@ export const DonationSuccessCard = ({
                   </Button>
                 </div>
                 <Button
-                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                  className="w-full gap-2 rounded-full text-white font-bold text-sm h-9 border border-amber-300"
                   style={{ background: 'linear-gradient(180deg, #059669 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
                   onClick={handleClose}
                 >

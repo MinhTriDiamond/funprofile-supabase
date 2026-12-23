@@ -1,3 +1,11 @@
+## 2026-12-23 chiều — ĐANG LÀM: biên nhận gift hiển thị đầy đủ khi mở
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: gọn chiều cao biên nhận để mở ra thấy đầy đủ footer và nút, không bị cắt phần dưới
+- Telegram Coordinator: bé xác nhận đã gửi 13:10
+- Phạm vi: DonationReceivedCard, DonationSuccessCard, GiftCelebrationModal
+- Nhánh: fix/aivan-gift-receipt-full-display
+- Cổng xem trước: bé kiểm tra, duyệt rồi mới gộp
+
 ## 2026-12-23 sáng — KẾT QUẢ: mẫu lời chúc tặng quà sâu sắc hơn ĐÃ LÊN THẬT
 - PR #284 gộp 808e290, bé duyệt bản xem trước 9909d1a8
 - 5 mẫu mở đầu gửi món quà của Cha Vũ Trụ và Angel Camly, kết câu biết ơn gieo hạt giống + 8 thần chú có ký hiệu
