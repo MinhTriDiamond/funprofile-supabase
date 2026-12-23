@@ -84,6 +84,8 @@ export interface CandidateIntent {
   recipientBtcAddress: string;
   amountSats: SatsInput;
   expectedSenderAddresses?: readonly string[] | null;
+  /** Current cryptographically verified ownership, loaded server-side. Never trust a client claim. */
+  verifiedSenderAddresses?: readonly string[] | null;
   status: IntentStatus;
   /** ISO timestamp; intents past expiry never auto-match (plan section 4). */
   expiresAt?: string | null;
@@ -97,6 +99,8 @@ export interface ObservedOutput {
   vout: number;
   address: string;
   amountSats: SatsInput;
+  /** Persisted server observation, not client timestamp. */
+  firstSeenAt?: string | null;
 }
 
 export interface ObservedTx {
@@ -294,7 +298,8 @@ export interface MatchResult {
     | "unique_best_evidence"
     | "tied_evidence"
     | "no_candidate"
-    | "invalid_output";
+    | "invalid_output"
+    | "insufficient_verified_evidence";
 }
 
 export function isIntentExpired(
@@ -314,8 +319,8 @@ export function isIntentExpired(
  *  - amount must equal the intent amount exactly in sats (tolerance is a
  *    caller opt-in, default 0 - layer 2 matching is exact by design);
  *  - expired intents never auto-match (late tx = external/manual review);
- *  - highest evidence level wins; a tie at the top is ambiguous and must
- *    NOT be resolved by arrival order - no sender is guessed.
+ *  - require live ownership, prior intent and all inputs attributable;
+ *    a tie or insufficient proof remains ambiguous. Public TXIDs never rank.
  */
 export function matchOutputToIntents(
   output: ObservedOutput,
@@ -344,12 +349,25 @@ export function matchOutputToIntents(
     const diff = intentSats >= outSats ? intentSats - outSats : outSats - intentSats;
     if (diff > tolerance) continue;
 
+    // A snapshot alone is not ownership. Require live proof AND the snapshot,
+    // all observed inputs attributable to the same candidate (conservative
+    // for CoinJoin, exchange batches and mixed inputs), and a prior intent.
+    const verified = normalizeAddressSet(intent.verifiedSenderAddresses);
+    const expected = [...normalizeAddressSet(intent.expectedSenderAddresses)]
+      .filter((address) => verified.has(address));
+    const inputs = [...normalizeAddressSet(opts.inputAddresses)];
+    const created = Date.parse(intent.createdAt ?? "");
+    const seen = Date.parse(output.firstSeenAt ?? "");
+    const eligible = Number.isFinite(created) && Number.isFinite(seen)
+      && created < seen && inputs.length > 0
+      && inputs.every((address) => expected.includes(address));
     const evidence = decideEvidenceLevel({
       txid: output.txid,
       inputAddresses: opts.inputAddresses,
-      expectedSenderAddresses: intent.expectedSenderAddresses,
+      expectedSenderAddresses: eligible ? expected : [],
       hasIntent: true,
-      walletTxidClaim: intent.walletTxidClaim,
+      // A public TXID must never increase attribution priority.
+      walletTxidClaim: null,
     });
     scored.push({
       intent,
@@ -371,6 +389,13 @@ export function matchOutputToIntents(
   const topScore = candidates[0].score;
   const tied = scored.filter((s) => s.scored.score === topScore);
 
+  if (topScore < 2) {
+    return {
+      outcome: "ambiguous", candidates,
+      tiedIntentIds: tied.map((s) => s.intent.id),
+      reason: "insufficient_verified_evidence",
+    };
+  }
   if (tied.length > 1) {
     return {
       outcome: "ambiguous",

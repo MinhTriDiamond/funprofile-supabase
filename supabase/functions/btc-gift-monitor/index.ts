@@ -567,6 +567,23 @@ async function allocateObservedTxs(
     if (intents.length === 0) continue;
     const txid = normalizeTxid(tx.txid);
     const inputAddresses = txInputAddresses(tx);
+    // Do not infer ownership from a partial vin list or a client claim.
+    // Until aux proof provenance is audited, only BIP-322 verified primary
+    // addresses qualify for automatic attribution in this path.
+    const completeInputs = (tx.vin?.length ?? 0) > 0
+      && (tx.vin ?? []).every((vin) => !!btcNormalizeAddress(vin.prevout?.scriptpubkey_address));
+    const { data: owners, error: ownerError } = await supabase.from("profiles")
+      .select("id, btc_address").gte("btc_verification_level", 2)
+      .in("id", [...new Set(intents.map((i) => i.sender_id))]);
+    if (ownerError) throw new Error("load verified BTC ownership failed");
+    const { data: observation, error: observationError } = await supabase
+      .from("btc_transactions").select("first_seen_at").eq("txid", txid).single();
+    if (observationError || !observation) throw new Error("load BTC observation failed");
+    const verifiedBySender = new Map<string, string>();
+    for (const owner of owners ?? []) {
+      const addr = btcNormalizeAddress(owner.btc_address);
+      if (addr) verifiedBySender.set(owner.id, addr);
+    }
 
     for (let vout = 0; vout < (tx.vout?.length ?? 0); vout++) {
       const out = tx.vout![vout];
@@ -580,14 +597,16 @@ async function allocateObservedTxs(
         recipientBtcAddress: i.recipient_btc_address,
         amountSats: i.amount_sats,
         expectedSenderAddresses: i.expected_sender_addresses ?? [],
+        verifiedSenderAddresses: verifiedBySender.has(i.sender_id) ? [verifiedBySender.get(i.sender_id)!] : [],
+        createdAt: i.created_at,
         status: i.status,
         expiresAt: i.expires_at,
         walletTxidClaim: claims.get(i.id) ?? null,
       }));
       const match = matchOutputToIntents(
-        { txid, vout, address: outAddr, amountSats: out.value },
+        { txid, vout, address: outAddr, amountSats: out.value, firstSeenAt: observation.first_seen_at },
         candidates,
-        { inputAddresses },
+        { inputAddresses: completeInputs ? inputAddresses : [] },
       );
       if (match.outcome === "no_match") continue;
 

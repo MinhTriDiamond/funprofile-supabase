@@ -38,6 +38,8 @@ function intent(over: Partial<CandidateIntent> = {}): CandidateIntent {
     recipientBtcAddress: RECIPIENT,
     amountSats: 2500,
     expectedSenderAddresses: [SENDER_A],
+    verifiedSenderAddresses: over.expectedSenderAddresses ?? [SENDER_A],
+    createdAt: "2026-12-22T09:00:00.000Z",
     status: "awaiting",
     expiresAt: "2026-12-22T12:00:00.000Z",
     ...over,
@@ -130,7 +132,7 @@ describe("evidence levels", () => {
 });
 
 describe("allocation matching", () => {
-  const output = { txid: TXID, vout: 0, address: RECIPIENT, amountSats: 2500 };
+  const output = { txid: TXID, vout: 0, address: RECIPIENT, amountSats: 2500, firstSeenAt: "2026-12-22T09:30:00.000Z" };
 
   test("unique intent allocates with its evidence level", () => {
     const r = matchOutputToIntents(output, [intent()], { inputAddresses: [SENDER_A], now: NOW });
@@ -155,14 +157,30 @@ describe("allocation matching", () => {
     expect(r.outcome).toBe("allocated");
     expect(r.intent?.id).toBe("i2");
   });
-  test("wallet txid claim (level 3) beats a linked-input rival (level 2)", () => {
+  test("public txid cannot resolve mixed inputs", () => {
     const r = matchOutputToIntents(output, [
       intent({ id: "i1", senderId: "s1", walletTxidClaim: TXID }),
       intent({ id: "i2", senderId: "s2", expectedSenderAddresses: [SENDER_B] }),
     ], { inputAddresses: [SENDER_A, SENDER_B], now: NOW });
-    expect(r.outcome).toBe("allocated");
-    expect(r.intent?.id).toBe("i1");
-    expect(r.evidence?.level).toBe(3);
+    expect(r.outcome).toBe("ambiguous");
+    expect(r.intent).toBeUndefined();
+  });
+  test("unique unverified intent cannot claim public transfer", () => {
+    const r = matchOutputToIntents(output, [intent({ walletTxidClaim: TXID })], { inputAddresses: [EXCHANGE], now: NOW });
+    expect(r.outcome).toBe("ambiguous");
+    expect(r.intent).toBeUndefined();
+  });
+  test("EVM-only or revoked ownership cannot use old snapshot", () => {
+    const r = matchOutputToIntents(output, [intent({ verifiedSenderAddresses: [] })], { inputAddresses: [SENDER_A], now: NOW });
+    expect(r.outcome).toBe("ambiguous");
+  });
+  test("intent created after observation cannot claim", () => {
+    const r = matchOutputToIntents(output, [intent({ createdAt: NOW.toISOString() })], { inputAddresses: [SENDER_A], now: NOW });
+    expect(r.outcome).toBe("ambiguous");
+  });
+  test("missing observation is not proof", () => {
+    const r = matchOutputToIntents({ ...output, firstSeenAt: null }, [intent()], { inputAddresses: [SENDER_A], now: NOW });
+    expect(r.outcome).toBe("ambiguous");
   });
   test("exact amount only: 1 sat off does not match by default", () => {
     const r = matchOutputToIntents({ ...output, amountSats: 2501 }, [intent()], { now: NOW });
