@@ -38,6 +38,9 @@ function computeSummary(records: DonationRecord[], targetUserId?: string): Donat
   let receivedCount = 0;
   let sentCount = 0;
   for (const d of records) {
+    // Vòng #28: quà còn chờ xác nhận nội bộ hiện ngay trong lịch sử
+    // của người tặng/người nhận nhưng không tính vào tổng kết.
+    if (d.status === 'pending' || d.status === 'processing') continue;
     if (d.type === 'swap') {
       const fromSym = getGiftTokenLabel(d.from_symbol || d.token_symbol, d.chain_id);
       const toSym = getGiftTokenLabel(d.to_symbol || d.token_symbol, d.chain_id);

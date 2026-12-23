@@ -37,11 +37,13 @@
  * table/row is missing or the update errors, the run is skipped instead
  * of falling back to unguarded execution.
  *
- * Credited side-effects safety: community effects on credit (gift post,
- * notification, light score, mystery box) are NOT duplicated here:
- * scan-btc-transactions.promotePendingBtcDonations owns them, and it only
- * runs them for donations it flips from pending to confirmed itself.
- * So this monitor NEVER flips donations.status to confirmed. When the
+ * Community effects (round #28): the gift post, message and
+ * notification are ensured idempotently at detection time through the
+ * shared btcGiftEffects helper, with normal congratulation wording;
+ * confirmation stays internal (pending status, zero light score,
+ * Honor Board only after confirmation). This monitor still NEVER
+ * flips donations.status to confirmed: scan-btc-transactions owns
+ * that flip and re-ensures the same effects as repair. When the
  * confirmation threshold is met while the donation is still pending, the
  * monitor only marks the intent confirmed and refreshes the donation
  * confirmations/block_height counters; the scanner then promotes the
@@ -64,6 +66,7 @@ import { jsonError, jsonOk } from "../_shared/response.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { btcNormalizeAddress } from "../_shared/btcAddress.ts";
 import { satsToBtc } from "../_shared/btcAmount.ts";
+import { ensureBtcGiftEffects, retireBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 import {
   canTransitionIntent,
   classifyReplacement,
@@ -508,6 +511,7 @@ async function createOrClaimDonation(
     .single();
   if (!insertErr && inserted) {
     summary.donations_created += 1;
+    await ensureBtcGiftEffects(supabase, inserted.id);
     return { donationId: inserted.id, conflict: false };
   }
   if ((insertErr as { code?: string } | null)?.code !== "23505") {
@@ -525,6 +529,7 @@ async function createOrClaimDonation(
     .maybeSingle();
   if (!existing) return { donationId: null, conflict: true };
   if (existing.sender_id === intent.sender_id) {
+    await ensureBtcGiftEffects(supabase, existing.id);
     return { donationId: existing.id, conflict: false };
   }
   if (existing.sender_id === null) {
@@ -543,6 +548,7 @@ async function createOrClaimDonation(
       .select("id");
     if (claimed && claimed.length > 0) {
       summary.donations_claimed += 1;
+      await ensureBtcGiftEffects(supabase, existing.id);
       return { donationId: existing.id, conflict: false };
     }
   }
@@ -629,7 +635,9 @@ async function allocateObservedTxs(
       const winner = intents.find((i) => i.id === match.intent!.id)!;
       const evidence = match.evidence!;
       if (existingAlloc?.donation_id) {
-        // Already allocated (earlier run / RBF move): repair intent link.
+        // Already allocated (earlier run / RBF move): repair intent link
+        // and any missing gift post/message/notification.
+        await ensureBtcGiftEffects(supabase, existingAlloc.donation_id);
         if (existingAlloc.intent_id === winner.id && winner.status !== "pending") {
           await setIntentStatus(supabase, winner, "pending", {
             donation_id: existingAlloc.donation_id,
@@ -762,6 +770,9 @@ async function reconcileReplacements(
             .update({ tx_hash: observedNew.txid, vout_index: verdict.preservedOutput.vout })
             .eq("id", alloc.donation_id)
             .eq("status", "pending");
+          // Same gift, new txid: move the public post/message/
+          // notification effect key instead of creating a second set.
+          await ensureBtcGiftEffects(supabase, alloc.donation_id);
         }
         summary.rbf_moved += 1;
         await logEvent(supabase, {
@@ -774,10 +785,15 @@ async function reconcileReplacements(
         await supabase.from("btc_gift_allocations")
           .update({ status: "revoked" }).eq("id", alloc.id);
         if (alloc.donation_id) {
+          // superseded_by is a uuid column; writing the replacement
+          // txid there made this whole update fail its cast and left
+          // the donation pending. The event log below records the
+          // replacement txid instead.
           await supabase.from("donations")
-            .update({ status: "failed", superseded_by: observedNew.txid })
+            .update({ status: "failed" })
             .eq("id", alloc.donation_id)
             .eq("status", "pending");
+          await retireBtcGiftEffects(supabase, alloc.donation_id);
         }
         const reopen = Date.parse(intent.expires_at) > Date.now() ? "awaiting" : "expired";
         await setIntentStatus(supabase, intent, reopen as IntentStatus, { donation_id: null });
@@ -864,6 +880,7 @@ async function processConfirmations(
           // and reopen/expire the intent (same rule as scan-btc).
           await supabase.from("donations").update({ status: "failed" })
             .eq("id", donation.id).eq("status", "pending");
+          await retireBtcGiftEffects(supabase, donation.id);
           await supabase.from("btc_gift_allocations").update({ status: "revoked" })
             .eq("donation_id", donation.id);
           const reopen = Date.parse(intent.expires_at) > Date.now() ? "awaiting" : "expired";
@@ -1000,6 +1017,9 @@ async function creditIntent(
   // scanner promoted it and ran the community effects). Move the intent
   // first: if the transition is illegal or a concurrent run won, the
   // allocation must not be credited on its own.
+  // Repair any missing post/message/notification before crediting;
+  // idempotent, so the normal path creates nothing new.
+  await ensureBtcGiftEffects(supabase, donation.id);
   const from = intent.status;
   const ok = await setIntentStatus(supabase, intent, "credited", {
     credited_at: new Date().toISOString(),
