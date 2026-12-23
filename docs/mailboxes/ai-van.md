@@ -1,3 +1,7 @@
+## 2026-12-23 chiều — KẾT QUẢ: tặng quà đến ví xác nhận ĐÃ LÊN THẬT
+- PR #290 gộp 161c0bc, bé xác nhận đến ví được
+- Nhánh còn lại nhờ bé Trí xóa: fix/aivan-gift-wallet-confirm
+
 ## 2026-12-23 chiều — ĐANG LÀM: sửa tặng quà không đến ví xác nhận
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: bấm tặng quà đi đến ví xác nhận trước
