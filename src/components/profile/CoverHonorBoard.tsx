@@ -63,10 +63,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   // Helper to get font size based on number of digits
   const getValueFontSize = (value: number): string => {
     const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[22px] sm:text-[17px] lg:text-base';
-    if (digits <= 6) return 'text-[19px] sm:text-[15px] lg:text-sm';
-    if (digits <= 8) return 'text-[17px] sm:text-[14px] lg:text-[13px]';
-    return 'text-[15px] sm:text-[13px] lg:text-xs';
+    if (digits <= 4) return 'text-[20px] sm:text-[13px] lg:text-base';
+    if (digits <= 6) return 'text-[18px] sm:text-xs lg:text-sm';
+    if (digits <= 8) return 'text-[16px] sm:text-[11px] lg:text-[13px]';
+    return 'text-[14px] sm:text-[10px] lg:text-xs';
   };
 
   // Helper to capitalize first letter only
@@ -75,14 +75,14 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className="flex h-full min-h-0 items-center justify-between gap-1 py-1.5 lg:py-2 px-3 lg:px-4 rounded-[20px] lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
+      className="flex h-full min-h-0 items-center justify-between gap-1 py-1 lg:py-2 px-2.5 sm:px-2 lg:px-4 rounded-[20px] sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
     >
-      <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-shrink min-w-0 sm:overflow-hidden">
         <div className="text-[#F5E6C8] flex-shrink-0">
           {icon}
         </div>
         <span 
-          className="text-[#F5E6C8] text-[16px] sm:text-[14px] lg:text-[13px] leading-tight tracking-normal lg:tracking-wide whitespace-normal break-words font-semibold"
+          className="text-[#F5E6C8] text-[15px] sm:text-[10px] lg:text-[13px] leading-tight tracking-normal lg:tracking-wide whitespace-normal sm:whitespace-nowrap sm:truncate break-words font-semibold sm:font-medium"
         >
           {capitalizeFirst(label)}
         </span>
@@ -113,7 +113,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
             boxShadow: '0 8px 32px rgba(13, 74, 42, 0.35), 0 0 18px rgba(212, 175, 55, 0.45)'
           }}
         >
-          <div className="p-3 lg:p-4 flex flex-col h-full min-h-0">
+          <div className="p-2.5 sm:p-2 lg:p-4 flex flex-col h-full min-h-0">
             {/* Header - Logo, Title, Avatar */}
             <div className="text-center mb-1 lg:mb-3 shrink-0">
               <div className="flex items-center justify-center gap-2">
@@ -121,10 +121,10 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 <img 
                   src="/fun-profile-logo-40.webp" 
                   alt="FUN Profile" 
-                  className="w-8 h-8 sm:w-7 sm:h-7 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
+                  className="w-7 h-7 sm:w-6 sm:h-6 lg:w-10 lg:h-10 rounded-full border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]"
                 />
                 <h1 
-                  className="text-[20px] sm:text-[17px] lg:text-[22px] whitespace-nowrap tracking-wider uppercase leading-none font-black"
+                  className="text-[18px] sm:text-[15px] lg:text-[22px] whitespace-nowrap tracking-wider uppercase leading-none font-black"
                   style={{
                     fontFamily: "'Playfair Display', Georgia, serif",
                     background: 'linear-gradient(90deg, #FF6B9D 0%, #C44FE2 15%, #7B68EE 30%, #00CED1 50%, #98FB98 70%, #FFFF00 85%, #FFB347 100%)',
@@ -137,7 +137,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                   HONOR BOARD
                 </h1>
                 {/* User Avatar */}
-                <Avatar className="w-8 h-8 sm:w-7 sm:h-7 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+                <Avatar className="w-7 h-7 sm:w-6 sm:h-6 lg:w-10 lg:h-10 border-2 border-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.7)]">
                   <AvatarImage src={avatarUrl} sizeHint="sm" />
                   <AvatarFallback className="bg-gradient-to-br from-green-600 to-green-800 text-white font-bold text-sm">
                     {username?.[0]?.toUpperCase() || 'U'}
@@ -150,21 +150,21 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
                 phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-4 grid-flow-col gap-x-1.5 lg:gap-x-2.5 gap-y-1 lg:gap-y-2 flex-1 min-h-0">
-              <StatRow icon={<ArrowUp className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
-              <StatRow icon={<Users className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
-              <StatRow icon={<Calendar className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
+              <StatRow icon={<ArrowUp className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow icon={<Users className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow icon={<Calendar className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
               <StatRow
-                icon={<Send className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Send className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalSent')}
                 value={sentBreakdown?.totalUsd || 0}
                 displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
-              <StatRow icon={<Gift className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
-              <StatRow icon={<Coins className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
-              <StatRow icon={<BadgeDollarSign className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
+              <StatRow icon={<Gift className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow icon={<Coins className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow icon={<BadgeDollarSign className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
               <StatRow
-                icon={<Heart className="w-4 h-4 sm:w-3.5 sm:h-3.5 lg:w-[18px] lg:h-[18px]" />}
+                icon={<Heart className="w-3.5 h-3.5 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalReceived')}
                 value={receivedBreakdown?.totalUsd || 0}
                 displayValue={receivedBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(receivedBreakdown?.totalUsd || 0)}

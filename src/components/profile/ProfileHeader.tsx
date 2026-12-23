@@ -143,7 +143,7 @@ export const ProfileHeader = ({
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
+            <div className="relative grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar — on md+ pulled up so the 176px avatar block's centre
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
@@ -330,15 +330,15 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-lg:[&_button]:h-auto max-lg:[&_a]:h-auto max-lg:[&_button]:min-h-[46px] max-lg:[&_a]:min-h-[46px] max-lg:[&_button]:py-2 max-lg:[&_a]:py-2 max-lg:[&_button]:px-2.5 max-lg:[&_a]:px-2.5 max-lg:[&_button]:text-[13px] max-lg:[&_a]:text-[13px] max-lg:[&_button]:leading-snug max-lg:[&_a]:leading-snug max-lg:[&_button]:whitespace-normal max-lg:[&_a]:whitespace-normal max-lg:[&_button]:break-words max-lg:[&_a]:break-words max-lg:[&_svg]:shrink-0 lg:[&_button]:h-10 lg:[&_a]:h-10 lg:pt-2 w-[min(360px,76%)] sm:w-[min(420px,70%)] -mt-[176px] [&_button]:w-full [&_a]:w-full [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:w-[min(252px,63%)] max-sm:auto-rows-[44px] max-sm:[&>*]:h-[44px] max-sm:[&_button]:!h-[44px] max-sm:[&_a]:!h-[44px] max-sm:[&_button]:max-h-[44px] max-sm:[&_a]:max-h-[44px] max-sm:[&_button]:min-h-0 max-sm:[&_a]:min-h-0 max-sm:[&_button]:py-1 max-sm:[&_a]:py-1 max-sm:[&_button]:px-2 max-sm:[&_a]:px-2 max-sm:[&_button]:text-[13px] max-sm:[&_a]:text-[13px] max-sm:[&_button]:leading-tight max-sm:[&_a]:leading-tight max-sm:[&_button]:whitespace-normal max-sm:[&_a]:whitespace-normal max-sm:[&_button]:break-words max-sm:[&_a]:break-words max-sm:[&_button]:rounded-full max-sm:[&_a]:rounded-full max-sm:[&_svg]:shrink-0 lg:pt-2 w-[min(345px,100%)] sm:-mt-[148px] sm:[zoom:0.54] lg:[zoom:1] lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-auto min-h-[46px] py-2 whitespace-normal leading-snug lg:text-sm lg:px-4 lg:h-10 lg:min-h-0 lg:py-0" onClick={() => onNavigateToTab('edit')}>
-                        <PenSquare className="w-4 h-4 mr-1.5 shrink-0" />{t('editPersonalPage')}
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
+                        <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
                         <Button variant="outline" className="font-semibold px-4 h-10 border-primary/30 text-primary hover:bg-primary/10" onClick={() => navigate('/admin')}>
-                          <Shield className="w-4 h-4 mr-1.5 shrink-0" />Admin
+                          <Shield className="w-4 h-4 mr-2" />Admin
                         </Button>
                       )}
                       <ProfileHistoryEntry userId={profile.id} walletAddress={displayAddress} userDisplayName={profile.display_name} userAvatarUrl={profile.avatar_url} username={profile.username} userCreatedAt={profile.created_at} />
@@ -346,8 +346,8 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-auto min-h-[46px] py-2 whitespace-normal leading-snug lg:text-sm lg:px-4 lg:h-10 lg:min-h-0 lg:py-0" onClick={onStartChat} disabled={chatPending}>
-                        <MessageCircle className="w-4 h-4 mr-1.5 shrink-0" />{t('sendMessage')}
+                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
+                        <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
                       </Button>
                       <DonationButton
                         recipientId={profile.id}
