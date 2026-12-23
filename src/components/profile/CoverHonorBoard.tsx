@@ -75,7 +75,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
   const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className="flex h-full min-h-0 items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
+      className="flex w-full h-full min-w-0 min-h-0 box-border items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
     >
       <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 overflow-hidden">
         <div className="text-[#F5E6C8] flex-shrink-0">
@@ -149,7 +149,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
             {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng cho cân đối.
                 Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
                 phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
-            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-4 grid-flow-col gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0">
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0">
               <StatRow icon={<ArrowUp className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
               <StatRow icon={<Users className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
               <StatRow icon={<Calendar className="w-3 h-3 sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
@@ -239,7 +239,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
 
   // Mobile stat cell with auto-scaling font - matching homepage green style
   const MobileStatCell = ({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) => (
-    <div className="bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02]">
+    <div className="w-full h-full min-w-0 box-border bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02]">
       <div className="mx-auto text-[#F5E6C8] mb-0.5 flex justify-center">{icon}</div>
       <div className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums whitespace-nowrap font-extrabold`}>{formatNumber(value)}</div>
       <div className="text-[#F5E6C8]/90 text-[10px] uppercase leading-none whitespace-nowrap font-bold">{label}</div>
@@ -316,7 +316,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
-          <div className="grid grid-cols-2 grid-rows-4 grid-flow-col gap-x-1 gap-y-1 flex-1 content-between">
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col gap-x-1 gap-y-1 flex-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border">
             <MobileTotalRow icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
             <MobileTotalRow icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
             <MobileTotalRow icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
