@@ -121,7 +121,8 @@ export const DonationReceivedCard = ({
 }: DonationReceivedCardProps) => {
   const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const [messageExpanded, setMessageExpanded] = useState(false);
+  const messageLength = data.message?.length ?? 0;
+  const fitZoom = Math.max(0.55, Math.min(0.95, 0.95 - messageLength / 4500));
   const [fetchedAvatars, setFetchedAvatars] = useState<{ sender?: string | null; recipient?: string | null }>({});
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -268,7 +269,7 @@ export const DonationReceivedCard = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.8 : 0.95,
+              zoom: fitZoom,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -381,8 +382,8 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className={`relative mx-1 mt-1.5 mb-2.5 p-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-sm leading-snug text-emerald-950 ${messageExpanded ? 'max-h-[180px] overflow-y-auto' : ''}`}>
-                <CollapsibleGiftMessage onExpandedChange={setMessageExpanded} key={`${data.id}:${isOpen}`} message={data.message} className="text-sm" />
+              <div className={`relative mx-1 mt-1.5 mb-2.5 p-3 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-sm leading-snug text-emerald-950`}>
+                <CollapsibleGiftMessage defaultExpanded key={`${data.id}:${isOpen}`} message={data.message} className="text-sm" />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"

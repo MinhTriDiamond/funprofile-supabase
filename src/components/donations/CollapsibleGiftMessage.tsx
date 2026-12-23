@@ -5,13 +5,13 @@ import { GiftMessageContent } from './GiftMessageContent';
 const PREVIEW_LINES = 4;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
-export function CollapsibleGiftMessage({ message, className = '', onExpandedChange }: { message: string; className?: string; onExpandedChange?: (expanded: boolean) => void }) {
+export function CollapsibleGiftMessage({ message, className = '', onExpandedChange, defaultExpanded = false }: { message: string; className?: string; onExpandedChange?: (expanded: boolean) => void; defaultExpanded?: boolean }) {
   const { t } = useLanguage();
   const id = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const [expandedMessage, setExpandedMessage] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState<{ message: string; height: number; overflow: boolean } | null>(null);
-  const expanded = expandedMessage === message;
+  const expanded = defaultExpanded || expandedMessage === message;
   const measured = measurement?.message === message ? measurement : null;
   useEffect(() => { onExpandedChange?.(expanded); }, [expanded, onExpandedChange]);
   const overflow = measured?.overflow ?? (message.length > 240 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > PREVIEW_LINES);
@@ -40,7 +40,7 @@ export function CollapsibleGiftMessage({ message, className = '', onExpandedChan
       style={expanded ? undefined : { maxHeight: measured ? `${measured.height}px` : '6.5em' }}>
       <GiftMessageContent message={message} />
     </div>
-    {overflow && <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
+    {!defaultExpanded && overflow && <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
       className="min-h-11 rounded-sm py-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onClick={event => { event.stopPropagation(); setExpandedMessage(expanded ? null : message); }}>
       {t(expanded ? 'giftMessageShowLess' : 'giftMessageShowMore')}

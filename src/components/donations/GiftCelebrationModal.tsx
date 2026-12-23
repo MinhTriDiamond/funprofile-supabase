@@ -96,7 +96,8 @@ export const GiftCelebrationModal = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [messageExpanded, setMessageExpanded] = useState(false);
+  const messageLength = data.message?.length ?? 0;
+  const fitZoom = Math.max(0.55, Math.min(0.95, 0.95 - messageLength / 4500));
   const [isPosting, setIsPosting] = useState(false);
   const [isSendingMsg, setIsSendingMsg] = useState(false);
 
@@ -225,7 +226,7 @@ export const GiftCelebrationModal = ({
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] rounded-[24px] border border-amber-300/80"
             style={{
               fontFamily: 'system-ui, sans-serif',
-              zoom: messageExpanded ? 0.8 : 0.95,
+              zoom: fitZoom,
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
                 'radial-gradient(ellipse 90% 34% at 50% 36%, rgba(255,238,175,0.65) 0%, rgba(255,248,220,0.25) 55%, rgba(255,255,255,0) 78%), linear-gradient(180deg, #aee3ff 0%, #e8f7ff 12%, #fffdf2 26%, #fffef9 52%, #fffdf4 80%, #cdeedd 94%, #a8e6d5 100%)',
@@ -410,10 +411,10 @@ export const GiftCelebrationModal = ({
 
                 {/* Message */}
                 {data.message && (
-                  <div className={`flex items-start gap-2 ${messageExpanded ? 'max-h-[180px] overflow-y-auto' : ''}`}>
+                  <div className={`flex items-start gap-2`}>
                     <MessageCircle className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
                     <span className={`${selectedTheme.textColor} w-auto shrink-0 text-sm font-medium`}>Lời nhắn:</span>
-                    <CollapsibleGiftMessage onExpandedChange={setMessageExpanded} key={`${data.id}:${isOpen}`} message={data.message} className={`${selectedTheme.textColor} flex-1 min-w-0 text-sm`} />
+                    <CollapsibleGiftMessage defaultExpanded key={`${data.id}:${isOpen}`} message={data.message} className={`${selectedTheme.textColor} flex-1 min-w-0 text-sm`} />
                   </div>
                 )}
 
