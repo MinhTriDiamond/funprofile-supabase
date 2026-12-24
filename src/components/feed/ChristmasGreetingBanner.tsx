@@ -1,6 +1,6 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Gift, Loader2, Search, Users, Volume2, X } from 'lucide-react';
+import { Gift, Loader2, Search, Users, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -120,12 +120,9 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
   const [alreadyPlayed, setAlreadyPlayed] = useState(false);
   const [phase, setPhase] = useState<ChristmasPhase>('waiting');
   const [enlarged, setEnlarged] = useState(false);
-  const [audioBlocked, setAudioBlocked] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 1024px)'));
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
   const [flyStyle, setFlyStyle] = useState<CSSProperties | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceAttemptedRef = useRef(false);
   const startedRef = useRef(false);
   const timersRef = useRef<number[]>([]);
   const introCardRef = useRef<HTMLDivElement | null>(null);
@@ -210,43 +207,6 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     timersRef.current.push(timer);
     return timer;
   }, []);
-
-  const stopVoice = useCallback(() => {
-    const audio = audioRef.current;
-    if (audio) {
-      try {
-        audio.pause();
-        audio.currentTime = 0;
-      } catch {
-        // Âm thanh đã dừng hoặc chưa sẵn sàng.
-      }
-    }
-  }, []);
-
-  const playVoice = useCallback(async () => {
-    try {
-      if (!audioRef.current) {
-        const mod = await import('@/assets/feed/christmas-2026-voice.b64.txt?raw');
-        const audio = new Audio(`data:audio/mpeg;base64,${mod.default.trim()}`);
-        audio.volume = 0.55;
-        audio.preload = 'auto';
-        audioRef.current = audio;
-      }
-      const audio = audioRef.current;
-      audio.currentTime = 0;
-      await audio.play();
-      setAudioBlocked(false);
-    } catch {
-      // Trình duyệt chặn tiếng tự phát: nút loa vẫn hiện để chạm nghe.
-      setAudioBlocked(true);
-    }
-  }, []);
-
-  const attemptVoiceOnce = useCallback(() => {
-    if (voiceAttemptedRef.current) return;
-    voiceAttemptedRef.current = true;
-    void playVoice();
-  }, [playVoice]);
 
   const settle = useCallback(() => {
     clearTimers();
@@ -333,7 +293,6 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
           // Không ghi nhớ được thì vẫn chạy hiệu ứng lần này.
         }
       }
-      attemptVoiceOnce();
       if (matchMediaSafe('(prefers-reduced-motion: reduce)')) {
         setPhase('settled');
         return;
@@ -350,7 +309,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       cancelled = true;
       window.clearTimeout(fallback);
     };
-  }, [visible, imageSrc, alreadyPlayed, playedKey, attemptVoiceOnce, beginFly, later]);
+  }, [visible, imageSrc, alreadyPlayed, playedKey, beginFly, later]);
 
   // Người dùng cuộn trang giữa chừng thì gắn thẳng vào chỗ nằm yên,
   // không bị hiệu ứng giữ lại.
@@ -366,17 +325,10 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     };
   }, [phase, settle]);
 
-  // Rời trang/đóng component: dừng tiếng và hẹn giờ.
-  useEffect(
-    () => () => {
-      clearTimers();
-      stopVoice();
-    },
-    [clearTimers, stopVoice],
-  );
+  // Rời trang/đóng component: hủy hẹn giờ hiệu ứng.
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   const closeBanner = () => {
-    stopVoice();
     clearTimers();
     setEnlarged(false);
     setVisible(false);
@@ -538,17 +490,6 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
             </p>
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => void playVoice()}
-          aria-label="Nghe lời chúc Giáng Sinh"
-          className={`absolute left-2 top-2 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/90 px-3 text-sm font-semibold text-emerald-950 shadow-md transition hover:bg-white active:scale-95 sm:left-3 sm:top-3 ${
-            audioBlocked ? 'animate-pulse ring-2 ring-amber-400' : ''
-          }`}
-        >
-          <Volume2 className="h-4 w-4" aria-hidden="true" />
-          🔊 Nghe lời chúc
-        </button>
         <button
           type="button"
           onClick={variant === 'enlarged' ? () => setEnlarged(false) : closeBanner}
