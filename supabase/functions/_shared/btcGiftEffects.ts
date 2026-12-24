@@ -26,7 +26,18 @@
  * Failure path: when a pending gift expires or is revoked by an RBF
  * conflict, retireBtcGiftEffects soft-deletes the public post
  * (deleted_at) so Home stops celebrating a gift that never landed.
+ *
+ * Round #29 tombstone/backfill guard: a donation marked
+ * leaderboard_eligibility='self_transfer' or hidden in
+ * hidden_misrecorded_donations never (re)gains post, message,
+ * notification or history sync here, whichever writer calls; a
+ * stale scanner backfill without a post syncs history silently
+ * with no celebration. See btcScannerGuard.ts.
  */
+import {
+  isBtcDonationTombstoned,
+  shouldSuppressBtcGiftEffects,
+} from "./btcScannerGuard.ts";
 
 // deno-lint-ignore no-explicit-any
 type SupabaseAdmin = any;
@@ -54,6 +65,9 @@ interface DonationRow {
   message_id: string | null;
   conversation_id: string | null;
   chain_id: number | null;
+  leaderboard_eligibility: string | null;
+  created_at: string | null;
+  metadata: Record<string, unknown> | null;
 }
 
 export function btcGiftEffectKey(txHash: string, recipientId: string): string {
@@ -101,7 +115,7 @@ async function loadDonation(
   const { data } = await supabase
     .from("donations")
     .select(
-      "id, sender_id, recipient_id, amount, tx_hash, status, message, is_external, sender_address, post_id, message_id, conversation_id, chain_id",
+      "id, sender_id, recipient_id, amount, tx_hash, status, message, is_external, sender_address, post_id, message_id, conversation_id, chain_id, leaderboard_eligibility, created_at, metadata",
     )
     .eq("id", donationId)
     .maybeSingle();
@@ -549,6 +563,42 @@ export async function ensureBtcGiftEffects(
     }
     if (donation.status !== "pending" && donation.status !== "confirmed") {
       result.errors.push(`donation_status_${donation.status}`);
+      return result;
+    }
+    // Round #29: tombstoned (self_transfer / hidden misrecorded) and
+    // stale scanner backfills never gain celebration effects here,
+    // whichever writer (scanner, monitor, record-donation, promotion)
+    // calls. Tombstones skip history sync too, so a cleaned-up
+    // misrecord cannot resurrect in history; stale backfills still
+    // sync history silently.
+    const meta = donation.metadata ?? {};
+    const suppress = shouldSuppressBtcGiftEffects({
+      leaderboardEligibility: donation.leaderboard_eligibility,
+      hiddenTombstone: await isBtcDonationTombstoned(
+        supabase,
+        donation.id,
+        donation.leaderboard_eligibility,
+      ),
+      metadataSource: typeof meta.source === "string" ? meta.source : null,
+      metadataSilent: meta.btc_silent === true,
+      donationCreatedAtMs: donation.created_at
+        ? Date.parse(donation.created_at)
+        : null,
+      nowMs: Date.now(),
+      hasPost: !!donation.post_id,
+    });
+    if (suppress.suppress) {
+      result.errors.push(`effects_suppressed:${suppress.reason}`);
+      console.log(
+        `[btcGiftEffects] suppressed donation=${donation.id} tx=${donation.tx_hash} reason=${suppress.reason}`,
+      );
+      if (!suppress.suppressHistorySync) {
+        try {
+          await syncHistorySnapshot(supabase, donation, result);
+        } catch (e) {
+          result.errors.push(`history:${(e as Error).message}`);
+        }
+      }
       return result;
     }
     const effectKey = btcGiftEffectKey(donation.tx_hash, donation.recipient_id);

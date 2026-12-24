@@ -4,6 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { dispatchBtcResolverShadowLog } from "../_shared/btcResolverShadowLog.ts";
 import { btcNormalizeAddress } from '../_shared/btcAddress.ts';
 import { ensureBtcGiftEffects, retireBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
+import {
+  classifyBtcScannerOutput,
+  extractBtcAddressesFromJsonb,
+} from "../_shared/btcScannerGuard.ts";
 
 const MEMPOOL_API = "https://mempool.space/api";
 const BTC_CHAIN_ID = 0;
@@ -259,7 +263,7 @@ Deno.serve(async (req) => {
     // Get all profiles with btc_address
     let profileQuery = adminClient
       .from("profiles")
-      .select("id, btc_address, username, display_name, avatar_url, created_at")
+      .select("id, btc_address, btc_addresses, username, display_name, avatar_url, created_at")
       .not("btc_address", "is", null);
 
     // Priority: explicit body target > authenticated user > all
@@ -281,7 +285,10 @@ Deno.serve(async (req) => {
 
     // Build BTC address → profile map
     const btcToProfile = new Map<string, { id: string; username: string; display_name: string | null; avatar_url: string | null; created_at: string }>();
+    // Round #29: every profile row seen, for known-address seeding below.
+    const profileRowsById = new Map<string, { id: string; btc_address?: string | null; btc_addresses?: unknown }>();
     for (const p of profiles) {
+      profileRowsById.set(p.id, p);
       if (p.btc_address) {
         const castProfile = p as typeof p & { btc_address: string };
         btcToProfile.set(normalizeBtcAddr(castProfile.btc_address), {
@@ -300,9 +307,10 @@ Deno.serve(async (req) => {
     } else {
       const { data: allBtcProfiles } = await adminClient
         .from("profiles")
-        .select("id, btc_address, username, display_name, avatar_url, created_at")
+        .select("id, btc_address, btc_addresses, username, display_name, avatar_url, created_at")
         .not("btc_address", "is", null);
       for (const p of allBtcProfiles || []) {
+        profileRowsById.set(p.id, p);
         if (p.btc_address) {
           const castP = p as typeof p & { btc_address: string };
           const key = normalizeBtcAddr(castP.btc_address);
@@ -336,9 +344,12 @@ Deno.serve(async (req) => {
     if (missingUserIds.length > 0) {
       const { data: extraProfiles } = await adminClient
         .from("profiles")
-        .select("id, btc_address, username, display_name, avatar_url, created_at")
+        .select("id, btc_address, btc_addresses, username, display_name, avatar_url, created_at")
         .in("id", missingUserIds);
-      for (const p of extraProfiles || []) userProfileById.set(p.id, p);
+      for (const p of extraProfiles || []) {
+        userProfileById.set(p.id, p);
+        profileRowsById.set(p.id, p);
+      }
     }
     for (const row of auxRows || []) {
       const addr = normalizeBtcAddr(row.address as string);
@@ -359,6 +370,63 @@ Deno.serve(async (req) => {
       auxByUser.set(row.user_id as string, list);
     }
 
+    // Round #29 known-address sets per profile, for self-transfer
+    // detection: current btc_address + profiles.btc_addresses +
+    // verified aux + ownership history + previous recipient_address
+    // values from the profile's own BTC donation history. A sweep
+    // from any of these into the current address is the owner moving
+    // their own coins, never an external gift. Ownership valid_from
+    // also gives the address link time when it is recorded.
+    const knownAddrsByUser = new Map<string, Set<string>>();
+    const linkedAtByAddress = new Map<string, number>();
+    const addKnown = (userId: string, raw: string | null | undefined) => {
+      const addr = normalizeBtcAddr(raw || "");
+      if (!addr) return;
+      let set = knownAddrsByUser.get(userId);
+      if (!set) { set = new Set(); knownAddrsByUser.set(userId, set); }
+      set.add(addr);
+    };
+    for (const p of profileRowsById.values()) {
+      addKnown(p.id, p.btc_address);
+      for (const addr of extractBtcAddressesFromJsonb(p.btc_addresses)) addKnown(p.id, addr);
+    }
+    for (const [userId, addrs] of auxByUser) {
+      for (const addr of addrs) addKnown(userId, addr);
+    }
+    try {
+      const knownUserIds = Array.from(profileRowsById.keys());
+      const { data: historyRows, error: historyErr } = await adminClient
+        .from("donations")
+        .select("recipient_id, recipient_address")
+        .eq("chain_family", "bitcoin")
+        .in("recipient_id", knownUserIds)
+        .not("recipient_address", "is", null)
+        .limit(10000);
+      if (historyErr) console.warn("[BTC_SCAN] known-address history load failed:", historyErr.message);
+      for (const row of historyRows || []) {
+        if (row.recipient_id) addKnown(row.recipient_id as string, row.recipient_address as string);
+      }
+      const { data: ownershipRows, error: ownershipErr } = await adminClient
+        .from("btc_address_ownership_history")
+        .select("user_id, address, valid_from")
+        .in("user_id", knownUserIds)
+        .limit(10000);
+      if (ownershipErr) console.warn("[BTC_SCAN] ownership history load failed:", ownershipErr.message);
+      for (const row of ownershipRows || []) {
+        addKnown(row.user_id as string, row.address as string);
+        const addr = normalizeBtcAddr(row.address as string);
+        const validFromMs = row.valid_from ? Date.parse(row.valid_from as string) : NaN;
+        if (addr && Number.isFinite(validFromMs)) {
+          const prev = linkedAtByAddress.get(addr);
+          if (prev === undefined || validFromMs < prev) linkedAtByAddress.set(addr, validFromMs);
+        }
+      }
+    } catch (e) {
+      // Fail open on the known set only: the 24h historical guard in
+      // classifyBtcScannerOutput still blocks old backfills.
+      console.warn("[BTC_SCAN] known-address load error:", e);
+    }
+
     // Vòng #23 lớp 1: chiều cao đỉnh chuỗi lấy 1 lần cho cả lượt quét để
     // tính số xác nhận thật của từng giao dịch theo chính sách giá trị.
     // Không lấy được đỉnh chuỗi thì tipHeight = null: quà cần hơn 1 xác
@@ -372,6 +440,8 @@ Deno.serve(async (req) => {
     }
 
     let totalNewTransfers = 0;
+    let totalSilentHistorical = 0;
+    let totalSkippedSelfTransfer = 0;
 
     // Process each profile (batch 10 at a time to respect rate limits)
     const batchSize = 10;
@@ -405,7 +475,11 @@ Deno.serve(async (req) => {
         if (txs.length === 0) continue;
 
         // Filter: confirmed. Khi fullHistory=true, KHÔNG lọc theo userRegTime
-        // để backfill được mọi giao dịch quá khứ trên on-chain.
+        // để backfill được mọi giao dịch quá khứ trên on-chain vào lịch sử
+        // ví thầm lặng. Round #29: full_history chỉ mở rộng phạm vi fetch;
+        // classifyBtcScannerOutput vẫn chặn quà/hiệu ứng/Honor cho giao
+        // dịch cũ hơn cửa sổ 24 giờ, trước lúc gắn địa chỉ, tự chuyển,
+        // hoặc đã bị tombstone.
         const confirmedTxs = txs.filter(tx => {
           if (!tx.status.confirmed) return false;
           if (!tx.status.block_time) return false;
@@ -420,8 +494,34 @@ Deno.serve(async (req) => {
         const txIds = confirmedTxs.map(tx => tx.txid);
         const { data: existingDonations } = await adminClient
           .from("donations")
-          .select("tx_hash, recipient_id")
+          .select("id, tx_hash, recipient_id, leaderboard_eligibility")
           .in("tx_hash", txIds);
+        // Round #29 tombstones: a tx already cleaned up as a
+        // self-transfer / hidden misrecord must never be re-recorded
+        // or re-celebrated by a later scan.
+        const tombstonedTxHashes = new Set<string>();
+        for (const d of existingDonations || []) {
+          if (d.leaderboard_eligibility === "self_transfer") {
+            tombstonedTxHashes.add(String(d.tx_hash).toLowerCase());
+          }
+        }
+        const existingDonationIds = (existingDonations || []).map(d => d.id).filter(Boolean);
+        if (existingDonationIds.length > 0) {
+          const { data: hiddenRows, error: hiddenErr } = await adminClient
+            .from("hidden_misrecorded_donations")
+            .select("donation_id")
+            .in("donation_id", existingDonationIds);
+          if (hiddenErr) {
+            console.warn("[BTC_SCAN] hidden_misrecorded_donations load failed:", hiddenErr.message);
+          } else if (hiddenRows && hiddenRows.length > 0) {
+            const hiddenIds = new Set(hiddenRows.map(r => r.donation_id as string));
+            for (const d of existingDonations || []) {
+              if (hiddenIds.has(d.id as string)) {
+                tombstonedTxHashes.add(String(d.tx_hash).toLowerCase());
+              }
+            }
+          }
+        }
         // Build set of "tx_hash__recipient_id" to allow multi-recipient
         const existingDonationKeys = new Set(
           (existingDonations || []).map(d => `${d.tx_hash}__${d.recipient_id}`)
@@ -433,11 +533,26 @@ Deno.serve(async (req) => {
             .map(d => d.tx_hash)
         );
 
+        // Round #29: silent historical rows already in wallet history
+        // are skipped quietly on later scans (no log spam every cron).
+        const { data: existingWalletRows } = await adminClient
+          .from("wallet_transfers")
+          .select("tx_hash")
+          .eq("user_id", profile.id)
+          .eq("direction", "in")
+          .in("tx_hash", txIds);
+        const existingWalletInTxHashes = new Set(
+          (existingWalletRows || []).map(w => String(w.tx_hash).toLowerCase()),
+        );
+
         // Don't filter newTxs by existingSet — filter per-output instead
         const newTxs = confirmedTxs;
 
         const donationsToInsert: Record<string, unknown>[] = [];
         const walletTransfersToInsert: Record<string, unknown>[] = [];
+        // Round #29: silent historical rows must not fire connector
+        // detection either; they are private wallet history only.
+        const silentTxHashes = new Set<string>();
 
         for (const tx of newTxs) {
           const senderAddr = parseSender(tx);
@@ -514,6 +629,48 @@ Deno.serve(async (req) => {
             // không phải donation/transfer thật sự).
             if (matchedSenderProfile && matchedRecipientProfile && matchedSenderProfile.id === matchedRecipientProfile.id) continue;
 
+            // Round #29 guard (see btcScannerGuard.ts): tombstoned txs
+            // and self-transfers from any known address of the
+            // recipient are skipped entirely; historical txs (older
+            // than 24h, before address link, before profile) are
+            // recorded silently as wallet history only - no donation
+            // row, so no post/message/notification/Honor. Recent real
+            // gifts keep round #28 immediate effects unchanged.
+            const recipientProfileId = matchedRecipientProfile?.id
+              ?? (isRecipient ? profile.id : null);
+            const verdict = classifyBtcScannerOutput({
+              nowMs: Date.now(),
+              blockTimeMs: (tx.status.block_time ?? 0) * 1000,
+              senderAddresses: Array.from(allVinAddrs),
+              recipientKnownAddresses: recipientProfileId
+                ? (knownAddrsByUser.get(recipientProfileId) ?? new Set<string>())
+                : new Set<string>(),
+              recipientLinkedAtMs: linkedAtByAddress.get(recipientNorm) ?? null,
+              recipientProfileCreatedAtMs: matchedRecipientProfile
+                ? Date.parse(matchedRecipientProfile.created_at)
+                : null,
+              tombstoned: tombstonedTxHashes.has(tx.txid.toLowerCase()),
+            });
+            if (verdict.action === "skip_tombstone" || verdict.action === "skip_self_transfer") {
+              if (verdict.action === "skip_self_transfer") totalSkippedSelfTransfer += 1;
+              console.log(
+                `[BTC_SCAN] ${verdict.action} tx=${tx.txid} recipient=${recipientProfileId ?? "?"} reason=${verdict.reason}`,
+              );
+              continue;
+            }
+            const silentHistorical = verdict.action === "silent_history";
+            if (silentHistorical && isRecipient
+              && existingWalletInTxHashes.has(tx.txid.toLowerCase())) {
+              continue;
+            }
+            if (silentHistorical) {
+              silentTxHashes.add(tx.txid);
+              totalSilentHistorical += 1;
+              console.log(
+                `[BTC_SCAN] silent_history tx=${tx.txid} recipient=${recipientProfileId ?? "?"} reason=${verdict.reason} block_time=${blockTime}`,
+              );
+            }
+
             const isRecognizedByFun = !!matchedSenderProfile && !!matchedRecipientProfile;
 
             // Vòng #23 lớp 1: chính sách xác nhận theo giá trị áp dụng cả ở
@@ -537,8 +694,10 @@ Deno.serve(async (req) => {
             const direction = isSender ? "out" : "in";
             const counterpartyAddr = isSender ? output.address : (senderAddr || "");
 
-            // Create donation record (for FUN-recognized transfers)
-            if (isRecognizedByFun) {
+            // Create donation record (for FUN-recognized transfers).
+            // Round #29: silent historical txs never create a donation
+            // row, so they cannot gain effects or Honor later.
+            if (!silentHistorical && isRecognizedByFun) {
               donationsToInsert.push({
                 sender_id: matchedSenderProfile!.id,
                 sender_address: senderAddr,
@@ -571,7 +730,7 @@ Deno.serve(async (req) => {
                   source: "scan-btc-transactions",
                 },
               });
-            } else if (isRecipient && matchedRecipientProfile && !matchedSenderProfile) {
+            } else if (!silentHistorical && isRecipient && matchedRecipientProfile && !matchedSenderProfile) {
               // External wallet → FUN user: create donation with is_external: true
               donationsToInsert.push({
                 sender_id: null,
@@ -619,12 +778,12 @@ Deno.serve(async (req) => {
             //   thường là change-address của ví HD → cộng nhầm số đã gửi).
             // - Khi user là recipient nhận từ ví ngoài: GHI `in` để có lịch sử
             //   "Nhận ví ngoài".
-            const shouldRecordTransfer = isRecipient && !isRecognizedByFun;
+            const shouldRecordTransfer = isRecipient && (!isRecognizedByFun || silentHistorical);
             if (shouldRecordTransfer) {
               walletTransfersToInsert.push({
                 user_id: profile.id,
                 tx_hash: tx.txid,
-                direction,
+                direction: silentHistorical ? "in" : direction,
                 token_symbol: "BTC",
                 token_address: null,
                 amount,
@@ -633,7 +792,7 @@ Deno.serve(async (req) => {
                 chain_family: "bitcoin",
                 fee: satsToBtc(feeSats),
                 confirmations,
-                status: donationStatus,
+                status: silentHistorical ? "confirmed" : donationStatus,
                 created_at: blockTime,
               });
             }
@@ -695,6 +854,9 @@ Deno.serve(async (req) => {
               const svcKey = (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!;
               for (const w of newWt) {
                 if ((w as any).direction !== "in") continue;
+                // Round #29: silent historical history never fires
+                // connector detection.
+                if (silentTxHashes.has((w as any).tx_hash)) continue;
                 fetch(`${supaUrl}/functions/v1/pplp-connector-detect`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json", "Authorization": `Bearer ${svcKey}` },
@@ -723,6 +885,8 @@ Deno.serve(async (req) => {
       JSON.stringify({
         scanned: profiles.length,
         newTransfers: totalNewTransfers,
+        silentHistorical: totalSilentHistorical,
+        skippedSelfTransfer: totalSkippedSelfTransfer,
         message: totalNewTransfers > 0
           ? `Tìm thấy ${totalNewTransfers} giao dịch BTC mới`
           : "Không có giao dịch BTC mới",
