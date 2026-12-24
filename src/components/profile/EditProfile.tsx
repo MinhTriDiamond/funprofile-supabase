@@ -22,8 +22,44 @@ import {
   connectMetaMaskBitcoin,
   signEvmDeclaration,
   listBitcoinWalletNames,
+  listAuthorizedEvmAccounts,
   MetaMaskBitcoinError,
+  type BitcoinWalletAccount,
 } from '@/lib/btc/metamaskBitcoin';
+
+/** Rút gọn địa chỉ để hiện trong bộ chọn và thông báo. */
+const shortAddress = (address: string) =>
+  address.length > 18 ? `${address.slice(0, 10)}...${address.slice(-6)}` : address;
+
+/**
+ * Gọi btc-ownership-verify và hiện thông điệp lỗi thật của máy chủ.
+ * supabase.functions.invoke trả lỗi thô "non-2xx" khi máy chủ từ chối,
+ * nội dung thật nằm trong thân phản hồi của error.context (vòng #30).
+ */
+async function invokeBtcOwnership(
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.functions.invoke('btc-ownership-verify', { body });
+  const payload = (data ?? null) as Record<string, unknown> | null;
+  if (payload && typeof payload.error === 'string' && payload.error) {
+    throw new Error(payload.error);
+  }
+  if (error) {
+    let serverMessage = '';
+    const context = (error as { context?: unknown }).context;
+    if (context && typeof (context as Response).json === 'function') {
+      try {
+        const parsed = await (context as Response).clone().json();
+        if (parsed && typeof parsed.error === 'string') serverMessage = parsed.error;
+      } catch {
+        // Thân phản hồi không phải JSON, giữ thông điệp gốc bên dưới.
+      }
+    }
+    throw new Error(serverMessage || error.message || 'btc-ownership-verify failed');
+  }
+  if (!payload) throw new Error('btc-ownership-verify failed');
+  return payload;
+}
 
 const makeProfileSchema = (t: (k: string, p?: Record<string, string | number>) => string) =>
   z.object({
@@ -68,6 +104,17 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   // Danh sách ví Bitcoin Wallet Standard tìm thấy để hiện bộ chọn khi
   // có nhiều ví.
   const [btcWalletNames, setBtcWalletNames] = useState<string[]>([]);
+  // Vòng #30: ví EVM đã lưu trên hồ sơ (máy chủ đối chiếu người ký với ví
+  // này), bộ chọn tài khoản Bitcoin khi ví cấp quyền nhiều tài khoản, và
+  // gợi ý điền ví EVM khi hồ sơ chưa có ví (chỉ ghi khi người dùng xác nhận).
+  const [savedPublicWalletAddress, setSavedPublicWalletAddress] = useState('');
+  const [btcAccountChoices, setBtcAccountChoices] = useState<BitcoinWalletAccount[] | null>(null);
+  const [btcPendingWalletName, setBtcPendingWalletName] = useState<string>('');
+  const [evmWalletSuggestion, setEvmWalletSuggestion] = useState<{
+    evmAddress: string;
+    btcAddress: string;
+    walletName: string;
+  } | null>(null);
   const [location, setLocation] = useState('');
   const [workplace, setWorkplace] = useState('');
   const [education, setEducation] = useState('');
@@ -86,6 +133,9 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setFullName('');
     setBio('');
     setPublicWalletAddress('');
+    setSavedPublicWalletAddress('');
+    setBtcAccountChoices(null);
+    setEvmWalletSuggestion(null);
     setBtcAddress('');
     setSavedBtcAddress('');
     setBtcVerifiedFor(null);
@@ -150,6 +200,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setFullName(row.full_name || '');
       setBio(row.bio || '');
       setPublicWalletAddress(row.public_wallet_address || '');
+      setSavedPublicWalletAddress(row.public_wallet_address || '');
       const profileWithBtc = row as typeof row & {
         btc_address?: string;
       };
@@ -204,19 +255,18 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setBtcVerifyBusy(true);
     setBtcVerifyError(null);
     try {
-      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
-        body: { action: 'challenge', address },
-      });
-      const payload = data as { nonce?: string; message?: string; error?: string } | null;
-      if (error || payload?.error || !payload?.nonce || !payload?.message) {
-        throw new Error(payload?.error || error?.message || 'challenge failed');
-      }
-      setBtcChallengeNonce(payload.nonce);
-      setBtcChallengeMessage(payload.message);
+      const payload = await invokeBtcOwnership({ action: 'challenge', address });
+      if (!payload.nonce || !payload.message) throw new Error('challenge failed');
+      setBtcChallengeNonce(String(payload.nonce));
+      setBtcChallengeMessage(String(payload.message));
       setBtcVerifyStep('awaiting');
     } catch (e) {
       console.error('[EditProfile] BTC challenge failed', e);
-      setBtcVerifyError(t('btcChallengeFailed'));
+      setBtcVerifyError(
+        e instanceof Error && e.message && e.message !== 'challenge failed'
+          ? e.message
+          : t('btcChallengeFailed'),
+      );
     } finally {
       setBtcVerifyBusy(false);
     }
@@ -228,19 +278,20 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setBtcVerifyBusy(true);
     setBtcVerifyError(null);
     try {
-      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
-        body: { action: 'verify', address, nonce: btcChallengeNonce, signature: btcSignature.trim() },
+      const payload = await invokeBtcOwnership({
+        action: 'verify', address, nonce: btcChallengeNonce, signature: btcSignature.trim(),
       });
-      const payload = data as { success?: boolean; error?: string } | null;
-      if (error || payload?.error || payload?.success !== true) {
-        throw new Error(payload?.error || error?.message || 'verify failed');
-      }
+      if (payload.success !== true) throw new Error('verify failed');
       setBtcVerifiedFor(normalizeAddressForCompare(address));
       setBtcVerifyStep('verified');
       toast.success(t('btcVerified'));
     } catch (e) {
       console.error('[EditProfile] BTC verify failed', e);
-      setBtcVerifyError(t('btcVerifyFailed'));
+      setBtcVerifyError(
+        e instanceof Error && e.message && e.message !== 'verify failed'
+          ? e.message
+          : t('btcVerifyFailed'),
+      );
     } finally {
       setBtcVerifyBusy(false);
     }
@@ -250,70 +301,171 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   // Luồng một tầng duy nhất theo quyết định của Trí 21/12/2026: kết nối ví
   // Bitcoin lấy địa chỉ từ phiên ví -> lấy mã xác thực -> ký tuyên bố bằng
   // ví EVM trên hồ sơ -> máy chủ gắn địa chỉ (một địa chỉ một profile).
+  // Gắn một địa chỉ Bitcoin đã chọn: mã xác thực mới -> ký bằng đúng ví
+  // EVM đã lưu trên hồ sơ -> máy chủ gắn (một địa chỉ một profile, địa chỉ
+  // thuộc hồ sơ khác thì máy chủ từ chối, không ghi đè). Địa chỉ trống số
+  // dư vẫn liên kết bình thường, không cần nạp tiền hay giao dịch nhỏ.
+  const bindChosenBtcAddress = async (
+    address: string,
+    connectedName: string,
+    profileEvmAddress: string,
+  ) => {
+    setBtcAddress(address);
+    const payload = await invokeBtcOwnership({ action: 'challenge', address });
+    if (!payload.nonce || !payload.message) throw new Error('challenge failed');
+    setBtcChallengeNonce(String(payload.nonce));
+    setBtcChallengeMessage(String(payload.message));
+    const { evmAddress, evmSignature } = await signEvmDeclaration(
+      String(payload.message),
+      profileEvmAddress,
+    );
+    const bindPayload = await invokeBtcOwnership({
+      action: 'evm_bind',
+      address,
+      nonce: payload.nonce,
+      evmSignature,
+      evmAddress,
+    });
+    if (bindPayload.success !== true) throw new Error('evm_bind failed');
+    setBtcVerifiedFor(normalizeAddressForCompare(address));
+    setBtcVerifyStep('verified');
+    setBtcSignature('');
+    setBtcAccountChoices(null);
+    setEvmWalletSuggestion(null);
+    toast.success(t('btcConnected', { wallet: connectedName }));
+  };
+
+  const handleBtcConnectError = (e: unknown) => {
+    console.error('[EditProfile] Bitcoin wallet connect failed', e);
+    if (e instanceof MetaMaskBitcoinError) {
+      if (e.code === 'evm_account_mismatch') {
+        setBtcVerifyError(
+          t('btcEvmAccountMismatch', { wallet: shortAddress(savedPublicWalletAddress) }),
+        );
+        return;
+      }
+      const messageByCode: Record<string, string> = {
+        not_found: t('btcMetaMaskNotFound'),
+        rejected: t('btcMetaMaskRejected'),
+        no_account: t('btcMetaMaskNoAccount'),
+        connect_failed: t('btcMetaMaskConnectFailed'),
+        evm_not_found: t('btcEvmNotFound'),
+        evm_rejected: t('btcEvmRejected'),
+        evm_sign_failed: t('btcEvmSignFailed'),
+        evm_account_changed: t('btcEvmAccountChanged'),
+      };
+      const baseMessage = messageByCode[e.code] ?? e.message;
+      setBtcVerifyError(e.detail ? `${baseMessage} (${e.detail})` : baseMessage);
+    } else {
+      // Thông điệp nghiệp vụ của máy chủ hiện nguyên văn, không lỗi thô.
+      setBtcVerifyError(
+        e instanceof Error && e.message && !e.message.endsWith('failed')
+          ? e.message
+          : t('btcBindFailed'),
+      );
+    }
+  };
+
+  // Sau khi người dùng chọn đúng tài khoản Bitcoin: hồ sơ đã có ví EVM đã
+  // lưu thì gắn ngay; chưa có thì gợi ý ví EVM đang kết nối và chờ xác
+  // nhận rõ ràng, không bao giờ tự ghi ví vào hồ sơ.
+  const proceedWithChosenBtc = async (address: string, connectedName: string) => {
+    const savedEvm = savedPublicWalletAddress.trim();
+    if (savedEvm) {
+      if (publicWalletAddress.trim().toLowerCase() !== savedEvm.toLowerCase()) {
+        setBtcVerifyError(t('btcEvmWalletUnsaved'));
+        return;
+      }
+      await bindChosenBtcAddress(address, connectedName, savedEvm);
+      return;
+    }
+    const evmAccounts = await listAuthorizedEvmAccounts();
+    if (evmAccounts.length === 0) {
+      setBtcVerifyError(t('btcNoEvmWalletOnProfile'));
+      return;
+    }
+    setBtcAddress(address);
+    setEvmWalletSuggestion({
+      evmAddress: evmAccounts[0],
+      btcAddress: address,
+      walletName: connectedName,
+    });
+  };
+
   const handleConnectMetaMask = async (walletName?: string) => {
     setBtcMetaMaskBusy(true);
     setBtcVerifyError(null);
-    let stage: 'connect' | 'challenge' | 'evm_bind' = 'connect';
+    setBtcAccountChoices(null);
+    setEvmWalletSuggestion(null);
     try {
-      const { walletName: connectedName, address } =
-        await connectMetaMaskBitcoin(walletName);
-      setBtcAddress(address);
-
-      stage = 'challenge';
-      const { data, error } = await supabase.functions.invoke('btc-ownership-verify', {
-        body: { action: 'challenge', address },
-      });
-      const payload = data as { nonce?: string; message?: string; error?: string } | null;
-      if (error || payload?.error || !payload?.nonce || !payload?.message) {
-        throw new Error(payload?.error || error?.message || 'challenge failed');
+      const connected = await connectMetaMaskBitcoin(walletName);
+      // Nhiều tài khoản được cấp quyền: hiện bộ chọn, không tự lấy cái đầu.
+      // Tài khoản Bitcoin và tài khoản EVM ký không cần cùng một tài khoản.
+      if (connected.accounts.length > 1) {
+        setBtcPendingWalletName(connected.walletName);
+        setBtcAccountChoices(connected.accounts);
+        return;
       }
-      setBtcChallengeNonce(payload.nonce);
-      setBtcChallengeMessage(payload.message);
-
-      stage = 'evm_bind';
-      const { evmAddress, evmSignature } = await signEvmDeclaration(payload.message);
-      const bindResult = await supabase.functions.invoke('btc-ownership-verify', {
-        body: {
-          action: 'evm_bind',
-          address,
-          nonce: payload.nonce,
-          evmSignature,
-          evmAddress,
-        },
-      });
-      const bindPayload = bindResult.data as
-        { success?: boolean; error?: string } | null;
-      if (bindResult.error || bindPayload?.error || bindPayload?.success !== true) {
-        throw new Error(bindPayload?.error || bindResult.error?.message || 'evm_bind failed');
-      }
-
-      setBtcVerifiedFor(normalizeAddressForCompare(address));
-      setBtcVerifyStep('verified');
-      setBtcSignature('');
-      toast.success(t('btcConnected', { wallet: connectedName }));
+      await proceedWithChosenBtc(connected.address, connected.walletName);
     } catch (e) {
-      console.error('[EditProfile] Bitcoin wallet connect failed', e);
-      if (e instanceof MetaMaskBitcoinError) {
-        const messageByCode: Record<string, string> = {
-          not_found: t('btcMetaMaskNotFound'),
-          rejected: t('btcMetaMaskRejected'),
-          no_account: t('btcMetaMaskNoAccount'),
-          connect_failed: t('btcMetaMaskConnectFailed'),
-          evm_not_found: t('btcEvmNotFound'),
-          evm_rejected: t('btcEvmRejected'),
-          evm_sign_failed: t('btcEvmSignFailed'),
-        };
-        const baseMessage = messageByCode[e.code] ?? e.message;
-        setBtcVerifyError(e.detail ? `${baseMessage} (${e.detail})` : baseMessage);
-      } else if (stage === 'challenge') {
-        setBtcVerifyError(t('btcChallengeFailed'));
-      } else if (stage === 'evm_bind') {
-        // Thông điệp máy chủ đã là tiếng Việt rõ ràng (trùng địa chỉ, ví EVM
-        // không khớp...), hiện nguyên văn.
-        setBtcVerifyError(e instanceof Error && e.message ? e.message : t('btcBindFailed'));
-      } else {
-        setBtcVerifyError(t('btcBindFailed'));
+      handleBtcConnectError(e);
+    } finally {
+      setBtcMetaMaskBusy(false);
+    }
+  };
+
+  const handleChooseBtcAccount = async (account: BitcoinWalletAccount) => {
+    setBtcMetaMaskBusy(true);
+    setBtcVerifyError(null);
+    try {
+      await proceedWithChosenBtc(account.address, btcPendingWalletName);
+    } catch (e) {
+      handleBtcConnectError(e);
+    } finally {
+      setBtcMetaMaskBusy(false);
+    }
+  };
+
+  // Người dùng xác nhận điền ví EVM gợi ý: ký chứng minh quyền kiểm soát
+  // trước, lưu vào hồ sơ, đọc lại từ máy chủ, rồi lấy mã xác thực mới và
+  // gắn địa chỉ Bitcoin. Hủy ký thì không ghi gì vào hồ sơ.
+  const handleConfirmEvmSuggestion = async () => {
+    if (!evmWalletSuggestion || !userId) return;
+    const { evmAddress, btcAddress: chosenBtc, walletName } = evmWalletSuggestion;
+    setBtcMetaMaskBusy(true);
+    setBtcVerifyError(null);
+    try {
+      await signEvmDeclaration(
+        `FUN Profile - Confirm EVM wallet for profile\nAddress: ${evmAddress}\nIssued At: ${new Date().toISOString()}`,
+        evmAddress,
+      );
+      const lowerWallet = evmAddress.toLowerCase();
+      const { error: saveError } = await supabase
+        .from('profiles')
+        .update({
+          public_wallet_address: evmAddress,
+          external_wallet_address: lowerWallet,
+          wallet_address: lowerWallet,
+        } as any)
+        .eq('id', userId);
+      if (saveError) throw saveError;
+      const { data: readBack, error: readError } = await supabase
+        .from('profiles')
+        .select('public_wallet_address')
+        .eq('id', userId)
+        .single();
+      if (readError) throw readError;
+      const savedEvm = (readBack as { public_wallet_address?: string } | null)
+        ?.public_wallet_address ?? '';
+      if (savedEvm.toLowerCase() !== evmAddress.toLowerCase()) {
+        throw new Error(t('btcEvmWalletSaveFailed'));
       }
+      setPublicWalletAddress(savedEvm);
+      setSavedPublicWalletAddress(savedEvm);
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      await bindChosenBtcAddress(chosenBtc, walletName, savedEvm);
+    } catch (e) {
+      handleBtcConnectError(e);
     } finally {
       setBtcMetaMaskBusy(false);
     }
@@ -438,6 +590,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       // Invalidate security query and profile to update immediately
       queryClient.invalidateQueries({ queryKey: ['profile-security'] });
       queryClient.invalidateQueries({ queryKey: ['profile'] });
+      setSavedPublicWalletAddress(publicWalletAddress || '');
       toast.success(t('profileUpdated'));
       onSaved?.();
     } catch (error) {
@@ -630,6 +783,57 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
                           {name}
                         </Button>
                       ))}
+                    </div>
+                  </div>
+                )}
+                {btcAccountChoices && btcAccountChoices.length > 1 && (
+                  <div className="rounded-xl border border-orange-500/40 bg-orange-500/5 p-3 space-y-2">
+                    <p className="text-xs font-medium">{t('btcChooseAccount')}</p>
+                    <p className="text-xs text-muted-foreground">{t('btcChooseAccountHelp')}</p>
+                    <div className="flex flex-col gap-2">
+                      {btcAccountChoices.map((account) => (
+                        <Button
+                          key={account.address}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="justify-start font-mono text-xs h-auto py-2 whitespace-normal break-all text-left"
+                          onClick={() => handleChooseBtcAccount(account)}
+                          disabled={btcMetaMaskBusy}
+                        >
+                          {account.label ? `${account.label} - ` : ''}
+                          {shortAddress(account.address)} - Bitcoin
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {evmWalletSuggestion && (
+                  <div className="rounded-xl border border-orange-500/40 bg-orange-500/5 p-3 space-y-2">
+                    <p className="text-xs font-medium">{t('btcEvmSuggestionTitle')}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('btcEvmSuggestionHelp', {
+                        wallet: shortAddress(evmWalletSuggestion.evmAddress),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleConfirmEvmSuggestion}
+                        disabled={btcMetaMaskBusy}
+                      >
+                        {t('btcEvmSuggestionConfirm')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEvmWalletSuggestion(null)}
+                        disabled={btcMetaMaskBusy}
+                      >
+                        {t('btcEvmSuggestionCancel')}
+                      </Button>
                     </div>
                   </div>
                 )}

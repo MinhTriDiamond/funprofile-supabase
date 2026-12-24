@@ -49,7 +49,9 @@ export type MetaMaskBitcoinErrorCode =
   | 'sign_failed'
   | 'evm_not_found'
   | 'evm_rejected'
-  | 'evm_sign_failed';
+  | 'evm_sign_failed'
+  | 'evm_account_mismatch'
+  | 'evm_account_changed';
 
 /** Lỗi có mã rõ ràng, kèm thông điệp tiếng Việt để hiển thị cho người dùng. */
 export class MetaMaskBitcoinError extends Error {
@@ -82,6 +84,11 @@ export interface ConnectedBitcoinWallet {
   walletName: string;
   account: BitcoinWalletAccount;
   address: string;
+  /** Mọi tài khoản Bitcoin ví đã cấp quyền, khử trùng lặp (vòng #30).
+   *  Nhiều hơn một thì giao diện phải cho người dùng chọn, không tự lấy
+   *  tài khoản đầu tiên. Tài khoản Bitcoin và tài khoản EVM ký xác nhận
+   *  không cần cùng một tài khoản MetaMask. */
+  accounts: BitcoinWalletAccount[];
 }
 
 interface BitcoinConnectFeature {
@@ -238,6 +245,40 @@ function isUserRejection(error: unknown): boolean {
   return /reject|denied|declin|cancel|user.*(refus|abort)/i.test(text);
 }
 
+/** Khử trùng lặp tài khoản theo địa chỉ chuẩn hoá, giữ thứ tự ví trả về. */
+export function dedupeBitcoinAccounts(
+  accounts: readonly BitcoinWalletAccount[] | undefined,
+): BitcoinWalletAccount[] {
+  const seen = new Set<string>();
+  const out: BitcoinWalletAccount[] = [];
+  for (const account of accounts ?? []) {
+    const address = typeof account?.address === 'string' ? account.address.trim() : '';
+    if (!address) continue;
+    const key = address.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...account, address });
+  }
+  return out;
+}
+
+/**
+ * Chọn tài khoản EVM ký xác nhận: khớp đúng địa chỉ ví trên hồ sơ, không
+ * theo thứ tự danh sách. Không có địa chỉ hồ sơ thì lấy tài khoản đầu tiên
+ * ví trả về (đường gợi ý điền ví, người dùng xác nhận rõ ràng ở giao diện).
+ * Trả null khi hồ sơ có ví mà danh sách ví cấp quyền không chứa ví đó.
+ */
+export function pickEvmSigner(
+  accounts: readonly string[],
+  profileEvmAddress?: string | null,
+): string | null {
+  const list = accounts.filter((a) => typeof a === 'string' && a.trim() !== '');
+  if (list.length === 0) return null;
+  const wanted = (profileEvmAddress ?? '').trim().toLowerCase();
+  if (!wanted) return list[0];
+  return list.find((a) => a.trim().toLowerCase() === wanted) ?? null;
+}
+
 function pickAccount(
   accounts: readonly BitcoinWalletAccount[] | undefined,
 ): BitcoinWalletAccount | null {
@@ -312,7 +353,10 @@ export async function connectMetaMaskBitcoin(
     );
   }
 
-  const account = pickAccount(accounts) ?? pickAccount(wallet.accounts);
+  const connectAccounts = dedupeBitcoinAccounts(
+    accounts && accounts.length > 0 ? accounts : wallet.accounts,
+  );
+  const account = pickAccount(connectAccounts);
   if (!account) {
     throw new MetaMaskBitcoinError(
       'no_account',
@@ -335,12 +379,23 @@ export async function connectMetaMaskBitcoin(
         : null;
       const list = (record?.result as { addresses?: unknown[] } | undefined)?.addresses
         ?? (Array.isArray(record?.result) ? record.result as unknown[] : undefined);
-      const payment = Array.isArray(list)
-        ? list.find((item) => {
+      const paymentEntries = Array.isArray(list)
+        ? (list.filter((item) => {
             const entry = item as Record<string, unknown>;
             return entry?.purpose === 'payment' && typeof entry?.address === 'string';
-          }) as Record<string, unknown> | undefined
-        : undefined;
+          }) as Record<string, unknown>[])
+        : [];
+      // Mọi địa chỉ payment ví cấp quyền đều vào bộ chọn tài khoản.
+      for (const entry of paymentEntries) {
+        const addr = String(entry.address).trim();
+        if (addr && !connectAccounts.some((a) => a.address.toLowerCase() === addr.toLowerCase())) {
+          connectAccounts.push({
+            address: addr,
+            label: typeof entry.label === 'string' ? entry.label : undefined,
+          });
+        }
+      }
+      const payment = paymentEntries[0];
       if (payment && typeof payment.address === 'string' && payment.address.trim() !== '') {
         const paymentAddress = payment.address.trim();
         console.info(
@@ -356,11 +411,16 @@ export async function connectMetaMaskBitcoin(
     }
   }
 
+  const allAccounts = dedupeBitcoinAccounts([
+    resolvedAccount,
+    ...connectAccounts,
+  ]);
   return {
     wallet,
     walletName: wallet.name,
     account: resolvedAccount,
     address: resolvedAccount.address.trim(),
+    accounts: allAccounts,
   };
 }
 
@@ -515,6 +575,7 @@ interface EthereumProvider {
 
 export async function signEvmDeclaration(
   message: string,
+  profileEvmAddress?: string | null,
 ): Promise<{ evmAddress: string; evmSignature: string }> {
   const ethereum = (typeof window !== 'undefined'
     ? (window as unknown as { ethereum?: EthereumProvider }).ethereum
@@ -542,13 +603,24 @@ export async function signEvmDeclaration(
       errorDetail(error),
     );
   }
-  const evmAddress = Array.isArray(accounts) && typeof accounts[0] === 'string'
-    ? accounts[0]
-    : '';
-  if (!evmAddress) {
+  const accountList = Array.isArray(accounts)
+    ? accounts.filter((a): a is string => typeof a === 'string')
+    : [];
+  if (accountList.length === 0) {
     throw new MetaMaskBitcoinError(
       'evm_not_found',
       'MetaMask chưa có tài khoản EVM. Hãy mở MetaMask, chọn tài khoản ví trên hồ sơ rồi thử lại nhé.',
+    );
+  }
+  // Người ký phải khớp đúng ví EVM trên hồ sơ, không lấy theo thứ tự.
+  // Tài khoản Bitcoin được chọn và tài khoản EVM ký không cần cùng một
+  // tài khoản MetaMask (chuẩn vòng #30, Angel GPT thống nhất).
+  const evmAddress = pickEvmSigner(accountList, profileEvmAddress);
+  if (!evmAddress) {
+    throw new MetaMaskBitcoinError(
+      'evm_account_mismatch',
+      'Ví EVM trên hồ sơ chưa được MetaMask cấp quyền cho trang này. Hãy chuyển sang đúng tài khoản đó trong MetaMask, ngắt kết nối trang rồi kết nối lại, hoặc cấp quyền cho tài khoản đó rồi thử lại nhé.',
+      `profile=${(profileEvmAddress ?? '').trim()} authorized=${accountList.join(',')}`,
     );
   }
 
@@ -559,6 +631,27 @@ export async function signEvmDeclaration(
     });
     if (typeof signature !== 'string' || signature.trim() === '') {
       throw new Error('empty signature');
+    }
+    // Đổi tài khoản giữa lúc ký: kiểm tra lại quyền sau khi ký, người ký
+    // không còn trong danh sách cấp quyền thì hủy, không dùng bản chụp cũ.
+    try {
+      const after = await ethereum.request({ method: 'eth_accounts' });
+      const afterList = Array.isArray(after)
+        ? after.filter((a): a is string => typeof a === 'string')
+        : [];
+      if (
+        afterList.length > 0 &&
+        !afterList.some((a) => a.toLowerCase() === evmAddress.toLowerCase())
+      ) {
+        throw new MetaMaskBitcoinError(
+          'evm_account_changed',
+          'Tài khoản MetaMask đã thay đổi trong lúc ký nên yêu cầu cũ đã hủy. Hãy kiểm tra đúng tài khoản rồi bấm kết nối lại để lấy mã xác thực mới nhé.',
+        );
+      }
+    } catch (recheckError) {
+      if (recheckError instanceof MetaMaskBitcoinError) throw recheckError;
+      // Ví không trả eth_accounts thì giữ chữ ký đã có, máy chủ vẫn đối
+      // chiếu người ký với ví trên hồ sơ.
     }
     return { evmAddress, evmSignature: signature };
   } catch (error) {
@@ -739,4 +832,25 @@ export async function sendBtcWithMetaMask(params: {
     throw new MetaMaskSendError('failed', 'MetaMask đã phản hồi nhưng chưa rõ mã giao dịch. Hãy kiểm tra lịch sử trong MetaMask trước khi gửi lại để tránh gửi trùng.');
   }
   return { txid };
+}
+
+
+/**
+ * Liệt kê tài khoản EVM MetaMask đã cấp quyền cho trang, không ký gì.
+ * Dùng cho gợi ý điền ví EVM khi hồ sơ chưa có ví: giao diện hiện địa chỉ,
+ * người dùng xác nhận rõ ràng mới ghi, không bao giờ tự ghi đè.
+ */
+export async function listAuthorizedEvmAccounts(): Promise<string[]> {
+  const ethereum = (typeof window !== 'undefined'
+    ? (window as unknown as { ethereum?: EthereumProvider }).ethereum
+    : undefined);
+  if (!ethereum || typeof ethereum.request !== 'function') return [];
+  try {
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    return Array.isArray(accounts)
+      ? accounts.filter((a): a is string => typeof a === 'string' && a.trim() !== '')
+      : [];
+  } catch {
+    return [];
+  }
 }
