@@ -1,3 +1,11 @@
+## 2026-12-24 — CẬP NHẬT: truy vết và sửa avatar thẻ quà xanh ngọc (PR #297)
+- Ai: bé Ái Vân (Muse làm giúp), cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật
+- Hiện trạng bản xem trước 1302597f: tên/@handle, logo thật, thời gian, banner trang cá nhân và lời chúc dài đã đạt; avatar mọi thẻ vẫn chữ cái đầu dù dữ liệu có ảnh thật
+- Truy vết đã chứng minh: trang chủ (useFeedPosts fetchHighlightedPosts + fetchGiftProfiles, useGiftHistory) và trang cá nhân (useProfile) đều select avatar_url từ public_profiles; giá trị thật là URL đầy đủ media.fun.rich (ví dụ angelnguyenhoa, angelaivan đều có ảnh thật); getAvatarUrl biến thành URL cdn-cgi/image trên media.fun.rich đúng dạng, không gắn trùng tiền tố
+- Nguyên nhân gốc: media.fun.rich chặn hotlink theo Referer — URL ảnh gốc và URL cdn-cgi đều trả 200 khi không có Referer hoặc Referer fun.rich, nhưng 403 khi Referer là tên miền bản xem trước pages.dev, nên trình duyệt ở bản xem trước tải ảnh lỗi và thẻ rơi về chữ cái; biên nhận/modal quà đã tránh lỗi này bằng referrerPolicy="no-referrer" trên img avatar
+- Phạm vi sửa đợt này, cục bộ trong src/components/feed/GiftCelebrationCard.tsx + test render avatar: img avatar thêm referrerPolicy="no-referrer", ảnh biến đổi lỗi thì thử lại URL gốc trước khi rơi về chữ cái; không sửa helper dùng chung getAvatarUrl (tránh lan tỏa toàn site), không thêm truy vấn dữ liệu, không đổi logic tặng quà/ví/database
+- Kiểm chứng dự kiến: test render avatar_url URL đầy đủ media.fun.rich và đường dẫn tương đối, khẳng định src cuối + referrerpolicy đúng và không rơi về chữ cái khi ảnh tải được; kiểm tra URL ảnh thật tải 200 không Referer; lấy link xem trước Cloudflare mới từ PR, xác nhận deploy đúng commit và gói code chứa bản sửa; điện thoại thật và lời chúc ngắn trên dữ liệu thật để bé kiểm tra trên máy của bé
+
 ## 2026-12-24 — CẬP NHẬT: sửa tiếp thẻ quà xanh ngọc sau kiểm tra bản xem trước 63401b9f (PR #297)
 - Ai: bé Ái Vân (Muse làm giúp), cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật
 - Kết quả kiểm tra máy tính bản xem trước: trang chủ và trang cá nhân đều hiện thẻ mới khớp mẫu phần lớn, không chữ mẫu ma, lời chúc dài Xem thêm/Thu gọn không chồng cắt

@@ -46,24 +46,33 @@ if (typeof window !== 'undefined') {
 // fallback for a genuinely missing or broken photo. A plain eager <img>
 // shows the photo as soon as it arrives instead of holding the letter
 // behind a loading gate.
+//
+// referrerPolicy="no-referrer" is required: media.fun.rich hotlink
+// protection answers 403 when the Referer is a preview domain
+// (*.pages.dev) while the same avatar URL loads fine with no Referer
+// (and from fun.rich). The gift receipt/modal avatars already load this
+// way. If the transformed URL still fails, retry the original avatar_url
+// once before falling back to the letter.
 const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string; onClick: () => void }) => {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [src]);
-  const showPhoto = Boolean(src) && !failed;
+  const transformedSrc = src ? getAvatarUrl(src, 'md') : '';
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => { setAttempt(0); }, [src]);
+  const currentSrc = attempt === 0 ? transformedSrc : attempt === 1 && src !== transformedSrc ? src : '';
   return (
     <button
       type="button"
       onClick={onClick}
       className="relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3px] ring-amber-300 shadow-[0_2px_10px_rgba(0,0,0,0.35)] @[600px]:h-[72px] @[600px]:w-[72px]"
     >
-      {showPhoto ? (
+      {currentSrc ? (
         <img
-          src={getAvatarUrl(src, 'md')}
+          src={currentSrc}
           alt=""
           loading="eager"
           decoding="async"
           draggable={false}
-          onError={() => setFailed(true)}
+          referrerPolicy="no-referrer"
+          onError={() => setAttempt((value) => (value === 0 && src !== transformedSrc ? 1 : 2))}
           className="h-full w-full object-cover"
         />
       ) : (
