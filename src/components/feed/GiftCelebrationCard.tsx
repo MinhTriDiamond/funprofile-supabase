@@ -415,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#63d98d_34%,#8ff0b3_41%,#45cc7f_50%,#3ac47e_62%,#1f9d63_76%,#31b98a_88%,#1cab9c_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#74d69c_25%,#4cc97e_34%,#6fe39e_41%,#2fb56e_50%,#25a866_62%,#178a55_76%,#1f9d78_88%,#14947f_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -570,7 +570,7 @@ const GiftCelebrationCardComponent = ({
               of its height, so text zone and bottom are one tone
               with no band or edge. White text stays readable on
               its layered shadow. */}
-          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(226,255,196,0.30)_0%,rgba(160,240,170,0.16)_52%,transparent_78%)]" />
+          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(226,255,196,0.18)_0%,rgba(160,240,170,0.10)_52%,transparent_78%)]" />
           <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.95),0_0_14px_rgba(2,60,34,0.78)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
@@ -645,8 +645,9 @@ const GiftCelebrationCardComponent = ({
             wash): melts the upright blue crystal tips beside the
             logos into a soft glowing lotus, as in the mau, instead
             of spiky petals. Decoration only, behind all content */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,80,44,0.06)_0%,rgba(4,80,44,0.20)_100%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(255,242,175,0.34)_0%,transparent_66%),radial-gradient(ellipse_34%_40%_at_34%_40%,rgba(18,140,82,0.26)_0%,transparent_70%),radial-gradient(ellipse_34%_40%_at_66%_40%,rgba(18,140,82,0.26)_0%,transparent_70%)]" />
-        <div className="relative flex flex-col justify-end gap-[clamp(1px,0.3cqw,4px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(3px,0.5cqw,7px)]">
+        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(2px,0.35cqw,5px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
             <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
@@ -664,7 +665,7 @@ const GiftCelebrationCardComponent = ({
               or covering the logos above (Ái Vân, hình 1 14:53).
               ReactionSummary renders nothing when every count is 0,
               so an empty card keeps no spare row */}
-          <div className="relative z-10 mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_6px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.65)] [&>div]:min-h-[22px] [&>div]:py-0.5 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-emerald-950/50 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
+          <div className="relative z-10 -mt-[clamp(3px,0.7cqw,10px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_6px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.65)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-emerald-950/50 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
             <ReactionSummary
               postId={post.id}
               reactions={reactionCounts}
@@ -696,7 +697,7 @@ const GiftCelebrationCardComponent = ({
               plus a stronger layered text shadow and icon drop-shadow
               keep all three items readable on any wave brightness,
               still flat icon + text on the card background. */}
-          <div className="mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(2,44,34,0.42)_0%,rgba(2,44,34,0.22)_55%,transparent_78%)] [text-shadow:0_1px_3px_rgba(2,44,34,1),0_1px_8px_rgba(2,44,34,0.95),0_0_16px_rgba(2,44,34,0.8)] [&_svg]:drop-shadow-[0_1px_3px_rgba(2,44,34,0.95)]">
+          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(2,44,34,0.42)_0%,rgba(2,44,34,0.22)_55%,transparent_78%)] [text-shadow:0_1px_3px_rgba(2,44,34,1),0_1px_8px_rgba(2,44,34,0.95),0_0_16px_rgba(2,44,34,0.8)] [&_svg]:drop-shadow-[0_1px_3px_rgba(2,44,34,0.95)]">
             <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/10 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
