@@ -510,27 +510,7 @@ const GiftCelebrationCardComponent = ({
             and bright water exactly as in the mau. A drawn SVG cluster
             on top read as pale sails and scribbled lines (Ai Van,
             21:37), so the plate shows untouched */}
-        <div className="relative flex flex-col justify-end gap-[clamp(2px,0.45cqw,6px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(5px,0.8cqw,10px)] pt-[clamp(8px,1.1cqw,14px)]">
-          {/* Time and transaction sit on the logo row's band, left and
-              right of the cluster, as in the mẫu */}
-          <div className="pointer-events-none absolute inset-x-[clamp(12px,2.4cqw,28px)] top-[clamp(14px,2.6cqw,36px)] flex items-center justify-between text-[clamp(11.5px,1.55cqw,18px)] font-bold text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
-            <span className="flex max-w-[36%] items-center gap-1.5">
-              <Clock className="h-[clamp(15px,1.9cqw,22px)] w-[clamp(15px,1.9cqw,22px)] shrink-0" aria-hidden />
-              <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
-            </span>
-            {post.tx_hash && (
-              <a
-                href={scanUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pointer-events-auto flex max-w-[36%] items-center gap-1.5 text-white transition-colors hover:text-amber-200"
-              >
-                <ExternalLink className="h-[clamp(15px,1.9cqw,22px)] w-[clamp(15px,1.9cqw,22px)] shrink-0" aria-hidden />
-                <span className="truncate">{t('viewTransaction')}</span>
-              </a>
-            )}
-          </div>
-
+        <div className="relative flex flex-col justify-end gap-[clamp(2px,0.45cqw,6px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.6cqw,8px)] pt-[clamp(6px,0.9cqw,12px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(40px,7.6cqw,112px)] w-[clamp(40px,7.6cqw,112px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
             <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(50px,9.4cqw,138px)] w-[clamp(50px,9cqw,130px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
@@ -560,7 +540,7 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           <div className="mx-[clamp(28px,9cqw,150px)] grid grid-cols-3 gap-[clamp(8px,2cqw,28px)]">
-            <div className="flex min-h-[clamp(32px,3.5cqw,50px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(14px,1.6cqw,19px)]">
+            <div className="flex min-h-[clamp(28px,3cqw,42px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(13px,1.45cqw,17px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -571,20 +551,36 @@ const GiftCelebrationCardComponent = ({
             </div>
             <button
               onClick={openComments}
-              className="flex min-h-[clamp(32px,3.5cqw,50px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex min-h-[clamp(28px,3cqw,42px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
             >
-              <MessageCircle className="h-[clamp(18px,2cqw,24px)] w-[clamp(18px,2cqw,24px)]" aria-hidden />
-              <span className="text-[clamp(14px,1.6cqw,19px)] font-bold">{t('comment')}</span>
+              <MessageCircle className="h-[clamp(15px,1.7cqw,20px)] w-[clamp(15px,1.7cqw,20px)]" aria-hidden />
+              <span className="text-[clamp(13px,1.45cqw,17px)] font-bold">{t('comment')}</span>
             </button>
             <button
-              className="flex min-h-[clamp(32px,3.5cqw,50px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex min-h-[clamp(28px,3cqw,42px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
               onClick={() => {
                 navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
               }}
             >
-              <Share2 className="h-[clamp(18px,2cqw,24px)] w-[clamp(18px,2cqw,24px)]" aria-hidden />
-              <span className="text-[clamp(14px,1.6cqw,19px)] font-bold">{t('share')}</span>
+              <Share2 className="h-[clamp(15px,1.7cqw,20px)] w-[clamp(15px,1.7cqw,20px)]" aria-hidden />
+              <span className="text-[clamp(13px,1.45cqw,17px)] font-bold">{t('share')}</span>
             </button>
+          </div>
+
+          {/* Time (left) and View transaction (right) sit right below
+              the action buttons, close under them (Ai Van 21:41),
+              compact white text readable on the emerald water */}
+          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(11px,1.35cqw,15px)] font-bold leading-tight text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.9),0_0_10px_rgba(2,44,34,0.6)]">
+            <span className="flex max-w-[48%] items-center gap-1">
+              <Clock className="h-[clamp(13px,1.6cqw,18px)] w-[clamp(13px,1.6cqw,18px)] shrink-0" aria-hidden />
+              <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
+            </span>
+            {post.tx_hash && (
+              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 text-white transition-colors hover:text-amber-200">
+                <ExternalLink className="h-[clamp(13px,1.6cqw,18px)] w-[clamp(13px,1.6cqw,18px)] shrink-0" aria-hidden />
+                <span className="truncate">{t('viewTransaction')}</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

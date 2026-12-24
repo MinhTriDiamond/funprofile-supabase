@@ -76,7 +76,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('clamp(40px,7.6cqw,112px)');
   expect(container.innerHTML).toContain('clamp(50px,9.4cqw,138px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');
-  expect(container.innerHTML).toContain('min-h-[clamp(32px,3.5cqw,50px)]');
+  expect(container.innerHTML).toContain('min-h-[clamp(28px,3cqw,42px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
 });
