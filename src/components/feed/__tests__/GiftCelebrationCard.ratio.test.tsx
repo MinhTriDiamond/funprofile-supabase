@@ -87,7 +87,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
   expect(container.innerHTML).toContain('px-[clamp(6px,0.9cqw,12px)]');
   expect(container.innerHTML).toContain('#8fd0f7_0%');
-  expect(container.innerHTML).toContain('#0ea5a0_100%');
+  expect(container.innerHTML).toContain('#1cab9c_100%');
   // Message-zone green matches the deep emerald below (Ai Van
   // 23:11): the gradient reaches the bottom tones by the blessing
   // text, with no lighter green band of a different tone.
@@ -95,9 +95,20 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // bright plate below (preview 59964556: the deeper stops plus a
   // clipped radial wash read as a flat dark band with a straight
   // edge under the last line).
-  expect(container.innerHTML).toContain('#46cf82_34%');
-  expect(container.innerHTML).toContain('#25b96c_46%');
-  expect(container.innerHTML).toContain('#12a35e_62%');
+  // Root cause of the flat dark band (preview bbd0d282): the old
+  // gradient deepened across the blessing text while the bottom
+  // plate is bright yellow-emerald, and the plate's short top fade
+  // drew a straight edge under the last line. The gradient now
+  // stays bright emerald sampled from the bottom plate through
+  // the text zone, a light wash spills past the blessing zone,
+  // and the plate mask fades over most of its height.
+  expect(container.innerHTML).toContain('#63d98d_34%');
+  expect(container.innerHTML).toContain('#45cc7f_46%');
+  expect(container.innerHTML).toContain('#3ac47e_62%');
+  expect(container.innerHTML).not.toContain('#46cf82_34%');
+  expect(container.innerHTML).not.toContain('#25b96c_46%');
+  expect(container.innerHTML).not.toContain('#12a35e_62%');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(226,255,196,0.30)');
   expect(container.innerHTML).not.toContain('#2fbf71_34%');
   expect(container.innerHTML).not.toContain('#14a85e_46%');
   expect(container.innerHTML).not.toContain('#06703a_46%');
@@ -106,7 +117,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('#9fe3b4_31%');
   expect(container.innerHTML).not.toContain('#35a866');
   expect(container.innerHTML).not.toContain('#a8e0b8');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_42%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_82%)');
   // Time / View transaction labels carry a faint deep-emerald wash
   // so they stay readable over the bright water (corner lotus removed, Ai Van 22:53).
   expect(container.innerHTML).toContain('bg-emerald-950/40');

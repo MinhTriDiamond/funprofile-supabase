@@ -415,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#46cf82_34%,#25b96c_46%,#12a35e_62%,#0a8a52_86%,#0ea5a0_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#63d98d_34%,#45cc7f_46%,#3ac47e_62%,#31b98a_86%,#1cab9c_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -548,7 +548,22 @@ const GiftCelebrationCardComponent = ({
           stay readable; nothing cuts the scene into boxes */}
       {post.gift_message ? (
         <div className="relative px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
-          <div className="px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.92),0_0_14px_rgba(2,60,34,0.68)]">
+          {/* Light wash spilling softly past the blessing zone into
+              the banner above and the logo zone below (preview
+              bbd0d282 root cause: the blessing sat on the root
+              gradient alone, which deepened across the text into a
+              flat dark band, while the bottom plate below is bright
+              yellow-emerald; the plate's short top fade then drew a
+              straight edge under the last line). The root gradient
+              now stays bright emerald sampled from the bottom plate
+              all the way through the text, this wash carries the
+              plate's light up behind the words with fully
+              transparent edges, and the plate mask fades over most
+              of its height, so text zone and bottom are one tone
+              with no band or edge. White text stays readable on
+              its layered shadow. */}
+          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(226,255,196,0.30)_0%,rgba(160,240,170,0.16)_52%,transparent_78%)]" />
+          <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.95),0_0_14px_rgba(2,60,34,0.78)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
                 third clamped line and leave the ellipsis alone on its
@@ -617,7 +632,7 @@ const GiftCelebrationCardComponent = ({
             continue as emerald water and light waves with no seam.
             The top of the plate fades out (mask) into the zone
             gradient above it instead of ending in a straight edge */}
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_42%)]" />
+        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_82%)]" />
         {/* Soft radial glow behind the logos only (no straight-edged
             wash): melts the upright blue crystal tips beside the
             logos into a soft glowing lotus, as in the mau, instead
