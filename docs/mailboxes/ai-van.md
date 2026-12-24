@@ -46,3 +46,11 @@
 - **Giữ nguyên mọi điểm đã đẹp/đạt:** nền liền mạch, ô chúc kem, banner trọn trong dải, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn vẹn không Bitcoin, hàng phản ứng thật trên nút, thời gian/Xem giao dịch sát dưới nút đọc rõ, dữ liệu thật không hardcode, avatar ảnh thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** chiều cao nút trước/sau, vùng trên rộng hơn ra sao; transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
 
+
+## 2026-12-24 22:53 — CẬP NHẬT: bỏ 2 hoa sen ở dưới Gift Card, chỉnh tự nhiên (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "bỏ luôn 2 hoa sen ở dứoi và chỉnh cho tự nhiên luôn nha muse".
+- **Phạm vi sửa (chỉ giao diện Gift Card):** bỏ hẳn 2 hoa sen trắng lớn ở hai góc dưới thẻ (nằm trong ảnh nền dưới `src/assets/donations/giftcard-emerald-bottom.b64.txt`, xử lý lại ảnh nền cho vùng góc thành nền xanh ngọc/sóng ánh sáng vàng/mặt nước tự nhiên, không để vệt/mép lạ chỗ sen cũ); chỉnh chú thích trong `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ nếu cần. Hàng chữ Thích/Bình luận/Chia sẻ phẳng và thời gian/Xem giao dịch sát dưới vẫn đọc rõ, khoảng cách cân đối thanh thoát.
+- **Giữ nguyên mọi điểm đã đạt/chốt:** nền hoà quyện không cắt ô, vùng trên thoáng hộp quà trọn, đồng CAMLY/Bitcoin bay nhẹ, ô chúc full bề ngang "Xem thêm" vàng ngang dòng, ô trao gửi rộng bỏ viền tròn, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn, hàng phản ứng trên hàng chữ, dữ liệu thật không hardcode, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** xem ảnh nền dưới đã xử lý riêng để chắc không còn sen góc/vệt lạ; transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
