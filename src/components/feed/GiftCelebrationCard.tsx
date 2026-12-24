@@ -23,7 +23,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWalletLabelMap } from '@/hooks/useExternalWalletLabels';
 import camlyCoinImg from '@/assets/camly-coin.png';
 import funMoneyCoinImg from '@/assets/fun-money-coin.png';
-import btcLogoImg from '@/assets/tokens/btc-logo.png';
+// Official FUN Profile logo (256px webp in public/, same asset the
+// navbar/auth screens use at large size). It sits in the centre of the
+// bottom logo row, larger than the CAMLY coin and FUN Money beside it.
+const funProfileLogoImg = '/fun-profile-logo-128.webp';
 import giftCardTopB64 from '@/assets/donations/giftcard-emerald-top.b64.txt?raw';
 import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.txt?raw';
 
@@ -33,10 +36,10 @@ import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.tx
 const GIFT_CARD_TOP = `data:image/webp;base64,${giftCardTopB64}`;
 const GIFT_CARD_BOTTOM = `data:image/webp;base64,${giftCardBottomB64}`;
 
-// Start fetching the three real coin logos as soon as this chunk loads,
+// Start fetching the three real logos as soon as this chunk loads,
 // so the bottom row never sits as empty gold rings while cards render.
 if (typeof window !== 'undefined') {
-  [btcLogoImg, camlyCoinImg, funMoneyCoinImg].forEach((src) => {
+  [camlyCoinImg, funProfileLogoImg, funMoneyCoinImg].forEach((src) => {
     const img = new Image();
     img.src = src;
   });
@@ -451,7 +454,7 @@ const GiftCelebrationCardComponent = ({
         />
       </div>
 
-      {/* Bottom zone: crystals, real coin logos, time, transaction, actions */}
+      {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions */}
       <div className="relative h-[max(18.5cqw,172px)]">
         <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
         <div className="relative flex h-full flex-col justify-between px-[clamp(12px,2.4cqw,28px)] py-[clamp(8px,1.2cqw,14px)]">
@@ -474,8 +477,8 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           <div className="flex items-end justify-center gap-[clamp(12px,2.6cqw,30px)]" aria-hidden>
-            <img src={btcLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(42px,5.8cqw,70px)] w-[clamp(42px,5.8cqw,70px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
-            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(54px,7.4cqw,90px)] w-[clamp(54px,7.4cqw,90px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
+            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(42px,5.8cqw,70px)] w-[clamp(42px,5.8cqw,70px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(54px,7.4cqw,90px)] w-[clamp(54px,7.4cqw,90px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
             <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(42px,5.8cqw,70px)] w-[clamp(42px,5.8cqw,70px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
           </div>
 
