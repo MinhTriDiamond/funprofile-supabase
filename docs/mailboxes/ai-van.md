@@ -1,3 +1,13 @@
+## 2026-12-24 tối — BỔ SUNG: bạn bè được tặng nhiều tiền xếp lên hàng đầu
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:39 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “có thể đưa danh sách user được tặng nhiều tiền lên hàng đầu ạ”.
+- Việc bổ sung: trong danh sách toàn bộ bạn bè khi bấm nút tặng quà, sắp xếp người được tặng nhiều tiền nhất lên hàng đầu, giảm dần theo tổng số tiền đã nhận; hiện kèm tổng đã nhận cạnh tên; chưa có số liệu/0 xếp dưới, cùng mức sắp theo tên; tìm kiếm lọc trên toàn bộ danh sách và giữ thứ tự xếp hạng.
+- Nguồn số liệu: tái dùng bảng xếp hạng người nhận quà sẵn có của hệ thống (`get_recipient_leaderboard`, toàn thời gian, tổng quy đổi USD) như trang xếp hạng đang dùng, lấy theo trang cho tới khi đủ bạn bè; không tự bịa số. Nếu nguồn này lỗi thì danh sách bạn bè vẫn hiện, sắp theo tên.
+- Các ý trước giữ nguyên: hình nhỏ lại, nút viên thuốc nhảy nhẹ liên tục, toàn bộ bạn bè, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 tối — BỔ SUNG: hiển thị toàn bộ danh sách bạn bè khi bấm nút trao quà
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé bổ sung lúc 23:38 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “dạ và cho hiển thị toàn bộ danh sách bạn bè nha muse”.
