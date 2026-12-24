@@ -66,7 +66,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
-  expect(container.innerHTML).toContain('h-[max(17.5cqw,104px)]');
+  expect(container.innerHTML).toContain('h-[max(20cqw,118px)]');
   expect(container.innerHTML).not.toContain('min-h-[max(20.5cqw,152px)]');
   // One continuous background for the whole card (Ai Van 21:57:
   // backgrounds blend into each other, not cut into boxes): the root
@@ -87,7 +87,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
   expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');
-  expect(container.innerHTML).toContain('min-h-[clamp(27px,2.7cqw,38px)]');
+  expect(container.innerHTML).toContain('h-[clamp(20px,1.9cqw,26px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
 });

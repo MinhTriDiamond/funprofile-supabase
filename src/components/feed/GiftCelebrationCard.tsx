@@ -65,7 +65,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(38px,7.2cqw,84px)] w-[clamp(38px,7.2cqw,84px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-2 ring-amber-200 shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+      className="relative h-[clamp(42px,8.2cqw,96px)] w-[clamp(42px,8.2cqw,96px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-2 ring-amber-200 shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
     >
       {currentSrc ? (
         <img
@@ -362,6 +362,21 @@ const GiftCelebrationCardComponent = ({
       }}
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
+
+      {/* Floating CAMLY + Bitcoin coins drifting gently around the card
+          like the old interface (Ai Van 22:13). Decorative only:
+          pointer-events-none, kept to the card edges so they never
+          cover text, avatars, banner, blessing pill or buttons, and
+          stilled when the device prefers reduced motion. The main
+          logo row stays CAMLY - FUN Profile - FUN Money. */}
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(7deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[1.2%] top-[34%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_12px_rgba(250,204,21,0.75)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
+        <span className="gift-floating-coin absolute right-[1.2%] top-[30%] flex h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(10px,1.4cqw,18px)] font-black leading-none text-white opacity-95 shadow-[0_0_12px_rgba(247,147,26,0.8)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
+        <span className="gift-floating-coin absolute left-[2%] top-[68%] flex h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_10px_rgba(247,147,26,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[2%] top-[64%] h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] rounded-full object-cover opacity-90 shadow-[0_0_10px_rgba(250,204,21,0.7)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[46%] top-[1%] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_10px_rgba(250,204,21,0.7)]" style={{ animation: 'gift-coin-float 5.8s ease-in-out 1s infinite' }} />
+      </div>
       {/* Top zone: kingdom scene, avatars, emerald banner.
           The clean plate is 1400x350 (4:1), so it always renders at its
           natural height (25cqw) and is never stretched to the zone height:
@@ -370,7 +385,7 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative h-[max(17.5cqw,104px)] overflow-hidden">
+      <div className="relative h-[max(20cqw,118px)] overflow-hidden">
         <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,black_72%,transparent_99%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
@@ -548,7 +563,7 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           <div className="mx-[clamp(28px,9cqw,150px)] grid grid-cols-3 gap-[clamp(8px,2cqw,28px)]">
-            <div className="flex min-h-[clamp(27px,2.7cqw,38px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(13px,1.45cqw,17px)]">
+            <div className="flex h-[clamp(20px,1.9cqw,26px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&_button]:text-[length:clamp(11px,1.2cqw,14px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -559,19 +574,19 @@ const GiftCelebrationCardComponent = ({
             </div>
             <button
               onClick={openComments}
-              className="flex min-h-[clamp(27px,2.7cqw,38px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex h-[clamp(20px,1.9cqw,26px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
             >
-              <MessageCircle className="h-[clamp(15px,1.7cqw,20px)] w-[clamp(15px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.45cqw,17px)] font-bold">{t('comment')}</span>
+              <MessageCircle className="h-[clamp(12px,1.3cqw,15px)] w-[clamp(12px,1.3cqw,15px)]" aria-hidden />
+              <span className="text-[clamp(11px,1.2cqw,14px)] font-bold leading-none">{t('comment')}</span>
             </button>
             <button
-              className="flex min-h-[clamp(27px,2.7cqw,38px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex h-[clamp(20px,1.9cqw,26px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
               onClick={() => {
                 navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
               }}
             >
-              <Share2 className="h-[clamp(15px,1.7cqw,20px)] w-[clamp(15px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.45cqw,17px)] font-bold">{t('share')}</span>
+              <Share2 className="h-[clamp(12px,1.3cqw,15px)] w-[clamp(12px,1.3cqw,15px)]" aria-hidden />
+              <span className="text-[clamp(11px,1.2cqw,14px)] font-bold leading-none">{t('share')}</span>
             </button>
           </div>
 

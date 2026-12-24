@@ -1,3 +1,8 @@
+## 2026-12-24 22:13 — BỔ SUNG: đồng CAMLY và Bitcoin bay nhảy như trước (PR #297)
+
+- **Nguyên văn Ái Vân:** "mà muse ơi cho những đôgnf tiền camly và bitcoin bay nhảy như trước nữa nhé".
+- **Áp dụng cùng đợt tinh chỉnh cuối trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** thêm những đồng tiền CAMLY và Bitcoin nhỏ bay/lơ lửng nhẹ nhàng quanh thẻ như giao diện cũ (ảnh `image-6c56b5ae.png`), logo CAMLY thật và đồng Bitcoin vàng ký hiệu ₿, chuyển động nhẹ không che chữ/avatar/banner/ô chúc/nút, không làm rối thẻ, tôn trọng giảm chuyển động của thiết bị. Đây là đồng trang trí bay nhảy; hàng logo chính vẫn CAMLY trái — FUN Profile giữa lớn — FUN Money phải như đã chốt.
+
 ## 2026-12-24 22:12 — CẬP NHẬT: Gift Card đã đẹp, tinh chỉnh cuối nút thấp một nửa + vùng trao quà rộng hơn (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
