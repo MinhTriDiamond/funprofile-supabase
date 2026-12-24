@@ -81,7 +81,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('inset-x-[0.8%]');
   expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
   expect(container.innerHTML).not.toContain('#066b31');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.46)');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.30)');
   // Blessing text full to the edges of its box (Ai Van 22:54):
   // minimal outer/inner padding, Xem them yellow on the last line.
   expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
@@ -91,9 +91,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Message-zone green matches the deep emerald below (Ai Van
   // 23:11): the gradient reaches the bottom tones by the blessing
   // text, with no lighter green band of a different tone.
-  expect(container.innerHTML).toContain('#2fbf71_34%');
-  expect(container.innerHTML).toContain('#14a85e_46%');
-  expect(container.innerHTML).toContain('#0b9455_62%');
+  // Bright emerald through the blessing zone, same tone as the
+  // bright plate below (preview 59964556: the deeper stops plus a
+  // clipped radial wash read as a flat dark band with a straight
+  // edge under the last line).
+  expect(container.innerHTML).toContain('#46cf82_34%');
+  expect(container.innerHTML).toContain('#25b96c_46%');
+  expect(container.innerHTML).toContain('#12a35e_62%');
+  expect(container.innerHTML).not.toContain('#2fbf71_34%');
+  expect(container.innerHTML).not.toContain('#14a85e_46%');
   expect(container.innerHTML).not.toContain('#06703a_46%');
   expect(container.innerHTML).not.toContain('#055c30_62%');
   expect(container.innerHTML).not.toContain('#4fbf7d');
@@ -125,7 +131,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // soft green seamless background, no cream pill/border/shadow.
   expect(container.innerHTML).not.toContain('#fef6d8');
   expect(container.innerHTML).not.toContain('border-amber-200/50');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(8,120,64,0.20)');
+  expect(container.innerHTML).not.toContain('radial-gradient(ellipse_78%_120%');
   // Xem them shares the last line without covering its final
   // characters: a floated spacer reserves its width on that line.
   expect(container.innerHTML).not.toContain('shape-outside');
@@ -135,4 +141,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('w-[clamp(104px,14cqw,168px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
+  // Arrows render as real glyphs, never the literal escape text
+  // (preview 59964556 showed lu25bc / lu25b2 on every card).
+  expect(container.innerHTML).not.toContain('u25bc');
+  expect(container.innerHTML).not.toContain('u25b2');
 });

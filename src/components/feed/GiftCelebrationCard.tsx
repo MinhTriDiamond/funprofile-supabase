@@ -351,15 +351,22 @@ const GiftCelebrationCardComponent = ({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       const family = getComputedStyle(el).fontFamily || 'sans-serif';
+      const buttonFontSize = Math.min(22, Math.max(13, cardWidth * 0.017));
+      ctx.font = `800 ${buttonFontSize}px ${family}`;
+      const buttonWidth = ctx.measureText(` ${t('showMoreText')} \u25bc`).width;
       ctx.font = `600 ${fontSize}px ${family}`;
-      const buttonWidth = ctx.measureText(` ${t('showMoreText')} \u25bc`).width + 10;
+      // Reserve the ellipsis too, plus a small safety buffer: the
+      // rendered line is lastLine + "..." + " Xem them \u25bc", and
+      // measuring only the button let the button wrap onto its own
+      // row (preview 59964556).
+      const reserve = buttonWidth + ctx.measureText('...').width + 12;
       const words = flatMessage.split(' ');
       const lines: string[] = [];
       let line = '';
       let used = 0;
       for (const word of words) {
         const trial = line ? `${line} ${word}` : word;
-        const limit = lines.length === 2 ? width - buttonWidth : width;
+        const limit = lines.length === 2 ? width - reserve : width;
         if (ctx.measureText(trial).width <= limit || !line) { line = trial; used++; }
         else {
           lines.push(line);
@@ -369,9 +376,25 @@ const GiftCelebrationCardComponent = ({
       }
       if (lines.length < 3 && line && used >= words.length) { setCollapsedMessage(null); return; }
       if (lines.length < 3) lines.push(line);
+      // Fill the last line right up to the reserve with the start
+      // of the next word when a whole word would leave a gap
+      // (Ai Van 23:14: full to Xem them, no empty space).
+      if (used < words.length && lines.length === 3) {
+        const lastWidth = ctx.measureText(lines[2]).width;
+        let room = width - reserve - lastWidth;
+        const next = words[used];
+        let prefix = '';
+        for (const ch of next) {
+          const trial = prefix ? `${prefix}${ch}` : ` ${ch}`;
+          if (ctx.measureText(trial).width > room) break;
+          prefix += ch;
+        }
+        if (prefix.length >= 2) lines[2] = `${lines[2]} ${prefix}`;
+      }
       setCollapsedMessage(`${lines.join(' ').trimEnd()}...`);
     };
     measure();
+    if (document.fonts?.ready) document.fonts.ready.then(measure).catch(() => {});
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
@@ -392,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#7fd6a4_25%,#2fbf71_34%,#14a85e_46%,#0b9455_62%,#07804a_86%,#0ea5a0_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#46cf82_34%,#25b96c_46%,#12a35e_62%,#0a8a52_86%,#0ea5a0_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -437,7 +460,7 @@ const GiftCelebrationCardComponent = ({
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[11cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(64,184,150,0.28)_45%,rgba(21,146,79,0.72)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[11cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(110,220,165,0.18)_45%,rgba(70,207,130,0.42)_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -499,7 +522,7 @@ const GiftCelebrationCardComponent = ({
             seamless scene with only a faint radial wash behind the
             text itself (edges fully transparent, no box edge or
             border), harmonious and natural, amount still gold */}
-        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.46)_0%,rgba(4,64,31,0.24)_55%,transparent_80%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.30)_0%,rgba(4,64,31,0.14)_55%,transparent_80%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.7)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
@@ -524,8 +547,8 @@ const GiftCelebrationCardComponent = ({
           only a faint radial emerald wash behind the words so they
           stay readable; nothing cuts the scene into boxes */}
       {post.gift_message ? (
-        <div className="relative bg-[radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(8,120,64,0.20)_0%,rgba(8,120,64,0.08)_55%,transparent_82%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
-          <div className="px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_4px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
+        <div className="relative px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
+          <div className="px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.92),0_0_14px_rgba(2,60,34,0.68)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
                 third clamped line and leave the ellipsis alone on its
@@ -549,15 +572,15 @@ const GiftCelebrationCardComponent = ({
                   <GiftMessageContent message={post.gift_message} className="pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white" />
                   {messageIsLong && (
                     <button type="button" onClick={() => setShowFullMessage(false)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
-                      {t('collapseText')} \u25b2
+                      {t('collapseText')} {'\u25b2'}
                     </button>
                   )}
                 </>
               ) : collapsedMessage ? (
                 <p className="text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white">
                   {collapsedMessage}{' '}
-                  <button type="button" onClick={() => setShowFullMessage(true)} className="text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
-                    {t('showMoreText')} \u25bc
+                  <button type="button" onClick={() => setShowFullMessage(true)} className="whitespace-nowrap text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
+                    {t('showMoreText')} {'\u25bc'}
                   </button>
                 </p>
               ) : (
