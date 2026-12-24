@@ -1,3 +1,11 @@
+## 2026-12-24 21:49 — CẬP NHẬT: sửa 3 điểm còn lại của Gift Card sau bản xem trước fe54b25a (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra trình duyệt desktop bản fe54b25a đã đạt:** logo trọn vẹn, nút ngắn gọn lộ sen góc, hàng phản ứng trên nút, thời gian/Xem giao dịch sát dưới nút, tỉ lệ gọn bằng mẫu, vùng trên/banner/ô chúc sát mẫu.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** (1) ngay dưới ô chúc còn băng xanh đậm phẳng chạy ngang sau hàng logo, mép ô chúc → vùng logo là đường ngang cứng (rõ nhất thẻ trang cá nhân) — nền quanh/dưới ô chúc chuyển sáng mềm liền mạch xuống vùng dưới như mẫu 048a2760, không băng phẳng, không đường ngang cứng; (2) cánh pha lê xanh dựng đứng đầu nhọn hai bên logo trông hơi gai — sen pha lê sáng mềm tự nhiên gọn sau logo như mẫu, không cánh nhọn dựng đứng; (3) thời gian/Xem giao dịch sát dưới nút ở trang cá nhân chữ nhỏ, sát mép dưới, nằm trên sen trắng/mặt nước sáng nên mờ — chữ rõ hơn (cỡ/bóng/nền mờ nhẹ hài hoà), đệm dưới đủ, vẫn sát dưới hàng nút như Ái Vân dặn 21:41, không phình cao thẻ.
+- **Giữ nguyên mọi điểm đã đạt và chốt:** kích thước/tỉ lệ bằng mẫu thôi, nút Thích/Bình luận/Chia sẻ ngắn gọn, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải không Bitcoin, hàng phản ứng thật trên nút, dữ liệu thật không hardcode, tỉ lệ không kéo dọc, avatar ảnh thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
 ## 2026-12-24 21:41 — BỔ SUNG: nút Thích/Bình luận/Chia sẻ ngắn gọn, thời gian/Xem giao dịch sát dưới nút (PR #297)
 
 - **Nguyên văn Ái Vân:** "cho những nút thích bình luận chia sẻ chiều cao ngắn lại, nhỏ gọn thôi, và thời gian và chỗ xem giao dịch cũng nằm gần sát dứoi các nút đó ạ".
