@@ -139,3 +139,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** xanh lá kim loại đậm sâu hơn rõ rệt nữa, sang trọng như mẫu ảnh `image-95b3db2d.png`, đồng nhất vùng chữ + phía dưới, sóng ánh sáng vàng kim nổi bật trên nền sâu, chữ trắng đọc rõ kể cả mở rộng lời chúc dài (không mờ dòng cuối). Không làm tối đen mất ánh kim loại.
 - **Giữ mọi chốt:** bố cục như hình toàn thẻ đã ok, logo sát hàng chữ Bình luận, Xem thêm vàng sát chữ cuối mũi tên ▼/▲ thật, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, hàng chữ phẳng Thích/Bình luận/Chia sẻ, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-25 00:29 — BỔ SUNG: màu vùng lời chúc giống màu bên ngoài, mở Xem thêm một tông (PR #297)
+
+- **Nguyên văn Ái Vân:** "và cho màu trong ô chúc mừng giống màu bên ngoài để khi bấm xem thêm nội dung thì đảm bảo nhìn 1 tông màu".
+- **Áp dụng cùng đợt màu đậm hơn sang trọng trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** màu vùng lời chúc giống màu bên ngoài/xung quanh, khi bấm Xem thêm mở rộng nội dung vẫn nhìn một tông màu duy nhất liền mạch, không sáng dần, không mờ dòng cuối, chữ trắng đọc rõ.
