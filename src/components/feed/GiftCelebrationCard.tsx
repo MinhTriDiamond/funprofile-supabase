@@ -419,7 +419,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#2f7d43_25%,#0f5c2b_34%,#1e8a4c_41%,#0a4d26_50%,#073d1f_62%,#05331a_76%,#0a4a28_88%,#042b16_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#57b877_25%,#2e9e5b_34%,#46c07a_41%,#249457_50%,#1c7f4a_62%,#166b3e_76%,#1a7a52_88%,#125c36_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -443,7 +443,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_26%,rgba(120,255,180,0.14)_40%,rgba(60,220,150,0.07)_50%,transparent_64%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_26%,rgba(160,255,205,0.18)_40%,rgba(90,235,170,0.10)_50%,transparent_64%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -479,7 +479,15 @@ const GiftCelebrationCardComponent = ({
           gold band plate paints over it at full strength with a
           soft top fade melting into the emerald above, no box
           and no hard edge between the two. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(4,44,22,0.30)_46%,rgba(4,44,22,0.34)_64%,transparent_86%)]" />
+      {/* Ai Van 02:39: "mau xanh dam ngay giua nhin ko dep lam,
+          mau sac hai hoa, sang tu nhien va sang trong" - the heavy
+          dark-green middle is lifted: root gradient through the
+          blessing zone is now bright natural metallic emerald
+          harmonising with the castle top and the gold band below,
+          the deepening veil is only a whisper, and white words
+          stay readable on their layered shadow. One seamless
+          picture, no box, no cut line. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(6,70,38,0.10)_46%,rgba(6,70,38,0.14)_64%,transparent_86%)]" />
       <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-100 [mask-image:linear-gradient(180deg,transparent_0%,black_32%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
@@ -509,7 +517,7 @@ const GiftCelebrationCardComponent = ({
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(47,125,67,0.16)_38%,rgba(15,92,43,0.40)_72%,rgba(10,77,38,0.58)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(87,184,119,0.14)_38%,rgba(46,158,91,0.22)_72%,rgba(36,148,87,0.34)_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -571,7 +579,7 @@ const GiftCelebrationCardComponent = ({
             seamless scene with only a faint radial wash behind the
             text itself (edges fully transparent, no box edge or
             border), harmonious and natural, amount still gold */}
-        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.30)_0%,rgba(4,64,31,0.14)_55%,transparent_80%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(6,80,44,0.20)_0%,rgba(6,80,44,0.09)_55%,transparent_80%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.7)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
@@ -602,7 +610,7 @@ const GiftCelebrationCardComponent = ({
           the boundary, peaking on it and dissolving 5cqw below
           it into the blessing zone, so no horizontal line or box
           edge separates the top picture from the words. */}
-      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(15,92,43,0.30)_42%,rgba(10,77,38,0.55)_58%,rgba(10,77,38,0.34)_78%,transparent_100%)]" />
+      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(46,158,91,0.16)_42%,rgba(36,148,87,0.28)_58%,rgba(36,148,87,0.16)_78%,transparent_100%)]" />
 
       {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
           the blessing is white text directly on the card's soft

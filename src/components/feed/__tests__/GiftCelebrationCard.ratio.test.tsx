@@ -105,13 +105,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('inset-x-[0.8%]');
   expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
   expect(container.innerHTML).not.toContain('#066b31');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.30)');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(6,80,44,0.20)');
   // Blessing text full to the edges of its box (Ai Van 22:54):
   // minimal outer/inner padding, Xem them yellow on the last line.
   expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
   expect(container.innerHTML).toContain('px-[clamp(6px,0.9cqw,12px)]');
   expect(container.innerHTML).toContain('#8fd0f7_0%');
-  expect(container.innerHTML).toContain('#042b16_100%');
+  expect(container.innerHTML).toContain('#125c36_100%');
   // Message-zone green matches the deep emerald below (Ai Van
   // 23:11): the gradient reaches the bottom tones by the blessing
   // text, with no lighter green band of a different tone.
@@ -126,14 +126,20 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // stays bright emerald sampled from the bottom plate through
   // the text zone, a light wash spills past the blessing zone,
   // and the plate mask fades over most of its height.
-  expect(container.innerHTML).toContain('#0f5c2b_34%');
-  expect(container.innerHTML).toContain('#0a4d26_50%');
+  expect(container.innerHTML).toContain('#2e9e5b_34%');
+  expect(container.innerHTML).toContain('#249457_50%');
   // Metallic emerald (Ai Van 23:40): specular highlight stop and
   // diagonal sheen bands, never flat paint.
-  expect(container.innerHTML).toContain('#1e8a4c_41%');
-  expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_26%,rgba(120,255,180,0.14)_40%');
+  expect(container.innerHTML).toContain('#46c07a_41%');
+  expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_26%,rgba(160,255,205,0.18)_40%');
   expect(container.innerHTML).not.toContain('rgba(255,232,150,0.34)');
-  expect(container.innerHTML).toContain('#073d1f_62%');
+  expect(container.innerHTML).toContain('#1c7f4a_62%');
+  // Bright natural harmonious colour, no heavy dark middle
+  // (Ai Van 02:39): the deep stops and strong veil are gone.
+  expect(container.innerHTML).not.toContain('#0f5c2b_34%');
+  expect(container.innerHTML).not.toContain('#073d1f_62%');
+  expect(container.innerHTML).not.toContain('#042b16_100%');
+  expect(container.innerHTML).not.toContain('rgba(4,44,22,0.34)');
   expect(container.innerHTML).not.toContain('rgba(7,61,31,0.62)');
   expect(container.innerHTML).not.toContain('#46cf82_34%');
   expect(container.innerHTML).not.toContain('#25b96c_46%');
@@ -152,7 +158,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // top fade, veil fades out before the band.
   expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_32%)');
   expect(container.innerHTML).toContain('opacity-100');
-  expect(container.innerHTML).toContain('rgba(4,44,22,0.34)_64%,transparent_86%');
+  expect(container.innerHTML).toContain('rgba(6,70,38,0.14)_64%,transparent_86%');
   // Time / View transaction labels carry a faint deep-emerald wash
   // so they stay readable over the bright water (corner lotus removed, Ai Van 22:53).
   expect(container.innerHTML).toContain('bg-emerald-950/40');
