@@ -333,3 +333,11 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - File sửa: supabase/functions/_shared/btcScannerGuard.ts (mới), btcScannerGuard.test.ts (mới), btcGiftEffects.ts, scan-btc-transactions/index.ts, btc-gift-monitor/index.ts, record-donation/index.ts và mailbox này. Lưu ý Angel GPT: nhánh fix/bitcoin-gift-engine-v3 chồng các file btc-gift-monitor/index.ts, record-donation/index.ts và có thể btcGiftEffects.ts, cần rebase và hợp nhất tay các file này; btcScannerGuard là file mới độc lập.
 - Cổng kiểm chứng: test hồi quy gồm đúng hình dạng ca Thu Trang và tombstone sau dọn dữ liệu, quét TypeScript vi phân không lỗi mới, bundleOnly rồi triển khai 3 hàm scan-btc-transactions, record-donation, btc-gift-monitor giữ verify_jwt=false với đủ file _shared đồng bộ từ main, kiểm chứng lượt quét sau triển khai không tạo lại bài đăng hay thông báo cho giao dịch trên, fun.rich và cron máy quét khỏe, rồi mở PR và hợp nhất.
 - Trạng thái: đang thực hiện.
+
+### Hoàn thành #29 - 24/12/2026
+- Angel GPT đồng thuận phương án ba lớp, cửa sổ hiệu ứng quà mới chốt 24 giờ (24-72 giờ đối chiếu muộn thầm lặng, cũ hơn là lịch sử thầm lặng), block_time thay first_seen, tự chuyển và có thể tự chuyển đều không hiệu ứng, cổng hiệu ứng chung ở cả ba đường ghi, tombstone giữ nguyên.
+- Kiểm thử bun: btcScannerGuard + btcGiftEffects + btcGiftEngine đạt 59, thất bại 0.
+- Triển khai khẩn cấp trước hợp nhất theo duyệt của Trí: scan-btc-transactions v111, record-donation v111, btc-gift-monitor v8, verify_jwt=false giữ nguyên, 87 file _shared đồng bộ từ main cộng btcScannerGuard mới. Không migration.
+- Nhịp quét sau triển khai thành công; giao dịch Thu Trang bài sống 0, không tạo lại bài hay dòng quà, fun.rich HTTP 200.
+- PR #296 squash merge b2fdff5c. Nhánh fix/btc-scanner-historical-self-transfer commit 99440526.
+- Lưu ý Angel GPT V3: rebase fix/bitcoin-gift-engine-v3 qua merge này; chồng file btc-gift-monitor/index.ts, record-donation/index.ts và có thể btcGiftEffects.ts; btcScannerGuard.ts độc lập. Giới hạn còn lại thuộc V3: Historical Address Registry với linked_at_block_height, phân biệt SELF_TRANSFER và POSSIBLE_SELF_TRANSFER theo bằng chứng sở hữu, Shared Gift Classification đầy đủ.
