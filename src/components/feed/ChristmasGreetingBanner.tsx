@@ -1,0 +1,422 @@
+import { Component, Suspense, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Gift, Loader2, Search, Users, X } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useDebounce } from '@/hooks/useDebounce';
+import { lazyNamedWithChunkRecovery } from '@/lib/appUpdateRecovery';
+import { OptionalWeb3Provider } from '@/components/providers/OptionalWeb3Provider';
+
+// Chỉ tải hộp tặng quà (kèm Web3) khi người dùng chọn một người bạn,
+// giống cách DonationButton/GiftNavButton đang làm.
+const UnifiedGiftSendDialog = lazyNamedWithChunkRecovery(
+  () => import('@/components/donations/UnifiedGiftSendDialog'),
+  'UnifiedGiftSendDialog',
+);
+
+/** Mùa Giáng Sinh + Năm Mới này: 24/12/2026 đến hết 01/01/2027, giờ địa phương. */
+export function isChristmasGreetingWindow(date: Date): boolean {
+  const start = new Date(2026, 11, 24);
+  const endExclusive = new Date(2027, 0, 2);
+  return date >= start && date < endExclusive;
+}
+
+export function christmasDismissalKey(userId: string, lastSignInAt: string | null | undefined): string {
+  return `fun-rich-christmas-2026-dismissed:${userId}:${lastSignInAt ?? 'session'}`;
+}
+
+export interface ChristmasGiftPerson {
+  id: string;
+  username: string;
+  full_name: string | null;
+  avatar_url: string | null;
+}
+
+export function filterChristmasGiftPeople(people: ChristmasGiftPerson[], query: string): ChristmasGiftPerson[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return people;
+  return people.filter(
+    (person) =>
+      person.username.toLowerCase().includes(q) ||
+      (person.full_name ?? '').toLowerCase().includes(q),
+  );
+}
+
+class ChristmasGiftDialogBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.warn('[ChristmasGreetingBanner] Gift dialog unavailable.', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-x-4 bottom-20 z-[210] mx-auto max-w-sm rounded-xl border border-primary/20 bg-card p-4 text-sm text-card-foreground shadow-lg">
+          Tính năng ví đang cần cập nhật, vui lòng tải lại trang.
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function PersonRow({ person, onSelect }: { person: ChristmasGiftPerson; onSelect: (person: ChristmasGiftPerson) => void }) {
+  const displayName = person.full_name || person.username;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(person)}
+      className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-secondary active:bg-secondary/80"
+      aria-label={`Tặng quà cho ${displayName}`}
+    >
+      <Avatar className="h-11 w-11 shrink-0">
+        <AvatarImage src={person.avatar_url || ''} sizeHint="sm" referrerPolicy="no-referrer" className="object-cover" />
+        <AvatarFallback className="bg-primary/15 font-semibold text-primary">
+          {displayName.slice(0, 1).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-foreground">{displayName}</span>
+        <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
+      </span>
+      <Gift className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+    </button>
+  );
+}
+
+export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: string }) {
+  const [visible, setVisible] = useState(false);
+  const [dismissalKey, setDismissalKey] = useState<string | null>(null);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [friendListOpen, setFriendListOpen] = useState(false);
+  const [friends, setFriends] = useState<ChristmasGiftPerson[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsError, setFriendsError] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [members, setMembers] = useState<ChristmasGiftPerson[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [selectedPerson, setSelectedPerson] = useState<ChristmasGiftPerson | null>(null);
+  const [giftDialogOpen, setGiftDialogOpen] = useState(false);
+  const [giftDialogMounted, setGiftDialogMounted] = useState(false);
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  // Chỉ hiện khi đã đăng nhập (component chỉ được gắn khi có currentUserId),
+  // trong cửa sổ Giáng Sinh và chưa bấm X trong lần đăng nhập này.
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentUserId || !isChristmasGreetingWindow(new Date())) {
+      setVisible(false);
+      return;
+    }
+    (async () => {
+      let lastSignInAt: string | null = null;
+      try {
+        const { data } = await supabase.auth.getSession();
+        lastSignInAt = data.session?.user?.last_sign_in_at ?? null;
+      } catch {
+        lastSignInAt = null;
+      }
+      if (cancelled) return;
+      const key = christmasDismissalKey(currentUserId, lastSignInAt);
+      setDismissalKey(key);
+      let dismissed = false;
+      try {
+        dismissed = window.sessionStorage.getItem(key) === '1';
+      } catch {
+        dismissed = false;
+      }
+      setVisible(!dismissed);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId]);
+
+  // Nạp hình riêng khi thông báo thật sự hiện, để trang chủ không nặng thêm
+  // khi chưa đăng nhập hoặc ngoài mùa Giáng Sinh.
+  useEffect(() => {
+    if (!visible || imageSrc) return;
+    let cancelled = false;
+    import('@/assets/feed/christmas-2026.b64.txt?raw')
+      .then((mod) => {
+        if (!cancelled) setImageSrc(`data:image/webp;base64,${mod.default.trim()}`);
+      })
+      .catch(() => {
+        if (!cancelled) setImageSrc(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, imageSrc]);
+
+  const closeBanner = () => {
+    setVisible(false);
+    if (dismissalKey) {
+      try {
+        window.sessionStorage.setItem(dismissalKey, '1');
+      } catch {
+        // Không ghi nhớ được thì chỉ ẩn trong lần xem này.
+      }
+    }
+  };
+
+  // Danh sách bạn bè: cùng cách lấy dữ liệu như FriendTagDialog
+  // (friendships đã chấp nhận + profiles).
+  useEffect(() => {
+    if (!friendListOpen || !currentUserId) return;
+    let cancelled = false;
+    setFriendsLoading(true);
+    setFriendsError(false);
+    (async () => {
+      try {
+        const { data: friendships, error } = await supabase
+          .from('friendships')
+          .select('user_id, friend_id')
+          .eq('status', 'accepted')
+          .or(`user_id.eq.${currentUserId},friend_id.eq.${currentUserId}`);
+        if (error) throw error;
+        const friendIds = (friendships ?? []).map((f) =>
+          f.user_id === currentUserId ? f.friend_id : f.user_id,
+        );
+        if (friendIds.length === 0) {
+          if (!cancelled) setFriends([]);
+          return;
+        }
+        const { data: profiles, error: profileError } = await supabase
+          .from('profiles')
+          .select('id, username, full_name, avatar_url')
+          .in('id', friendIds);
+        if (profileError) throw profileError;
+        if (!cancelled) {
+          setFriends(
+            (profiles ?? []).filter(
+              (p): p is ChristmasGiftPerson => typeof p.username === 'string' && p.username.length > 0,
+            ),
+          );
+        }
+      } catch (error) {
+        console.error('[ChristmasGreetingBanner] Error fetching friends:', error);
+        if (!cancelled) {
+          setFriends([]);
+          setFriendsError(true);
+        }
+      } finally {
+        if (!cancelled) setFriendsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [friendListOpen, currentUserId]);
+
+  // Tìm thành viên khi gõ từ 2 ký tự: cùng cách như NewMembersGlobalSearch
+  // (public_profiles), để chưa có bạn bè vẫn trao quà được.
+  useEffect(() => {
+    const q = debouncedSearch.trim();
+    if (!friendListOpen || q.length < 2) {
+      setMembers([]);
+      setMembersLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setMembersLoading(true);
+    const safe = q.replace(/[%_\\]/g, '\\$&');
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('public_profiles')
+          .select('id, username, full_name, avatar_url')
+          .or(`username_normalized.ilike.%${safe.toLowerCase()}%,full_name.ilike.%${safe}%`)
+          .limit(30);
+        if (cancelled) return;
+        if (error) {
+          setMembers([]);
+        } else {
+          const friendIds = new Set(friends.map((f) => f.id));
+          setMembers(
+            (data ?? []).filter(
+              (p): p is ChristmasGiftPerson =>
+                typeof p.username === 'string' &&
+                p.username.length > 0 &&
+                p.id !== currentUserId &&
+                !friendIds.has(p.id),
+            ),
+          );
+        }
+      } finally {
+        if (!cancelled) setMembersLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, friendListOpen, currentUserId, friends]);
+
+  const filteredFriends = useMemo(
+    () => filterChristmasGiftPeople(friends, debouncedSearch),
+    [friends, debouncedSearch],
+  );
+
+  const selectPerson = (person: ChristmasGiftPerson) => {
+    setSelectedPerson(person);
+    setFriendListOpen(false);
+    setGiftDialogMounted(true);
+    setGiftDialogOpen(true);
+  };
+
+  if (!visible) return null;
+
+  const searching = debouncedSearch.trim().length >= 2;
+
+  return (
+    <section aria-label="Thông báo chúc mừng Giáng Sinh" className="px-3 pt-3 sm:px-0">
+      <div className="relative overflow-hidden rounded-2xl border border-amber-200/70 bg-emerald-950 shadow-md">
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt="Merry Christmas and Happy New Year from Fun.Rich"
+            width={1671}
+            height={941}
+            className="block aspect-[1671/941] h-auto w-full object-contain"
+            draggable={false}
+          />
+        ) : (
+          <div className="flex aspect-[1671/941] w-full items-center justify-center bg-gradient-to-br from-emerald-800 to-emerald-950 px-6 text-center">
+            <p className="text-lg font-bold text-amber-100 sm:text-2xl">
+              Merry Christmas and Happy New Year from Fun.Rich
+            </p>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={closeBanner}
+          aria-label="Đóng thông báo Giáng Sinh"
+          className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-emerald-950 shadow-md transition hover:bg-white active:scale-95 sm:right-3 sm:top-3"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setFriendListOpen(true)}
+        aria-label="Trao quà yêu thương đến bạn bè"
+        className="mt-3 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-4 py-3 text-base font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] sm:text-lg"
+      >
+        🎁 Trao quà yêu thương đến bạn bè
+      </button>
+
+      <Dialog open={friendListOpen} onOpenChange={setFriendListOpen}>
+        <DialogContent className="flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-w-[425px]">
+          <DialogHeader className="border-b border-border p-4 pr-14 text-left">
+            <DialogTitle>Trao quà yêu thương đến bạn bè</DialogTitle>
+            <DialogDescription>Chọn một người bạn để mở hộp tặng quà.</DialogDescription>
+          </DialogHeader>
+
+          <div className="border-b border-border p-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm bạn bè hoặc thành viên..."
+                aria-label="Tìm bạn bè hoặc thành viên"
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <ScrollArea className="max-h-[55dvh] flex-1">
+            <div className="p-3">
+              <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Bạn bè ({friends.length})
+              </p>
+              {friendsLoading ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  Đang tải danh sách bạn bè...
+                </div>
+              ) : friendsError ? (
+                <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                  Chưa tải được danh sách bạn bè. Bạn đóng hộp này rồi mở lại giúp Muse nhé.
+                </p>
+              ) : filteredFriends.length > 0 ? (
+                <div className="space-y-1">
+                  {filteredFriends.map((friend) => (
+                    <PersonRow key={friend.id} person={friend} onSelect={selectPerson} />
+                  ))}
+                </div>
+              ) : (
+                <div className="px-2 py-6 text-center text-muted-foreground">
+                  <Users className="mx-auto mb-2 h-10 w-10 opacity-50" aria-hidden="true" />
+                  <p className="text-sm">
+                    {friends.length === 0
+                      ? 'Bạn chưa có bạn bè trên FUN Rich. Hãy gõ tên ở ô tìm kiếm phía trên để tìm một thành viên và trao quà yêu thương nhé.'
+                      : 'Không thấy bạn bè nào khớp với tìm kiếm.'}
+                  </p>
+                </div>
+              )}
+
+              {searching && (
+                <>
+                  <p className="px-2 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Thành viên FUN Rich
+                  </p>
+                  {membersLoading ? (
+                    <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      Đang tìm thành viên...
+                    </div>
+                  ) : members.length > 0 ? (
+                    <div className="space-y-1">
+                      {members.map((member) => (
+                        <PersonRow key={member.id} person={member} onSelect={selectPerson} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="px-2 py-4 text-center text-sm text-muted-foreground">
+                      Không thấy thành viên nào khớp với tìm kiếm.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {giftDialogMounted && selectedPerson && (
+        <ChristmasGiftDialogBoundary>
+          <Suspense fallback={null}>
+            <OptionalWeb3Provider
+              rescueFallback={
+                <div className="fixed inset-x-4 bottom-20 z-[210] mx-auto max-w-sm rounded-xl border border-primary/20 bg-card p-4 text-sm text-card-foreground shadow-lg">
+                  Đang ở chế độ rescue. Tải lại bản mới để dùng ví.
+                </div>
+              }
+            >
+              <UnifiedGiftSendDialog
+                isOpen={giftDialogOpen}
+                onClose={() => setGiftDialogOpen(false)}
+                mode="post"
+                presetRecipient={{
+                  id: selectedPerson.id,
+                  username: selectedPerson.username,
+                  displayName: selectedPerson.full_name,
+                  avatarUrl: selectedPerson.avatar_url,
+                }}
+              />
+            </OptionalWeb3Provider>
+          </Suspense>
+        </ChristmasGiftDialogBoundary>
+      )}
+    </section>
+  );
+}

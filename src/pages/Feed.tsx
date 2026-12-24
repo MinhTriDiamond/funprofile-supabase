@@ -28,6 +28,7 @@ import { DisplayNameReminderBanner } from '@/components/profile/DisplayNameRemin
 import { GiftTransactionToast } from '@/components/feed/GiftTransactionToast';
 import { NewUserSocialGuideDialog } from '@/components/onboarding/NewUserSocialGuideDialog';
 import { LiveNowStrip } from '@/components/live/LiveNowStrip';
+import { ChristmasGreetingBanner } from '@/components/feed/ChristmasGreetingBanner';
 
 
 // Lightweight skeleton components
@@ -224,6 +225,9 @@ const Feed = () => {
                 
 
                 
+                {/* Hình chúc mừng Giáng Sinh: chỉ hiện khi đã đăng nhập, trong mùa 24/12–01/01. */}
+                {currentUserId && <ChristmasGreetingBanner currentUserId={currentUserId} />}
+
                 {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
                 <div className="-mx-3 px-3 bg-background/95 border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
                   {currentUserId && (
