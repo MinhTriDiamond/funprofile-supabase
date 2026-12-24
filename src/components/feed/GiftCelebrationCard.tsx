@@ -30,8 +30,12 @@ const funProfileLogoImg = '/fun-profile-logo-128.webp';
 import giftCardTopB64 from '@/assets/donations/giftcard-emerald-top.b64.txt?raw';
 import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.txt?raw';
 
-// Clean decoration plates made from the newest sample (13:44) with every sample
-// avatar, name, amount, message, time, logo and button removed.
+// Clean decoration plates: top plate rebuilt from Ai Van's 00:37
+// luxury sample (golden crystal-heart castles, rainbows, waterfalls,
+// centre golden gift box with emerald heart and sunburst) with both
+// sample avatars, names, usernames and the arrow removed; bottom
+// plate from the earlier sample. Every sample amount, message,
+// time, logo and button is likewise absent from the plates.
 // All words and data on the card render from the real transaction.
 const GIFT_CARD_TOP = `data:image/webp;base64,${giftCardTopB64}`;
 const GIFT_CARD_BOTTOM = `data:image/webp;base64,${giftCardBottomB64}`;
@@ -65,7 +69,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(42px,8.2cqw,96px)] w-[clamp(42px,8.2cqw,96px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-2 ring-amber-200 shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+      className="relative h-[clamp(42px,8.2cqw,96px)] w-[clamp(42px,8.2cqw,96px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3px] ring-amber-300 shadow-[0_0_0_1px_rgba(180,120,20,0.55),0_3px_14px_rgba(120,80,0,0.45)]"
     >
       {currentSrc ? (
         <img
@@ -449,7 +453,7 @@ const GiftCelebrationCardComponent = ({
           logo row stays CAMLY - FUN Profile - FUN Money. */}
       <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(7deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[1.2%] top-[34%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_12px_rgba(250,204,21,0.75)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[0.6%] top-[25.5%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_12px_rgba(250,204,21,0.75)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
         <span className="gift-floating-coin absolute right-[1.2%] top-[30%] flex h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(10px,1.4cqw,18px)] font-black leading-none text-white opacity-95 shadow-[0_0_12px_rgba(247,147,26,0.8)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
         <span className="gift-floating-coin absolute left-[2%] top-[68%] flex h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_10px_rgba(247,147,26,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[2%] top-[64%] h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] rounded-full object-cover opacity-90 shadow-[0_0_10px_rgba(250,204,21,0.7)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
@@ -468,13 +472,13 @@ const GiftCelebrationCardComponent = ({
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[11cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(110,220,165,0.18)_45%,rgba(70,207,130,0.42)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[11cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(110,220,165,0.10)_45%,rgba(70,207,130,0.30)_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
           </div>
         )}
-        <ArrowRight aria-hidden className="absolute left-[40.5%] top-[10%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
+        <ArrowRight aria-hidden className="absolute left-[39.8%] top-[11%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
           <div className="absolute left-[34%] top-[1.1cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
@@ -491,7 +495,7 @@ const GiftCelebrationCardComponent = ({
                 }
               }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.28)_55%,transparent_78%)]" onClick={() => {
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -501,11 +505,11 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(12px,1.85cqw,23px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.35cqw,16px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.35cqw,16px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{senderUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -516,10 +520,10 @@ const GiftCelebrationCardComponent = ({
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.28)_55%,transparent_78%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(12px,1.85cqw,23px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{recipientDisplayName}</div>
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.35cqw,16px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{recipientUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>

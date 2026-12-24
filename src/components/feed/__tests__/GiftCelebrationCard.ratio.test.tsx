@@ -67,6 +67,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
   expect(container.innerHTML).toContain('h-[max(22.5cqw,132px)]');
+  // Luxury top scene (Ai Van 00:37): real avatars/names overlay the
+  // clean crystal-heart castle plate, names bold like the mau, and
+  // the floating coin stays clear of the blessing's first letters
+  // (Ai Van 00:38).
+  expect(container.innerHTML).toContain('text-[clamp(12px,2.05cqw,25px)]');
+  expect(container.innerHTML).toContain('left-[0.6%] top-[25.5%]');
+  expect(container.innerHTML).not.toContain('left-[1.2%] top-[34%]');
   expect(container.innerHTML).not.toContain('min-h-[max(20.5cqw,152px)]');
   // One continuous background for the whole card (Ai Van 21:57:
   // backgrounds blend into each other, not cut into boxes): the root
