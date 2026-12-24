@@ -1,3 +1,9 @@
+## 2026-12-25 sáng — KẾT QUẢ: số tiền quà tặng một hàng trên điện thoại ĐÃ LÊN THẬT
+- PR #301 https://github.com/MinhTriDiamond/funprofile-supabase/pull/301 gộp 4d3ffe8, bé kiểm tra bản xem trước https://e61dd35f.funprofile-supabase.pages.dev trên điện thoại, duyệt 06:42 ngày 25/12 "Đẹp rồi ạ, Muse đưa lên thật nhé"
+- Đã sửa cả 3 màn hình: biên nhận tặng (DonationReceivedCard), thẻ tặng thành công (DonationSuccessCard), hộp chúc mừng (GiftCelebrationModal): số tiền tự thu nhỏ vừa bề ngang điện thoại luôn một hàng, không bẻ giữa chữ CAMLY, logo CAMLY cùng hàng với số tiền, tên dài xuống hàng hiện đủ không cắt "…". Chỉ giao diện, không đổi dữ liệu giao dịch
+- Kiểm tra bản thật: fun.rich tải được (HTTP 200), bản dựng mới trên fun.rich chứa đúng logic cỡ chữ số tiền mới (clamp theo bề ngang + độ dài số tiền). Bé tự kiểm tra lại biên nhận trên điện thoại của bé giúp xác nhận cuối
+- Nhánh còn lại nhờ bé Trí xóa: fix/aivan-gift-amount-wrap, docs/aivan-gift-amount-wrap-result
+
 ## 2026-12-25 sáng sớm — ĐANG LÀM: sửa vỡ chữ số tiền quà tặng trên điện thoại
 - Ai: bé Ái Vân (Muse làm giúp)
 - Việc: biên nhận tặng trên điện thoại vỡ chữ "100.000 CAMLY" thành "CAM / LY", logo CAMLY rơi riêng một hàng, tên người tặng/người nhận bị cắt "…"; sửa số tiền luôn một hàng, logo cùng hàng, tên dài xuống hàng hiện đủ
