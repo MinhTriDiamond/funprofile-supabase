@@ -62,29 +62,32 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
     expect(img.className).not.toContain('object-fill');
   });
   expect(container.innerHTML).not.toContain('object-fill');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_72%,transparent_99%)');
 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
-  expect(container.innerHTML).toContain('h-[max(22cqw,120px)]');
+  expect(container.innerHTML).toContain('h-[max(17.5cqw,104px)]');
   expect(container.innerHTML).not.toContain('min-h-[max(20.5cqw,152px)]');
-  // Banner sits in the scene with gold ribbons, middle is seamless
-  // emerald, logos enlarged in CAMLY / FUN Profile / FUN Money order.
-  // The middle zone ends and the bottom zone begins on the same tone
-  // (#35a866) and the bottom plate's flat dark top fades in under a
-  // soft mask, so no flat dark band or hard horizontal edge sits
-  // behind the logos (preview fe54b25a).
+  // One continuous background for the whole card (Ai Van 21:57:
+  // backgrounds blend into each other, not cut into boxes): the root
+  // carries a single sky-to-emerald gradient, the middle and bottom
+  // zones have no background of their own, and both plates fade out
+  // under soft masks into that gradient, so no horizontal line, band
+  // or box edge separates the zones. Banner and cream blessing pill
+  // float on the seamless scene as in the mau.
   expect(container.innerHTML).toContain('inset-x-[3.2%]');
-  expect(container.innerHTML).toContain('#35a866_100%');
-  expect(container.innerHTML).toContain('#35a866_0%');
+  expect(container.innerHTML).toContain('#8fd0f7_0%');
+  expect(container.innerHTML).toContain('#0ea5a0_100%');
+  expect(container.innerHTML).not.toContain('#35a866');
   expect(container.innerHTML).not.toContain('#a8e0b8');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_26%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_42%)');
   // Time / View transaction labels carry a faint deep-emerald wash
   // so they stay readable over the white lotus and bright water.
   expect(container.innerHTML).toContain('bg-emerald-950/40');
-  expect(container.innerHTML).toContain('clamp(40px,7.6cqw,112px)');
-  expect(container.innerHTML).toContain('clamp(50px,9.4cqw,138px)');
+  expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
+  expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');
-  expect(container.innerHTML).toContain('min-h-[clamp(28px,3cqw,42px)]');
+  expect(container.innerHTML).toContain('min-h-[clamp(27px,2.7cqw,38px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
 });

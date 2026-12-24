@@ -55,25 +55,25 @@ it('gives the reaction row its own full height above the action buttons', () => 
   // Bottom zone grows with its real content (min-height), so the logo
   // row + reaction row + action row can never squeeze the reaction
   // row under the Thích button as on preview 6a4f2b66.
-  const zone = container.querySelector('[class*="pt-[clamp(8px,1.1cqw,14px)]"]');
+  const zone = container.querySelector('[class*="pt-[clamp(3px,0.5cqw,7px)]"]');
   expect(zone).toBeTruthy();
   expect(container.innerHTML).not.toContain('h-[max(20.5cqw,152px)]');
 
-  // Reaction row: own 24px row, 20px icon circles, readable
+  // Reaction row: own 22px row, 20px icon circles, readable
   // 15/14px counts, NO full-width frosted bar cutting across the
   // lotus cluster/logos (Ái Vân, hình 1 14:53) — only a faint local
   // wash behind the count buttons — and it hides completely when
   // ReactionSummary renders nothing (all counts 0).
   const row = getByTestId('reaction-summary').parentElement as HTMLElement;
-  expect(row.className).toContain('[&>div]:min-h-[24px]');
+  expect(row.className).toContain('[&>div]:min-h-[22px]');
   expect(row.className).toContain('shrink-0');
   expect(row.className).toContain('empty:hidden');
   expect(row.className).not.toContain('bg-emerald-950/45');
   expect(row.className).toContain('[&_button]:bg-transparent');
   expect(row.className).not.toContain('bg-emerald-950/30');
   expect(row.className).toContain('mx-[clamp(28px,9cqw,150px)]');
-  expect(row.className).toContain('[&_button_span.rounded-full]:h-6');
-  expect(row.className).toContain('[&_button_span.rounded-full]:w-6');
+  expect(row.className).toContain('[&_button_span.rounded-full]:h-5');
+  expect(row.className).toContain('[&_button_span.rounded-full]:w-5');
   expect(row.className).toContain('[&_.reaction-count-bump]:text-[15px]');
   expect(row.className).toContain('[&_button]:text-[14px]');
 });
