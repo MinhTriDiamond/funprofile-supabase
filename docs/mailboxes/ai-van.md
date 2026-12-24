@@ -1,3 +1,8 @@
+## 2026-12-24 21:41 — BỔ SUNG: nút Thích/Bình luận/Chia sẻ ngắn gọn, thời gian/Xem giao dịch sát dưới nút (PR #297)
+
+- **Nguyên văn Ái Vân:** "cho những nút thích bình luận chia sẻ chiều cao ngắn lại, nhỏ gọn thôi, và thời gian và chỗ xem giao dịch cũng nằm gần sát dứoi các nút đó ạ".
+- **Áp dụng trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** nút Thích/Bình luận/Chia sẻ thấp và nhỏ gọn hơn, chữ/biểu tượng vừa gọn, vẫn bấm được trên điện thoại, thụt vào lộ sen góc như mẫu; hàng thời gian (trái) / Xem giao dịch (phải) dời xuống ngay sát dưới hàng nút, khoảng cách nhỏ, chữ gọn đọc rõ. Hàng logo vẫn ở vùng dưới phía trên hàng phản ứng/nút. Thu gọn khoảng trống khác bù lại để tổng thể thẻ vẫn bằng tỉ lệ mẫu 048a2760, không phình cao thêm.
+
 ## 2026-12-24 21:37–21:39 — CẬP NHẬT: Gift Card giống mẫu hơn nữa + kích thước bằng mẫu thôi (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật).
