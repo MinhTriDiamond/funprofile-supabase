@@ -1,3 +1,9 @@
+## 2026-12-24 22:38 — BỔ SUNG: lời chúc full bề ngang, "Xem thêm" vàng, ô trao gửi rộng bỏ viền tròn (PR #297)
+
+- **Nguyên văn Ái Vân** kèm ảnh `image-c456e247.png`: "và chỗ nội dung, chữ full hết, và cuối dòng tầm hơn 1 nửa hàng chữ là cõ chữ xem thêm và chữ xem thêm màu vàng cho dễ nhìn, ô trao gửi... cho rộng ra thêm, và có thể bỏ luôn viền tròn ạ, chỉnh cho ảnh thanh thoát tự nhiên".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** (1) nội dung lời chúc chữ hiện đầy đủ bề ngang ô, rút gọn 3 dòng, cuối dòng cuối tầm hơn một nửa hàng chữ là chữ "Xem thêm" nằm ngang dòng, màu vàng dễ nhìn trên nền kem, "Thu gọn" tương tự màu vàng cuối nội dung; (2) ô trao gửi (banner "X đã trao gửi ... cho Y") rộng ra thêm, bỏ luôn viền tròn (không bo tròn viên thuốc/viền vàng tròn nữa), thanh thoát tự nhiên hoà vào nền liền mạch, chữ banner vẫn rõ trọn, số tiền/token nổi bật; (3) toàn ảnh thanh thoát tự nhiên, giảm khung/viền cứng, nền hoà quyện, khoảng thoáng cân đối.
+- **Giữ các chốt còn lại:** hàng Thích/Bình luận/Chia sẻ phẳng không nút như ảnh trước, logo CAMLY/FUN Profile/FUN Money, đồng bay nhẹ, hộp quà trọn, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, không chữ mẫu ma.
+
 ## 2026-12-24 22:36 — CẬP NHẬT: hàng nút Gift Card dạng phẳng không còn nút (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
