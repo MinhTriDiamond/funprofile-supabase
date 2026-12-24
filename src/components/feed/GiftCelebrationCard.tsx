@@ -329,6 +329,53 @@ const GiftCelebrationCardComponent = ({
     ? (isBtcGift ? getExplorerTxUrl(post.tx_hash, BTC_MAINNET) : giftChainId != null ? getExplorerTxUrl(post.tx_hash, giftChainId) : getBscScanTxUrl(post.tx_hash, token))
     : '#';
   const [showFullMessage, setShowFullMessage] = useState(false);
+  // Collapsed blessing measured to fill its last line right up to
+  // "Xem them" (Ai Van 23:14, preview 3e78b4f5: line-clamp left a
+  // big empty gap before the right-anchored button). Canvas word
+  // wrap simulation at the real font/width picks the most words
+  // that fit three lines with the button inline after the ellipsis,
+  // so the last line runs full with no gap and no covered text.
+  const messageBoxRef = useRef<HTMLDivElement>(null);
+  const [collapsedMessage, setCollapsedMessage] = useState<string | null>(null);
+  const flatMessage = post.gift_message ? post.gift_message.replace(/\s*\n\s*/g, ' ') : '';
+  const messageIsLong = !!post.gift_message && (post.gift_message.length > 120 || post.gift_message.includes('\n'));
+  useEffect(() => {
+    const el = messageBoxRef.current;
+    if (!el || !messageIsLong || showFullMessage) { setCollapsedMessage(null); return; }
+    const measure = () => {
+      const width = el.clientWidth;
+      if (!width) return;
+      const cardWidth = cardRef.current?.clientWidth || width;
+      const fontSize = Math.min(23, Math.max(13, cardWidth * 0.0175));
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const family = getComputedStyle(el).fontFamily || 'sans-serif';
+      ctx.font = `600 ${fontSize}px ${family}`;
+      const buttonWidth = ctx.measureText(` ${t('showMoreText')} \u25bc`).width + 10;
+      const words = flatMessage.split(' ');
+      const lines: string[] = [];
+      let line = '';
+      let used = 0;
+      for (const word of words) {
+        const trial = line ? `${line} ${word}` : word;
+        const limit = lines.length === 2 ? width - buttonWidth : width;
+        if (ctx.measureText(trial).width <= limit || !line) { line = trial; used++; }
+        else {
+          lines.push(line);
+          if (lines.length === 3) break;
+          line = word; used++;
+        }
+      }
+      if (lines.length < 3 && line && used >= words.length) { setCollapsedMessage(null); return; }
+      if (lines.length < 3) lines.push(line);
+      setCollapsedMessage(`${lines.join(' ').trimEnd()}...`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [flatMessage, messageIsLong, showFullMessage, t]);
 
   // Banner font scales with the sentence length so a wide card keeps the large
   // one-line mẫu look while long names/amounts step down instead of spilling
@@ -345,7 +392,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#7fd6a4_25%,#15924f_34%,#06703a_46%,#055c30_62%,#055c30_86%,#0ea5a0_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#7fd6a4_25%,#2fbf71_34%,#14a85e_46%,#0b9455_62%,#07804a_86%,#0ea5a0_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -477,7 +524,7 @@ const GiftCelebrationCardComponent = ({
           only a faint radial emerald wash behind the words so they
           stay readable; nothing cuts the scene into boxes */}
       {post.gift_message ? (
-        <div className="relative bg-[radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(6,95,52,0.34)_0%,rgba(6,95,52,0.16)_55%,transparent_82%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
+        <div className="relative bg-[radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(8,120,64,0.20)_0%,rgba(8,120,64,0.08)_55%,transparent_82%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
           <div className="px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_4px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
@@ -496,15 +543,25 @@ const GiftCelebrationCardComponent = ({
                 with a visible gap and no fade covers any
                 text. Thu gon reserves the same width at the end
                 of the expanded text. */}
-            <div className="relative">
-              {!showFullMessage && (post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <div aria-hidden className="float-right h-[3.96em] w-[clamp(86px,10.2cqw,124px)] text-[clamp(13px,1.75cqw,23px)] [shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)]" />
-              )}
-              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3'} />
-              {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
-                  {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
-                </button>
+            <div ref={messageBoxRef} className="relative">
+              {showFullMessage ? (
+                <>
+                  <GiftMessageContent message={post.gift_message} className="pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white" />
+                  {messageIsLong && (
+                    <button type="button" onClick={() => setShowFullMessage(false)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
+                      {t('collapseText')} \u25b2
+                    </button>
+                  )}
+                </>
+              ) : collapsedMessage ? (
+                <p className="text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white">
+                  {collapsedMessage}{' '}
+                  <button type="button" onClick={() => setShowFullMessage(true)} className="text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
+                    {t('showMoreText')} \u25bc
+                  </button>
+                </p>
+              ) : (
+                <GiftMessageContent message={flatMessage} className="text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3" />
               )}
             </div>
           </div>

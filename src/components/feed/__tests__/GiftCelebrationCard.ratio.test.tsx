@@ -91,9 +91,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Message-zone green matches the deep emerald below (Ai Van
   // 23:11): the gradient reaches the bottom tones by the blessing
   // text, with no lighter green band of a different tone.
-  expect(container.innerHTML).toContain('#15924f_34%');
-  expect(container.innerHTML).toContain('#06703a_46%');
-  expect(container.innerHTML).toContain('#055c30_62%');
+  expect(container.innerHTML).toContain('#2fbf71_34%');
+  expect(container.innerHTML).toContain('#14a85e_46%');
+  expect(container.innerHTML).toContain('#0b9455_62%');
+  expect(container.innerHTML).not.toContain('#06703a_46%');
+  expect(container.innerHTML).not.toContain('#055c30_62%');
   expect(container.innerHTML).not.toContain('#4fbf7d');
   expect(container.innerHTML).not.toContain('#9fe3b4_31%');
   expect(container.innerHTML).not.toContain('#35a866');
@@ -123,13 +125,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // soft green seamless background, no cream pill/border/shadow.
   expect(container.innerHTML).not.toContain('#fef6d8');
   expect(container.innerHTML).not.toContain('border-amber-200/50');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(6,95,52,0.34)');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(8,120,64,0.20)');
   // Xem them shares the last line without covering its final
   // characters: a floated spacer reserves its width on that line.
-  expect(container.innerHTML).toContain('shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)');
+  expect(container.innerHTML).not.toContain('shape-outside');
   // Last line runs full up to Xem them, no big empty gap (Ai Van
   // 23:14): the reserved spacer is only the button's own width.
-  expect(container.innerHTML).toContain('w-[clamp(86px,10.2cqw,124px)]');
+  expect(container.innerHTML).not.toContain('w-[clamp(86px,10.2cqw,124px)]');
   expect(container.innerHTML).not.toContain('w-[clamp(104px,14cqw,168px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
