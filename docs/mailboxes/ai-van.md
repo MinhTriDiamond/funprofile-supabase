@@ -1,3 +1,11 @@
+## 2026-12-24 21:57 — CẬP NHẬT: Gift Card ngắn lại khoảng 3cm, nền hoà quyện liền mạch (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân** kèm ảnh chụp thẻ rộng `image-3f047bf4.png`: "cho chiều cao ngắn lại 3cm nữa ạ, và muse chỉnh để các nền hoà quyện vào nhau chứ ko cắt thành các ô nha muse". Mẫu chuẩn `image-048a2760.png`.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ/phản ứng):** (1) chiều cao thẻ rút gọn ngắn lại khoảng 3cm ở thẻ rộng như ảnh chụp (khoảng 110px ở bề rộng khoảng 1210px), thẻ hẹp/điện thoại giảm tương ứng theo tỉ lệ, giữ chữ/nút đọc-bấm được — thu gọn vùng trên/banner, đệm ô chúc, vùng logo/nút/thời gian sát nhau, không cắt họa tiết quan trọng, không bóp méo/kéo giãn hình; (2) các nền hoà quyện vào nhau, không cắt thành các ô — toàn thẻ một nền vương quốc 5D liền mạch từ trên xuống dưới, vùng trên/quanh ô chúc/vùng dưới chuyển màu và họa tiết tan vào nhau mềm mại, không đường ngang, không băng màu, không mép ô rõ giữa các vùng; banner và ô chúc kem vẫn là viên thuốc nổi trên nền liền mạch như mẫu.
+- **Giữ mọi chốt:** logo thật CAMLY trái — FUN Profile giữa lớn — FUN Money phải không Bitcoin, logo trọn vẹn; nút Thích/Bình luận/Chia sẻ ngắn gọn lộ sen góc; hàng phản ứng thật trên nút; thời gian/Xem giao dịch sát dưới nút đọc rõ; dữ liệu thật không hardcode; avatar ảnh thật; không chữ mẫu ma; lời chúc dài Xem thêm giãn theo nội dung, ít chữ co lại; không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** bảng chiều cao thẻ trước/sau ước tính ở bề rộng 400/560/730/1210px; transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
 ## 2026-12-24 21:49 — CẬP NHẬT: sửa 3 điểm còn lại của Gift Card sau bản xem trước fe54b25a (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
