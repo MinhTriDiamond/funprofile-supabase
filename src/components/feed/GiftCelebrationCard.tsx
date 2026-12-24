@@ -481,7 +481,12 @@ const GiftCelebrationCardComponent = ({
           A taller narrow-card zone gets emerald gradient above/below the
           plate; a wider card crops only the plate's outer emerald/water
           edges, so lotus, crystals and gold waves keep their true shape. */}
-      <div className="relative h-[max(23.8cqw,166px)] overflow-hidden bg-[linear-gradient(180deg,#065f36_0%,#0a8a4c_42%,#0e9d8a_78%,#12b5a5_100%)]">
+      {/* Min-height, never a fixed height: logo row + reaction row +
+          action row must always fit in full. A fixed height squeezed
+          the reaction row under the Thích button on normal/narrow
+          cards (preview 6a4f2b66); the zone now grows with its real
+          content and the plate keeps its natural ratio at the bottom */}
+      <div className="relative overflow-hidden bg-[linear-gradient(180deg,#065f36_0%,#0a8a4c_42%,#0e9d8a_78%,#12b5a5_100%)]">
         {/* Plate anchored to the bottom so the white lotus corners and
             water stay in frame; only outer emerald edges crop */}
         <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none" />
@@ -496,7 +501,7 @@ const GiftCelebrationCardComponent = ({
           <path d="M20 122 Q120 84 230 116 T440 122" fill="none" stroke="rgba(253,224,71,0.9)" strokeWidth="5" strokeLinecap="round" />
           <path d="M44 134 Q140 104 230 128 T416 134" fill="none" stroke="rgba(254,240,138,0.75)" strokeWidth="3" strokeLinecap="round" />
         </svg>
-        <div className="relative flex h-full flex-col justify-end gap-[clamp(6px,1cqw,12px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(8px,1.2cqw,14px)] pt-[clamp(6px,0.9cqw,10px)]">
+        <div className="relative flex min-h-[max(23.8cqw,166px)] flex-col justify-end gap-[clamp(6px,1cqw,12px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(8px,1.2cqw,14px)] pt-[clamp(6px,0.9cqw,10px)]">
           {/* Time and transaction sit on the logo row's band, left and
               right of the cluster, as in the mẫu */}
           <div className="pointer-events-none absolute inset-x-[clamp(12px,2.4cqw,28px)] top-[16%] flex items-center justify-between text-[clamp(11.5px,1.55cqw,18px)] font-bold text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
@@ -525,9 +530,14 @@ const GiftCelebrationCardComponent = ({
 
           {/* Reaction row directly above the action buttons, as in the
               image Ái Vân sent 14:14: overlapping real reaction icons +
-              total on the left, real comment count on the right, white
-              text on the card's emerald, no separate strip */}
-          <div className="relative px-[clamp(2px,0.8cqw,10px)] [&>div]:py-0.5 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-emerald-800/50">
+              total on the left, real comment count on the right. It
+              owns a full 36px row that never shrinks under the Thích
+              button, icons enlarged to 24px circles, counts at a
+              readable 15/14px, white text with shadow on a soft dark
+              emerald wash so it reads over the bright gold waves.
+              ReactionSummary renders nothing when every count is 0,
+              so an empty card keeps no spare row */}
+          <div className="relative z-10 shrink-0 rounded-full bg-emerald-950/45 empty:hidden px-[clamp(10px,1.8cqw,18px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-[2px] [text-shadow:0_1px_5px_rgba(2,44,34,0.9)] [&>div]:min-h-[36px] [&>div]:py-1 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-emerald-950/60 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-6 [&_button_span.rounded-full]:w-6 [&_[role=img]]:scale-110">
             <ReactionSummary
               postId={post.id}
               reactions={reactionCounts}
