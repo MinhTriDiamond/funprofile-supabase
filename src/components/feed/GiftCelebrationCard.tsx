@@ -443,7 +443,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(255,232,150,0.34)_38%,rgba(255,214,110,0.22)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(255,238,170,0.27)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(255,236,160,0.20)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(255,240,180,0.22)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(120,255,180,0.16)_38%,rgba(60,220,150,0.10)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(140,255,200,0.12)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(90,240,170,0.10)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(120,255,190,0.10)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -454,20 +454,20 @@ const GiftCelebrationCardComponent = ({
           gradient plus a flat plateau wash behind the text. Now
           the bottom plate's gold waves, crystal light and water
           rise as one continuous scene layer behind the whole
-          lower card - through the blessing text down to the logos
-          and action row - under a long soft top mask, with gold
-          light-wave ribbons running unbroken across the text
-          zone, so the words lie inside the same picture. No flat
-          layer, no plateau, no horizontal edge anywhere; expanded
-          Xem them simply reveals more of the same scene. */}
-      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[76%] w-full select-none object-cover object-bottom opacity-95 [mask-image:linear-gradient(180deg,transparent_0%,black_42%)]" />
-      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 top-[26%] h-[74%] w-full opacity-80 [mask-image:linear-gradient(180deg,transparent_0%,black_30%)]">
-        <path d="M-2 22 C 18 12, 34 30, 52 20 S 84 10, 102 18" fill="none" stroke="rgba(255,232,150,0.55)" strokeWidth="0.55" />
-        <path d="M-2 34 C 16 26, 36 42, 55 32 S 86 24, 102 30" fill="none" stroke="rgba(255,214,110,0.42)" strokeWidth="0.8" />
-        <path d="M-2 48 C 20 38, 38 56, 58 46 S 88 38, 102 44" fill="none" stroke="rgba(255,238,170,0.38)" strokeWidth="0.6" />
-        <path d="M-2 63 C 18 54, 40 70, 60 60 S 88 52, 102 58" fill="none" stroke="rgba(255,232,150,0.45)" strokeWidth="0.75" />
-        <path d="M-2 78 C 22 68, 42 84, 62 74 S 90 66, 102 72" fill="none" stroke="rgba(190,255,220,0.30)" strokeWidth="0.55" />
-      </svg>
+          lower card under a long soft top mask, so the words lie
+          inside the same picture. No flat layer, no plateau, no
+          horizontal edge anywhere; expanded Xem them simply
+          reveals more of the same scene.
+          Ai Van 01:36: "xoa bo hinh mau vang trong cho nhan tin
+          do cho hinh anh sang hon" - the gold light-wave ribbons
+          across the blessing text are removed and the metallic
+          sheen is emerald jewel light only; the bottom plate
+          (gold waves by the logos) returns to its natural 25cqw
+          height anchored at the bottom, so no gold picture runs
+          behind the blessing words at any message length, while
+          the deep metallic emerald root gradient, emerald sheen
+          and continuous veil keep one luxurious seamless image. */}
+      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-95 [mask-image:linear-gradient(180deg,transparent_0%,black_45%)]" />
       {/* Continuous deepening veil over the scene only (no plateau,
           no edge): keeps white blessing text readable on the
           bright waves while the picture shows through everywhere */}
