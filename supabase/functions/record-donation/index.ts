@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ensureBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
+import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -258,9 +259,11 @@ serve(async (req: Request) => {
     // để hai người cùng nhận diện thì chỉ một người thắng.
     // ────────────────────────────────────────────────────────────────
     const isClaimableExternal = (
-      row: { sender_id: string | null; status: string } | null | undefined,
+      row: { sender_id: string | null; status: string; leaderboard_eligibility?: string | null } | null | undefined,
     ): boolean =>
       !!row
+      // Round #29: a tombstoned self-transfer misrecord is never claimable.
+      && row.leaderboard_eligibility !== "self_transfer"
       && row.sender_id === null
       && (row.status === "pending" || row.status === "confirmed")
       && isBtcRequest
@@ -339,7 +342,7 @@ serve(async (req: Request) => {
     // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
     const { data: existingDonation } = await supabase
       .from("donations")
-      .select("id, sender_id, status, metadata")
+      .select("id, sender_id, status, metadata, leaderboard_eligibility")
       .eq("tx_hash", body.tx_hash)
       .eq("recipient_id", body.recipient_id)
       .maybeSingle();
@@ -347,6 +350,15 @@ serve(async (req: Request) => {
     // Quà external sender_id null có thể nhận diện: không trả về sớm,
     // đi tiếp qua xác minh BTC rồi mới nhận diện ở dưới.
     let claimTarget: { id: string; status: string; metadata: unknown } | null = null;
+    if (existingDonation && isBtcRequest
+      && await isBtcDonationTombstoned(supabase, existingDonation.id, existingDonation.leaderboard_eligibility)) {
+      // Round #29 tombstone: never claim or re-celebrate a cleaned-up
+      // self-transfer / hidden misrecord.
+      return new Response(
+        JSON.stringify({ error: "Transaction already recorded", donation: { id: existingDonation.id } }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
     if (existingDonation) {
       // Ghi trùng idempotent: cùng người tặng thì coi là thành công,
       // khác người tặng là xung đột ghi nhận cần chặn.
@@ -589,13 +601,14 @@ serve(async (req: Request) => {
       if ((insertError as { code?: string }).code === "23505") {
         const { data: raced } = await supabase
           .from("donations")
-          .select("id, sender_id, status, metadata")
+          .select("id, sender_id, status, metadata, leaderboard_eligibility")
           .eq("tx_hash", body.tx_hash)
           .eq("recipient_id", body.recipient_id)
           .maybeSingle();
         // Bộ quét vừa ghi quà external sender_id null trong lúc yêu cầu
         // này đang xác minh: xác minh đã qua nên nhận diện luôn tại đây.
-        if (raced && btcVerification && isClaimableExternal(raced)) {
+        if (raced && btcVerification && isClaimableExternal(raced)
+          && !await isBtcDonationTombstoned(supabase, raced.id, raced.leaderboard_eligibility)) {
           const claimResult = await claimExternalDonation(raced, btcVerification.senderVerified);
           if (claimResult.outcome === "claimed" || claimResult.outcome === "already_mine") {
             return await claimedResponse(raced.id, claimResult.status ?? raced.status, btcVerification.senderVerified);
