@@ -79,3 +79,11 @@
 
 - **Nguyên văn Ái Vân** kèm ảnh cắt `image-5bf03f19.png`: "cho chữ full đến chỗ này luôn ạ, ko để trống" (dòng cuối lời chúc kết thúc sớm "...the..." rồi khoảng trống lớn mới tới "Xem thêm" ở mép phải).
 - **Áp dụng cùng đợt đồng nhất màu xanh vùng chữ trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chữ lời chúc rút gọn chạy full đến sát chỗ "Xem thêm" luôn, không để khoảng trống lớn giữa chữ cuối và "Xem thêm" — dòng cuối đầy chữ tới gần "Xem thêm" vàng ngang dòng, vẫn không đè chữ cuối. Thu hẹp khoảng chừa cạnh "Xem thêm" đúng bề rộng chữ "Xem thêm" thay vì chừa thừa.
+
+## 2026-12-24 23:21 — SỬA preview 3e78b4f5: đồng nhất màu xanh vùng chữ + chữ full sát Xem thêm (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra trình duyệt preview 3e78b4f5:** bố cục đạt, nhưng (1) vùng chữ lời chúc là mảng xanh đậm phẳng sẫm hơn rõ rệt vùng xanh ngọc sáng/sóng bên dưới, tạo băng màu riêng mép ngang dưới dòng cuối — Ái Vân dặn màu xanh chỗ chữ giống xanh bên dưới, đồng nhất; (2) chữ chưa đầy tới sát "Xem thêm": sau "..." còn khoảng trống lớn trước "Xem thêm" neo mép phải — Ái Vân dặn chữ full đến chỗ Xem thêm, không để trống.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** (1) vùng chữ cùng tông xanh ngọc sáng như vùng dưới, chuyển màu liền mạch không băng phẳng/mép ngang, chữ trắng vẫn đọc rõ (bóng chữ/quầng mờ nhẹ nếu cần); (2) tăng lượng chữ rút gọn để dòng cuối đầy tới sát "Xem thêm", hoặc "Xem thêm" nằm ngay sau chữ cuối ngang dòng — không khoảng trống lớn, không đè chữ, "Xem thêm" vàng.
+- **Giữ nguyên mọi điểm đã đạt/chốt:** mặc định như hình, không ô trao gửi/không ô chúc, bỏ hoa sen dưới, hàng chữ phẳng Thích/Bình luận/Chia sẻ, logo CAMLY/FUN Profile/FUN Money, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
