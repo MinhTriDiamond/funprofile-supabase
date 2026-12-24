@@ -1,3 +1,11 @@
+## 2026-12-24 22:36 — CẬP NHẬT: hàng nút Gift Card dạng phẳng không còn nút (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân** kèm ảnh `image-1f8ba692.png` (hàng chữ phẳng: Thích, Bình luận, Chia sẻ, Tặng quà vàng, không khung nút): "muse cho các nút thích bình luận... nó ko còn nút nữa, dạng như chỗ bé chụp ạ".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test nếu cần):** Thích/Bình luận/Chia sẻ không còn dạng nút viên kem nữa — chữ + biểu tượng phẳng nằm trực tiếp trên nền thẻ như ảnh, khoảng cách đều, đọc rõ, vẫn bấm được; hàng phản ứng trên hàng này, thời gian/Xem giao dịch sát dưới như đã chốt. Ảnh có thêm "Tặng quà" màu vàng: kiểm tra component/dữ liệu hiện có — nếu hành động tặng quà đã có sẵn trong thẻ/component liên quan thì đưa vào hàng phẳng đúng chức năng thật; nếu chưa có sẵn, không tự bịa logic tặng quà mới, giữ 3 mục Thích/Bình luận/Chia sẻ dạng phẳng và báo rõ.
+- **Giữ nguyên mọi điểm đã đẹp:** nền hoà quyện liền mạch, vùng trên thoáng hộp quà trọn, đồng CAMLY/Bitcoin bay nhẹ, ô chúc kem Xem thêm ngang dòng, logo CAMLY/FUN Profile/FUN Money trọn, sen góc lộ rõ, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic khác.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
 ## 2026-12-24 22:22 — SỬA 2 LỖI preview 752f5f04: nút Thích mất chữ + "Xem thêm" đè chữ cuối (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
