@@ -415,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#74d69c_25%,#4cc97e_34%,#6fe39e_41%,#2fb56e_50%,#25a866_62%,#178a55_76%,#1f9d78_88%,#14947f_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#6fce94_25%,#45c278_34%,#63dd95_41%,#34b06c_50%,#2aa564_62%,#1c8f57_76%,#1f9d78_88%,#14947f_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
