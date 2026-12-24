@@ -88,6 +88,14 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('px-[clamp(6px,0.9cqw,12px)]');
   expect(container.innerHTML).toContain('#8fd0f7_0%');
   expect(container.innerHTML).toContain('#0ea5a0_100%');
+  // Message-zone green matches the deep emerald below (Ai Van
+  // 23:11): the gradient reaches the bottom tones by the blessing
+  // text, with no lighter green band of a different tone.
+  expect(container.innerHTML).toContain('#15924f_34%');
+  expect(container.innerHTML).toContain('#06703a_46%');
+  expect(container.innerHTML).toContain('#055c30_62%');
+  expect(container.innerHTML).not.toContain('#4fbf7d');
+  expect(container.innerHTML).not.toContain('#9fe3b4_31%');
   expect(container.innerHTML).not.toContain('#35a866');
   expect(container.innerHTML).not.toContain('#a8e0b8');
   expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_42%)');
