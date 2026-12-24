@@ -169,6 +169,32 @@ describe('ChristmasGreetingBanner', () => {
     expect(screen.queryByTestId('christmas-intro')).toBeNull();
   });
 
+  it('shows a smaller image and a continuously bouncing pill gift button', async () => {
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+
+    const intro = await screen.findByTestId('christmas-intro');
+    expect(intro.querySelector('section')?.className).toContain('w-[min(88vw,640px)]');
+
+    const giftButton = screen.getByTestId('christmas-gift-button');
+    expect(giftButton.className).toContain('rounded-full');
+    expect(giftButton.className).toContain('christmas-pill-bounce');
+    expect(giftButton.className).toContain('hover:[animation-play-state:paused]');
+    expect(document.querySelector('style')?.textContent).toContain('@keyframes christmas-pill-bounce');
+    expect(document.querySelector('style')?.textContent).toContain('prefers-reduced-motion: reduce');
+
+    await vi.advanceTimersByTimeAsync(CHRISTMAS_INTRO_HOLD_MS + CHRISTMAS_FLY_MS + 200);
+    expect(await screen.findByTestId('christmas-settled')).toBeTruthy();
+    expect(screen.getByTestId('christmas-image-frame').className).toContain('w-[86%]');
+
+    // Nút viên thuốc đang nhảy vẫn bấm mở danh sách bạn bè được,
+    // và tạm dừng nhảy khi hộp danh sách đang mở.
+    fireEvent.click(screen.getByTestId('christmas-gift-button'));
+    expect(await screen.findByText('Bạn Một')).toBeTruthy();
+    expect(screen.getByTestId('christmas-gift-button').className).toContain(
+      '[animation-play-state:paused]',
+    );
+  });
+
   it('does not show outside the Christmas window', async () => {
     vi.setSystemTime(new Date(2027, 0, 2, 9, 0, 0));
     render(<ChristmasGreetingBanner currentUserId="me" />);

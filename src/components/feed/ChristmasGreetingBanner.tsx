@@ -455,7 +455,16 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
 
   const renderBlock = (variant: 'intro' | 'settled-desktop' | 'settled-mobile' | 'enlarged') => (
     <div className={variant === 'settled-desktop' ? 'mt-3' : undefined}>
-      <div className="relative overflow-hidden rounded-2xl border border-amber-200/70 bg-emerald-950 shadow-md">
+      <div
+        data-testid="christmas-image-frame"
+        className={`relative overflow-hidden rounded-2xl border border-amber-200/70 bg-emerald-950 shadow-md ${
+          variant === 'settled-desktop'
+            ? 'mx-auto w-[82%]'
+            : variant === 'settled-mobile'
+              ? 'mx-auto w-[86%]'
+              : ''
+        }`}
+      >
         {imageSrc ? (
           variant === 'settled-desktop' || variant === 'settled-mobile' ? (
             <button
@@ -504,9 +513,10 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         type="button"
         onClick={openFriendList}
         aria-label="Trao quà yêu thương đến bạn bè"
-        className={`mt-3 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-4 py-3 font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] ${
-          variant === 'settled-desktop' ? 'text-sm xl:text-base' : 'text-base sm:text-lg'
-        }`}
+        data-testid="christmas-gift-button"
+        className={`christmas-pill-bounce mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-amber-200/70 bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-5 py-3 text-center font-bold leading-tight text-white shadow-lg shadow-emerald-900/25 transition-[filter] hover:brightness-105 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
+          friendListOpen || giftDialogOpen ? '[animation-play-state:paused]' : ''
+        } ${variant === 'settled-desktop' ? 'text-[13px] xl:text-sm' : 'text-base sm:text-lg'}`}
       >
         🎁 Trao quà yêu thương đến bạn bè
       </button>
@@ -517,8 +527,10 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
   // khi hình trượt xuống gắn vào.
   const reservedPlaceholder = (desktop: boolean) => (
     <div aria-hidden="true" className={desktop ? 'mt-3' : undefined}>
-      <div className="aspect-[1671/941] w-full rounded-2xl bg-emerald-950/10" />
-      <div className={`mt-3 w-full rounded-2xl bg-emerald-700/10 ${desktop ? "h-[68px]" : "min-h-12"}`} />
+      <div
+        className={`mx-auto aspect-[1671/941] rounded-2xl bg-emerald-950/10 ${desktop ? 'w-[82%]' : 'w-[86%]'}`}
+      />
+      <div className={`mt-3 w-full rounded-full bg-emerald-700/10 ${desktop ? 'h-[64px]' : 'min-h-12'}`} />
     </div>
   );
 
@@ -534,11 +546,10 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         data-testid="christmas-intro"
         className="fixed inset-0 z-[190] flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
       >
-        <style>{`@keyframes christmas-pop { 0% { transform: scale(0.55) translateY(48px); opacity: 0; } 55% { transform: scale(1.05) translateY(-8px); opacity: 1; } 75% { transform: scale(0.98) translateY(3px); } 100% { transform: scale(1) translateY(0); opacity: 1; } }`}</style>
         <section
           aria-label="Thông báo chúc mừng Giáng Sinh"
           ref={introCardRef}
-          className="w-[min(94vw,760px)]"
+          className="w-[min(88vw,640px)]"
           style={{ animation: 'christmas-pop 700ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
         >
           {renderBlock('intro')}
@@ -598,6 +609,9 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
 
   return (
     <>
+      {visible && (
+        <style>{`@keyframes christmas-pop { 0% { transform: scale(0.55) translateY(48px); opacity: 0; } 55% { transform: scale(1.05) translateY(-8px); opacity: 1; } 75% { transform: scale(0.98) translateY(3px); } 100% { transform: scale(1) translateY(0); opacity: 1; } } @keyframes christmas-pill-bounce { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-6px) scale(1.025); } 60% { transform: translateY(1px) scale(0.995); } } .christmas-pill-bounce { animation: christmas-pill-bounce 1.15s ease-in-out infinite; will-change: transform; } @media (prefers-reduced-motion: reduce) { .christmas-pill-bounce { animation: none; } }`}</style>
+      )}
       {bannerContent}
 
       {visible && enlarged && (
