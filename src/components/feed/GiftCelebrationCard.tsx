@@ -30,7 +30,7 @@ const funProfileLogoImg = '/fun-profile-logo-128.webp';
 import giftCardTopB64 from '@/assets/donations/giftcard-emerald-top.b64.txt?raw';
 import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.txt?raw';
 
-// Clean decoration plates made from the sample image with every sample
+// Clean decoration plates made from the newest sample (13:44) with every sample
 // avatar, name, amount, message, time, logo and button removed.
 // All words and data on the card render from the real transaction.
 const GIFT_CARD_TOP = `data:image/webp;base64,${giftCardTopB64}`;
@@ -65,7 +65,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(54px,8.6cqw,104px)] w-[clamp(54px,8.6cqw,104px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3px] ring-amber-300 shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+      className="relative h-[clamp(56px,9.4cqw,116px)] w-[clamp(56px,9.4cqw,116px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-2 ring-amber-200 shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
     >
       {currentSrc ? (
         <img
@@ -357,7 +357,7 @@ const GiftCelebrationCardComponent = ({
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
       {/* Top zone: kingdom scene, avatars, emerald banner */}
-      <div className="relative h-[max(25.5cqw,196px)]">
+      <div className="relative h-[max(24.5cqw,196px)]">
         <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
@@ -418,7 +418,7 @@ const GiftCelebrationCardComponent = ({
         {/* Banner: own emerald band over the plate band, height follows the
             wrapped text so two lines stay inside the green, never on the
             gold trim or the light scene below */}
-        <div className="absolute inset-x-[4.5%] bottom-[1.2%] z-10 flex min-h-[15.5%] items-center justify-center rounded-[999px] border-y-2 border-amber-300/90 bg-[linear-gradient(180deg,#0b7a3e_0%,#065f2e_45%,#043d1e_100%)] px-[clamp(10px,1.8cqw,26px)] py-[clamp(4px,0.45cqw,8px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(4,61,30,0.35)]">
+        <div className="absolute inset-x-[2.2%] bottom-[1%] z-10 flex min-h-[15.5%] items-center justify-center rounded-[999px] border-2 border-amber-300/95 bg-[linear-gradient(180deg,#0c8a44_0%,#066b31_45%,#04401f_100%)] px-[clamp(10px,1.8cqw,26px)] py-[clamp(4px,0.45cqw,8px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(4,61,30,0.35)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
@@ -439,8 +439,8 @@ const GiftCelebrationCardComponent = ({
 
       {/* Middle zone: blessing message, height follows the real text */}
       {post.gift_message ? (
-        <div className="bg-[linear-gradient(180deg,#eef7dc_0%,#fffdf2_45%,#eef7dc_100%)] px-[clamp(10px,2.2cqw,26px)] pt-[clamp(8px,1.4cqw,16px)] pb-1">
-          <div className="rounded-[18px] border border-amber-300 bg-[#fffdf2] px-[clamp(14px,2.6cqw,30px)] py-[clamp(10px,1.6cqw,18px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(6,95,70,0.14)]">
+        <div className="bg-[linear-gradient(180deg,#dff3c8_0%,#f7fbe9_40%,#e6f5d2_100%)] px-[clamp(10px,2.2cqw,26px)] pt-[clamp(8px,1.4cqw,16px)] pb-1">
+          <div className="rounded-[26px] border border-amber-400/70 bg-[#fffdf2] px-[clamp(14px,2.6cqw,30px)] py-[clamp(10px,1.6cqw,18px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(6,95,70,0.14)]">
             <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[clamp(14.5px,1.8cqw,21px)] leading-[1.45] text-emerald-950' : 'text-[clamp(14.5px,1.8cqw,21px)] leading-[1.45] text-emerald-950 line-clamp-3'} />
             {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
               <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-1.5 text-[clamp(14px,1.7cqw,20px)] font-extrabold text-emerald-900 hover:underline">
@@ -450,11 +450,11 @@ const GiftCelebrationCardComponent = ({
           </div>
         </div>
       ) : (
-        <div aria-hidden className="h-2 bg-[linear-gradient(180deg,#eef7dc,#fffdf2)]" />
+        <div aria-hidden className="h-2 bg-[linear-gradient(180deg,#dff3c8,#f7fbe9)]" />
       )}
 
       {/* Reactions summary */}
-      <div className="bg-[linear-gradient(180deg,#fffdf2,#eef7dc)] px-[clamp(12px,2.6cqw,30px)] [&_.text-muted-foreground]:text-emerald-900 [&_.border-card]:border-transparent [&_.bg-card]:bg-white/80 [&_.ring-card]:ring-white/80">
+      <div className="bg-[linear-gradient(180deg,#f7fbe9,#e6f5d2)] px-[clamp(12px,2.6cqw,30px)] [&_.text-muted-foreground]:text-emerald-900 [&_.border-card]:border-transparent [&_.bg-card]:bg-white/80 [&_.ring-card]:ring-white/80">
         <ReactionSummary
           postId={post.id}
           reactions={reactionCounts}
@@ -466,7 +466,7 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions */}
-      <div className="relative h-[max(18.5cqw,172px)]">
+      <div className="relative h-[max(20cqw,184px)]">
         <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
         <div className="relative flex h-full flex-col justify-between px-[clamp(12px,2.4cqw,28px)] py-[clamp(8px,1.2cqw,14px)]">
           <div className="flex items-center justify-between text-[clamp(12px,1.55cqw,18px)] font-bold text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
