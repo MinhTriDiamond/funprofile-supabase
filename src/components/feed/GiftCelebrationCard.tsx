@@ -494,15 +494,23 @@ const GiftCelebrationCardComponent = ({
                 ellipsis always ends a text line as in the mau. The
                 expanded message keeps its original line structure */}
             {/* Xem them sits on the same line as the end of the
-                collapsed text, never on its own row (Ai Van 22:13):
-                anchored to the bottom-right of the text block over a
-                cream fade matching the pill, so the ellipsis and
-                Xem them share the last line. Thu gon does the same
-                at the end of the expanded text. */}
+                collapsed text, never on its own row (Ai Van 22:13),
+                but it must never cover the last characters
+                (preview 752f5f04: the absolute button hid a final
+                word). A floated spacer reserves exactly the
+                button's width on the last clamped line only
+                (shape-outside keeps the first two lines full
+                width), so the ellipsis ends clear of the button
+                with a visible gap and the cream fade covers no
+                text. Thu gon reserves the same width at the end
+                of the expanded text. */}
             <div className="relative">
-              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950 line-clamp-3'} />
+              {!showFullMessage && (post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
+                <div aria-hidden className="float-right h-[3.96em] w-[clamp(112px,15.5cqw,182px)] text-[clamp(13px,1.75cqw,23px)] [shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)]" />
+              )}
+              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(100px,14cqw,164px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950 line-clamp-3'} />
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 bg-[linear-gradient(90deg,transparent_0%,#fef6d8_28%,#fef6d8_100%)] pl-[clamp(18px,3cqw,40px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-emerald-800 hover:underline">
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 bg-[linear-gradient(90deg,transparent_0%,#fef6d8_32%,#fef6d8_100%)] pl-[clamp(14px,2.2cqw,30px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-emerald-800 hover:underline">
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
@@ -570,8 +578,16 @@ const GiftCelebrationCardComponent = ({
             />
           </div>
 
+          {/* Action buttons stay short, about half the old height
+              (Ai Van 22:12), but never so thin that content clips:
+              at 20-26px the real ReactionButton (own min-height
+              44px) was cut by this overflow-hidden pill and the
+              Thich label/icon vanished on every card (preview
+              752f5f04). 30-38px with the inner min-height reset
+              keeps all three labels and icons fully visible and
+              tappable, balanced with each other. */}
           <div className="mx-[clamp(28px,9cqw,150px)] grid grid-cols-3 gap-[clamp(8px,2cqw,28px)]">
-            <div className="flex h-[clamp(20px,1.9cqw,26px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&_button]:text-[length:clamp(11px,1.2cqw,14px)]">
+            <div className="flex h-[clamp(30px,2.7cqw,38px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:gap-1.5 [&>div>button]:text-[length:clamp(12px,1.35cqw,15px)] [&_svg]:h-[clamp(14px,1.5cqw,17px)] [&_svg]:w-[clamp(14px,1.5cqw,17px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -582,19 +598,19 @@ const GiftCelebrationCardComponent = ({
             </div>
             <button
               onClick={openComments}
-              className="flex h-[clamp(20px,1.9cqw,26px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex h-[clamp(30px,2.7cqw,38px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
             >
-              <MessageCircle className="h-[clamp(12px,1.3cqw,15px)] w-[clamp(12px,1.3cqw,15px)]" aria-hidden />
-              <span className="text-[clamp(11px,1.2cqw,14px)] font-bold leading-none">{t('comment')}</span>
+              <MessageCircle className="h-[clamp(14px,1.5cqw,17px)] w-[clamp(14px,1.5cqw,17px)]" aria-hidden />
+              <span className="text-[clamp(12px,1.35cqw,15px)] font-bold leading-none">{t('comment')}</span>
             </button>
             <button
-              className="flex h-[clamp(20px,1.9cqw,26px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex h-[clamp(30px,2.7cqw,38px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
               onClick={() => {
                 navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
               }}
             >
-              <Share2 className="h-[clamp(12px,1.3cqw,15px)] w-[clamp(12px,1.3cqw,15px)]" aria-hidden />
-              <span className="text-[clamp(11px,1.2cqw,14px)] font-bold leading-none">{t('share')}</span>
+              <Share2 className="h-[clamp(14px,1.5cqw,17px)] w-[clamp(14px,1.5cqw,17px)]" aria-hidden />
+              <span className="text-[clamp(12px,1.35cqw,15px)] font-bold leading-none">{t('share')}</span>
             </button>
           </div>
 

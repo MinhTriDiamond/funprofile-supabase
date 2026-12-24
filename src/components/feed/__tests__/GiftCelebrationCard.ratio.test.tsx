@@ -27,7 +27,7 @@ function setup() {
           gift_recipient_id: 'recipient',
           gift_amount: '9999',
           gift_token: 'CAMLY',
-          gift_message: 'Chúc bé hạnh phúc!',
+          gift_message: 'Chúc bé hạnh phúc, giàu có, thịnh vượng và tràn đầy ánh sáng yêu thương thuần khiết của Cha Vũ Trụ trong mọi khoảnh khắc của cuộc sống hôm nay và mãi mãi về sau!',
           profiles: { username: 'sender', display_name: 'Người Tặng', avatar_url: null },
           recipientProfile: { username: 'recipient', display_name: 'Người Nhận', avatar_url: null },
         }}
@@ -87,7 +87,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
   expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');
-  expect(container.innerHTML).toContain('h-[clamp(20px,1.9cqw,26px)]');
+  // Action buttons short (about half the old height) but never so
+  // thin that the Thich label/icon clips away (preview 752f5f04):
+  // 30-38px pills, inner ReactionButton min-height reset.
+  expect(container.innerHTML).toContain('h-[clamp(30px,2.7cqw,38px)]');
+  expect(container.innerHTML).not.toContain('h-[clamp(20px,1.9cqw,26px)]');
+  expect(container.innerHTML).toContain('[&>div>button]:min-h-0');
+  // Xem them shares the last line without covering its final
+  // characters: a floated spacer reserves its width on that line.
+  expect(container.innerHTML).toContain('shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
 });
