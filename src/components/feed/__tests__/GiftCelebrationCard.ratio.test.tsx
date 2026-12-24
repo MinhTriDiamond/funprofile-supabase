@@ -97,6 +97,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('bg-transparent');
   expect(container.innerHTML).not.toContain('h-[clamp(30px,2.7cqw,38px)]');
   expect(container.innerHTML).toContain('[&>div>button]:min-h-0');
+  // Flat-row contrast over bright light waves (preview d9c0f110):
+  // faint deep-emerald radial wash behind the whole row plus a
+  // stronger layered text shadow, still flat with no pill shape.
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(2,44,34,0.42)');
+  expect(container.innerHTML).toContain('[text-shadow:0_1px_3px_rgba(2,44,34,1),0_1px_8px_rgba(2,44,34,0.95),0_0_16px_rgba(2,44,34,0.8)]');
   // Xem them yellow-gold at the end of the last line (Ai Van 22:38).
   expect(container.innerHTML).toContain('text-amber-600');
   // Xem them shares the last line without covering its final

@@ -585,8 +585,16 @@ const GiftCelebrationCardComponent = ({
               is invented here and the row keeps the three real
               actions. Reaction row above, time / View transaction
               close below, as already agreed. */}
-          <div className="mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center [text-shadow:0_1px_6px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.65)]">
-            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-semibold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/10 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
+          {/* Contrast over the bright gold-green light waves (preview
+              d9c0f110): the white "Binh luan" label in the middle washed
+              out where the wave is brightest, worst on narrow profile
+              cards. A very faint deep-emerald radial wash behind the
+              whole row (edges fully transparent, no pill/button shape)
+              plus a stronger layered text shadow and icon drop-shadow
+              keep all three items readable on any wave brightness,
+              still flat icon + text on the card background. */}
+          <div className="mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(2,44,34,0.42)_0%,rgba(2,44,34,0.22)_55%,transparent_78%)] [text-shadow:0_1px_3px_rgba(2,44,34,1),0_1px_8px_rgba(2,44,34,0.95),0_0_16px_rgba(2,44,34,0.8)] [&_svg]:drop-shadow-[0_1px_3px_rgba(2,44,34,0.95)]">
+            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/10 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -600,7 +608,7 @@ const GiftCelebrationCardComponent = ({
               className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/10"
             >
               <MessageCircle className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.5cqw,17px)] font-semibold leading-none">{t('comment')}</span>
+              <span className="text-[clamp(13px,1.5cqw,17px)] font-bold leading-none">{t('comment')}</span>
             </button>
             <button
               className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/10"
@@ -609,7 +617,7 @@ const GiftCelebrationCardComponent = ({
               }}
             >
               <Share2 className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.5cqw,17px)] font-semibold leading-none">{t('share')}</span>
+              <span className="text-[clamp(13px,1.5cqw,17px)] font-bold leading-none">{t('share')}</span>
             </button>
           </div>
 
