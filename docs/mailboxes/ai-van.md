@@ -104,3 +104,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** (1) chuyển màu nền thẻ giữ xanh ngọc sáng đồng nhất từ vùng chữ xuống vùng dưới, lấy tông mẫu từ tấm nền dưới, không sẫm dần qua vùng chữ; (2) kéo dài độ tan mép trên của tấm nền dưới để không còn mép ngang; (3) quầng sáng nhẹ sau lời chúc tràn mềm qua ranh giới vùng chữ/vùng dưới, chữ trắng đọc rõ bằng bóng chữ. Không băng phẳng, không mép ngang.
 - **Giữ nguyên mọi điểm đã đạt/chốt:** "Xem thêm" vàng ngay sau chữ cuối đầy tới sát, mũi tên ▼/▲ thật, mặc định như hình, không ô trao gửi/không ô chúc, bỏ hoa sen dưới, hàng chữ phẳng Thích/Bình luận/Chia sẻ, logo CAMLY/FUN Profile/FUN Money, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-24 23:40 — BỔ SUNG: xanh đồng nhất là xanh kim loại (PR #297)
+
+- **Nguyên văn Ái Vân:** "dạ nhớ là xanh kim loại nha muse".
+- **Áp dụng cùng đợt sửa mảng xanh đậm vùng chữ trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** xanh đồng nhất vùng chữ + bên dưới là xanh kim loại sang trọng — ánh kim loại ngọc lục bảo như mẫu (dải sáng kim loại chéo, điểm sáng ngọc, tương phản sáng/tối nhẹ của bề mặt kim loại), không xanh phẳng lì. Vẫn không mảng đậm, không mép ngang, chữ trắng đọc rõ.
