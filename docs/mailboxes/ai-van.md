@@ -1,3 +1,15 @@
+## 2026-12-24 — ĐANG LÀM: thẻ quà vương quốc xanh ngọc mới cho trang chủ và trang cá nhân
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 12:09
+- Việc: đưa mẫu thẻ quà mới (lâu đài vàng, thác nước, hoa sen pha lê, hộp quà vàng tim xanh ngọc, dải xanh ngọc, ô chúc mừng trắng kem) vào chỗ Khoảnh khắc trao quà ở trang chủ và trong trang cá nhân
+- Phạm vi: chỉ giao diện thẻ quà; tệp dự kiến src/components/feed/GiftCelebrationCard.tsx và ảnh nền sạch trong src/assets/donations/; không đổi logic tặng quà, ví hay dữ liệu
+- Bề mặt dùng chung thẻ: trang chủ qua GiftCelebrationGroup (src/pages/Feed.tsx), trang cá nhân qua ProfilePosts (src/components/profile/ProfilePosts.tsx); biên nhận quà và modal tặng thành công là component riêng, không đụng trong việc này
+- Dữ liệu thật: ảnh đại diện, tên, username, số tiền và token, lời chúc, thời gian, Xem giao dịch, Thích/Bình luận/Chia sẻ đều lấy từ giao dịch thật; chữ và ảnh mẫu trong hình bé gửi không đưa vào nền
+- Ô chúc mừng linh động: ít chữ thì ô co lại vừa nội dung, nhiều chữ thì Xem thêm/Thu gọn, trang trí trên và dưới không bị kéo giãn hay cắt
+- Bổ sung 12:12: hàng logo dưới thẻ dùng logo thật sẵn có trong dự án cho Bitcoin, CAMLY coin và FUN Money, không vẽ lại logo
+- Nhánh: feat/aivan-gift-card-emerald-lotus
+- Cổng xem trước: bé kiểm tra bản xem trước, duyệt rồi mới gộp; chưa đưa lên fun.rich thật
+
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 11:47
