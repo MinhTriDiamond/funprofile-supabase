@@ -419,7 +419,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#a8d8f0_0%,#e8f7ff_9%,#fdf6d8_18%,#fef9e7_30%,#fdf3d0_45%,#f7ecc4_60%,#eef3d8_76%,#dff0e2_88%,#cfe8dc_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#cfe6ef_0%,#eef7f2_9%,#fdf6d8_18%,#fef9e7_30%,#fdf3d0_45%,#f8eed0_60%,#f1f3da_76%,#e6f0e0_88%,#dceddd_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -489,7 +489,7 @@ const GiftCelebrationCardComponent = ({
           stay readable on their layered shadow. One seamless
           picture, no box, no cut line. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(255,250,225,0.20)_46%,rgba(255,246,210,0.24)_64%,transparent_86%)]" />
-      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-85 [mask-image:linear-gradient(180deg,transparent_0%,black_45%)]" />
+      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-55 [filter:saturate(0.52)_brightness(1.12)_contrast(0.9)] [mask-image:linear-gradient(180deg,transparent_0%,black_72%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
@@ -499,11 +499,11 @@ const GiftCelebrationCardComponent = ({
           logo row stays CAMLY - FUN Profile - FUN Money. */}
       <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(7deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[0.6%] top-[25.5%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_12px_rgba(250,204,21,0.75)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
-        <span className="gift-floating-coin absolute right-[1.2%] top-[30%] flex h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(10px,1.4cqw,18px)] font-black leading-none text-white opacity-95 shadow-[0_0_12px_rgba(247,147,26,0.8)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
-        <span className="gift-floating-coin absolute left-[2%] top-[68%] flex h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_10px_rgba(247,147,26,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[2%] top-[64%] h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] rounded-full object-cover opacity-90 shadow-[0_0_10px_rgba(250,204,21,0.7)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[46%] top-[1%] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_10px_rgba(250,204,21,0.7)]" style={{ animation: 'gift-coin-float 5.8s ease-in-out 1s infinite' }} />
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[1%] top-[3.5%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_8px_rgba(212,175,55,0.35)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
+        <span className="gift-floating-coin absolute right-[1%] top-[3.5%] flex h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(10px,1.4cqw,18px)] font-black leading-none text-white opacity-95 shadow-[0_0_8px_rgba(212,175,55,0.35)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
+        <span className="gift-floating-coin absolute left-[4.5%] top-[10%] flex h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_7px_rgba(212,175,55,0.3)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[4.5%] top-[10%] h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] rounded-full object-cover opacity-90 shadow-[0_0_7px_rgba(212,175,55,0.3)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[46%] top-[1%] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_7px_rgba(212,175,55,0.3)]" style={{ animation: 'gift-coin-float 5.8s ease-in-out 1s infinite' }} />
       </div>
       {/* Top zone: kingdom scene, avatars, emerald banner.
           The clean plate is 1400x350 (4:1), so it always renders at its
@@ -514,10 +514,14 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.58)_brightness(1.09)_contrast(0.92)] [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
+        {/* Gentle rainbow arc (preview 4616402a: the plate rainbow was
+            washed out / hidden behind avatars): soft pastel bands
+            arching over the gift box, receipt-gentle, never glaring */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-14cqw] h-[26cqw] w-[62cqw] -translate-x-1/2 rounded-full opacity-70 [background:radial-gradient(closest-side,transparent_62%,rgba(255,183,197,0.55)_66%,rgba(255,214,165,0.55)_70%,rgba(253,255,182,0.55)_74%,rgba(202,255,191,0.55)_78%,rgba(155,246,255,0.55)_82%,rgba(160,196,255,0.5)_86%,transparent_90%)] [mask-image:linear-gradient(180deg,black_55%,transparent_88%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(253,246,216,0.16)_38%,rgba(254,245,211,0.34)_72%,rgba(254,243,208,0.55)_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
@@ -580,7 +584,7 @@ const GiftCelebrationCardComponent = ({
             seamless scene with only a faint radial wash behind the
             text itself (edges fully transparent, no box edge or
             border), harmonious and natural, amount still gold */}
-        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_72%_140%_at_50%_50%,rgba(20,79,33,0.90)_0%,rgba(27,94,52,0.78)_58%,rgba(27,94,52,0)_82%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_88%_190%_at_50%_50%,rgba(20,79,33,0.82)_0%,rgba(27,94,52,0.62)_42%,rgba(27,94,52,0.28)_66%,rgba(27,94,52,0)_88%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff3c4] [text-shadow:0_1px_4px_rgba(2,44,34,0.85)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
@@ -656,9 +660,9 @@ const GiftCelebrationCardComponent = ({
             <div ref={messageBoxRef} className="relative">
               {showFullMessage ? (
                 <>
-                  <GiftMessageContent message={post.gift_message} className="pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#1d5c3f]" />
+                  <GiftMessageContent message={post.gift_message} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#1d5c3f]" />
                   {messageIsLong && (
-                    <button type="button" onClick={() => setShowFullMessage(false)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-700 [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] hover:underline">
+                    <button type="button" onClick={() => setShowFullMessage(false)} className="whitespace-nowrap pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-700 [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] hover:underline">
                       {t('collapseText')} {'\u25b2'}
                     </button>
                   )}
@@ -761,8 +765,8 @@ const GiftCelebrationCardComponent = ({
               plus a stronger layered text shadow and icon drop-shadow
               keep all three items readable on any wave brightness,
               still flat icon + text on the card background. */}
-          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(255,248,220,0.60)_0%,rgba(255,248,220,0.32)_55%,transparent_78%)] [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] [&_svg]:drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-emerald-900 [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/10 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
+          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_92%_210%_at_50%_50%,rgba(255,248,220,0.45)_0%,rgba(255,248,220,0.20)_52%,transparent_86%)] [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] [&_svg]:drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
+            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-emerald-900 [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-emerald-900 [&>div>button:hover]:bg-white/50 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}

@@ -206,4 +206,19 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // (preview 59964556 showed lu25bc / lu25b2 on every card).
   expect(container.innerHTML).not.toContain('u25bc');
   expect(container.innerHTML).not.toContain('u25b2');
+  // Preview 4616402a fixes (25/12 07:49): plates softened to
+  // receipt pearl tone, gentle rainbow arc, banner/action washes
+  // melt with no sharp edge or cut line, Thich deep emerald like
+  // Binh luan/Chia se, floating coins at the top corners away
+  // from blessing words and the reaction count, Thu gon inline
+  // right after the last word.
+  expect(container.innerHTML).toContain('saturate(0.58)');
+  expect(container.innerHTML).toContain('saturate(0.52)');
+  expect(container.innerHTML).toContain('rgba(255,183,197,0.55)');
+  expect(container.innerHTML).toContain('ellipse_88%_190%');
+  expect(container.innerHTML).toContain('ellipse_92%_210%');
+  expect(container.innerHTML).not.toContain('[&>div>button]:text-white');
+  expect(container.innerHTML).not.toContain('top-[25.5%]');
+  expect(container.innerHTML).not.toContain('top-[68%]');
+  expect(container.innerHTML).not.toContain('absolute bottom-0 right-0');
 });
