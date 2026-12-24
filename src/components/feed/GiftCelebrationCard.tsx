@@ -415,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#63d98d_34%,#45cc7f_46%,#3ac47e_62%,#31b98a_86%,#1cab9c_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#c9f2e4_17%,#8fe0b0_25%,#63d98d_34%,#8ff0b3_41%,#45cc7f_50%,#3ac47e_62%,#1f9d63_76%,#31b98a_88%,#1cab9c_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -432,6 +432,14 @@ const GiftCelebrationCardComponent = ({
       }}
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
+
+      {/* Metallic emerald sheen (Ai Van 23:40, "xanh kim loai"):
+          diagonal specular bands and soft jewel highlights over
+          the blessing and bottom zones so the unified green reads
+          as luxurious metallic emerald like the mau, never flat
+          paint. Masked in below the sky scene, fully transparent
+          edges, behind all text and logos. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(255,255,224,0.20)_38%,rgba(140,255,196,0.13)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(255,244,190,0.14)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(210,255,220,0.22)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(255,240,180,0.16)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:

@@ -103,7 +103,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // the text zone, a light wash spills past the blessing zone,
   // and the plate mask fades over most of its height.
   expect(container.innerHTML).toContain('#63d98d_34%');
-  expect(container.innerHTML).toContain('#45cc7f_46%');
+  expect(container.innerHTML).toContain('#45cc7f_50%');
+  // Metallic emerald (Ai Van 23:40): specular highlight stop and
+  // diagonal sheen bands, never flat paint.
+  expect(container.innerHTML).toContain('#8ff0b3_41%');
+  expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_22%,rgba(255,255,224,0.20)_38%');
   expect(container.innerHTML).toContain('#3ac47e_62%');
   expect(container.innerHTML).not.toContain('#46cf82_34%');
   expect(container.innerHTML).not.toContain('#25b96c_46%');
