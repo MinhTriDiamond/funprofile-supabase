@@ -7,6 +7,7 @@
 - Kích thước khung thật đã đo từ code: desktop lg bảng rộng min(540px,42vw), cao theo bìa 1702/630 trừ lề trên/dưới 36px (khoảng 540x311px ở màn rộng); tablet bảng min(470px,94%) trên bìa 1702/720; điện thoại ô hiển thị 128x30px (zoom 0.54, từ 420px zoom 0.6), 8 ô bằng nhau dạng viên thuốc như PR #293
 - Nhánh: feat/aivan-honor-board-emerald-lotus (tách từ main 7b52b17)
 - Cổng xem trước: bé kiểm tra desktop + điện thoại, duyệt rồi mới gộp; chưa đưa lên fun.rich thật
+- Cập nhật mẫu 13:44: bé gửi mẫu mới (image-048a2760.png, "cho mẫu này nhé muse") thay mẫu trước — vương quốc lâu đài mái vòm vàng, thác nước hai bên, dải xanh ngọc bo tròn viền vàng, sóng ánh sáng vàng, hoa sen trắng/pha lê, xanh ngọc kim loại sáng và sang. Honor Board theo phong cách mẫu mới này; Gift Card sửa riêng theo mẫu này ở PR #297, không đụng trong việc này
 
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
