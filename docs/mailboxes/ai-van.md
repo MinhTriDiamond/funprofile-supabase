@@ -153,3 +153,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card):** khúc trên thẻ giống như ảnh mẫu, nhìn sang trọng; trang trí tách khỏi dữ liệu động — avatar/tên/@ lấy từ dữ liệu thật, không hardcode tên trong ảnh mẫu, không chữ mẫu ma. Tệp dự kiến: `src/components/feed/GiftCelebrationCard.tsx`, test tỉ lệ, và tấm nền trang trí khúc trên `src/assets/donations/giftcard-emerald-top.b64.txt` nếu cần thay tấm nền sạch mới.
 - **Giữ mọi chốt phần dưới:** xanh lá kim loại đậm sâu sang trọng một tông màu khi mở Xem thêm, sóng vàng, Xem thêm vàng sát chữ cuối, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải sát hàng chữ Bình luận, hàng chữ phẳng Thích/Bình luận/Chia sẻ, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** kiểm tấm nền sạch riêng (không chữ/avatar mẫu ma), transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-25 00:38 — BỔ SUNG: màu sang, không thấy ô, giống màu bên dưới (PR #297)
+
+- **Nguyên văn Ái Vân** kèm ảnh `image-4e77e8ff.png`: "hình màu sang và ko bị thấy ô, và giống àu bên dưới nha muse".
+- **Áp dụng cùng đợt khúc trên sang trọng trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** màu sang trọng, vùng lời chúc không bị thấy ô/mép, giống màu bên dưới một tông màu liền mạch. Đồng bay nhỏ không che/chạm chữ đầu dòng bên trái như trong ảnh.
