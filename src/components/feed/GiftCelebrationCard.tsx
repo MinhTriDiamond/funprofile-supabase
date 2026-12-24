@@ -337,7 +337,7 @@ const GiftCelebrationCardComponent = ({
     ? `🎉 ${recipientDisplayName} ${t('giftReceivedReward')} ${amount} ${tokenLabel} ${t('giftFrom')} ${senderDisplayName} ❤️`
     : `🎉 ${senderDisplayName} ${t('giftSentTo')} ${amount} ${tokenLabel} ${t('giftTo')} ${recipientDisplayName} ❤️`;
   const bannerChars = Math.max([...bannerText.replace(/️/g, '')].length, 1);
-  const bannerFontSize = `clamp(11px, min(2.45cqw, ${(136 / bannerChars).toFixed(3)}cqw), 29px)`;
+  const bannerFontSize = `clamp(11px, min(2.7cqw, ${(150 / bannerChars).toFixed(3)}cqw), 34px)`;
 
 
   return (
@@ -370,7 +370,7 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative h-[max(21cqw,126px)] overflow-hidden bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_45%,#bfeef2_72%,#0b7a45_100%)]">
+      <div className="relative h-[max(23cqw,134px)] overflow-hidden bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_45%,#bfeef2_72%,#0b7a45_100%)]">
         <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full select-none" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
@@ -478,9 +478,9 @@ const GiftCelebrationCardComponent = ({
                 own row (profile, preview ea502ce4). Flattened, the
                 ellipsis always ends a text line as in the mau. The
                 expanded message keeps its original line structure */}
-            <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(14px,1.7cqw,20px)] font-semibold leading-[1.45] text-emerald-950' : 'text-[clamp(14px,1.7cqw,20px)] font-semibold leading-[1.45] text-emerald-950 line-clamp-3'} />
+            <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(14px,1.9cqw,26px)] font-semibold leading-[1.45] text-emerald-950' : 'text-[clamp(14px,1.9cqw,26px)] font-semibold leading-[1.45] text-emerald-950 line-clamp-3'} />
             {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-0.5 text-[clamp(14px,1.65cqw,20px)] font-extrabold text-emerald-800 hover:underline">
+              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-0.5 text-[clamp(14px,1.85cqw,25px)] font-extrabold text-emerald-800 hover:underline">
                 {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
               </button>
             )}
@@ -538,9 +538,9 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
-            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(48px,7.6cqw,110px)] w-[clamp(48px,7.6cqw,110px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
-            <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(60px,9.4cqw,136px)] w-[clamp(60px,9.4cqw,136px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
-            <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(48px,7.6cqw,110px)] w-[clamp(48px,7.6cqw,110px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(48px,7.9cqw,118px)] w-[clamp(48px,7.9cqw,118px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(60px,9.8cqw,146px)] w-[clamp(60px,9.4cqw,136px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
+            <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(48px,7.9cqw,118px)] w-[clamp(48px,7.9cqw,118px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
           </div>
 
           {/* Reaction row directly above the action buttons, as in the
@@ -566,7 +566,7 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           <div className="mx-[clamp(6px,6cqw,110px)] grid grid-cols-3 gap-[clamp(8px,2cqw,28px)]">
-            <div className="flex min-h-[clamp(38px,3.6cqw,52px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(14px,1.6cqw,19px)]">
+            <div className="flex min-h-[clamp(38px,3.9cqw,56px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(14px,1.6cqw,19px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -577,13 +577,13 @@ const GiftCelebrationCardComponent = ({
             </div>
             <button
               onClick={openComments}
-              className="flex min-h-[clamp(38px,3.6cqw,52px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex min-h-[clamp(38px,3.9cqw,56px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
             >
               <MessageCircle className="h-[clamp(18px,2cqw,24px)] w-[clamp(18px,2cqw,24px)]" aria-hidden />
               <span className="text-[clamp(14px,1.6cqw,19px)] font-bold">{t('comment')}</span>
             </button>
             <button
-              className="flex min-h-[clamp(38px,3.6cqw,52px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
+              className="flex min-h-[clamp(38px,3.9cqw,56px)] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
               onClick={() => {
                 navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
               }}
