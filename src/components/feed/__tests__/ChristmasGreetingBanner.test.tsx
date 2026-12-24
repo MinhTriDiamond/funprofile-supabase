@@ -213,6 +213,17 @@ describe('ChristmasGreetingBanner', () => {
     const giftButton = screen.getByTestId('christmas-gift-button');
     expect(giftButton.className).toContain('rounded-full');
     expect(giftButton.className).toContain('christmas-pill-bounce');
+    // Nhỏ gọn hơn chút và sang hơn: vừa nội dung, canh giữa, viền vàng kim loại,
+    // xanh ngọc kim loại chuyển màu, đệm gọn nhưng vùng chạm vẫn đủ lớn.
+    expect(giftButton.className).toContain('w-fit');
+    expect(giftButton.className).toContain('mx-auto');
+    expect(giftButton.className).toContain('min-h-11');
+    expect(giftButton.className).toContain('px-4');
+    expect(giftButton.className).toContain('py-2');
+    expect(giftButton.className).toContain('border-amber-300/90');
+    expect(giftButton.className).toContain('ring-amber-200/70');
+    expect(giftButton.className).toContain('linear-gradient(135deg,#022c22');
+    expect(giftButton.querySelector('span[aria-hidden="true"]')).toBeTruthy();
     expect(giftButton.className).toContain('hover:[animation-play-state:paused]');
     expect(document.querySelector('style')?.textContent).toContain('@keyframes christmas-pill-bounce');
     expect(document.querySelector('style')?.textContent).toContain('prefers-reduced-motion: reduce');

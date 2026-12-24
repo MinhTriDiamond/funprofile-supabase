@@ -599,11 +599,24 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         onClick={openFriendList}
         aria-label="Trao quà yêu thương đến bạn bè"
         data-testid="christmas-gift-button"
-        className={`christmas-pill-bounce mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-amber-200/70 bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-5 py-3 text-center font-bold leading-tight text-white shadow-lg shadow-emerald-900/25 transition-[filter] hover:brightness-105 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
+        className={`christmas-pill-bounce relative mx-auto mt-2.5 flex w-fit max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-full border border-amber-300/90 bg-[linear-gradient(135deg,#022c22_0%,#065f46_28%,#10b981_52%,#047857_74%,#92400e_128%)] px-4 py-2 text-center font-bold leading-tight tracking-wide text-amber-50 shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55),0_6px_16px_-4px_rgba(6,95,70,0.55),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-3px_7px_rgba(0,0,0,0.35)] ring-1 ring-amber-200/70 transition-[filter] hover:brightness-110 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
           friendListOpen || giftDialogOpen ? '[animation-play-state:paused]' : ''
-        } ${variant === 'settled-desktop' ? 'text-[13px] xl:text-sm' : 'text-base sm:text-lg'}`}
+        } ${
+          variant === 'settled-desktop'
+            ? 'min-h-10 text-[12.5px] xl:text-[13px]'
+            : 'min-h-11 text-sm sm:text-[15px]'
+        }`}
       >
-        🎁 Trao quà yêu thương đến bạn bè
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 top-[3px] h-[45%] rounded-full bg-gradient-to-b from-white/45 to-white/0"
+        />
+        <span aria-hidden="true" className="relative text-base leading-none drop-shadow">
+          🎁
+        </span>
+        <span className="relative [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
+          Trao quà yêu thương đến bạn bè
+        </span>
       </button>
     </div>
   );
@@ -615,7 +628,11 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       <div
         className={`mx-auto aspect-[1671/941] rounded-2xl bg-emerald-950/10 ${desktop ? 'w-[82%]' : 'w-[86%]'}`}
       />
-      <div className={`mt-3 w-full rounded-full bg-emerald-700/10 ${desktop ? 'h-[64px]' : 'min-h-12'}`} />
+      <div
+        className={`mx-auto mt-2.5 rounded-full bg-emerald-700/10 ${
+          desktop ? 'h-[54px] w-[min(84%,270px)] xl:h-10' : 'h-11 w-[min(86%,300px)]'
+        }`}
+      />
     </div>
   );
 
