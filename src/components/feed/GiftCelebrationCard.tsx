@@ -330,6 +330,15 @@ const GiftCelebrationCardComponent = ({
     : '#';
   const [showFullMessage, setShowFullMessage] = useState(false);
 
+  // Banner font scales with the sentence length so a wide card keeps the large
+  // one-line mẫu look while long names/amounts step down instead of spilling
+  // out of the emerald band; the band itself grows taller for two lines.
+  const bannerText = isTreasurySender
+    ? `🎉 ${recipientDisplayName} ${t('giftReceivedReward')} ${amount} ${tokenLabel} ${t('giftFrom')} ${senderDisplayName} ❤️`
+    : `🎉 ${senderDisplayName} ${t('giftSentTo')} ${amount} ${tokenLabel} ${t('giftTo')} ${recipientDisplayName} ❤️`;
+  const bannerChars = Math.max([...bannerText.replace(/️/g, '')].length, 1);
+  const bannerFontSize = `clamp(11px, min(2.45cqw, ${(136 / bannerChars).toFixed(3)}cqw), 29px)`;
+
 
   return (
     <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
@@ -355,7 +364,7 @@ const GiftCelebrationCardComponent = ({
             {t('gccNewBadge')}
           </div>
         )}
-        <ArrowRight aria-hidden className="absolute left-[39%] top-[12%] z-10 h-[clamp(22px,3.4cqw,42px)] w-[clamp(22px,3.4cqw,42px)] text-amber-500 drop-shadow-[0_1px_3px_rgba(255,255,255,0.95)]" strokeWidth={3.5} />
+        <ArrowRight aria-hidden className="absolute left-[40.5%] top-[10%] z-20 h-[clamp(20px,3.2cqw,42px)] w-[clamp(20px,3.2cqw,42px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
           <div className="absolute left-[34%] top-[1.2cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
@@ -406,9 +415,11 @@ const GiftCelebrationCardComponent = ({
           </div>
         </div>
 
-        {/* Banner line over the empty emerald band in the plate */}
-        <div className="absolute inset-x-[6%] bottom-[1.5%] z-10 flex h-[16%] items-center justify-center">
-          <p className="text-center text-[clamp(12.5px,2.45cqw,29px)] font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] [text-wrap:balance]">
+        {/* Banner: own emerald band over the plate band, height follows the
+            wrapped text so two lines stay inside the green, never on the
+            gold trim or the light scene below */}
+        <div className="absolute inset-x-[4.5%] bottom-[1.2%] z-10 flex min-h-[15.5%] items-center justify-center rounded-[999px] border-y-2 border-amber-300/90 bg-[linear-gradient(180deg,#0b7a3e_0%,#065f2e_45%,#043d1e_100%)] px-[clamp(10px,1.8cqw,26px)] py-[clamp(4px,0.45cqw,8px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(4,61,30,0.35)]">
+          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
