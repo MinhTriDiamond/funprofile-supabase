@@ -109,3 +109,12 @@
 
 - **Nguyên văn Ái Vân:** "dạ nhớ là xanh kim loại nha muse".
 - **Áp dụng cùng đợt sửa mảng xanh đậm vùng chữ trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** xanh đồng nhất vùng chữ + bên dưới là xanh kim loại sang trọng — ánh kim loại ngọc lục bảo như mẫu (dải sáng kim loại chéo, điểm sáng ngọc, tương phản sáng/tối nhẹ của bề mặt kim loại), không xanh phẳng lì. Vẫn không mảng đậm, không mép ngang, chữ trắng đọc rõ.
+
+## 2026-12-24 23:57 — Màu đậm hơn + vùng logo sát hàng chữ Bình luận (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân** kèm ảnh cắt `image-4be1dd69.png` (vùng logo CAMLY/FUN Profile/FUN Money, sen pha lê/sóng vàng, hàng Thích/Bình luận/Chia sẻ): "màu hơi nhạt ạ, và chỉnh để chỗ này sát gần chữ bình luận nha muse".
+- **Bổ sung 23:58** kèm ảnh toàn thẻ `image-09a1b45d.png`, nguyên văn: "như hình này là ok ạ" — bố cục/tổng thể như hình đã ok; đợt này chỉ đậm màu hơn một chút và logo sát hàng chữ hơn một chút, giữ nguyên mọi thứ còn lại như hình, không đổi bố cục.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** màu xanh kim loại đậm/sâu hơn một chút, sang trọng, không nhạt, vẫn đồng nhất vùng chữ + bên dưới, chữ trắng đọc rõ; vùng logo/sen pha lê sát gần hàng chữ Thích/Bình luận/Chia sẻ hơn, thu khoảng trống thừa giữa sen/logo và hàng chữ, cân đối thanh thoát.
+- **Giữ mọi chốt:** Xem thêm vàng sát chữ cuối, không ô trao gửi/không ô chúc, bỏ hoa sen góc dưới, hàng chữ phẳng, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
