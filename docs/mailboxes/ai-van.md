@@ -1,3 +1,11 @@
+## 2026-12-24 22:22 — SỬA 2 LỖI preview 752f5f04: nút Thích mất chữ + "Xem thêm" đè chữ cuối (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Lỗi từ kiểm tra trình duyệt desktop preview 752f5f04:** đạt vùng trên thoáng hộp quà trọn, đồng CAMLY/Bitcoin bay nhẹ, nền liền mạch, logo/nút sen góc. Lỗi: (1) nút Thích bên trái mất chữ/biểu tượng trên mọi thẻ (viên kem trống), Bình luận/Chia sẻ chữ nhỏ sát mép — nút thấp một nửa quá mỏng, nút Thích thật có chiều cao tối thiểu riêng nên bị khung ngoài cắt; (2) "Xem thêm" ngang dòng nhưng đè lên ký tự cuối dòng rút gọn, mất một chữ cuối.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** (1) nút vẫn ngắn gọn thấp khoảng một nửa bản cũ nhưng đủ cao để chữ + biểu tượng cả 3 nút hiện rõ cân đối, không mất chữ Thích, bấm được; (2) "Xem thêm" nằm ngang cuối dòng với khoảng cách rõ, không đè/mất chữ, nền tan dần không che chữ; "Thu gọn" tương tự.
+- **Giữ nguyên mọi điểm đã đạt/chốt:** vùng trên thoáng hộp quà trọn, đồng bay nhảy, nền hoà quyện, logo CAMLY/FUN Profile/FUN Money, hàng phản ứng trên nút, thời gian/Xem giao dịch sát dưới nút, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
 ## 2026-12-24 22:13–22:15 — BỔ SUNG: "Xem thêm" ngang dòng + hộp quà không bị banner che/cắt (PR #297)
 
 - **Nguyên văn Ái Vân:** 22:13 "và chỗ chữ xem thêm cho ngang dognf luôn chứ đừng xuống dòng ạ, cho đẹp mắt hơn". 22:15 kèm ảnh `image-3ce78c47.png`: "khúc này vẫn còn bị cắt và bị che hộp quà, musse dịch xuống dưới nữa cho thoáng và đẹp nhé" (hộp quà bị banner che phần dưới, tim ngọc bị cắt, tên/@ sát banner).
