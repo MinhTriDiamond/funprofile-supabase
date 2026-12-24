@@ -570,7 +570,7 @@ const GiftCelebrationCardComponent = ({
               of its height, so text zone and bottom are one tone
               with no band or edge. White text stays readable on
               its layered shadow. */}
-          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(255,232,150,0.12)_0%,rgba(255,214,110,0.05)_52%,transparent_78%)]" />
+          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[linear-gradient(180deg,transparent_0%,rgba(7,61,31,0.62)_18%,rgba(7,61,31,0.62)_82%,transparent_100%)]" />
           <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.95),0_0_14px_rgba(2,60,34,0.78)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the

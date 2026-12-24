@@ -109,6 +109,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('#1e8a4c_41%');
   expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_22%,rgba(255,232,150,0.34)_38%');
   expect(container.innerHTML).toContain('#073d1f_62%');
+  expect(container.innerHTML).toContain('rgba(7,61,31,0.62)_18%');
   expect(container.innerHTML).not.toContain('#46cf82_34%');
   expect(container.innerHTML).not.toContain('#25b96c_46%');
   expect(container.innerHTML).not.toContain('#12a35e_62%');
