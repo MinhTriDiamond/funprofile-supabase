@@ -122,6 +122,22 @@ describe('Christmas greeting window', () => {
     ]);
   });
 
+  it('keeps all 347 friends through sorting and search filtering', () => {
+    const people = Array.from({ length: 347 }, (_, i) => ({
+      id: `friend-${i}`,
+      username: `ban${i}`,
+      full_name: `Bạn ${i}`,
+      avatar_url: null,
+      total_received_usd: 347 - i,
+    }));
+    const sorted = sortChristmasGiftPeople(people);
+    expect(sorted).toHaveLength(347);
+    expect(sorted[0].username).toBe('ban0');
+    expect(sorted[346].username).toBe('ban346');
+    expect(filterChristmasGiftPeople(sorted, '')).toHaveLength(347);
+    expect(filterChristmasGiftPeople(sorted, 'bạn 34').length).toBeGreaterThan(0);
+  });
+
   it('filters people by name or username', () => {
     expect(filterChristmasGiftPeople([friend, member], 'bạn')).toEqual([friend]);
     expect(filterChristmasGiftPeople([friend, member], 'thanhvien')).toEqual([member]);
@@ -139,8 +155,21 @@ describe('ChristmasGreetingBanner', () => {
     fireEvent.click(giftButton);
     expect(await screen.findByText('Bạn Một')).toBeTruthy();
     expect(screen.getByText('Bạn bè (1)')).toBeTruthy();
-    expect(screen.getByText('Tổng nhận')).toBeTruthy();
-    expect(screen.getByText('$1,234.5')).toBeTruthy();
+    // Chỉ hiện ảnh đại diện + tên: không số tiền, không @username bên cạnh.
+    expect(screen.queryByText('Tổng nhận')).toBeNull();
+    expect(screen.queryByText(/\$1,234/)).toBeNull();
+    expect(screen.queryByText('@banmot')).toBeNull();
+    // Khung danh sách kéo xuống được, thanh trượt luôn hiện rõ.
+    const scroller = screen.getByTestId('christmas-friend-scroll');
+    expect(scroller.className).toContain('overflow-y-scroll');
+    expect(scroller.className).toContain('christmas-friend-scroll');
+    expect(scroller.className).toContain('h-[52dvh]');
+    expect(scroller.className).toContain('touch-pan-y');
+    expect(
+      Array.from(document.querySelectorAll('style'))
+        .map((el) => el.textContent)
+        .join(' '),
+    ).toContain('.christmas-friend-scroll::-webkit-scrollbar');
     expect(screen.getByPlaceholderText('Tìm bạn bè hoặc thành viên...')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Tặng quà cho Bạn Một' }));

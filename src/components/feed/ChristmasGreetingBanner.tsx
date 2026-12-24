@@ -1,11 +1,10 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Gift, Loader2, Search, Users, X } from 'lucide-react';
+import { Loader2, Search, Users, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDebounce } from '@/hooks/useDebounce';
 import { lazyNamedWithChunkRecovery } from '@/lib/appUpdateRecovery';
 import { OptionalWeb3Provider } from '@/components/providers/OptionalWeb3Provider';
@@ -65,10 +64,6 @@ export function sortChristmasGiftPeople(people: ChristmasGiftPerson[]): Christma
     if (byTotal !== 0) return byTotal;
     return (a.full_name || a.username).localeCompare(b.full_name || b.username, 'vi');
   });
-}
-
-export function formatChristmasReceivedUsd(value: number): string {
-  return `$${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
 /** Lấy đủ mọi trang kết quả, không cắt bớt danh sách bạn bè. */
@@ -133,21 +128,7 @@ function PersonRow({ person, onSelect }: { person: ChristmasGiftPerson; onSelect
           {displayName.slice(0, 1).toUpperCase()}
         </AvatarFallback>
       </Avatar>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-foreground">{displayName}</span>
-        <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
-      </span>
-      {typeof person.total_received_usd === 'number' && person.total_received_usd > 0 && (
-        <span className="shrink-0 text-right">
-          <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-            Tổng nhận
-          </span>
-          <span className="block whitespace-nowrap text-sm font-bold text-emerald-700">
-            {formatChristmasReceivedUsd(person.total_received_usd)}
-          </span>
-        </span>
-      )}
-      <Gift className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{displayName}</span>
     </button>
   );
 }
@@ -405,33 +386,45 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         });
         const friendIds = Array.from(
           new Set(
-            friendships.map((f) => (f.user_id === currentUserId ? f.friend_id : f.user_id)),
+            friendships
+              .map((f) => (f.user_id === currentUserId ? f.friend_id : f.user_id))
+              .filter((id) => id && id !== currentUserId),
           ),
         );
         if (friendIds.length === 0) {
           if (!cancelled) setFriends([]);
           return;
         }
-        // Hồ sơ bạn bè cũng lấy đủ theo từng nhóm 500 id.
+        // Hồ sơ bạn bè lấy đủ theo từng nhóm nhỏ 100 id (tránh đường dẫn truy
+        // vấn quá dài khi nhiều bạn). Bạn nào thiếu hồ sơ ở bảng profiles thì
+        // lấy bù từ public_profiles, không để ai bị rớt khỏi danh sách.
         const profiles: ChristmasGiftPerson[] = [];
-        for (let i = 0; i < friendIds.length; i += 500) {
+        const validProfile = (p: ChristmasGiftPerson) =>
+          typeof p.username === 'string' && p.username.length > 0;
+        for (let i = 0; i < friendIds.length; i += 100) {
+          const chunk = friendIds.slice(i, i + 100);
           const { data, error: profileError } = await supabase
             .from('profiles')
             .select('id, username, full_name, avatar_url')
-            .in('id', friendIds.slice(i, i + 500));
-          if (profileError) throw profileError;
-          profiles.push(
-            ...(data ?? []).filter(
-              (p): p is ChristmasGiftPerson => typeof p.username === 'string' && p.username.length > 0,
-            ),
-          );
+            .in('id', chunk);
+          const found = profileError ? [] : (data ?? []).filter(validProfile);
+          profiles.push(...found);
+          const foundIds = new Set(found.map((p) => p.id));
+          const missing = chunk.filter((id) => !foundIds.has(id));
+          if (missing.length > 0) {
+            const { data: publicData } = await supabase
+              .from('public_profiles')
+              .select('id, username, full_name, avatar_url')
+              .in('id', missing);
+            profiles.push(...(publicData ?? []).filter(validProfile));
+          }
         }
         // Tổng đã nhận từ bảng xếp hạng người nhận quà sẵn có của hệ thống
         // (toàn thời gian, quy đổi USD), lấy theo trang tới khi đủ bạn bè.
         const receivedById = new Map<string, number>();
         try {
           const friendIdSet = new Set(friendIds);
-          for (let offset = 0; receivedById.size < friendIdSet.size; offset += 1000) {
+          for (let offset = 0; receivedById.size < friendIdSet.size && offset < 100000; offset += 1000) {
             const { data: ranking, error: rankingError } = await supabase.rpc(
               'get_recipient_leaderboard',
               { p_limit: 1000, p_offset: offset, p_time_range: 'all', p_token_symbol: null },
@@ -712,7 +705,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
   return (
     <>
       {visible && (
-        <style>{`@keyframes christmas-pop { 0% { transform: scale(0.55) translateY(48px); opacity: 0; } 55% { transform: scale(1.05) translateY(-8px); opacity: 1; } 75% { transform: scale(0.98) translateY(3px); } 100% { transform: scale(1) translateY(0); opacity: 1; } } @keyframes christmas-pill-bounce { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-6px) scale(1.025); } 60% { transform: translateY(1px) scale(0.995); } } .christmas-pill-bounce { animation: christmas-pill-bounce 1.15s ease-in-out infinite; will-change: transform; } @media (prefers-reduced-motion: reduce) { .christmas-pill-bounce { animation: none; } }`}</style>
+        <style>{`@keyframes christmas-pop { 0% { transform: scale(0.55) translateY(48px); opacity: 0; } 55% { transform: scale(1.05) translateY(-8px); opacity: 1; } 75% { transform: scale(0.98) translateY(3px); } 100% { transform: scale(1) translateY(0); opacity: 1; } } @keyframes christmas-pill-bounce { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-6px) scale(1.025); } 60% { transform: translateY(1px) scale(0.995); } } .christmas-pill-bounce { animation: christmas-pill-bounce 1.15s ease-in-out infinite; will-change: transform; } @media (prefers-reduced-motion: reduce) { .christmas-pill-bounce { animation: none; } } .christmas-friend-scroll { scrollbar-width: auto; scrollbar-color: #047857 rgba(6,95,70,0.12); -webkit-overflow-scrolling: touch; } .christmas-friend-scroll::-webkit-scrollbar { width: 12px; } .christmas-friend-scroll::-webkit-scrollbar-track { background: rgba(6,95,70,0.10); border-radius: 999px; } .christmas-friend-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#10b981,#047857); border: 2px solid rgba(254,243,199,0.9); border-radius: 999px; min-height: 48px; } .christmas-friend-scroll::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#059669,#065f46); }`}</style>
       )}
       {bannerContent}
 
@@ -733,13 +726,13 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       )}
 
       <Dialog open={friendListOpen} onOpenChange={setFriendListOpen}>
-        <DialogContent className="flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-w-[425px]">
-          <DialogHeader className="border-b border-border p-4 pr-14 text-left">
+        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-h-[88dvh] sm:max-w-[425px] sm:overflow-hidden">
+          <DialogHeader className="shrink-0 border-b border-border p-4 pr-14 text-left">
             <DialogTitle>Trao quà yêu thương đến bạn bè</DialogTitle>
             <DialogDescription>Chọn một người bạn để mở hộp tặng quà.</DialogDescription>
           </DialogHeader>
 
-          <div className="border-b border-border p-4">
+          <div className="shrink-0 border-b border-border p-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
@@ -752,7 +745,10 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
             </div>
           </div>
 
-          <ScrollArea className="max-h-[55dvh] flex-1">
+          <div
+            data-testid="christmas-friend-scroll"
+            className="christmas-friend-scroll h-[52dvh] min-h-0 flex-1 touch-pan-y overflow-y-scroll overscroll-contain"
+          >
             <div className="p-3">
               <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Bạn bè ({friends.length})
@@ -807,7 +803,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
                 </>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </DialogContent>
       </Dialog>
 
