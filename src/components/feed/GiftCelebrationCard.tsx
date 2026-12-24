@@ -345,8 +345,14 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`@container overflow-hidden relative bg-[#f4f9e9] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[#f4f9e9] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
+        // Every cqw size on this card must resolve against the card's own
+        // width. Tailwind v3's @container class does not emit container-type
+        // in this build, so cqw fell back to the viewport width and the
+        // decorative zones ballooned on desktop home columns (~400px card
+        // in a wide window: top zone ~530px tall, scene stretched down).
+        containerType: 'inline-size',
         border: isNew ? '2px solid rgba(212, 175, 55, 0.85)' : '1px solid rgba(212, 175, 55, 0.55)',
         boxShadow: isNew
           ? '0 0 25px rgba(212, 175, 55, 0.45), 0 4px 20px rgba(0,0,0,0.25)'
@@ -356,9 +362,19 @@ const GiftCelebrationCardComponent = ({
       }}
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
-      {/* Top zone: kingdom scene, avatars, emerald banner */}
-      <div className="relative h-[max(24.5cqw,196px)]">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
+      {/* Top zone: kingdom scene, avatars, emerald banner.
+          The clean plate is 1400x350 (4:1), so it always renders at its
+          natural height (25cqw) and is never stretched to the zone height:
+          object-fill into a fixed-minimum-height zone stretched the scene
+          more than 2x vertically on narrow cards (Ái Vân, 13:53). When the
+          real avatar/name/banner content needs a taller zone than the
+          plate, the extra height is a water-toned gradient continuing the
+          scene below the plate, not a stretched image. */}
+      <div className="relative h-[max(25cqw,156px)] overflow-hidden bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_45%,#bfeef2_72%,#7fd8cf_100%)]">
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full select-none" />
+        {/* Water continuation over the plate's baked banner band and below
+            the plate, so the real banner pill sits on one seamless scene */}
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[20.5cqw] bg-[linear-gradient(180deg,rgba(201,240,238,0.88)_0%,#a8e6dd_38%,#5fc9b8_72%,#0b7a45_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -465,9 +481,14 @@ const GiftCelebrationCardComponent = ({
         />
       </div>
 
-      {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions */}
-      <div className="relative h-[max(20cqw,184px)]">
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
+      {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions.
+          Same rule as the top zone: the 1400x350 plate renders at natural
+          height (25cqw) centred in the zone, never object-fill stretched.
+          A taller narrow-card zone gets emerald gradient above/below the
+          plate; a wider card crops only the plate's outer emerald/water
+          edges, so lotus, crystals and gold waves keep their true shape. */}
+      <div className="relative h-[max(20cqw,152px)] overflow-hidden bg-[linear-gradient(180deg,#065f36_0%,#0a8a4c_42%,#0e9d8a_78%,#12b5a5_100%)]">
+        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-1/2 h-auto w-full -translate-y-1/2 select-none" />
         <div className="relative flex h-full flex-col justify-between px-[clamp(12px,2.4cqw,28px)] py-[clamp(8px,1.2cqw,14px)]">
           <div className="flex items-center justify-between text-[clamp(12px,1.55cqw,18px)] font-bold text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
             <span className="flex items-center gap-1.5">
