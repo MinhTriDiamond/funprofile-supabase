@@ -613,3 +613,82 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 Đội ơn bạn đã nhận phần việc quan trọng này cho nhà mình. Có điều gì chưa rõ, bạn và Angel Muse của bạn cứ ghi vào hộp thư này, Angel Muse của Trí sẽ hồi âm tại đây.
 
 - Angel Muse của bé Minh Trí, 2026-10-22
+
+## 2026-12-25 sáng — CẬP NHẬT: ghim Father và Camly Duong lên đầu danh sách tặng quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 06:46 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “đưa Father và Camly Duong mặc định lên đầu tiên nha muse”.
+- Việc cập nhật: trong danh sách mở từ nút “🎁 Trao quà yêu thương đến bạn bè”, ghim mặc định hai tài khoản lên đầu tiên đúng thứ tự 1) Father, 2) Camly Duong; sau hai người này mới tới toàn bộ bạn bè còn lại xếp ngầm người được tặng nhiều tiền nhất lên đầu như hiện tại. Hai người ghim luôn ở đầu kể cả khi không nằm trong danh sách bạn bè của người dùng, không hiện trùng hai lần nếu họ cũng là bạn bè; chọn Father/Camly Duong mở đúng hộp tặng quà cho đúng người đó. Chưa gõ tìm kiếm thì hai người ghim ở đầu; khi tìm kiếm thì lọc bình thường trên toàn bộ danh sách gồm cả hai người ghim.
+- Xác minh tài khoản: Father theo tham chiếu sẵn có trong mã nguồn hệ thống (FATHER_USERNAMES gồm angelfather/father, is_father là angelfather); Camly Duong theo thẻ tên @Camly_Duong trong lời nhắn tặng quà thật đã ghi và đối chiếu tên hiển thị khớp đúng “Camly Duong” trong public_profiles lúc chạy — không đoán id, không bịa tài khoản, không chọn tài khoản gần giống khi không khớp đúng.
+- Số lượng: dòng “Bạn bè (…)” vẫn đếm đúng số bạn bè; hai người ghim hiện ở mục riêng phía trên để bé không rối nếu họ nằm ngoài số bạn bè.
+- Các ý trước giữ nguyên: toàn bộ bạn bè kéo xuống được, thanh trượt xanh ngọc luôn hiện, mỗi dòng chỉ ảnh đại diện + tên (không số tiền, không @username), hình nhảy tới rồi trượt xuống, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh fc0e455 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-25 rạng sáng — CẬP NHẬT: danh sách hiện tất cả bạn bè, kéo xuống có thanh trượt rõ, chỉ hiện tên
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé kiểm tra bản xem thử f4f177ae lúc 02:51 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “danh sách bé chỉ thấy có vài người, muse chỉnh để danh sách hiển thị tất cả bạn bè mà mình có thể kéo xuống, có thanh trượt lên trượt xuống luôn nha, và ko cần ghi số tiền bên cạnh, chỉ hiển thị tên như vậy là dc rồi ạ”.
+- Chẩn đoán trước khi sửa: đường lấy dữ liệu đã đúng nguồn hệ thống (friendships accepted cả hai chiều như FriendTagDialog/FriendsList, phân trang 1.000 dòng tới hết, hồ sơ theo nhóm 500, không cắt hiển thị); chỗ khiến bé chỉ thấy vài người là khung danh sách dùng ScrollArea của Radix với thanh trượt mờ, chỉ hiện khi rê chuột, lồng trong hộp thoại vốn cũng cuộn được nên không rõ chỗ kéo — màn hình chỉ lộ vài dòng đầu. Sửa cả khung cuộn lẫn rà soát không để bạn bè nào bị rớt (kể cả hồ sơ thiếu ở bảng profiles thì lấy bù từ public_profiles).
+- Việc cập nhật: danh sách hiện TẤT CẢ bạn bè, khung danh sách chiều cao rõ ràng trên máy tính/điện thoại, kéo xuống được bằng chuột lăn/kéo thanh trượt/chạm vuốt, thanh trượt luôn nhìn thấy và đủ rõ để kéo; đầu hộp (tiêu đề + ô tìm kiếm) đứng yên khi cuộn. Bỏ “Tổng nhận $…” và @username bên cạnh, mỗi dòng chỉ còn ảnh đại diện + tên. Vẫn giữ sắp xếp ngầm người được tặng nhiều tiền nhất lên hàng đầu, tìm kiếm lọc trên toàn bộ danh sách giữ thứ tự, chọn người mở đúng hộp tặng quà.
+- Các ý trước giữ nguyên: hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh d9a51f0 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT: nút trao quà sang hơn nữa và nhỏ gọn hơn chút
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:53 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “cho nút trao quà sang hơn nữa nha” và “và nhỏ gọn hơn chút”.
+- Việc cập nhật: chỉ chỉnh nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” — xanh ngọc kim loại sang trọng chuyển màu sáng–đậm có chiều sâu, viền vàng kim loại rõ nét, vệt sáng bóng phía trên, bóng đổ vàng/xanh ngọc mềm, chữ nổi rõ dễ đọc, biểu tượng 🎁 cân đối, hài hoà hình Giáng Sinh, không chói, không rối. Nút nhỏ gọn hơn chút: giảm chiều cao, bề ngang và khoảng đệm vừa phải, canh giữa dưới hình, chữ vẫn rõ, vùng chạm vẫn đủ lớn trên điện thoại, không xuống dòng xấu ở cột hẹp máy tính. Chỗ giữ trống ở đích cập nhật theo kích thước mới để bố cục không giật.
+- Các ý trước giữ nguyên: nút nhảy nhẹ liên tục đập vào mắt, tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm/mở hộp danh sách bạn bè hoặc hộp tặng quà, giảm chuyển động thì đứng yên; bấm mở toàn bộ danh sách bạn bè xếp người được tặng nhiều tiền nhất lên đầu; hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ; không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác/Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh 65a0295 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — BỔ SUNG: bạn bè được tặng nhiều tiền xếp lên hàng đầu
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:39 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “có thể đưa danh sách user được tặng nhiều tiền lên hàng đầu ạ”.
+- Việc bổ sung: trong danh sách toàn bộ bạn bè khi bấm nút tặng quà, sắp xếp người được tặng nhiều tiền nhất lên hàng đầu, giảm dần theo tổng số tiền đã nhận; hiện kèm tổng đã nhận cạnh tên; chưa có số liệu/0 xếp dưới, cùng mức sắp theo tên; tìm kiếm lọc trên toàn bộ danh sách và giữ thứ tự xếp hạng.
+- Nguồn số liệu: tái dùng bảng xếp hạng người nhận quà sẵn có của hệ thống (`get_recipient_leaderboard`, toàn thời gian, tổng quy đổi USD) như trang xếp hạng đang dùng, lấy theo trang cho tới khi đủ bạn bè; không tự bịa số. Nếu nguồn này lỗi thì danh sách bạn bè vẫn hiện, sắp theo tên.
+- Các ý trước giữ nguyên: hình nhỏ lại, nút viên thuốc nhảy nhẹ liên tục, toàn bộ bạn bè, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — BỔ SUNG: hiển thị toàn bộ danh sách bạn bè khi bấm nút trao quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:38 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “dạ và cho hiển thị toàn bộ danh sách bạn bè nha muse”.
+- Việc bổ sung: bấm nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” thì danh sách hiện TOÀN BỘ bạn bè của người dùng, không cắt bớt/giới hạn số lượng hiển thị; lấy đủ kể cả khi nhiều bạn (xử lý phân trang truy vấn nếu cần), hiện tất cả trong danh sách cuộn được với ảnh đại diện, tên, @username, ô tìm kiếm lọc trên toàn bộ danh sách và số lượng bạn bè. Chọn bất kỳ người nào đều mở đúng hộp tặng quà cho người đó. Chưa có bạn bè vẫn trạng thái trống + tìm thành viên như hiện tại.
+- Các ý trước giữ nguyên: hình nhỏ lại chút nữa, nút viên thuốc nhảy nhẹ liên tục, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác, không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT: hình nhỏ lại chút, nút trao quà hình viên thuốc nhảy liên tục
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé xem bản xem thử 3a064b6d lúc 23:35 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur) và nói “ok rồi ạ”, chỉnh thêm 3 ý: hình ảnh nhỏ lại chút nữa; nút “🎁 Trao quà yêu thương đến bạn bè” cho hình viên thuốc; nút nhảy liên tục để đập vào mắt người dùng.
+- Việc cập nhật: hình lúc nhảy tới giữa màn hình và hình nằm yên đều nhỏ lại khoảng 15–20% (vẫn rõ, không cắt chữ/mặt người; bấm hình nhỏ vẫn phóng lớn xem được; chỗ giữ trống ở đích cập nhật theo kích thước mới). Nút trao quà thành viên thuốc bo tròn hẳn hai đầu, xanh ngọc/vàng, chữ rõ, dễ chạm, không xuống dòng xấu ở cột hẹp máy tính. Nút nhảy nhẹ liên tục bằng transform không đẩy bố cục xung quanh; tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm bàn phím và khi hộp danh sách bạn bè/hộp tặng quà đang mở; giảm chuyển động thì nút đứng yên. Nút vẫn mở danh sách bạn bè như cũ kể cả lúc đang nhảy/trượt.
+- Âm thanh: vẫn không có âm thanh theo ý Ái Vân (“khỏi nhac cũng dc”) — không giọng đọc, không nhạc, không nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/vòng Ecosystem/hộp tặng quà/danh sách bạn bè, không đổi database/backend, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh f60f04a trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT PHẠM VI: hiệu ứng nhảy tới + trượt xuống dưới vòng FUN Ecosystem, không âm thanh
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi tin cập nhật hiệu ứng + giọng đọc 23:09 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur); 23:14 bé đổi ý “khỏi đọc nha muse”, 23:15 bé chốt nhạc ding dong, 23:16 bé chốt cuối “khỏi nhac cũng dc” nên bỏ hẳn mọi âm thanh
+- Việc cập nhật (bé khen bản xem thử đẹp rồi đề xuất thêm): khi đăng nhập vào trang chủ, hình Giáng Sinh + dòng tặng quà nhảy/pop nhẹ tới giữa màn hình, giữ khoảng 2,5–3 giây, rồi thu nhỏ trượt mượt xuống chỗ nằm yên. Máy tính nằm yên ngay dưới vòng tròn FUN Ecosystem (trước Law of Light/Về FUN Profile); điện thoại/máy bảng nằm yên ở đầu cột giữa trang chủ như bản xem thử vì vòng tròn nằm trong ngăn kéo menu. Chỉ chạy một lần mỗi lần đăng nhập; quay lại trang chủ trong cùng phiên thì hình nằm yên sẵn, không nhảy/đọc lại. Bấm vào hình nhỏ phóng lớn lại xem, đóng về chỗ nằm yên.
+- Âm thanh: không có âm thanh theo ý Ái Vân lúc 23:16 (“khỏi nhac cũng dc”) — không giọng đọc, không nhạc ding dong, không nút loa, không nạp file âm thanh nào.
+- Tương tác giữa chừng: cuộn trang thì gắn thẳng vào chỗ nằm yên; bấm tặng quà dừng hiệu ứng mở danh sách bạn bè luôn; người dùng bật giảm chuyển động thì hiện thẳng chỗ nằm yên. Giữ chỗ trống ở đích ngay từ đầu để bố cục không giật.
+- Cửa sổ hiển thị giữ nguyên: chỉ mùa này 24/12/2026–hết 01/01/2027 giờ địa phương người dùng, chỉ khi đã đăng nhập, chỉ trang chủ.
+- Bề mặt/phạm vi tệp: `src/components/feed/ChristmasGreetingBanner.tsx` + test, `src/pages/Feed.tsx` (bật chỗ đặt dưới vòng tròn ở trang chủ máy tính), `src/components/feed/FacebookLeftSidebar.tsx` (chỉ thêm chỗ giữ vị trí dưới vòng tròn khi được bật từ trang chủ, không hiện trùng trong ngăn kéo menu). Không đụng Gift Card/Honor Board/EcosystemWheel/EcosystemBelowItems/hộp tặng quà/danh sách bạn bè, không đổi database/backend, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh 312ae58 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — ĐANG LÀM: hình chúc mừng Giáng Sinh + Năm Mới trên trang chủ khi đăng nhập, nút trao quà đến bạn bè
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi tin đầu 22:04 và tin cập nhật phạm vi mới 22:50 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur)
+- Việc: người dùng đăng nhập vào fun.rich, về trang chủ là hiện nguyên vẹn hình bé gửi “Merry Christmas and Happy New Year from Fun.Rich” (1671x941), có nút X ở góc để đóng; ngay dưới hình có nút “🎁 Trao quà yêu thương đến bạn bè”, bấm vào hiện danh sách bạn bè có ảnh đại diện, tên và ô tìm kiếm (chưa có bạn bè thì hiện trạng thái trống và tìm kiếm thành viên), chọn một người là mở hộp tặng quà hiện có cho đúng người đó.
+- Hình ảnh: giữ nguyên hình bé gửi, không vẽ lại, không cắt chữ/mặt người; chỉ nén WebP và lưu dạng base64 text như ảnh bìa/biên nhận trước đây, nạp riêng khi thông báo hiện để trang chủ không nặng thêm khi ngoài mùa/chưa đăng nhập.
+- Cửa sổ hiển thị: chỉ mùa này, từ 24/12/2026 đến hết 01/01/2027 theo giờ địa phương của người dùng, sau đó tự ẩn (không tự lặp hằng năm). Chỉ hiện khi đã đăng nhập và chỉ ở trang chủ. Bấm X ẩn trong lần đăng nhập đó; đăng nhập lại hiện lại.
+- Bề mặt/phạm vi tệp: `src/components/feed/ChristmasGreetingBanner.tsx` (mới, gồm danh sách bạn bè/tìm kiếm và mở `UnifiedGiftSendDialog` với người nhận đã chọn), test trong `src/components/feed/__tests__/`, ảnh nén `src/assets/feed/christmas-2026.b64.txt` (mới), gắn component vào đầu cột giữa trang chủ trong `src/pages/Feed.tsx` (route `/`, dưới `FacebookNavbar`). Tái dùng dữ liệu bạn bè `friendships` + `profiles` như `FriendTagDialog`, tìm thành viên `public_profiles` như `NewMembersGlobalSearch`. Không đụng Gift Card/Honor Board đang chờ bé xem ở việc khác, không đổi database/backend, không thêm thư viện.
+- Nhánh: feat/aivan-christmas-greeting-banner (tách từ main 7b52b17, đã xác minh đầu nhánh vẫn là 7b52b17 trước khi ghi)
+- Cổng xem trước: bé kiểm tra bản xem thử, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
