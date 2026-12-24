@@ -1,3 +1,13 @@
+## 2026-12-24 tối — ĐANG LÀM: hình chúc mừng Giáng Sinh + Năm Mới trên trang chủ khi đăng nhập, nút trao quà đến bạn bè
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi tin đầu 22:04 và tin cập nhật phạm vi mới 22:50 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur)
+- Việc: người dùng đăng nhập vào fun.rich, về trang chủ là hiện nguyên vẹn hình bé gửi “Merry Christmas and Happy New Year from Fun.Rich” (1671x941), có nút X ở góc để đóng; ngay dưới hình có nút “🎁 Trao quà yêu thương đến bạn bè”, bấm vào hiện danh sách bạn bè có ảnh đại diện, tên và ô tìm kiếm (chưa có bạn bè thì hiện trạng thái trống và tìm kiếm thành viên), chọn một người là mở hộp tặng quà hiện có cho đúng người đó.
+- Hình ảnh: giữ nguyên hình bé gửi, không vẽ lại, không cắt chữ/mặt người; chỉ nén WebP và lưu dạng base64 text như ảnh bìa/biên nhận trước đây, nạp riêng khi thông báo hiện để trang chủ không nặng thêm khi ngoài mùa/chưa đăng nhập.
+- Cửa sổ hiển thị: chỉ mùa này, từ 24/12/2026 đến hết 01/01/2027 theo giờ địa phương của người dùng, sau đó tự ẩn (không tự lặp hằng năm). Chỉ hiện khi đã đăng nhập và chỉ ở trang chủ. Bấm X ẩn trong lần đăng nhập đó; đăng nhập lại hiện lại.
+- Bề mặt/phạm vi tệp: `src/components/feed/ChristmasGreetingBanner.tsx` (mới, gồm danh sách bạn bè/tìm kiếm và mở `UnifiedGiftSendDialog` với người nhận đã chọn), test trong `src/components/feed/__tests__/`, ảnh nén `src/assets/feed/christmas-2026.b64.txt` (mới), gắn component vào đầu cột giữa trang chủ trong `src/pages/Feed.tsx` (route `/`, dưới `FacebookNavbar`). Tái dùng dữ liệu bạn bè `friendships` + `profiles` như `FriendTagDialog`, tìm thành viên `public_profiles` như `NewMembersGlobalSearch`. Không đụng Gift Card/Honor Board đang chờ bé xem ở việc khác, không đổi database/backend, không thêm thư viện.
+- Nhánh: feat/aivan-christmas-greeting-banner (tách từ main 7b52b17, đã xác minh đầu nhánh vẫn là 7b52b17 trước khi ghi)
+- Cổng xem trước: bé kiểm tra bản xem thử, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 11:47
