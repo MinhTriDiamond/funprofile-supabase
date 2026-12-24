@@ -447,11 +447,13 @@ const GiftCelebrationCardComponent = ({
           </div>
         </div>
 
-        {/* Banner: own emerald band over the plate band, height follows the
-            wrapped text so two lines stay inside the green, never on the
-            gold trim or the light scene below */}
-        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[linear-gradient(90deg,transparent_0%,rgba(6,107,49,0.88)_7%,#066b31_50%,rgba(6,107,49,0.88)_93%,transparent_100%),linear-gradient(180deg,rgba(12,138,68,0.92)_0%,rgba(4,64,31,0.94)_100%)] px-[clamp(10px,1.8cqw,26px)] py-[clamp(3px,0.35cqw,6px)]">
-          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] [text-wrap:balance]">
+        {/* Trao gui line with no box at all (Ai Van 22:54): the
+            emerald band is gone, the words sit directly on the
+            seamless scene with only a faint radial wash behind the
+            text itself (edges fully transparent, no box edge or
+            border), harmonious and natural, amount still gold */}
+        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.46)_0%,rgba(4,64,31,0.24)_55%,transparent_80%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
+          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.7)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
@@ -475,12 +477,12 @@ const GiftCelebrationCardComponent = ({
           the scene into boxes (Ai Van 21:57); compact padding,
           height follows the real text */}
       {post.gift_message ? (
-        <div className="relative bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(254,249,195,0.35)_0%,transparent_62%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
+        <div className="relative bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(254,249,195,0.35)_0%,transparent_62%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
           {/* Light cream pill like mau 048 (Ai Van 21:04): thin gold
               border, dark readable text, bold Xem them, compact
               padding so short messages shrink with no spare space
               under Xem them */}
-          <div className="rounded-[clamp(12px,2cqw,24px)] border border-amber-200/50 bg-[linear-gradient(180deg,#fffdf4_0%,#fef6d8_100%)] px-[clamp(10px,1.6cqw,20px)] pb-[clamp(4px,0.55cqw,7px)] pt-[clamp(6px,0.8cqw,9px)] shadow-[0_2px_10px_rgba(4,61,30,0.18)]">
+          <div className="rounded-[clamp(12px,2cqw,24px)] border border-amber-200/50 bg-[linear-gradient(180deg,#fffdf4_0%,#fef6d8_100%)] px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] shadow-[0_2px_10px_rgba(4,61,30,0.18)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
                 third clamped line and leave the ellipsis alone on its
@@ -520,7 +522,7 @@ const GiftCelebrationCardComponent = ({
           height (25cqw) centred in the zone, never object-fill stretched.
           A taller narrow-card zone gets emerald gradient above/below the
           plate; a wider card crops only the plate's outer emerald/water
-          edges, so lotus, crystals and gold waves keep their true shape. */}
+          edges, so crystals and gold waves keep their true shape. */}
       {/* Min-height, never a fixed height: logo row + reaction row +
           action row must always fit in full. A fixed height squeezed
           the reaction row under the Thích button on normal/narrow
@@ -533,10 +535,12 @@ const GiftCelebrationCardComponent = ({
           into each other with no band, line or box edge (Ai Van
           21:57) */}
       <div className="relative overflow-hidden">
-        {/* Plate anchored to the bottom so the white lotus corners and
-            water stay in frame; only outer emerald edges crop. The
-            top of the plate fades out (mask) into the zone gradient
-            above it instead of ending in a straight dark edge */}
+        {/* Plate anchored to the bottom so the water and gold waves
+            stay in frame; the two big white corner lotus are removed
+            from the plate itself (Ai Van 22:53), the corners now
+            continue as emerald water and light waves with no seam.
+            The top of the plate fades out (mask) into the zone
+            gradient above it instead of ending in a straight edge */}
         <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_42%)]" />
         {/* Soft radial glow behind the logos only (no straight-edged
             wash): melts the upright blue crystal tips beside the
@@ -625,8 +629,8 @@ const GiftCelebrationCardComponent = ({
               the action buttons, close under them (Ai Van 21:41).
               Each label carries a faint deep-emerald wash and a
               stronger shadow so it stays readable where it crosses
-              the white corner lotus and bright water on narrow
-              profile cards (preview fe54b25a) */}
+              the bright water on narrow profile cards
+              (preview fe54b25a) */}
           <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15.5px)] font-bold leading-tight text-white [text-shadow:0_1px_6px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.7)]">
             <span className="flex max-w-[48%] items-center gap-1 rounded-full bg-emerald-950/40 px-2 py-0.5 backdrop-blur-[2px]">
               <Clock className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />

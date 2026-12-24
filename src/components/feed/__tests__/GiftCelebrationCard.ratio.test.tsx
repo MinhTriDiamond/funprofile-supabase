@@ -75,17 +75,24 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // under soft masks into that gradient, so no horizontal line, band
   // or box edge separates the zones. Banner and cream blessing pill
   // float on the seamless scene as in the mau.
-  // Banner wider, round border removed (Ai Van 22:38): no pill
-  // radius, no gold border, edges fade into the seamless scene.
+  // Banner wider, round border removed (Ai Van 22:38), then no box
+  // at all (Ai Van 22:54): no emerald band, words directly on the
+  // seamless scene with only a faint radial wash behind the text.
   expect(container.innerHTML).toContain('inset-x-[0.8%]');
   expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
+  expect(container.innerHTML).not.toContain('#066b31');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_68%_130%_at_50%_50%,rgba(4,64,31,0.46)');
+  // Blessing text full to the edges of its box (Ai Van 22:54):
+  // minimal outer/inner padding, Xem them yellow on the last line.
+  expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
+  expect(container.innerHTML).toContain('px-[clamp(6px,0.9cqw,12px)]');
   expect(container.innerHTML).toContain('#8fd0f7_0%');
   expect(container.innerHTML).toContain('#0ea5a0_100%');
   expect(container.innerHTML).not.toContain('#35a866');
   expect(container.innerHTML).not.toContain('#a8e0b8');
   expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_42%)');
   // Time / View transaction labels carry a faint deep-emerald wash
-  // so they stay readable over the white lotus and bright water.
+  // so they stay readable over the bright water (corner lotus removed, Ai Van 22:53).
   expect(container.innerHTML).toContain('bg-emerald-950/40');
   expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
   expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
