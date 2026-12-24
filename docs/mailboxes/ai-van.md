@@ -1,3 +1,13 @@
+## 2026-12-25 rạng sáng — CẬP NHẬT: danh sách hiện tất cả bạn bè, kéo xuống có thanh trượt rõ, chỉ hiện tên
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé kiểm tra bản xem thử f4f177ae lúc 02:51 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “danh sách bé chỉ thấy có vài người, muse chỉnh để danh sách hiển thị tất cả bạn bè mà mình có thể kéo xuống, có thanh trượt lên trượt xuống luôn nha, và ko cần ghi số tiền bên cạnh, chỉ hiển thị tên như vậy là dc rồi ạ”.
+- Chẩn đoán trước khi sửa: đường lấy dữ liệu đã đúng nguồn hệ thống (friendships accepted cả hai chiều như FriendTagDialog/FriendsList, phân trang 1.000 dòng tới hết, hồ sơ theo nhóm 500, không cắt hiển thị); chỗ khiến bé chỉ thấy vài người là khung danh sách dùng ScrollArea của Radix với thanh trượt mờ, chỉ hiện khi rê chuột, lồng trong hộp thoại vốn cũng cuộn được nên không rõ chỗ kéo — màn hình chỉ lộ vài dòng đầu. Sửa cả khung cuộn lẫn rà soát không để bạn bè nào bị rớt (kể cả hồ sơ thiếu ở bảng profiles thì lấy bù từ public_profiles).
+- Việc cập nhật: danh sách hiện TẤT CẢ bạn bè, khung danh sách chiều cao rõ ràng trên máy tính/điện thoại, kéo xuống được bằng chuột lăn/kéo thanh trượt/chạm vuốt, thanh trượt luôn nhìn thấy và đủ rõ để kéo; đầu hộp (tiêu đề + ô tìm kiếm) đứng yên khi cuộn. Bỏ “Tổng nhận $…” và @username bên cạnh, mỗi dòng chỉ còn ảnh đại diện + tên. Vẫn giữ sắp xếp ngầm người được tặng nhiều tiền nhất lên hàng đầu, tìm kiếm lọc trên toàn bộ danh sách giữ thứ tự, chọn người mở đúng hộp tặng quà.
+- Các ý trước giữ nguyên: hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh d9a51f0 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 tối — CẬP NHẬT: nút trao quà sang hơn nữa và nhỏ gọn hơn chút
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé bổ sung lúc 23:53 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “cho nút trao quà sang hơn nữa nha” và “và nhỏ gọn hơn chút”.
