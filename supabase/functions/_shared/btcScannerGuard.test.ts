@@ -305,3 +305,92 @@ describe("ensureBtcGiftEffects tombstone regression (incident tx)", () => {
     expect(writes).toEqual([]);
   });
 });
+
+describe("Angel GPT final note: rerun paths never resurrect a removed post", () => {
+  // Retry, rescan, wallet reconnect and worker rerun all re-enter the
+  // same classify + effects gate with the same tombstoned donation.
+  // Classification must stay self_transfer/tombstone on every pass and
+  // ensureBtcGiftEffects must write nothing, however often it reruns.
+  test("retry/rescan/reconnect/worker-rerun keep tombstone, zero writes", async () => {
+    const donation = {
+      id: "ac0abe9e-b1cb-46d3-b54f-2ed1bae77573",
+      sender_id: null,
+      recipient_id: "recipient-1",
+      amount: "0.01085908",
+      tx_hash: "d49fc5d4296d68f72c674b6dc1d3c6173b8c36b8313f8cc82dc6e61fae33def3",
+      status: "confirmed",
+      message: null,
+      is_external: true,
+      sender_address: OLD_ADDR,
+      post_id: "6917ccc9-c21e-4c5d-af31-8d77739c2597",
+      message_id: null,
+      conversation_id: null,
+      chain_id: 0,
+      leaderboard_eligibility: "self_transfer",
+      created_at: "2026-04-06T17:37:04Z",
+      metadata: { source: "scan-btc-transactions", is_external: true },
+    };
+    for (const path of ["retry", "rescan", "wallet_reconnect", "worker_rerun"]) {
+      const verdict = classifyBtcScannerOutput({
+        nowMs: DETECT_MS,
+        blockTimeMs: BLOCK_MS,
+        senderAddresses: [OLD_ADDR],
+        recipientKnownAddresses: new Set([NEW_ADDR, OLD_ADDR]),
+        tombstoned: true,
+      });
+      expect(verdict.action, path).toBe("skip_tombstone");
+      const writes: string[] = [];
+      const fakeDb = {
+        from: (table: string) => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: table === "donations" ? donation : { donation_id: donation.id },
+                error: null,
+              }),
+            }),
+          }),
+          insert: () => { writes.push(`${table}:insert`); return { select: () => ({ single: async () => ({ data: null, error: null }) }) }; },
+          update: () => { writes.push(`${table}:update`); return { eq: () => ({ eq: async () => ({ error: null }) }) }; },
+        }),
+        rpc: async () => { writes.push("rpc"); return { error: null }; },
+      };
+      const result = await ensureBtcGiftEffects(fakeDb, donation.id);
+      expect(result.created, path).toEqual({ post: false, message: false, notification: false });
+      expect(result.postId, path).toBeNull();
+      expect(writes, path).toEqual([]);
+    }
+  });
+
+  test("24h window is necessary, not sufficient, for effects", () => {
+    const recentMs = DETECT_MS - 60 * 60 * 1000; // 1h old: inside window
+    // Inside 24h but self-transfer: no gift.
+    expect(classifyBtcScannerOutput({
+      nowMs: DETECT_MS, blockTimeMs: recentMs,
+      senderAddresses: [OLD_ADDR],
+      recipientKnownAddresses: new Set([NEW_ADDR, OLD_ADDR]),
+    }).action).toBe("skip_self_transfer");
+    // Inside 24h but before address link: silent history.
+    expect(classifyBtcScannerOutput({
+      nowMs: DETECT_MS, blockTimeMs: recentMs,
+      senderAddresses: ["bc1qexternalexternalexternalexternalexte"],
+      recipientKnownAddresses: new Set([NEW_ADDR]),
+      recipientLinkedAtMs: DETECT_MS - 30 * 60 * 1000,
+    }).action).toBe("silent_history");
+    // Inside 24h but tombstoned: skipped outright.
+    expect(classifyBtcScannerOutput({
+      nowMs: DETECT_MS, blockTimeMs: recentMs,
+      senderAddresses: ["bc1qexternalexternalexternalexternalexte"],
+      recipientKnownAddresses: new Set([NEW_ADDR]),
+      tombstoned: true,
+    }).action).toBe("skip_tombstone");
+    // Effects gate: recent but self_transfer eligibility still suppressed.
+    expect(shouldSuppressBtcGiftEffects({
+      leaderboardEligibility: "self_transfer",
+      metadataSource: "scan-btc-transactions",
+      donationCreatedAtMs: recentMs,
+      nowMs: DETECT_MS,
+      hasPost: false,
+    }).suppress).toBe(true);
+  });
+});
