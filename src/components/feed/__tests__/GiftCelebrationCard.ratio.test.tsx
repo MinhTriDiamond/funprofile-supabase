@@ -127,6 +127,10 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Xem them shares the last line without covering its final
   // characters: a floated spacer reserves its width on that line.
   expect(container.innerHTML).toContain('shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)');
+  // Last line runs full up to Xem them, no big empty gap (Ai Van
+  // 23:14): the reserved spacer is only the button's own width.
+  expect(container.innerHTML).toContain('w-[clamp(86px,10.2cqw,124px)]');
+  expect(container.innerHTML).not.toContain('w-[clamp(104px,14cqw,168px)]');
   expect(container.innerHTML).not.toContain('h-[max(24.5cqw,196px)]');
   expect(container.innerHTML).not.toContain('h-[max(20cqw,184px)]');
 });

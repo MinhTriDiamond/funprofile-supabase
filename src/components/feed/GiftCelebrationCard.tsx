@@ -498,11 +498,11 @@ const GiftCelebrationCardComponent = ({
                 of the expanded text. */}
             <div className="relative">
               {!showFullMessage && (post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <div aria-hidden className="float-right h-[3.96em] w-[clamp(104px,14cqw,168px)] text-[clamp(13px,1.75cqw,23px)] [shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)]" />
+                <div aria-hidden className="float-right h-[3.96em] w-[clamp(86px,10.2cqw,124px)] text-[clamp(13px,1.75cqw,23px)] [shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)]" />
               )}
-              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(100px,14cqw,164px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3'} />
+              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3'} />
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 pl-[clamp(10px,1.6cqw,22px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
