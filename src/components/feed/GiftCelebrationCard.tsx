@@ -358,7 +358,7 @@ const GiftCelebrationCardComponent = ({
       const buttonFontSize = Math.min(22, Math.max(13, cardWidth * 0.017));
       ctx.font = `800 ${buttonFontSize}px ${family}`;
       const buttonWidth = ctx.measureText(` ${t('showMoreText')} \u25bc`).width;
-      ctx.font = `600 ${fontSize}px ${family}`;
+      ctx.font = `400 ${fontSize}px ${family}`;
       // Reserve the ellipsis too, plus a small safety buffer: the
       // rendered line is lastLine + "..." + " Xem them \u25bc", and
       // measuring only the button let the button wrap onto its own
@@ -505,11 +505,11 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_56%,transparent_100%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[8.5cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(47,125,67,0.28)_42%,rgba(15,92,43,0.68)_72%,rgba(10,77,38,0.96)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(47,125,67,0.16)_38%,rgba(15,92,43,0.40)_72%,rgba(10,77,38,0.58)_100%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -591,12 +591,18 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       {/* Seamless melt from the castle top into the trao gui /
-          blessing green (Ai Van 02:05: "doan nay ko thay ngan
-          cach o, chinh cho tu nhien nhu 1 luon"): a soft strip
-          overlapping the zone boundary carries the scene's mist
-          down into the metallic emerald, so no horizontal divider
-          or box edge separates the top picture from the words. */}
-      <div aria-hidden className="pointer-events-none relative z-[5] -mt-[3.2cqw] h-[3.2cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(15,92,43,0.45)_55%,rgba(10,77,38,0.92)_100%)]" />
+          blessing green (Ai Van 02:05 + 02:11 "van con dau cat
+          ngang"): root cause of the remaining cut line was the
+          top zone's overflow-hidden bottom edge - the scene
+          continuation wash ended there at 0.96 alpha against the
+          brighter root gradient below, and the old melt strip
+          ended exactly on that same boundary. Now the plate mask
+          finishes fading well inside the zone, the continuation
+          wash stays translucent, and this melt layer straddles
+          the boundary, peaking on it and dissolving 5cqw below
+          it into the blessing zone, so no horizontal line or box
+          edge separates the top picture from the words. */}
+      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(15,92,43,0.30)_42%,rgba(10,77,38,0.55)_58%,rgba(10,77,38,0.34)_78%,transparent_100%)]" />
 
       {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
           the blessing is white text directly on the card's soft
@@ -604,7 +610,7 @@ const GiftCelebrationCardComponent = ({
           only a faint radial emerald wash behind the words so they
           stay readable; nothing cuts the scene into boxes */}
       {post.gift_message ? (
-        <div className="relative px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
+        <div className="relative z-[2] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
           {/* Light wash spilling softly past the blessing zone into
               the banner above and the logo zone below (preview
               bbd0d282 root cause: the blessing sat on the root
@@ -641,7 +647,7 @@ const GiftCelebrationCardComponent = ({
             <div ref={messageBoxRef} className="relative">
               {showFullMessage ? (
                 <>
-                  <GiftMessageContent message={post.gift_message} className="pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white" />
+                  <GiftMessageContent message={post.gift_message} className="pr-[clamp(84px,10.2cqw,122px)] text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white" />
                   {messageIsLong && (
                     <button type="button" onClick={() => setShowFullMessage(false)} className="absolute bottom-0 right-0 pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
                       {t('collapseText')} {'\u25b2'}
@@ -649,14 +655,14 @@ const GiftCelebrationCardComponent = ({
                   )}
                 </>
               ) : collapsedMessage ? (
-                <p className="text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white">
+                <p className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white">
                   {collapsedMessage}{' '}
                   <button type="button" onClick={() => setShowFullMessage(true)} className="whitespace-nowrap text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
                     {t('showMoreText')} {'\u25bc'}
                   </button>
                 </p>
               ) : (
-                <GiftMessageContent message={flatMessage} className="text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3" />
+                <GiftMessageContent message={flatMessage} className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white line-clamp-3" />
               )}
             </div>
           </div>

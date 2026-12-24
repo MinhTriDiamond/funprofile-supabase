@@ -68,11 +68,16 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(plates[1].className).toContain('object-cover');
   expect(plates[1].className).toContain('h-[25cqw]');
   expect(container.innerHTML).not.toContain('object-fill');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_56%,transparent_100%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_40%,transparent_78%)');
+  expect(container.innerHTML).not.toContain('black_56%,transparent_100%');
   // Seamless melt top -> blessing (Ai Van 02:05): long plate fade,
   // deep emerald continuation and a blend strip over the boundary,
   // green names like the mau (02:04), no box divider.
-  expect(container.innerHTML).toContain('-mt-[3.2cqw]');
+  expect(container.innerHTML).toContain('-mb-[5cqw] -mt-[7cqw] h-[12cqw]');
+  expect(container.innerHTML).not.toContain('-mt-[3.2cqw]');
+  // Blessing words not bold (Ai Van 02:11).
+  expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
+  expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
   expect(container.innerHTML).toContain('text-emerald-800');
   expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
 
