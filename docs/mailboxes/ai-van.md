@@ -1,3 +1,13 @@
+## 2026-12-24 chiều — ĐANG LÀM: nâng cấp giao diện Honor Board xanh ngọc kim loại theo mẫu vương quốc 5D
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 13:36
+- Việc: nâng cấp giao diện Honor Board giống sát mẫu thẻ quà vương quốc Ánh sáng 5D (lâu đài vàng, thác nước, hoa sen pha lê, xanh ngọc kim loại, viền vàng); chỉ giao diện, giữ nguyên logic/dữ liệu/chức năng, số liệu thống kê lấy từ dữ liệu thật, không hardcode theo ảnh mẫu
+- Phạm vi tệp: src/components/profile/CoverHonorBoard.tsx (CoverHonorBoard + MobileStats dùng chung), có thể thêm test giao diện liên quan; không đụng Gift Card (PR #297 riêng), không đổi ảnh bìa Paradise, không đổi bố cục/kích thước khung, vị trí avatar/tên/nút/link slots
+- Bề mặt hiện Honor Board: trang cá nhân trên ảnh bìa (ProfileHeader, desktop/tablet/mobile), tab Honor Board trên điện thoại (Profile.tsx, md:hidden), ngăn kéo Honor Board điện thoại (MobileBottomNav -> MobileStats)
+- Kích thước khung thật đã đo từ code: desktop lg bảng rộng min(540px,42vw), cao theo bìa 1702/630 trừ lề trên/dưới 36px (khoảng 540x311px ở màn rộng); tablet bảng min(470px,94%) trên bìa 1702/720; điện thoại ô hiển thị 128x30px (zoom 0.54, từ 420px zoom 0.6), 8 ô bằng nhau dạng viên thuốc như PR #293
+- Nhánh: feat/aivan-honor-board-emerald-lotus (tách từ main 7b52b17)
+- Cổng xem trước: bé kiểm tra desktop + điện thoại, duyệt rồi mới gộp; chưa đưa lên fun.rich thật
+
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 11:47
