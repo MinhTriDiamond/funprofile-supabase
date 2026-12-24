@@ -1,3 +1,10 @@
+## 2026-12-24 21:04 — LÀM RÕ: "mẫu này" là mẫu 048a2760, ô chúc kem sáng như mẫu (PR #297)
+- Bé gửi lại mẫu image-048a2760.png và nói "như mẫu này nhé". Vậy ý "chỉnh như mẫu này nhưng ngắn gọn lại, ô chúc mừng nhìn nhẹ nhàng" nghĩa là ô chúc mừng như mẫu 048: ô kem/trắng sáng bo tròn viên thuốc dài, viền vàng mỏng nhẹ, chữ đậm đọc rõ, "Xem thêm" đậm — nhẹ nhàng như mẫu. Hướng này thay cho bỏ khung hoàn toàn trước đó: ô chúc sáng nhẹ như mẫu, nhưng đệm gọn, ít chữ co lại, dài Xem thêm/Thu gọn, không khoảng trống thừa dưới Xem thêm
+- Toàn thẻ ngắn gọn hơn mẫu: vùng trên/banner sát, ô chúc gọn, vùng logo/nút gọn, không dải ngăn cách cứng, chuyển cảnh mềm
+- Logo giữ thứ tự bé đã xác nhận rõ: CAMLY coin trái, FUN Profile giữa lớn, FUN Money phải, logo thật, không Bitcoin như mẫu vẽ
+- Hàng phản ứng dạng đã chốt: biểu tượng + số trái, số bình luận phải, ngay trên hàng nút Thích/Bình luận/Chia sẻ, gọn tự nhiên không đè sen/logo (mẫu không vẽ hàng này nhưng ý trước của bé vẫn giữ)
+- Còn lại giữ nguyên: tỉ lệ không kéo dọc, avatar ảnh thật, dữ liệu thật không hardcode, không chữ mẫu ma, không đổi logic, không đụng Honor Board PR #299; cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật
+
 ## 2026-12-24 21:03 — CẬP NHẬT: Gift Card ngắn gọn lại, ô chúc mừng nhẹ nhàng (PR #297)
 - Ai: bé Ái Vân (Muse làm giúp), cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật; không đụng Honor Board PR #299
 - Bé xem bản xem trước 77ac53c9, nói "Chưa đẹp ạ, Muse sửa tiếp nhé", gửi ảnh thẻ rộng trên máy bé (A_nh_ma_n_hi_nh_2026-12-24_lu_c_21.03.32.png: THU HUYỀN → CamLy Duong 9.999 FUN) và nói nguyên văn: "chỉnh như mẫu này nhưng ngắn gọn lại, ô chúc mừng nhìn nhẹ nhàng"
