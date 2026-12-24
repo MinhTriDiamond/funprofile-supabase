@@ -109,8 +109,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // stronger layered text shadow, still flat with no pill shape.
   expect(container.innerHTML).toContain('radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(2,44,34,0.42)');
   expect(container.innerHTML).toContain('[text-shadow:0_1px_3px_rgba(2,44,34,1),0_1px_8px_rgba(2,44,34,0.95),0_0_16px_rgba(2,44,34,0.8)]');
-  // Xem them yellow-gold at the end of the last line (Ai Van 22:38).
-  expect(container.innerHTML).toContain('text-amber-600');
+  // Xem them yellow-gold at the end of the last line (Ai Van 22:38, brighter on green 22:58).
+  expect(container.innerHTML).toContain('text-amber-300');
+  // Blessing with no box at all (Ai Van 22:58): white text on the
+  // soft green seamless background, no cream pill/border/shadow.
+  expect(container.innerHTML).not.toContain('#fef6d8');
+  expect(container.innerHTML).not.toContain('border-amber-200/50');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(6,95,52,0.34)');
   // Xem them shares the last line without covering its final
   // characters: a floated spacer reserves its width on that line.
   expect(container.innerHTML).toContain('shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)');

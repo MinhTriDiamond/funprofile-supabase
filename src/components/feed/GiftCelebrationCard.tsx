@@ -471,18 +471,14 @@ const GiftCelebrationCardComponent = ({
         </div>
       </div>
 
-      {/* Middle zone: light cream blessing pill like mau 048 (Ai Van
-          21:04) floating on the card's one continuous background —
-          this zone paints no background of its own, so nothing cuts
-          the scene into boxes (Ai Van 21:57); compact padding,
-          height follows the real text */}
+      {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
+          the blessing is white text directly on the card's soft
+          green seamless background, full width to the edges, with
+          only a faint radial emerald wash behind the words so they
+          stay readable; nothing cuts the scene into boxes */}
       {post.gift_message ? (
-        <div className="relative bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(254,249,195,0.35)_0%,transparent_62%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
-          {/* Light cream pill like mau 048 (Ai Van 21:04): thin gold
-              border, dark readable text, bold Xem them, compact
-              padding so short messages shrink with no spare space
-              under Xem them */}
-          <div className="rounded-[clamp(12px,2cqw,24px)] border border-amber-200/50 bg-[linear-gradient(180deg,#fffdf4_0%,#fef6d8_100%)] px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] shadow-[0_2px_10px_rgba(4,61,30,0.18)]">
+        <div className="relative bg-[radial-gradient(ellipse_78%_120%_at_50%_50%,rgba(6,95,52,0.34)_0%,rgba(6,95,52,0.16)_55%,transparent_82%)] px-[clamp(4px,0.6cqw,8px)] pb-[clamp(2px,0.35cqw,4px)] pt-[clamp(4px,0.6cqw,7px)]">
+          <div className="px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_4px_rgba(2,44,34,0.85),0_0_10px_rgba(2,44,34,0.55)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
                 third clamped line and leave the ellipsis alone on its
@@ -497,16 +493,16 @@ const GiftCelebrationCardComponent = ({
                 button's width on the last clamped line only
                 (shape-outside keeps the first two lines full
                 width), so the ellipsis ends clear of the button
-                with a visible gap and the cream fade covers no
+                with a visible gap and no fade covers any
                 text. Thu gon reserves the same width at the end
                 of the expanded text. */}
             <div className="relative">
               {!showFullMessage && (post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
                 <div aria-hidden className="float-right h-[3.96em] w-[clamp(104px,14cqw,168px)] text-[clamp(13px,1.75cqw,23px)] [shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)]" />
               )}
-              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(100px,14cqw,164px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950 line-clamp-3'} />
+              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'pr-[clamp(100px,14cqw,164px)] text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-white line-clamp-3'} />
               {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 bg-[linear-gradient(90deg,transparent_0%,#fef6d8_32%,#fef6d8_100%)] pl-[clamp(14px,2.2cqw,30px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-600 hover:underline">
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 pl-[clamp(10px,1.6cqw,22px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,34,0.95),0_0_10px_rgba(2,44,34,0.7)] hover:underline">
                   {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
                 </button>
               )}
