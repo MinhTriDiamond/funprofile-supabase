@@ -55,9 +55,9 @@ it('gives the reaction row its own full height above the action buttons', () => 
   // Bottom zone grows with its real content (min-height), so the logo
   // row + reaction row + action row can never squeeze the reaction
   // row under the Thích button as on preview 6a4f2b66.
-  const zone = container.querySelector('[class*="min-h-[max(19cqw,146px)]"]');
+  const zone = container.querySelector('[class*="min-h-[max(20.5cqw,152px)]"]');
   expect(zone).toBeTruthy();
-  expect(container.innerHTML).not.toContain('h-[max(19cqw,146px)]');
+  expect(container.innerHTML).not.toContain('h-[max(20.5cqw,152px)]');
 
   // Reaction row: own 30px row, enlarged 24px icon circles, readable
   // 15/14px counts, NO full-width frosted bar cutting across the
@@ -69,7 +69,9 @@ it('gives the reaction row its own full height above the action buttons', () => 
   expect(row.className).toContain('shrink-0');
   expect(row.className).toContain('empty:hidden');
   expect(row.className).not.toContain('bg-emerald-950/45');
-  expect(row.className).toContain('[&_button]:bg-emerald-950/30');
+  expect(row.className).toContain('[&_button]:bg-transparent');
+  expect(row.className).not.toContain('bg-emerald-950/30');
+  expect(row.className).toContain('mx-[clamp(6px,6cqw,110px)]');
   expect(row.className).toContain('[&_button_span.rounded-full]:h-6');
   expect(row.className).toContain('[&_button_span.rounded-full]:w-6');
   expect(row.className).toContain('[&_.reaction-count-bump]:text-[15px]');
