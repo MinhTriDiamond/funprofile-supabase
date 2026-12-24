@@ -59,14 +59,17 @@ it('gives the reaction row its own full height above the action buttons', () => 
   expect(zone).toBeTruthy();
   expect(container.innerHTML).not.toContain('h-[max(23.8cqw,166px)]');
 
-  // Reaction row: own 36px row, enlarged 24px icon circles, readable
-  // 15/14px counts, dark emerald wash behind white text, and it hides
-  // completely when ReactionSummary renders nothing (all counts 0).
+  // Reaction row: own 34px row, enlarged 24px icon circles, readable
+  // 15/14px counts, NO full-width frosted bar cutting across the
+  // lotus cluster/logos (Ái Vân, hình 1 14:53) — only a faint local
+  // wash behind the count buttons — and it hides completely when
+  // ReactionSummary renders nothing (all counts 0).
   const row = getByTestId('reaction-summary').parentElement as HTMLElement;
-  expect(row.className).toContain('[&>div]:min-h-[36px]');
+  expect(row.className).toContain('[&>div]:min-h-[34px]');
   expect(row.className).toContain('shrink-0');
   expect(row.className).toContain('empty:hidden');
-  expect(row.className).toContain('bg-emerald-950/45');
+  expect(row.className).not.toContain('bg-emerald-950/45');
+  expect(row.className).toContain('[&_button]:bg-emerald-950/30');
   expect(row.className).toContain('[&_button_span.rounded-full]:h-6');
   expect(row.className).toContain('[&_button_span.rounded-full]:w-6');
   expect(row.className).toContain('[&_.reaction-count-bump]:text-[15px]');
