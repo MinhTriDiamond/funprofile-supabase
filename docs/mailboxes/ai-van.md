@@ -1,3 +1,11 @@
+## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 11:47
+- Phạm vi: UnifiedGiftSendDialog, usePendingDonationRecovery, pendingDonation
+- Nội dung: lưu ý định tặng (người nhận, số tiền, token, ví gửi, thời gian, nguyên văn lời nhắn biết ơn + thần chú) trước khi ký ví; hash về thì gắn vào intent và ghi nhận; tab bị giết khi ký thì recovery quét Transfer on-chain tìm hash rồi ghi bù kèm nội dung biết ơn; retry ghi nhận nhiều lần, giữ pending/intent đến khi thành công
+- Ghi bù: 3 giao dịch CAMLY của duyenle (5.000 / 9.000 / 5.000) kèm nội dung biết ơn
+- Nhánh: fix/aivan-gift-record-recovery
+
 ## 2026-12-23 tối — KẾT QUẢ: chữ trang cá nhân điện thoại đầy đủ, các ô đồng đều ĐÃ LÊN THẬT
 - PR #293 gộp 5bda1f6, bé duyệt bản xem trước 500182a0 và bảo đưa lên thật
 - Chỉ sửa giao diện điện thoại, giao diện máy tính giữ nguyên: chữ trang cá nhân hiện đầy đủ, tên danh hiệu xuống dòng căn giữa không chồng chéo
