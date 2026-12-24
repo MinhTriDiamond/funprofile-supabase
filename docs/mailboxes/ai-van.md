@@ -1,3 +1,11 @@
+## 2026-12-25 sáng sớm — ĐANG LÀM: sửa vỡ chữ số tiền quà tặng trên điện thoại
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: biên nhận tặng trên điện thoại vỡ chữ "100.000 CAMLY" thành "CAM / LY", logo CAMLY rơi riêng một hàng, tên người tặng/người nhận bị cắt "…"; sửa số tiền luôn một hàng, logo cùng hàng, tên dài xuống hàng hiện đủ
+- Telegram Coordinator: bé xác nhận đã gửi 03:03 ngày 25/12
+- Phạm vi (3 màn hình cùng lỗi): src/components/donations/DonationReceivedCard.tsx (biên nhận), DonationSuccessCard.tsx (thẻ tặng thành công), GiftCelebrationModal.tsx (hộp chúc mừng) + test liên quan. Chỉ giao diện hiển thị số tiền và tên, không đổi dữ liệu giao dịch, không đổi cách tặng quà. Thẻ quà trang chủ (GiftCelebrationCard) hiện số tiền trong câu chữ thường, không bẻ chữ giữa chừng, không thuộc phạm vi này.
+- Nhánh: fix/aivan-gift-amount-wrap (tách từ main mới nhất)
+- Cổng xem trước: bé kiểm tra trên điện thoại thật, duyệt rồi mới gộp, chưa duyệt thì không lên fun.rich
+
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 11:47
