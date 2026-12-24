@@ -118,3 +118,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** màu xanh kim loại đậm/sâu hơn một chút, sang trọng, không nhạt, vẫn đồng nhất vùng chữ + bên dưới, chữ trắng đọc rõ; vùng logo/sen pha lê sát gần hàng chữ Thích/Bình luận/Chia sẻ hơn, thu khoảng trống thừa giữa sen/logo và hàng chữ, cân đối thanh thoát.
 - **Giữ mọi chốt:** Xem thêm vàng sát chữ cuối, không ô trao gửi/không ô chúc, bỏ hoa sen góc dưới, hàng chữ phẳng, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-24 23:58 — BỔ SUNG: xanh chỗ chữ giống xanh lá kim loại phía dưới (PR #297)
+
+- **Nguyên văn Ái Vân:** "chỉnh cho màu xanh chỗ chữ nó giống màu xanh lá kim loại phía dưới là dc".
+- **Áp dụng cùng đợt màu đậm hơn + logo sát hàng chữ trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** màu xanh chỗ chữ lời chúc giống màu xanh lá kim loại phía dưới (vùng logo/sóng ánh sáng) là được — đồng nhất một tông xanh lá kim loại toàn phần dưới thẻ, đậm sâu sang trọng không nhạt, chữ trắng đọc rõ, bố cục giữ nguyên như hình đã ok.
