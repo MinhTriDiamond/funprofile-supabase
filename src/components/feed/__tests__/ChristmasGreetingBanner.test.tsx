@@ -4,22 +4,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const friend = { id: 'friend-1', username: 'banmot', full_name: 'Bạn Một', avatar_url: null };
 const member = { id: 'member-1', username: 'thanhvien', full_name: 'Thành Viên', avatar_url: null };
+const father = { id: 'father-1', username: 'angelfather', full_name: 'Father', avatar_url: null };
+const camly = { id: 'camly-1', username: 'camly_duong', full_name: 'Camly Duong', avatar_url: null };
 
 function queryResult(table: string) {
-  const data =
-    table === 'friendships'
-      ? [{ user_id: 'me', friend_id: 'friend-1' }]
-      : table === 'profiles'
-        ? [friend]
-        : table === 'public_profiles'
-          ? [member]
-          : [];
+  const calls: Array<[string, unknown[]]> = [];
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'or', 'in', 'limit', 'order', 'range']) {
-    builder[method] = () => builder;
+  for (const method of ['select', 'eq', 'or', 'in', 'ilike', 'limit', 'order', 'range']) {
+    builder[method] = (...args: unknown[]) => {
+      calls.push([method, args]);
+      return builder;
+    };
   }
-  builder.then = (resolve: (value: { data: unknown; error: null }) => void) =>
+  builder.then = (resolve: (value: { data: unknown; error: null }) => void) => {
+    const inCall = calls.find(([method]) => method === 'in');
+    const ilikeCall = calls.find(([method]) => method === 'ilike');
+    const data =
+      table === 'friendships'
+        ? [{ user_id: 'me', friend_id: 'friend-1' }]
+        : table === 'profiles'
+          ? [friend]
+          : table === 'public_profiles' && inCall
+            ? [camly, father]
+            : table === 'public_profiles' && ilikeCall
+              ? [camly]
+              : table === 'public_profiles'
+                ? [member]
+                : [];
     resolve({ data, error: null });
+  };
   return builder;
 }
 
@@ -58,6 +71,8 @@ import {
   collectAllChristmasPages,
   filterChristmasGiftPeople,
   isChristmasGreetingWindow,
+  mergeChristmasGiftPeople,
+  pickChristmasPinnedPeople,
   sortChristmasGiftPeople,
 } from '../ChristmasGreetingBanner';
 
@@ -138,6 +153,50 @@ describe('Christmas greeting window', () => {
     expect(filterChristmasGiftPeople(sorted, 'bạn 34').length).toBeGreaterThan(0);
   });
 
+  it('pins Father then Camly Duong first, without duplicates', () => {
+    const pinned = pickChristmasPinnedPeople([
+      camly,
+      { id: 'x', username: 'camlyduongfake', full_name: 'Camly Duongg', avatar_url: null },
+      father,
+      { id: 'y', username: 'father', full_name: 'Father', avatar_url: null },
+    ]);
+    expect(pinned.map((person) => person.username)).toEqual(['angelfather', 'camly_duong']);
+    // Camly khớp đúng tên hiển thị khi username khác, nhưng mơ hồ thì không ghim.
+    expect(
+      pickChristmasPinnedPeople([
+        { id: 'c1', username: 'becamly', full_name: 'Camly Dương', avatar_url: null },
+      ]).map((person) => person.username),
+    ).toEqual(['becamly']);
+    expect(
+      pickChristmasPinnedPeople([
+        { id: 'c1', username: 'becamly', full_name: 'Camly Duong', avatar_url: null },
+        { id: 'c2', username: 'camly2', full_name: 'Camly Duong', avatar_url: null },
+      ]),
+    ).toEqual([]);
+    // Ghim lên đầu kể cả khi không phải bạn bè; là bạn bè thì không trùng hai lần.
+    const friends = sortChristmasGiftPeople([
+      { ...friend, total_received_usd: 9999 },
+      { ...camly, total_received_usd: 1 },
+    ]);
+    expect(mergeChristmasGiftPeople(pinned, friends).map((person) => person.username)).toEqual([
+      'angelfather',
+      'camly_duong',
+      'banmot',
+    ]);
+    expect(mergeChristmasGiftPeople(pinned, [friend]).map((person) => person.username)).toEqual([
+      'angelfather',
+      'camly_duong',
+      'banmot',
+    ]);
+    // Tìm kiếm lọc cả hai người ghim.
+    expect(filterChristmasGiftPeople(pinned, 'camly').map((person) => person.username)).toEqual([
+      'camly_duong',
+    ]);
+    expect(filterChristmasGiftPeople(pinned, 'father').map((person) => person.username)).toEqual([
+      'angelfather',
+    ]);
+  });
+
   it('filters people by name or username', () => {
     expect(filterChristmasGiftPeople([friend, member], 'bạn')).toEqual([friend]);
     expect(filterChristmasGiftPeople([friend, member], 'thanhvien')).toEqual([member]);
@@ -155,6 +214,16 @@ describe('ChristmasGreetingBanner', () => {
     fireEvent.click(giftButton);
     expect(await screen.findByText('Bạn Một')).toBeTruthy();
     expect(screen.getByText('Bạn bè (1)')).toBeTruthy();
+    // Father và Camly Duong ghim mặc định lên đầu, đúng thứ tự, chỉ hiện tên.
+    expect(screen.getByText('Mặc định')).toBeTruthy();
+    const rows = screen.getAllByRole('button', { name: /^Tặng quà cho / });
+    expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
+      'Tặng quà cho Father',
+      'Tặng quà cho Camly Duong',
+      'Tặng quà cho Bạn Một',
+    ]);
+    expect(screen.queryByText('@angelfather')).toBeNull();
+    expect(screen.queryByText('@camly_duong')).toBeNull();
     // Chỉ hiện ảnh đại diện + tên: không số tiền, không @username bên cạnh.
     expect(screen.queryByText('Tổng nhận')).toBeNull();
     expect(screen.queryByText(/\$1,234/)).toBeNull();
@@ -174,6 +243,13 @@ describe('ChristmasGreetingBanner', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tặng quà cho Bạn Một' }));
     expect(await screen.findByText('Hộp tặng quà cho @banmot')).toBeTruthy();
+  });
+
+  it('opens the gift dialog for pinned Father and Camly Duong', async () => {
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Trao quà yêu thương đến bạn bè' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tặng quà cho Camly Duong' }));
+    expect(await screen.findByText('Hộp tặng quà cho @camly_duong')).toBeTruthy();
   });
 
   it('hides after pressing X and remembers it for this sign-in', async () => {

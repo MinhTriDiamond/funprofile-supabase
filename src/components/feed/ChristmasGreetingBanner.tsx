@@ -90,6 +90,65 @@ export function filterChristmasGiftPeople(people: ChristmasGiftPerson[], query: 
   );
 }
 
+/**
+ * Hai tài khoản ghim mặc định lên đầu danh sách tặng quà theo ý bé Ái Vân:
+ * 1) Father, 2) Camly Duong.
+ * Father theo tham chiếu sẵn có trong mã nguồn hệ thống
+ * (FATHER_USERNAMES gồm angelfather/father, is_father là angelfather);
+ * Camly Duong theo thẻ tên @Camly_Duong trong lời nhắn tặng quà thật,
+ * đối chiếu thêm tên hiển thị khớp đúng trong public_profiles lúc chạy.
+ * Không đoán id, không chọn tài khoản gần giống khi không khớp đúng.
+ */
+export const CHRISTMAS_FATHER_USERNAMES = ['angelfather', 'father'];
+export const CHRISTMAS_CAMLY_USERNAMES = ['camly_duong'];
+
+function normalizeChristmasName(value: string | null | undefined): string {
+  return (value ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Chọn đúng Father rồi Camly Duong từ ứng viên lấy từ dữ liệu thật. */
+export function pickChristmasPinnedPeople(candidates: ChristmasGiftPerson[]): ChristmasGiftPerson[] {
+  const valid = candidates.filter(
+    (person) => typeof person.username === 'string' && person.username.length > 0,
+  );
+  const byUsername = (usernames: string[]) => {
+    for (const username of usernames) {
+      const found = valid.find((person) => person.username.toLowerCase() === username);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const father = byUsername(CHRISTMAS_FATHER_USERNAMES);
+  let camly = byUsername(CHRISTMAS_CAMLY_USERNAMES);
+  if (!camly) {
+    const exactName = valid.filter(
+      (person) => normalizeChristmasName(person.full_name) === 'camly duong',
+    );
+    // Chỉ ghim khi khớp đúng tên và không mơ hồ giữa nhiều tài khoản.
+    if (exactName.length === 1) camly = exactName[0];
+  }
+  const pinned: ChristmasGiftPerson[] = [];
+  for (const person of [father, camly]) {
+    if (person && !pinned.some((other) => other.id === person.id)) pinned.push(person);
+  }
+  return pinned;
+}
+
+/** Ghim Father + Camly Duong lên đầu, bạn bè còn lại giữ thứ tự xếp hạng ngầm, không trùng. */
+export function mergeChristmasGiftPeople(
+  pinned: ChristmasGiftPerson[],
+  friends: ChristmasGiftPerson[],
+): ChristmasGiftPerson[] {
+  const pinnedIds = new Set(pinned.map((person) => person.id));
+  return [...pinned, ...friends.filter((friend) => !pinnedIds.has(friend.id))];
+}
+
 class ChristmasGiftDialogBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
 
@@ -152,6 +211,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [friendListOpen, setFriendListOpen] = useState(false);
   const [friends, setFriends] = useState<ChristmasGiftPerson[]>([]);
+  const [pinnedPeople, setPinnedPeople] = useState<ChristmasGiftPerson[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
   const [friendsError, setFriendsError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -370,6 +430,34 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     setFriendsError(false);
     (async () => {
       try {
+        // Father + Camly Duong ghim mặc định lên đầu, lấy từ public_profiles
+        // theo username đã xác minh và tên hiển thị khớp đúng, kể cả khi
+        // họ không nằm trong danh sách bạn bè của người dùng.
+        try {
+          const pinnedCandidates: ChristmasGiftPerson[] = [];
+          const { data: byUsernameData } = await supabase
+            .from('public_profiles')
+            .select('id, username, full_name, avatar_url')
+            .in('username', [...CHRISTMAS_FATHER_USERNAMES, ...CHRISTMAS_CAMLY_USERNAMES]);
+          pinnedCandidates.push(...(byUsernameData ?? []));
+          const { data: byNameData } = await supabase
+            .from('public_profiles')
+            .select('id, username, full_name, avatar_url')
+            .ilike('full_name', '%camly%duong%')
+            .limit(20);
+          pinnedCandidates.push(...(byNameData ?? []));
+          if (!cancelled) {
+            setPinnedPeople(
+              pickChristmasPinnedPeople(pinnedCandidates).filter(
+                (person) => person.id !== currentUserId,
+              ),
+            );
+          }
+        } catch (pinnedError) {
+          // Không lấy được hai người ghim thì danh sách bạn bè vẫn hiện.
+          console.error('[ChristmasGreetingBanner] Error fetching pinned people:', pinnedError);
+          if (!cancelled) setPinnedPeople([]);
+        }
         // Lấy TOÀN BỘ bạn bè: truy vấn theo từng trang 1.000 dòng cho tới hết,
         // không để giới hạn mặc định cắt bớt danh sách.
         const friendships = await collectAllChristmasPages(async (from, to) => {
@@ -492,13 +580,15 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
           setMembers([]);
         } else {
           const friendIds = new Set(friends.map((f) => f.id));
+          const pinnedIds = new Set(pinnedPeople.map((f) => f.id));
           setMembers(
             (data ?? []).filter(
               (p): p is ChristmasGiftPerson =>
                 typeof p.username === 'string' &&
                 p.username.length > 0 &&
                 p.id !== currentUserId &&
-                !friendIds.has(p.id),
+                !friendIds.has(p.id) &&
+                !pinnedIds.has(p.id),
             ),
           );
         }
@@ -509,12 +599,19 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, friendListOpen, currentUserId, friends]);
+  }, [debouncedSearch, friendListOpen, currentUserId, friends, pinnedPeople]);
 
-  const filteredFriends = useMemo(
-    () => filterChristmasGiftPeople(friends, debouncedSearch),
-    [friends, debouncedSearch],
+  const filteredPinned = useMemo(
+    () => filterChristmasGiftPeople(pinnedPeople, debouncedSearch),
+    [pinnedPeople, debouncedSearch],
   );
+  const filteredFriends = useMemo(() => {
+    const pinnedIds = new Set(pinnedPeople.map((person) => person.id));
+    return filterChristmasGiftPeople(
+      friends.filter((friend) => !pinnedIds.has(friend.id)),
+      debouncedSearch,
+    );
+  }, [friends, pinnedPeople, debouncedSearch]);
 
   const selectPerson = (person: ChristmasGiftPerson) => {
     setSelectedPerson(person);
@@ -750,6 +847,18 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
             className="christmas-friend-scroll h-[52dvh] min-h-0 flex-1 touch-pan-y overflow-y-scroll overscroll-contain"
           >
             <div className="p-3">
+              {!friendsLoading && filteredPinned.length > 0 && (
+                <>
+                  <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Mặc định
+                  </p>
+                  <div className="space-y-1 pb-2">
+                    {filteredPinned.map((person) => (
+                      <PersonRow key={person.id} person={person} onSelect={selectPerson} />
+                    ))}
+                  </div>
+                </>
+              )}
               <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Bạn bè ({friends.length})
               </p>
