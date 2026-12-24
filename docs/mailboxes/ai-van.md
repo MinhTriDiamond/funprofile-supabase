@@ -1,3 +1,11 @@
+## 2026-12-24 22:44 — SỬA tương phản chữ hàng phẳng Gift Card preview d9c0f110 (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kết quả kiểm tra trình duyệt preview d9c0f110:** đạt hàng Thích/Bình luận/Chia sẻ phẳng không nút, lời chúc full bề ngang "Xem thêm" vàng ngang dòng, ô trao gửi rộng bỏ viền tròn, mọi phần giữ nguyên. Điểm trừ duy nhất: chữ trắng "Bình luận" ở giữa nằm trên sóng ánh sáng vàng-xanh sáng nên hơi mờ, nhất là thẻ hẹp trang cá nhân.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test nếu cần):** chữ + biểu tượng hàng phẳng đọc rõ trên mọi nền sóng sáng (bóng chữ đậm hơn và/hoặc nền mờ rất nhẹ sau chữ, vẫn dạng phẳng không thành nút/viên), cả 3 mục cân đối.
+- **Giữ nguyên mọi điểm đã đạt/chốt:** nền hoà quyện liền mạch, vùng trên thoáng hộp quà trọn, đồng CAMLY/Bitcoin bay nhẹ, ô chúc kem "Xem thêm" vàng ngang dòng, ô trao gửi rộng bỏ viền tròn, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải trọn, hàng phản ứng trên hàng phẳng, thời gian/Xem giao dịch sát dưới, dữ liệu thật không hardcode, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
 ## 2026-12-24 22:38 — BỔ SUNG: lời chúc full bề ngang, "Xem thêm" vàng, ô trao gửi rộng bỏ viền tròn (PR #297)
 
 - **Nguyên văn Ái Vân** kèm ảnh `image-c456e247.png`: "và chỗ nội dung, chữ full hết, và cuối dòng tầm hơn 1 nửa hàng chữ là cõ chữ xem thêm và chữ xem thêm màu vàng cho dễ nhìn, ô trao gửi... cho rộng ra thêm, và có thể bỏ luôn viền tròn ạ, chỉnh cho ảnh thanh thoát tự nhiên".
