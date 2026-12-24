@@ -196,3 +196,16 @@
 
 - **Nguyên văn Ái Vân** kèm ảnh `image-12a5ebdf.png`: "và đoạn này ko thấy ngăn cách ô, chỉnh cho tự nhiên như 1 luôn ạ".
 - **Áp dụng cùng đợt khúc trên như hình mới trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** đoạn chuyển từ khúc trên xuống dòng trao gửi/lời chúc không thấy ngăn cách ô/mép ngang, chỉnh tự nhiên như một hình duy nhất liền mạch.
+
+## 2026-12-25 02:11 — Sửa dấu cắt ngang Gift Card (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân** kèm ảnh `image-e8954e9f.png`: "vẫn còn dấu cắt ngang nè muse". Trong ảnh: mép dưới khúc trên lâu đài cắt ngang rõ thành đường ngang, dưới là mảng xanh đậm vùng trao gửi/lời chúc.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** xoá hẳn dấu cắt ngang tận gốc — khúc trên tan hoà quyện dài mềm xuống xanh lá kim loại vùng lời chúc, không mép/đường ngang, tự nhiên như một hình duy nhất, dòng trao gửi và lời chúc chữ trắng đọc rõ.
+- **Giữ mọi chốt:** khúc trên như hình `image-e2ad0f1f.png` (hoa trắng góc, lâu đài tim pha lê, cầu vồng, hộp quà hào quang), dải logo dưới mặc định dải màu vàng, vùng lời chúc xanh lá kim loại sang trọng đơn giản không hình vàng sau chữ không thấy ô, Xem thêm vàng sát chữ cuối mũi tên ▼/▲ thật, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải sát hàng chữ Bình luận, hàng chữ phẳng Thích/Bình luận/Chia sẻ, đồng bay nhẹ không chạm chữ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-25 02:11 — BỔ SUNG: chữ chúc mừng không in đậm (PR #297)
+
+- **Nguyên văn Ái Vân:** "chữ chúc mừng ko in đậm nhé".
+- **Áp dụng cùng đợt sửa dấu cắt ngang trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chữ lời chúc mừng không in đậm, chữ thường nhẹ nhàng đọc rõ (cả rút gọn, mở rộng và lời chúc ngắn; phép đo dòng cuối theo đúng độ đậm thường).
