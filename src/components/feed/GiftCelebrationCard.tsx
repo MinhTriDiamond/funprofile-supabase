@@ -457,36 +457,23 @@ const GiftCelebrationCardComponent = ({
         </div>
       </div>
 
-      {/* Middle zone: blessing message on one seamless emerald gradient
-          continuing the scene above and below, as in the mẫu; height
-          follows the real text */}
+      {/* Middle zone: blessing message with NO frame/box (Ái Vân 14:09) —
+          the words sit directly on one seamless emerald gradient
+          continuing the scene above and below, cream text with a soft
+          shadow so it stays readable at every width; height follows
+          the real text */}
       {post.gift_message ? (
-        <div className="bg-[linear-gradient(180deg,#0a7a3f_0%,#2f9e5f_16%,#7cc98c_52%,#2f9e5f_86%,#0a7a3f_100%)] px-[clamp(10px,2cqw,24px)] pt-[clamp(6px,0.9cqw,12px)]">
-          <div className="rounded-[26px] border border-amber-400/70 bg-[#fffdf2] px-[clamp(14px,2.4cqw,28px)] py-[clamp(9px,1.4cqw,16px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(6,95,70,0.14)]">
-            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[clamp(14.5px,1.8cqw,21px)] leading-[1.45] text-emerald-950' : 'text-[clamp(14.5px,1.8cqw,21px)] leading-[1.45] text-emerald-950 line-clamp-3'} />
-            {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-1.5 text-[clamp(14px,1.7cqw,20px)] font-extrabold text-emerald-900 hover:underline">
-                {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
-              </button>
-            )}
-          </div>
+        <div className="bg-[radial-gradient(ellipse_at_center,rgba(220,252,231,0.32)_0%,transparent_62%),linear-gradient(180deg,#0a7a3f_0%,#1d9e57_22%,#35b06a_52%,#1d9e57_82%,#0a7a3f_100%)] px-[clamp(16px,3.4cqw,40px)] py-[clamp(8px,1.3cqw,16px)]">
+          <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[clamp(14.5px,1.85cqw,22px)] font-medium leading-[1.5] text-amber-50 [text-shadow:0_1px_6px_rgba(2,44,34,0.75),0_0_14px_rgba(2,44,34,0.45)]' : 'text-[clamp(14.5px,1.85cqw,22px)] font-medium leading-[1.5] text-amber-50 [text-shadow:0_1px_6px_rgba(2,44,34,0.75),0_0_14px_rgba(2,44,34,0.45)] line-clamp-3'} />
+          {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
+            <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-1.5 text-[clamp(14px,1.75cqw,21px)] font-extrabold text-amber-200 [text-shadow:0_1px_6px_rgba(2,44,34,0.8)] hover:underline">
+              {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
+            </button>
+          )}
         </div>
       ) : (
-        <div aria-hidden className="h-2 bg-[linear-gradient(180deg,#0a7a3f,#2f9e5f)]" />
+        <div aria-hidden className="h-2 bg-[linear-gradient(180deg,#0a7a3f,#1d9e57)]" />
       )}
-
-      {/* Reactions summary: real function kept, compact on the same
-          seamless emerald gradient right under the message box */}
-      <div className="bg-[linear-gradient(180deg,#2f9e5f_0%,#0a7a3f_100%)] px-[clamp(12px,2.4cqw,28px)] [&>div]:py-1 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white/90 [&_.ring-card]:ring-emerald-700/60">
-        <ReactionSummary
-          postId={post.id}
-          reactions={reactionCounts}
-          totalCount={likeCount}
-          commentCount={commentCount}
-          shareCount={shareCount}
-          onCommentClick={openComments}
-        />
-      </div>
 
       {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions.
           Same rule as the top zone: the 1400x350 plate renders at natural
@@ -564,6 +551,20 @@ const GiftCelebrationCardComponent = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Reactions summary below the Thích/Bình luận/Chia sẻ row, like
+          count under the Thích button on the left (Ái Vân 14:09); real
+          function and counts kept, compact on the card's emerald water */}
+      <div className="bg-[linear-gradient(180deg,#12b5a5_0%,#0a7a3f_100%)] px-[clamp(16px,3cqw,36px)] [&>div]:py-1 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white/90 [&_.ring-card]:ring-emerald-700/60">
+        <ReactionSummary
+          postId={post.id}
+          reactions={reactionCounts}
+          totalCount={likeCount}
+          commentCount={commentCount}
+          shareCount={shareCount}
+          onCommentClick={openComments}
+        />
       </div>
 
       {/* Comments */}
