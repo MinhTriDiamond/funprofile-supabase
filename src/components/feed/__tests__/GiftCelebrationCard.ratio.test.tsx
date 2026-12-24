@@ -75,7 +75,10 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // under soft masks into that gradient, so no horizontal line, band
   // or box edge separates the zones. Banner and cream blessing pill
   // float on the seamless scene as in the mau.
-  expect(container.innerHTML).toContain('inset-x-[3.2%]');
+  // Banner wider, round border removed (Ai Van 22:38): no pill
+  // radius, no gold border, edges fade into the seamless scene.
+  expect(container.innerHTML).toContain('inset-x-[0.8%]');
+  expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
   expect(container.innerHTML).toContain('#8fd0f7_0%');
   expect(container.innerHTML).toContain('#0ea5a0_100%');
   expect(container.innerHTML).not.toContain('#35a866');
@@ -87,12 +90,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
   expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');
-  // Action buttons short (about half the old height) but never so
-  // thin that the Thich label/icon clips away (preview 752f5f04):
-  // 30-38px pills, inner ReactionButton min-height reset.
-  expect(container.innerHTML).toContain('h-[clamp(30px,2.7cqw,38px)]');
-  expect(container.innerHTML).not.toContain('h-[clamp(20px,1.9cqw,26px)]');
+  // Flat action row, no buttons at all (Ai Van 22:36): plain
+  // icon + text on the card background, no cream pill, inner
+  // ReactionButton min-height reset so Thich stays visible.
+  expect(container.innerHTML).toContain('h-[clamp(36px,3.2cqw,44px)]');
+  expect(container.innerHTML).toContain('bg-transparent');
+  expect(container.innerHTML).not.toContain('h-[clamp(30px,2.7cqw,38px)]');
   expect(container.innerHTML).toContain('[&>div>button]:min-h-0');
+  // Xem them yellow-gold at the end of the last line (Ai Van 22:38).
+  expect(container.innerHTML).toContain('text-amber-600');
   // Xem them shares the last line without covering its final
   // characters: a floated spacer reserves its width on that line.
   expect(container.innerHTML).toContain('shape-outside:polygon(0_66%,100%_66%,100%_100%,0_100%)');
