@@ -209,3 +209,11 @@
 
 - **Nguyên văn Ái Vân:** "chữ chúc mừng ko in đậm nhé".
 - **Áp dụng cùng đợt sửa dấu cắt ngang trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chữ lời chúc mừng không in đậm, chữ thường nhẹ nhàng đọc rõ (cả rút gọn, mở rộng và lời chúc ngắn; phép đo dòng cuối theo đúng độ đậm thường).
+
+## 2026-12-25 02:39 — Chỉnh màu Gift Card tự nhiên hài hoà, sáng sang trọng (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "chỉnh lại cho hình nhìn tự nhiên hơn nha muse, hiện tại nhìn vào màu xanh đậm ngay giữa nhìn ko đẹp lắm, muse chỉnh để màu săc hài hoà nha, sáng tự nhiên và sang trọng".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** bỏ mảng xanh đậm nặng ở giữa vùng lời chúc; màu sắc hài hoà toàn thẻ, sáng tự nhiên và sang trọng — xanh lá kim loại sáng vừa phải hoà với khúc trên lâu đài và dải vàng dưới, một hình liền mạch không ô/không cắt ngang, chữ trắng (chữ chúc không in đậm) đọc rõ kể cả mở Xem thêm.
+- **Giữ mọi chốt:** khúc trên như hình `image-e2ad0f1f.png`, dải logo dưới mặc định dải màu vàng, vùng lời chúc không hình vàng sau chữ, Xem thêm vàng sát chữ cuối mũi tên ▼/▲ thật, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải sát hàng chữ Bình luận, hàng chữ phẳng Thích/Bình luận/Chia sẻ, đồng bay nhẹ không chạm chữ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
