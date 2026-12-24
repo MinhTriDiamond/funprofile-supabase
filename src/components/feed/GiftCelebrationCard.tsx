@@ -377,8 +377,11 @@ const GiftCelebrationCardComponent = ({
             empty strip above or below it */}
         <div aria-hidden className="absolute inset-x-0 bottom-0 top-[16.5cqw] bg-[linear-gradient(180deg,rgba(168,230,221,0.18)_0%,rgba(64,184,150,0.55)_42%,rgba(10,122,63,0.96)_100%)]" />
         {/* Gold ribbons peeking from both banner ends, as in the mẫu */}
-        <div aria-hidden className="absolute bottom-[1.35cqw] left-[1.1%] z-[5] h-[1.5cqw] min-h-[7px] w-[5cqw] min-w-[18px] -rotate-[7deg] rounded-[999px] bg-[linear-gradient(90deg,#f59e0b_0%,#fde68a_55%,#fff7cc_100%)] opacity-90 shadow-[0_1px_5px_rgba(180,120,20,0.45)]" />
-        <div aria-hidden className="absolute bottom-[1.35cqw] right-[1.1%] z-[5] h-[1.5cqw] min-h-[7px] w-[5cqw] min-w-[18px] rotate-[7deg] rounded-[999px] bg-[linear-gradient(270deg,#f59e0b_0%,#fde68a_55%,#fff7cc_100%)] opacity-90 shadow-[0_1px_5px_rgba(180,120,20,0.45)]" />
+        {/* Ribbon tails tucked fully inside the banner's horizontal extent
+            (banner inset-x 3.2%) and mostly under it, so no gold tab
+            pokes out past the emerald band or the card edge */}
+        <div aria-hidden className="absolute bottom-[0.15cqw] left-[4.2%] z-[5] h-[1.1cqw] min-h-[6px] w-[3.6cqw] min-w-[14px] -rotate-[7deg] rounded-[999px] bg-[linear-gradient(90deg,#f59e0b_0%,#fde68a_55%,#fff7cc_100%)] opacity-90 shadow-[0_1px_5px_rgba(180,120,20,0.45)]" />
+        <div aria-hidden className="absolute bottom-[0.15cqw] right-[4.2%] z-[5] h-[1.1cqw] min-h-[6px] w-[3.6cqw] min-w-[14px] rotate-[7deg] rounded-[999px] bg-[linear-gradient(270deg,#f59e0b_0%,#fde68a_55%,#fff7cc_100%)] opacity-90 shadow-[0_1px_5px_rgba(180,120,20,0.45)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -463,15 +466,21 @@ const GiftCelebrationCardComponent = ({
           hard divider band; compact padding, height follows the
           real text */}
       {post.gift_message ? (
-        <div className="bg-[radial-gradient(ellipse_70%_90%_at_50%_0%,rgba(254,240,138,0.22)_0%,transparent_58%),linear-gradient(180deg,#0d8a4c_0%,#3cb371_38%,#a8e0b8_100%)] px-[clamp(12px,2.6cqw,32px)] py-[clamp(6px,0.9cqw,10px)]">
+        <div className="bg-[radial-gradient(ellipse_70%_90%_at_50%_0%,rgba(254,240,138,0.22)_0%,transparent_58%),linear-gradient(180deg,#0d8a4c_0%,#3cb371_38%,#a8e0b8_100%)] px-[clamp(12px,2.6cqw,32px)] pb-[clamp(4px,0.55cqw,7px)] pt-[clamp(6px,0.9cqw,10px)]">
           {/* Light cream pill like mau 048 (Ai Van 21:04): thin gold
               border, dark readable text, bold Xem them, compact
               padding so short messages shrink with no spare space
               under Xem them */}
-          <div className="rounded-[clamp(18px,3cqw,34px)] border border-amber-300/80 bg-[linear-gradient(180deg,#fffdf4_0%,#fef6d8_100%)] px-[clamp(14px,2.6cqw,30px)] py-[clamp(8px,1.1cqw,14px)] shadow-[0_2px_10px_rgba(4,61,30,0.18)]">
-            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[clamp(14px,1.7cqw,20px)] font-medium leading-[1.45] text-emerald-950' : 'text-[clamp(14px,1.7cqw,20px)] font-medium leading-[1.45] text-emerald-950 line-clamp-3'} />
+          <div className="rounded-[clamp(18px,3cqw,34px)] border border-amber-300/80 bg-[linear-gradient(180deg,#fffdf4_0%,#fef6d8_100%)] px-[clamp(14px,2.6cqw,30px)] pb-[clamp(6px,0.8cqw,10px)] pt-[clamp(8px,1.1cqw,14px)] shadow-[0_2px_10px_rgba(4,61,30,0.18)]">
+            {/* Collapsed preview flattens paragraph breaks into spaces:
+                with pre-wrap, a blank paragraph line could become the
+                third clamped line and leave the ellipsis alone on its
+                own row (profile, preview ea502ce4). Flattened, the
+                ellipsis always ends a text line as in the mau. The
+                expanded message keeps its original line structure */}
+            <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(14px,1.7cqw,20px)] font-semibold leading-[1.45] text-emerald-950' : 'text-[clamp(14px,1.7cqw,20px)] font-semibold leading-[1.45] text-emerald-950 line-clamp-3'} />
             {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-1 text-[clamp(14px,1.65cqw,20px)] font-extrabold text-emerald-800 hover:underline">
+              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-0.5 text-[clamp(14px,1.65cqw,20px)] font-extrabold text-emerald-800 hover:underline">
                 {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
               </button>
             )}
@@ -492,10 +501,13 @@ const GiftCelebrationCardComponent = ({
           the reaction row under the Thích button on normal/narrow
           cards (preview 6a4f2b66); the zone now grows with its real
           content and the plate keeps its natural ratio at the bottom */}
-      <div className="relative overflow-hidden bg-[linear-gradient(180deg,#a8e0b8_0%,#2fae62_20%,#0a8a4c_48%,#0e9d8a_82%,#12b5a5_100%)]">
+      <div className="relative overflow-hidden bg-[linear-gradient(180deg,#a8e0b8_0%,#7fd6a4_12%,#2fae62_30%,#0a8a4c_55%,#0e9d8a_84%,#12b5a5_100%)]">
         {/* Plate anchored to the bottom so the white lotus corners and
             water stay in frame; only outer emerald edges crop */}
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none" />
+        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_22%)]" />
+        {/* Soft wash over the plate's top edge so the pale green above
+            melts into the emerald logo zone with no horizontal line */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[34%] bg-[linear-gradient(180deg,#a8e0b8_0%,rgba(168,224,184,0.55)_45%,transparent_100%)]" />
         {/* Enlarged crystal-lotus cluster glowing behind the logo row */}
         <svg aria-hidden viewBox="0 0 460 150" className="pointer-events-none absolute left-1/2 top-[2%] w-[min(54cqw,400px)] -translate-x-1/2 opacity-95 drop-shadow-[0_0_14px_rgba(253,224,71,0.75)]">
           <ellipse cx="230" cy="118" rx="205" ry="26" fill="rgba(253,224,71,0.35)" />
