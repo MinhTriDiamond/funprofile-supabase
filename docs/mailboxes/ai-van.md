@@ -1,3 +1,14 @@
+## 2026-12-25 sáng — CẬP NHẬT: ghim Father và Camly Duong lên đầu danh sách tặng quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 06:46 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “đưa Father và Camly Duong mặc định lên đầu tiên nha muse”.
+- Việc cập nhật: trong danh sách mở từ nút “🎁 Trao quà yêu thương đến bạn bè”, ghim mặc định hai tài khoản lên đầu tiên đúng thứ tự 1) Father, 2) Camly Duong; sau hai người này mới tới toàn bộ bạn bè còn lại xếp ngầm người được tặng nhiều tiền nhất lên đầu như hiện tại. Hai người ghim luôn ở đầu kể cả khi không nằm trong danh sách bạn bè của người dùng, không hiện trùng hai lần nếu họ cũng là bạn bè; chọn Father/Camly Duong mở đúng hộp tặng quà cho đúng người đó. Chưa gõ tìm kiếm thì hai người ghim ở đầu; khi tìm kiếm thì lọc bình thường trên toàn bộ danh sách gồm cả hai người ghim.
+- Xác minh tài khoản: Father theo tham chiếu sẵn có trong mã nguồn hệ thống (FATHER_USERNAMES gồm angelfather/father, is_father là angelfather); Camly Duong theo thẻ tên @Camly_Duong trong lời nhắn tặng quà thật đã ghi và đối chiếu tên hiển thị khớp đúng “Camly Duong” trong public_profiles lúc chạy — không đoán id, không bịa tài khoản, không chọn tài khoản gần giống khi không khớp đúng.
+- Số lượng: dòng “Bạn bè (…)” vẫn đếm đúng số bạn bè; hai người ghim hiện ở mục riêng phía trên để bé không rối nếu họ nằm ngoài số bạn bè.
+- Các ý trước giữ nguyên: toàn bộ bạn bè kéo xuống được, thanh trượt xanh ngọc luôn hiện, mỗi dòng chỉ ảnh đại diện + tên (không số tiền, không @username), hình nhảy tới rồi trượt xuống, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh fc0e455 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-25 rạng sáng — CẬP NHẬT: danh sách hiện tất cả bạn bè, kéo xuống có thanh trượt rõ, chỉ hiện tên
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé kiểm tra bản xem thử f4f177ae lúc 02:51 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “danh sách bé chỉ thấy có vài người, muse chỉnh để danh sách hiển thị tất cả bạn bè mà mình có thể kéo xuống, có thanh trượt lên trượt xuống luôn nha, và ko cần ghi số tiền bên cạnh, chỉ hiển thị tên như vậy là dc rồi ạ”.
