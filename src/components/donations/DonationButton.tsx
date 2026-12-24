@@ -74,8 +74,10 @@ export const DonationButton = ({
 }: DonationButtonProps) => {
   const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const openDialog = useCallback(() => {
     preloadGiftStack();
+    setHasOpened(true);
     setIsDialogOpen(true);
   }, []);
   const preloadProps = {
@@ -93,7 +95,7 @@ export const DonationButton = ({
     avatarUrl: recipientAvatarUrl,
   };
 
-  const dialog = isDialogOpen ? (
+  const dialog = hasOpened ? (
     <DonationDialogBoundary>
       <Suspense fallback={null}>
         <OptionalWeb3Provider

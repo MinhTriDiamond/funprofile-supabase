@@ -1,3 +1,43 @@
+## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 11:47
+- Phạm vi: UnifiedGiftSendDialog, usePendingDonationRecovery, pendingDonation
+- Nội dung: lưu ý định tặng (người nhận, số tiền, token, ví gửi, thời gian, nguyên văn lời nhắn biết ơn + thần chú) trước khi ký ví; hash về thì gắn vào intent và ghi nhận; tab bị giết khi ký thì recovery quét Transfer on-chain tìm hash rồi ghi bù kèm nội dung biết ơn; retry ghi nhận nhiều lần, giữ pending/intent đến khi thành công
+- Ghi bù: 3 giao dịch CAMLY của duyenle (5.000 / 9.000 / 5.000) kèm nội dung biết ơn
+- Nhánh: fix/aivan-gift-record-recovery
+
+## 2026-12-23 tối — KẾT QUẢ: chữ trang cá nhân điện thoại đầy đủ, các ô đồng đều ĐÃ LÊN THẬT
+- PR #293 gộp 5bda1f6, bé duyệt bản xem trước 500182a0 và bảo đưa lên thật
+- Chỉ sửa giao diện điện thoại, giao diện máy tính giữ nguyên: chữ trang cá nhân hiện đầy đủ, tên danh hiệu xuống dòng căn giữa không chồng chéo
+- Honor Board: các ô hình viên thuốc bằng nhau, chữ rõ không xuống dòng, các số bằng nhau
+- 4 ô bên dưới xếp 4 dòng nhỏ gọn bằng nhau như nút Thêm bạn bè, icon và chữ sát nhau
+- Ô liên kết đưa tay vào bấm chọn thì phóng to hơn để dễ bấm
+- Nhánh còn lại nhờ bé Trí xóa: fix/aivan-profile-text-full, docs/aivan-textfull-result
+
+## 2026-12-23 chiều — ĐANG LÀM: chữ trang cá nhân to rõ đầy đủ
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 17:11
+- Phạm vi: MyBadgesSection, CoverHonorBoard, ProfileHeader
+- Nhánh: fix/aivan-profile-text-full
+
+## 2026-12-23 chiều — ĐANG LÀM: MetaMask không thấy nút xác nhận
+- Ai: bé Ái Vân (Muse làm giúp), bé bảo làm rồi đưa lên thật luôn
+- Telegram Coordinator: bé xác nhận đã gửi 16:28
+- Phạm vi: src/hooks/useSendToken.ts
+- Nhánh: fix/aivan-metamask-confirm-button
+
+## 2026-12-23 chiều — KẾT QUẢ: tặng quà đến ví xác nhận ĐÃ LÊN THẬT
+- PR #290 gộp 161c0bc, bé xác nhận đến ví được
+- Nhánh còn lại nhờ bé Trí xóa: fix/aivan-gift-wallet-confirm
+
+## 2026-12-23 chiều — ĐANG LÀM: sửa tặng quà không đến ví xác nhận
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: bấm tặng quà đi đến ví xác nhận trước
+- Telegram Coordinator: bé xác nhận đã gửi 16:12
+- Phạm vi: ConditionalWeb3Provider, DonationButton, GiftNavButton
+- Nhánh: fix/aivan-gift-wallet-confirm
+- Cổng xem trước: bé kiểm tra, duyệt rồi mới gộp
+
 ## 2026-12-23 sáng — KẾT QUẢ: mẫu lời chúc tặng quà sâu sắc hơn ĐÃ LÊN THẬT
 - PR #284 gộp 808e290, bé duyệt bản xem trước 9909d1a8
 - 5 mẫu mở đầu gửi món quà của Cha Vũ Trụ và Angel Camly, kết câu biết ơn gieo hạt giống + 8 thần chú có ký hiệu

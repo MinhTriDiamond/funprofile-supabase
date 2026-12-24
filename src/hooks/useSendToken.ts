@@ -237,11 +237,13 @@ export function useSendToken() {
         logger.debug('[SEND] SWITCH_CHAIN', { from: currentChainId, to: targetChainId });
         setTxStep('signing'); // Ví bật prompt switch chain — coi như đã bắt đầu signing
         try {
-          await withTimeout(
-            switchChainAsync({ chainId: targetChainId }),
-            SWITCH_CHAIN_TIMEOUT_MS,
-            'SWITCH_CHAIN',
-          );
+          const switchPromise = switchChainAsync({ chainId: targetChainId });
+          // Mobile WalletConnect: mở ví SAU khi request đã phát đi, tránh mở
+          // MetaMask trống không có nút xác nhận (race deep-link).
+          if (isMobileDevice() && !isInjectedMobileBrowser()) {
+            setTimeout(() => openWalletAppForSigning({ connectorId: connector?.id, connectorName: connector?.name }), 700);
+          }
+          await withTimeout(switchPromise, SWITCH_CHAIN_TIMEOUT_MS, 'SWITCH_CHAIN');
         } catch (switchErr: any) {
           const msg = switchErr?.message || '';
           if (msg.includes('rejected') || msg.includes('denied') || msg.includes('User rejected')) {
@@ -262,25 +264,30 @@ export function useSendToken() {
       (window as any).__TX_IN_PROGRESS__ = true;
 
       const isMobileWC = isMobileDevice() && !isInjectedMobileBrowser();
-      if (isMobileWC) {
-        // Mở app ví NGAY LẬP TỨC — bỏ delay 250ms để user thấy phản hồi tức thì
-        openWalletAppForSigning({
-          connectorId: connector?.id,
-          connectorName: connector?.name,
-        });
-      }
 
       signingRequestRef.current = true;
       try {
+        // Gửi request ký TRƯỚC, mở app ví SAU (~700ms) để WalletConnect kịp
+        // phát request — mở ví trước khiến MetaMask hiện trống, không nút xác nhận.
         const signPromise = !token.address
           ? sendTransactionAsync({
+              account: senderAddress as `0x${string}`,
+              chainId: desiredChain,
               to: recipient as `0x${string}`,
               value: parseEther(amount),
             })
           : sendTransactionAsync({
+              account: senderAddress as `0x${string}`,
+              chainId: desiredChain,
               to: token.address,
               data: encodeERC20Transfer(recipient as `0x${string}`, amount, token.decimals),
             });
+        if (isMobileWC) {
+          setTimeout(() => openWalletAppForSigning({
+            connectorId: connector?.id,
+            connectorName: connector?.name,
+          }), 700);
+        }
 
         const signTimeout = isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP;
         hash = isMobileDevice()

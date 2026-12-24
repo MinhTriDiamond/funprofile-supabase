@@ -17,7 +17,7 @@ import { SUPPORTED_TOKENS, TokenOption } from './TokenSelector';
 import { MessageTemplate, MESSAGE_TEMPLATES } from './QuickGiftPicker';
 import { GiftCardData } from './GiftCelebrationModal';
 import { DonationSuccessCard, DonationCardData } from './DonationSuccessCard';
-import { rememberPendingDonation } from '@/utils/pendingDonation';
+import { rememberPendingDonation, rememberGiftRecordIntent, attachGiftRecordIntentHash, clearGiftRecordIntent } from '@/utils/pendingDonation';
 import { useSendToken } from '@/hooks/useSendToken';
 import { walletBalanceQuery, useWalletBalanceRefresh } from '@/hooks/useWalletBalanceRefresh';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
@@ -142,6 +142,8 @@ export const UnifiedGiftSendDialog = ({
   const [amount, setAmount] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplate | null>(null);
   const [customMessage, setCustomMessage] = useState('');
+  // Nguyên văn lời nhắn (mẫu đã gồm câu biết ơn + 8 thần chú) để ghi nhận/khôi phục không mất nội dung biết ơn.
+  const effectiveGiftMessage = customMessage.trim() ? customMessage : (selectedTemplate?.message || customMessage);
   const [showCelebration, setShowCelebration] = useState(false);
   const [externalTransferRecipients, setExternalTransferRecipients] = useState<ResolvedRecipient[]>([]);
   const [externalTransferResults, setExternalTransferResults] = useState<MultiSendResult[]>([]);
@@ -640,7 +642,7 @@ export const UnifiedGiftSendDialog = ({
           recipientUsername: recipient?.isExternal ? undefined : recipient?.username,
           tokenSymbol: selectedToken.symbol,
           amount,
-          message: customMessage,
+          message: effectiveGiftMessage,
           chainId: selectedChainId,
           postId,
         });
@@ -724,7 +726,7 @@ export const UnifiedGiftSendDialog = ({
     window.dispatchEvent(new Event('wallet-transactions-updated'));
   }, []);
 
-  const recordDonationWithRetry = useCallback(async (hash: string, recipient: ResolvedRecipient, session: { user: { id: string } }): Promise<boolean> => {
+  const recordDonationWithRetry = useCallback(async (hash: string, recipient: ResolvedRecipient, session: { user: { id: string } }, intentId?: string): Promise<boolean> => {
     if (recipient.isExternal) return true; // External transfers never create FUN.Rich gifts or pending donations.
     // GUARD: kiểm tra recipient snapshot có đầy đủ thông tin trước khi ghi DB
     if (!recipient?.id || (!recipient.walletAddress && !recipient.btcAddress)) {
@@ -736,7 +738,7 @@ export const UnifiedGiftSendDialog = ({
     const body = {
       sender_id: session.user.id, recipient_id: recipient.id, amount: recordAmount,
       token_symbol: selectedToken.symbol, token_address: resolvedTokenAddress || null,
-      chain_id: selectedChainId, tx_hash: hash, message: customMessage,
+      chain_id: selectedChainId, tx_hash: hash, message: effectiveGiftMessage,
       message_template: selectedTemplate?.id, post_id: postId,
       card_theme: 'celebration', card_sound: 'rich-1',
     };
@@ -747,11 +749,11 @@ export const UnifiedGiftSendDialog = ({
       localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
         txHash: hash, recipientId: recipient.id, senderId: session.user.id,
         amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
-        chainId: selectedChainId, message: customMessage, messageTemplate: selectedTemplate?.id,
+        chainId: selectedChainId, message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id,
         postId, timestamp: Date.now(),
       }));
     } catch (e) { logger.warn('[GIFT] Could not write pending_donation safety net', (e as Error)?.message); }
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const { data: donationData, error } = await supabase.functions.invoke('record-donation', { body });
         // Vòng #23 lớp 1: 409 kèm bản ghi có sẵn nghĩa là giao dịch ĐÃ được
@@ -759,35 +761,35 @@ export const UnifiedGiftSendDialog = ({
         const httpStatus = (error as { context?: { status?: number } } | null)?.context?.status;
         if (httpStatus === 409 || donationData?.duplicate === true) {
           logger.debug('[GIFT] record-donation duplicate - already recorded');
-          localStorage.removeItem(`pending_donation_${hash}`);
+          localStorage.removeItem(`pending_donation_${hash}`); clearGiftRecordIntent(intentId);
           return true;
         }
         if (!error && donationData?.donation?.id) {
           logger.debug(`[GIFT] record-donation OK (attempt ${attempt + 1}):`, donationData.donation.id);
-          localStorage.removeItem(`pending_donation_${hash}`);
+          localStorage.removeItem(`pending_donation_${hash}`); clearGiftRecordIntent(intentId);
           return true;
         }
         throw new Error(error?.message || 'Record failed');
       } catch (err: unknown) {
         logger.error(`[GIFT] record-donation attempt ${attempt + 1} failed:`, (err as Error)?.message);
-        if (attempt === 0) await new Promise(r => setTimeout(r, 2000));
+        if (attempt < 4) await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
       }
     }
     localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
       txHash: hash, recipientId: recipient.id, senderId: session.user.id,
       amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
-      chainId: selectedChainId, message: customMessage, messageTemplate: selectedTemplate?.id,
+      chainId: selectedChainId, message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id,
       postId, timestamp: Date.now(),
     }));
     return false;
-  }, [amount, btcLocked, selectedChainId, resolvedTokenAddress, customMessage, postId, selectedTemplate?.id, selectedToken]);
+  }, [amount, btcLocked, selectedChainId, resolvedTokenAddress, effectiveGiftMessage, postId, selectedTemplate?.id, selectedToken]);
 
-  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient): Promise<boolean> => {
+  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient, intentId?: string): Promise<boolean> => {
     if (recipient.isExternal) { invalidateDonationCache(); return true; }
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return false;
-      const ok = await recordDonationWithRetry(hash, recipient, session);
+      const ok = await recordDonationWithRetry(hash, recipient, session, intentId);
       if (ok) invalidateDonationCache();
       return ok;
     } catch (err) { logger.error('[GIFT] recordDonationBackground error:', err); return false; }
@@ -844,6 +846,20 @@ export const UnifiedGiftSendDialog = ({
     }
   }, [publicClient]);
 
+
+  const saveGiftIntentBeforeSigning = useCallback(async (recipient: ResolvedRecipient): Promise<string|undefined> => {
+    if (!recipient.id || recipient.isExternal) return undefined;
+    let startBlock: string|undefined;
+    try { if (publicClient) startBlock = (await publicClient.getBlockNumber()).toString(); } catch {}
+    return rememberGiftRecordIntent({
+      recipientId: recipient.id, recipientWallet: recipient.walletAddress || undefined,
+      senderId: senderUserId || currentUserId || undefined, senderWallet: effectiveAddress || undefined,
+      amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || undefined,
+      tokenDecimals: selectedToken.decimals, chainId: selectedChainId,
+      message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id, postId, startBlock,
+    });
+  }, [publicClient, senderUserId, currentUserId, effectiveAddress, amount, selectedToken, resolvedTokenAddress, selectedChainId, effectiveGiftMessage, selectedTemplate?.id, postId]);
+
   const handleSend = async () => {
     if (isSendDisabled) return;
     setExternalTransferResults([]);
@@ -867,7 +883,7 @@ export const UnifiedGiftSendDialog = ({
             recipientId: recipient.id,
             recipientBtcAddress: btcAddr,
             amountSats: lockedSats,
-            message: customMessage,
+            message: effectiveGiftMessage,
             messageTemplate: selectedTemplate?.id,
             cardTheme: 'celebration',
             sendMethod: 'qr',
@@ -902,9 +918,11 @@ export const UnifiedGiftSendDialog = ({
       // Single send — FREEZE recipient snapshot để tránh prop đổi giữa async flow
       const frozenRecipient: ResolvedRecipient = { ...recipientsWithWallet[0] };
       if (!frozenRecipient?.walletAddress) { toast.error(t('recipientNoWalletToast')); return; }
+      const intentId = await saveGiftIntentBeforeSigning(frozenRecipient);
       try {
         const hash = await sendToken({ token: walletToken, recipient: frozenRecipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
         if (hash) {
+          attachGiftRecordIntentHash(intentId, hash);
           if (frozenRecipient.isExternal) setExternalTransferResults([{ recipient: frozenRecipient, success: true, txHash: hash }]);
           // Android may suspend/unmount this dialog while the receipt is pending.
           // Save recovery data before presenting the card or awaiting the network.
@@ -914,7 +932,7 @@ export const UnifiedGiftSendDialog = ({
               senderId: senderUserId || currentUserId || undefined,
               amount, tokenSymbol: selectedToken.symbol,
               tokenAddress: resolvedTokenAddress || undefined,
-              chainId: selectedChainId, message: customMessage,
+              chainId: selectedChainId, message: effectiveGiftMessage,
               messageTemplate: selectedTemplate?.id, postId,
               timestamp: Date.now(),
             });
@@ -943,7 +961,7 @@ export const UnifiedGiftSendDialog = ({
               logger.error('[GIFT] Background receipt check failed:', (e as Error)?.message);
             }
             try {
-              if (frozenRecipient.id) recordDonationBackground(hash, frozenRecipient);
+              if (frozenRecipient.id) recordDonationBackground(hash, frozenRecipient, intentId);
             } catch (recordErr) {
               logger.error('[GIFT] recordDonation failed:', (recordErr as Error)?.message);
             }
@@ -969,6 +987,8 @@ export const UnifiedGiftSendDialog = ({
             refId: r.id,
           }));
         if (payload.length === 0) { toast.error('Không có người nhận có ví hợp lệ'); return; }
+        const disperseIntentIds = new Map<string,string|undefined>();
+        for (const r of frozenRecipients) if (r.id) disperseIntentIds.set(r.id, await saveGiftIntentBeforeSigning(r));
         giftTx.dismiss(); // Xoá state single-send cũ để FloatingBar không bật sai
         setIsMultiSending(true); setCurrentSendingIndex(-1);
         setMultiSendProgress({ current: 0, total: payload.length, results: [] });
@@ -994,6 +1014,7 @@ export const UnifiedGiftSendDialog = ({
               const original = frozenRecipients.find(r => r.id === rec.refId);
               if (original) {
                 allResults.push({ recipient: original, success: true, txHash: batch.txHash });
+                attachGiftRecordIntentHash(original.id ? disperseIntentIds.get(original.id) : undefined, batch.txHash);
               }
             }
           }
@@ -1038,9 +1059,11 @@ export const UnifiedGiftSendDialog = ({
         setCurrentSendingIndex(i);
         setMultiSendProgress(prev => prev ? { ...prev, current: i + 1 } : prev);
         // Bỏ sleep 500ms giữa các tx — wagmi v2 đã tự xếp hàng nonce.
+        const intentId = await saveGiftIntentBeforeSigning(recipient);
         try {
           const hash = await sendToken({ token: walletToken, recipient: recipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
           if (hash) {
+            attachGiftRecordIntentHash(intentId, hash);
             // Optimistic: treat hash as success
             results.push({ recipient, success: true, txHash: hash });
             backgroundTasks.push({ hash, recipient });
@@ -1051,7 +1074,7 @@ export const UnifiedGiftSendDialog = ({
                 localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
                   txHash: hash, recipientId: recipient.id, senderId: session.user.id,
                   amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
-                  chainId: selectedChainId, message: customMessage, messageTemplate: selectedTemplate?.id,
+                  chainId: selectedChainId, message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id,
                   postId, timestamp: Date.now(),
                 }));
               }
@@ -1101,7 +1124,7 @@ export const UnifiedGiftSendDialog = ({
     recipientUsername: recipient.username || shortenAddr(recipient.walletAddress || recipient.btcAddress),
     recipientDisplayName: recipient.displayName || recipient.username || shortenAddr(recipient.walletAddress || recipient.btcAddress),
     recipientAvatarUrl: recipient.avatarUrl, recipientId: recipient.isExternal ? undefined : recipient.id,
-    recipientWalletAddress: recipient.walletAddress, message: customMessage, txHash: hash,
+    recipientWalletAddress: recipient.walletAddress, message: effectiveGiftMessage, txHash: hash,
     lightScoreEarned: Math.floor(parsedAmount / 100), createdAt: new Date().toISOString(),
   });
 
@@ -1136,7 +1159,7 @@ export const UnifiedGiftSendDialog = ({
       recipientAvatarUrl: successResults.length === 1 ? first.recipient.avatarUrl : null,
       recipientId: first.recipient.id,
       recipientWalletAddress: first.recipient.walletAddress || '',
-      message: customMessage, txHash: first.txHash || '',
+      message: effectiveGiftMessage, txHash: first.txHash || '',
       lightScoreEarned: Math.floor(parsedAmount * successResults.length / 100),
       createdAt: new Date().toISOString(),
       multiRecipients: allResults.map(r => ({

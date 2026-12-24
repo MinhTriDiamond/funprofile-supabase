@@ -117,7 +117,7 @@ export const ProfileHeader = ({
       <div className="[zoom:0.54] min-[420px]:[zoom:0.6] sm:[zoom:0.85] md:[zoom:1]">
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/800] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted [aspect-ratio:1702/860] sm:[aspect-ratio:1702/720] lg:[aspect-ratio:1702/630]">
             <LazyImage
               src={FIXED_PROFILE_COVER}
               alt="Ảnh bìa Paradise"
@@ -131,7 +131,7 @@ export const ProfileHeader = ({
               wrapper — not the overflow-hidden cover — is its positioning
               context, so the board is never clipped if it extends a few px
               below the cover edge on narrow widths. */}
-          <div className="flex absolute z-20 top-2 bottom-2 right-2 w-[min(470px,94%)] lg:top-9 lg:bottom-9 lg:right-4 lg:w-[min(540px,42vw)]">
+          <div className="flex absolute z-20 top-2 bottom-2 right-2 w-[min(470px,94%)] max-sm:bottom-auto max-sm:w-[calc((min(128px,36vw)*2+18px)/0.54)] min-[420px]:max-[639px]:w-[calc((min(128px,36vw)*2+18px)/0.6)] sm:w-[min(470px,94%)] lg:top-9 lg:bottom-9 lg:right-4 lg:w-[min(540px,42vw)]">
             <CoverHonorBoard userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url ?? undefined} />
           </div>
 
@@ -143,7 +143,7 @@ export const ProfileHeader = ({
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
+            <div className="relative grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar — on md+ pulled up so the 176px avatar block's centre
                   sits on the cover's bottom edge (half above, half below);
                   the green diamond above it stays on the cover. On mobile the
@@ -217,7 +217,7 @@ export const ProfileHeader = ({
                     <p className="text-red-500 text-xs mt-0.5">{t('bannedDesc')}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap">
+                <div className="flex items-center justify-start gap-1.5 text-sm lg:text-base font-bold text-green-600 mt-0.5 flex-wrap max-sm:max-w-[60%]">
                   <span>@{profile?.username}</span>
                   <span className="text-muted-foreground font-normal">·</span>
                   <button
@@ -330,10 +330,10 @@ export const ProfileHeader = ({
 
               {/* Action Buttons */}
               {!viewAsPublic && (
-                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-lg:[&_button]:px-2 max-lg:[&_a]:px-2 max-lg:[&_button]:text-[12px] max-lg:[&_a]:text-[12px] lg:pt-2 w-[min(345px,100%)] -mt-[148px] [zoom:0.54] [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center lg:[zoom:1] [&_button]:justify-center lg:[zoom:1] [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
+                <div className="order-2 relative z-50 pointer-events-auto touch-manipulation lg:order-2 lg:col-start-2 lg:row-start-1 lg:self-start grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 pb-2 [&_button]:h-10 [&_a]:h-10 lg:[&_button]:h-10 min-w-0 max-w-full box-border [&>*]:min-w-0 [&_button]:min-w-0 [&_a]:min-w-0 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:w-[min(128px,36vw)] max-sm:pb-0 max-sm:grid-cols-1 max-sm:auto-rows-[30px] max-sm:gap-1 max-sm:[&>*]:!h-[30px] max-sm:[&>*]:!w-full max-sm:[&>*]:box-border max-sm:[&>*]:min-w-0 max-sm:[&_button]:!w-full max-sm:[&_a]:!w-full max-sm:[&_button]:box-border max-sm:[&_a]:box-border max-sm:[&_button]:!h-[30px] max-sm:[&_a]:!h-[30px] max-sm:[&_button]:max-h-[30px] max-sm:[&_a]:max-h-[30px] max-sm:[&_button]:min-h-0 max-sm:[&_a]:min-h-0 max-sm:[&_button]:py-0.5 max-sm:[&_a]:py-0.5 max-sm:[&_button]:px-1.5 max-sm:[&_a]:px-1.5 max-sm:[&_button]:text-[12px] max-sm:[&_a]:text-[12px] max-sm:[&_button]:leading-tight max-sm:[&_a]:leading-tight max-sm:[&_button]:whitespace-nowrap max-sm:[&_a]:whitespace-nowrap max-sm:[&_button]:rounded-full max-sm:[&_a]:rounded-full max-sm:[&_svg]:shrink-0 max-sm:[&_button]:gap-1 max-sm:[&_a]:gap-1 max-sm:[&_button]:justify-center max-sm:[&_a]:justify-center max-sm:[&_svg]:!w-[14px] max-sm:[&_svg]:!h-[14px] max-sm:[&_svg]:!mr-0 max-sm:[&_svg]:!ml-0 max-sm:[&_button]:px-1.5 max-sm:[&_a]:px-1.5 lg:pt-2 w-[min(345px,100%)] sm:-mt-[148px] sm:[zoom:0.54] lg:[zoom:1] lg:w-[440px] lg:mt-0 ml-auto lg:max-w-none [&_button]:w-full [&_button]:overflow-hidden [&_a]:w-full [&_a]:overflow-hidden [&_a]:justify-center [&_button]:justify-center [&>*]:w-full [&>*>button]:w-full lg:grid lg:grid-cols-2 lg:gap-2 lg:[&>*]:w-full lg:[&>*>button]:w-full lg:[&_button]:w-full lg:[&_a]:w-full">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
+                      <Button variant="secondary" className="font-semibold text-[12px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={() => onNavigateToTab('edit')}>
                         <PenSquare className="w-4 h-4 mr-2" />{t('editPersonalPage')}
                       </Button>
                       {isAdmin && (
@@ -346,7 +346,7 @@ export const ProfileHeader = ({
                   ) : (
                     <>
                       <FriendRequestButton userId={profile.id} currentUserId={currentUserId} />
-                      <Button variant="secondary" className="font-semibold text-[13px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
+                      <Button variant="secondary" className="font-semibold text-[12px] px-3 h-7 lg:text-sm lg:px-4 lg:h-10" onClick={onStartChat} disabled={chatPending}>
                         <MessageCircle className="w-4 h-4 mr-2" />{t('sendMessage')}
                       </Button>
                       <DonationButton

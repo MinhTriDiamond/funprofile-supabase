@@ -67,6 +67,7 @@ import { createAdminClient } from "../_shared/supabase.ts";
 import { btcNormalizeAddress } from "../_shared/btcAddress.ts";
 import { satsToBtc } from "../_shared/btcAmount.ts";
 import { ensureBtcGiftEffects, retireBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
+import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
 import {
   canTransitionIntent,
   classifyReplacement,
@@ -475,6 +476,25 @@ async function createOrClaimDonation(
   summary: Summary,
 ): Promise<{ donationId: string | null; conflict: boolean }> {
   const txid = normalizeTxid(tx.txid);
+  // Round #29 tombstone: a tx already cleaned up as a self-transfer /
+  // hidden misrecord must never be claimed, re-recorded or
+  // re-celebrated by allocation. ensureBtcGiftEffects also guards,
+  // this stops the claim mutation itself.
+  const { data: tombstoneRow } = await supabase
+    .from("donations")
+    .select("id, leaderboard_eligibility")
+    .eq("tx_hash", txid)
+    .eq("recipient_id", intent.recipient_id)
+    .maybeSingle();
+  if (tombstoneRow
+    && await isBtcDonationTombstoned(supabase, tombstoneRow.id, tombstoneRow.leaderboard_eligibility)) {
+    await logEvent(supabase, {
+      intent_id: intent.id, txid, donation_id: tombstoneRow.id,
+      event_type: "manual_review",
+      detail: { reason: "tombstoned_self_transfer" },
+    });
+    return { donationId: null, conflict: true };
+  }
   const sats = parseSats(intent.amount_sats) ?? 0n;
   const metadata = {
     source: "btc-gift-monitor",
