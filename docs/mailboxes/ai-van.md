@@ -191,3 +191,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card):** khúc trên đúng như hình này, sang trọng; trang trí tách khỏi dữ liệu động — avatar/tên/@ lấy từ dữ liệu thật, không hardcode tên mẫu, không chữ mẫu ma. Tệp dự kiến: tấm nền trang trí khúc trên `src/assets/donations/giftcard-emerald-top.b64.txt`, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ nếu cần.
 - **Giữ mọi chốt phần dưới:** dải logo phía dưới mặc định dải màu vàng sóng ánh sáng, phía trên chỗ lời chúc xanh lá kim loại sang trọng đơn giản hài hoà không hình vàng sau chữ không thấy ô, Xem thêm vàng sát chữ cuối mũi tên ▼/▲ thật, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải sát hàng chữ Bình luận, hàng chữ phẳng Thích/Bình luận/Chia sẻ, đồng bay nhẹ không chạm chữ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** kiểm tấm nền sạch riêng (không chữ/avatar mẫu ma), transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-25 02:05 — BỔ SUNG: đoạn chuyển khúc trên không ngăn cách ô, tự nhiên như một hình (PR #297)
+
+- **Nguyên văn Ái Vân** kèm ảnh `image-12a5ebdf.png`: "và đoạn này ko thấy ngăn cách ô, chỉnh cho tự nhiên như 1 luôn ạ".
+- **Áp dụng cùng đợt khúc trên như hình mới trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** đoạn chuyển từ khúc trên xuống dòng trao gửi/lời chúc không thấy ngăn cách ô/mép ngang, chỉnh tự nhiên như một hình duy nhất liền mạch.
