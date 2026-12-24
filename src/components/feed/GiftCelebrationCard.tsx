@@ -466,7 +466,7 @@ const GiftCelebrationCardComponent = ({
           hard divider band; compact padding, height follows the
           real text */}
       {post.gift_message ? (
-        <div className="bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(254,249,195,0.55)_0%,transparent_60%),linear-gradient(180deg,#cdeed0_0%,#8fdca6_38%,#3cb56b_78%,#0a7a42_100%)] px-[clamp(10px,4cqw,56px)] pb-[clamp(3px,0.5cqw,6px)] pt-[clamp(5px,0.8cqw,9px)]">
+        <div className="bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(254,249,195,0.55)_0%,transparent_60%),linear-gradient(180deg,#dcf5d8_0%,#aee9b6_42%,#63c982_78%,#35a866_100%)] px-[clamp(10px,4cqw,56px)] pb-[clamp(3px,0.5cqw,6px)] pt-[clamp(5px,0.8cqw,9px)]">
           {/* Light cream pill like mau 048 (Ai Van 21:04): thin gold
               border, dark readable text, bold Xem them, compact
               padding so short messages shrink with no spare space
@@ -487,7 +487,7 @@ const GiftCelebrationCardComponent = ({
           </div>
         </div>
       ) : (
-        <div aria-hidden className="h-1.5 bg-[linear-gradient(180deg,#0b7f45,#0a7a42)]" />
+        <div aria-hidden className="h-1.5 bg-[linear-gradient(180deg,#35a866,#2b9d5f)]" />
       )}
 
       {/* Bottom zone: crystals, CAMLY coin / FUN Profile / FUN Money logos, time, transaction, actions.
@@ -501,16 +501,25 @@ const GiftCelebrationCardComponent = ({
           the reaction row under the Thích button on normal/narrow
           cards (preview 6a4f2b66); the zone now grows with its real
           content and the plate keeps its natural ratio at the bottom */}
-      <div className="relative overflow-hidden bg-[linear-gradient(180deg,#0a7a42_0%,#06703a_34%,#055c30_58%,#0b8a6d_86%,#0ea5a0_100%)]">
+      {/* The zone background starts at the exact tone the middle zone
+          ends on (#35a866) and deepens gradually, and the plate's own
+          flat dark-green top fades in under a soft mask, so there is
+          no flat dark band behind the logos and no hard horizontal
+          edge where the blessing zone meets the logo zone (preview
+          fe54b25a, clearest on profile cards) */}
+      <div className="relative overflow-hidden bg-[linear-gradient(180deg,#35a866_0%,#15924f_28%,#06703a_54%,#055c30_74%,#0b8a6d_90%,#0ea5a0_100%)]">
         {/* Plate anchored to the bottom so the white lotus corners and
-            water stay in frame; only outer emerald edges crop */}
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none" />
-        {/* No drawn overlay: the clean bottom plate itself carries the
-            crystal lotus, smooth gold light waves, white corner lotus
-            and bright water exactly as in the mau. A drawn SVG cluster
-            on top read as pale sails and scribbled lines (Ai Van,
-            21:37), so the plate shows untouched */}
-        <div className="relative flex flex-col justify-end gap-[clamp(2px,0.45cqw,6px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.6cqw,8px)] pt-[clamp(6px,0.9cqw,12px)]">
+            water stay in frame; only outer emerald edges crop. The
+            top of the plate fades out (mask) into the zone gradient
+            above it instead of ending in a straight dark edge */}
+        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_26%)]" />
+        {/* Soft light wash over the plate's upper half: lightens the
+            flat dark top into the seamless gradient and melts the
+            upright blue crystal tips beside the logos into a soft
+            glowing lotus, as in the mau, instead of spiky petals
+            (preview fe54b25a). Decoration only, behind all content */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(205,246,210,0.6)_0%,rgba(150,230,175,0.32)_20%,transparent_44%),radial-gradient(ellipse_46%_42%_at_50%_40%,rgba(255,242,175,0.38)_0%,transparent_65%),radial-gradient(ellipse_30%_36%_at_36%_42%,rgba(18,140,82,0.3)_0%,transparent_70%),radial-gradient(ellipse_30%_36%_at_64%_42%,rgba(18,140,82,0.3)_0%,transparent_70%)]" />
+        <div className="relative flex flex-col justify-end gap-[clamp(2px,0.45cqw,6px)] px-[clamp(12px,2.4cqw,28px)] pb-[clamp(6px,0.9cqw,12px)] pt-[clamp(4px,0.7cqw,10px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(40px,7.6cqw,112px)] w-[clamp(40px,7.6cqw,112px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
             <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(50px,9.4cqw,138px)] w-[clamp(50px,9cqw,130px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
@@ -568,16 +577,19 @@ const GiftCelebrationCardComponent = ({
           </div>
 
           {/* Time (left) and View transaction (right) sit right below
-              the action buttons, close under them (Ai Van 21:41),
-              compact white text readable on the emerald water */}
-          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(11px,1.35cqw,15px)] font-bold leading-tight text-white [text-shadow:0_1px_5px_rgba(2,44,34,0.9),0_0_10px_rgba(2,44,34,0.6)]">
-            <span className="flex max-w-[48%] items-center gap-1">
-              <Clock className="h-[clamp(13px,1.6cqw,18px)] w-[clamp(13px,1.6cqw,18px)] shrink-0" aria-hidden />
+              the action buttons, close under them (Ai Van 21:41).
+              Each label carries a faint deep-emerald wash and a
+              stronger shadow so it stays readable where it crosses
+              the white corner lotus and bright water on narrow
+              profile cards (preview fe54b25a) */}
+          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(12.5px,1.5cqw,16.5px)] font-bold leading-tight text-white [text-shadow:0_1px_6px_rgba(2,44,34,0.95),0_0_12px_rgba(2,44,34,0.7)]">
+            <span className="flex max-w-[48%] items-center gap-1 rounded-full bg-emerald-950/40 px-2 py-0.5 backdrop-blur-[2px]">
+              <Clock className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />
               <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
             </span>
             {post.tx_hash && (
-              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 text-white transition-colors hover:text-amber-200">
-                <ExternalLink className="h-[clamp(13px,1.6cqw,18px)] w-[clamp(13px,1.6cqw,18px)] shrink-0" aria-hidden />
+              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 rounded-full bg-emerald-950/40 px-2 py-0.5 text-white backdrop-blur-[2px] transition-colors hover:text-amber-200">
+                <ExternalLink className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />
                 <span className="truncate">{t('viewTransaction')}</span>
               </a>
             )}
