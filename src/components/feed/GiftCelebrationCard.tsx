@@ -443,7 +443,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(120,255,180,0.16)_38%,rgba(60,220,150,0.10)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(140,255,200,0.12)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(90,240,170,0.10)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(120,255,190,0.10)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_26%,rgba(120,255,180,0.14)_40%,rgba(60,220,150,0.07)_50%,transparent_64%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -467,11 +467,20 @@ const GiftCelebrationCardComponent = ({
           behind the blessing words at any message length, while
           the deep metallic emerald root gradient, emerald sheen
           and continuous veil keep one luxurious seamless image. */}
-      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-95 [mask-image:linear-gradient(180deg,transparent_0%,black_45%)]" />
-      {/* Continuous deepening veil over the scene only (no plateau,
-          no edge): keeps white blessing text readable on the
-          bright waves while the picture shows through everywhere */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(4,44,22,0.34)_46%,rgba(4,44,22,0.42)_72%,rgba(3,36,18,0.50)_100%)]" />
+      {/* Ai Van 01:50: "mac dinh cho nay la dai mau vang do, con
+          tren do cho loi chuc la mau xanh la kim loai sang trong
+          thoi nhe, don gian hai hoa" - the logo strip at the
+          bottom is by default the bright gold light-wave band
+          (her image-501021b2), and above it the blessing zone is
+          simply luxurious metallic emerald, harmonious, with no
+          gold picture behind the words. So the deepening veil
+          now sits UNDER the bottom plate and fades out before
+          the band: it deepens only the blessing zone, while the
+          gold band plate paints over it at full strength with a
+          soft top fade melting into the emerald above, no box
+          and no hard edge between the two. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(4,44,22,0.30)_46%,rgba(4,44,22,0.34)_64%,transparent_86%)]" />
+      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-100 [mask-image:linear-gradient(180deg,transparent_0%,black_32%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
