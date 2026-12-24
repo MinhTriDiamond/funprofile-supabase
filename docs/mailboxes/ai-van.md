@@ -1,3 +1,12 @@
+## 2026-12-24 tối — CẬP NHẬT: nút trao quà sang hơn nữa và nhỏ gọn hơn chút
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:53 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “cho nút trao quà sang hơn nữa nha” và “và nhỏ gọn hơn chút”.
+- Việc cập nhật: chỉ chỉnh nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” — xanh ngọc kim loại sang trọng chuyển màu sáng–đậm có chiều sâu, viền vàng kim loại rõ nét, vệt sáng bóng phía trên, bóng đổ vàng/xanh ngọc mềm, chữ nổi rõ dễ đọc, biểu tượng 🎁 cân đối, hài hoà hình Giáng Sinh, không chói, không rối. Nút nhỏ gọn hơn chút: giảm chiều cao, bề ngang và khoảng đệm vừa phải, canh giữa dưới hình, chữ vẫn rõ, vùng chạm vẫn đủ lớn trên điện thoại, không xuống dòng xấu ở cột hẹp máy tính. Chỗ giữ trống ở đích cập nhật theo kích thước mới để bố cục không giật.
+- Các ý trước giữ nguyên: nút nhảy nhẹ liên tục đập vào mắt, tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm/mở hộp danh sách bạn bè hoặc hộp tặng quà, giảm chuyển động thì đứng yên; bấm mở toàn bộ danh sách bạn bè xếp người được tặng nhiều tiền nhất lên đầu; hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ; không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác/Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh 65a0295 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 tối — BỔ SUNG: bạn bè được tặng nhiều tiền xếp lên hàng đầu
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé bổ sung lúc 23:39 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “có thể đưa danh sách user được tặng nhiều tiền lên hàng đầu ạ”.
