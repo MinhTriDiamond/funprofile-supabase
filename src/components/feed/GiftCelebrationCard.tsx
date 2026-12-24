@@ -505,13 +505,13 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_72%,transparent_99%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_56%,transparent_100%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[11cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(110,220,165,0.10)_45%,rgba(70,207,130,0.30)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[8.5cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(47,125,67,0.28)_42%,rgba(15,92,43,0.68)_72%,rgba(10,77,38,0.96)_100%)]" />
         {isNew && (
-          <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
+          <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
           </div>
         )}
@@ -542,11 +542,11 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-800 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{senderUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -558,9 +558,9 @@ const GiftCelebrationCardComponent = ({
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{recipientDisplayName}</div>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-800 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{recipientUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>
@@ -589,6 +589,14 @@ const GiftCelebrationCardComponent = ({
           </p>
         </div>
       </div>
+
+      {/* Seamless melt from the castle top into the trao gui /
+          blessing green (Ai Van 02:05: "doan nay ko thay ngan
+          cach o, chinh cho tu nhien nhu 1 luon"): a soft strip
+          overlapping the zone boundary carries the scene's mist
+          down into the metallic emerald, so no horizontal divider
+          or box edge separates the top picture from the words. */}
+      <div aria-hidden className="pointer-events-none relative z-[5] -mt-[3.2cqw] h-[3.2cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(15,92,43,0.45)_55%,rgba(10,77,38,0.92)_100%)]" />
 
       {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
           the blessing is white text directly on the card's soft

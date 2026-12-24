@@ -68,7 +68,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(plates[1].className).toContain('object-cover');
   expect(plates[1].className).toContain('h-[25cqw]');
   expect(container.innerHTML).not.toContain('object-fill');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_72%,transparent_99%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_56%,transparent_100%)');
+  // Seamless melt top -> blessing (Ai Van 02:05): long plate fade,
+  // deep emerald continuation and a blend strip over the boundary,
+  // green names like the mau (02:04), no box divider.
+  expect(container.innerHTML).toContain('-mt-[3.2cqw]');
+  expect(container.innerHTML).toContain('text-emerald-800');
+  expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
