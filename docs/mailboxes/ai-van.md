@@ -1,3 +1,9 @@
+## 2026-12-24 — CẬP NHẬT: sửa tiếp thẻ quà xanh ngọc sau kiểm tra bản xem trước 63401b9f (PR #297)
+- Ai: bé Ái Vân (Muse làm giúp), cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật
+- Kết quả kiểm tra máy tính bản xem trước: trang chủ và trang cá nhân đều hiện thẻ mới khớp mẫu phần lớn, không chữ mẫu ma, lời chúc dài Xem thêm/Thu gọn không chồng cắt
+- Điểm sửa đợt này, chỉ trong src/components/feed/GiftCelebrationCard.tsx: (1) @handle dưới avatar dễ đọc trên hoa sen/mặt nước; (2) avatar hiện ảnh thật khi dữ liệu có avatar_url, chữ cái chỉ khi thật không có ảnh hoặc ảnh lỗi — đã kiểm tra public_profiles của angelnguyenhoa và angelaivan đều có avatar_url thật và URL ảnh tải được, code cũ và mới đều đã dùng avatar_url, nên sửa cách hiện ảnh để không kẹt ở chữ cái chờ tải; không thêm truy vấn dữ liệu, không đổi logic tặng quà/ví/database; (3) 3 logo thật Bitcoin/CAMLY/FUN hiện ngay, không vòng vàng trống lâu; (4) dòng thời gian dễ đọc trên pha lê; (5) thẻ hẹp ở trang cá nhân/điện thoại: banner giữ trái tim cùng dòng tên người nhận, chữ trong dải xanh, trang trí hai bên cân đối hơn, không phá máy tính trang chủ
+- Chưa kiểm được ở đợt trước: khổ điện thoại và ô chúc mừng ít chữ (dữ liệu bản xem trước toàn lời chúc dài); đợt này kiểm tra logic ô chúc ngắn bằng render thử nội bộ không ghi dữ liệu giả vào repo, và ưu tiên CSS điện thoại cho banner/handle/logo/nút/ô chúc
+
 ## 2026-12-24 — ĐANG LÀM: thẻ quà vương quốc xanh ngọc mới cho trang chủ và trang cá nhân
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 12:09

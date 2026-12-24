@@ -2,7 +2,7 @@ import { GiftMessageContent } from '@/components/donations/GiftMessageContent';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAbsolutePostShareUrl } from '@/lib/slug';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { getAvatarUrl } from '@/lib/imageTransform';
 import { formatDistanceToNow } from 'date-fns';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useDateLocale } from '@/hooks/useDateLocale';
@@ -32,6 +32,46 @@ import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.tx
 // All words and data on the card render from the real transaction.
 const GIFT_CARD_TOP = `data:image/webp;base64,${giftCardTopB64}`;
 const GIFT_CARD_BOTTOM = `data:image/webp;base64,${giftCardBottomB64}`;
+
+// Start fetching the three real coin logos as soon as this chunk loads,
+// so the bottom row never sits as empty gold rings while cards render.
+if (typeof window !== 'undefined') {
+  [btcLogoImg, camlyCoinImg, funMoneyCoinImg].forEach((src) => {
+    const img = new Image();
+    img.src = src;
+  });
+}
+
+// Real profile photo when avatar_url exists; the initial letter is only a
+// fallback for a genuinely missing or broken photo. A plain eager <img>
+// shows the photo as soon as it arrives instead of holding the letter
+// behind a loading gate.
+const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string; onClick: () => void }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+  const showPhoto = Boolean(src) && !failed;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3px] ring-amber-300 shadow-[0_2px_10px_rgba(0,0,0,0.35)] @[600px]:h-[72px] @[600px]:w-[72px]"
+    >
+      {showPhoto ? (
+        <img
+          src={getAvatarUrl(src, 'md')}
+          alt=""
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-lg font-bold text-white">{fallback}</span>
+      )}
+    </button>
+  );
+};
 
 
 interface GiftProfile {
@@ -257,7 +297,7 @@ const GiftCelebrationCardComponent = ({
   const senderUsername = isExternalGift
     ? shortenAddr(externalSenderAddress || '')
     : (actualSenderProfile?.username || 'FUN Profile Treasury');
-  const senderAvatarUrl = isExternalGift ? '' : (actualSenderProfile?.avatar_url || '/fun-profile-treasury-logo.jpg');
+  const senderAvatarUrl = isExternalGift ? '' : (actualSenderProfile?.avatar_url || (isTreasurySender ? '/fun-profile-treasury-logo.jpg' : ''));
   const senderNavigateId = isExternalGift ? null : (isTreasurySender ? post.gift_sender_id : post.user_id);
 
   // Parse recipient name from post content as fallback when gift_recipient_id is null
@@ -284,7 +324,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-emerald-950 ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`@container overflow-hidden relative bg-emerald-950 ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         border: isNew ? '2px solid rgba(212, 175, 55, 0.85)' : '1px solid rgba(212, 175, 55, 0.55)',
         boxShadow: isNew
@@ -296,18 +336,19 @@ const GiftCelebrationCardComponent = ({
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
       {/* Top zone: kingdom scene, avatars, emerald banner */}
-      <div className="relative h-[248px] sm:h-[288px]">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-fill select-none" />
+      <div className="relative h-[224px] @[420px]:aspect-[20/9] @[420px]:h-auto @[420px]:max-h-[320px]">
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
           </div>
         )}
-        <ArrowRight aria-hidden className="absolute left-[35%] sm:left-[38%] top-[15%] z-10 h-6 w-6 sm:h-7 sm:w-7 text-amber-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]" strokeWidth={3} />
-        <div className="absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_72px_1fr] sm:grid-cols-[1fr_120px_1fr] items-start px-2 pt-4 sm:pt-6">
+        <ArrowRight aria-hidden className="absolute left-[35%] @[600px]:left-[38%] top-[15%] z-10 h-6 w-6 @[600px]:h-7 @[600px]:w-7 text-amber-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]" strokeWidth={3} />
+        <div className="absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_72px_1fr] @[600px]:grid-cols-[1fr_120px_1fr] items-start px-2 pt-4 @[600px]:pt-6">
           <div className="flex min-w-0 flex-col items-center">
-            <Avatar
-              className="h-14 w-14 sm:h-[72px] sm:w-[72px] cursor-pointer ring-[3px] ring-amber-300 shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+            <GiftAvatar
+              src={senderAvatarUrl}
+              fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
               onClick={() => {
                 if (isExternalGift && externalSenderAddress) {
                   const explorerAddr = isBtcGift
@@ -318,13 +359,8 @@ const GiftCelebrationCardComponent = ({
                   navigate(`/profile/${senderNavigateId}`);
                 }
               }}
-            >
-              <AvatarImage src={senderAvatarUrl} />
-              <AvatarFallback className="bg-emerald-700 text-white">
-                {isExternalGift ? '🌐' : senderDisplayName[0]?.toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <button className="mt-1.5 max-w-full cursor-pointer text-center" onClick={() => {
+            />
+            <button className="mt-1.5 min-w-0 max-w-full cursor-pointer rounded-2xl bg-white/60 px-2.5 py-1 text-center shadow-[0_1px_6px_rgba(6,95,70,0.18)] ring-1 ring-white/50 backdrop-blur-[2px]" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -334,7 +370,7 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-sm sm:text-base font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,0.95),0_0_8px_rgba(255,255,255,0.8)] hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-sm @[600px]:text-base font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,0.95),0_0_8px_rgba(255,255,255,0.8)] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
                 <div className="truncate text-xs font-semibold leading-tight text-emerald-900 [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
@@ -346,17 +382,13 @@ const GiftCelebrationCardComponent = ({
           <div aria-hidden />
 
           <div className="flex min-w-0 flex-col items-center">
-            <Avatar
-              className="h-14 w-14 sm:h-[72px] sm:w-[72px] cursor-pointer ring-[3px] ring-amber-300 shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
-              onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}
-            >
-              <AvatarImage src={recipientProfile?.avatar_url || ''} />
-              <AvatarFallback className="bg-emerald-700 text-white">
-                {recipientDisplayName[0]?.toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <button className="mt-1.5 max-w-full cursor-pointer text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-sm sm:text-base font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,0.95),0_0_8px_rgba(255,255,255,0.8)] hover:underline">{recipientDisplayName}</div>
+            <GiftAvatar
+              src={recipientProfile?.avatar_url || ''}
+              fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
+              onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
+            />
+            <button className="mt-1.5 min-w-0 max-w-full cursor-pointer rounded-2xl bg-white/60 px-2.5 py-1 text-center shadow-[0_1px_6px_rgba(6,95,70,0.18)] ring-1 ring-white/50 backdrop-blur-[2px]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+              <div className="truncate text-sm @[600px]:text-base font-extrabold leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,0.95),0_0_8px_rgba(255,255,255,0.8)] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="truncate text-xs font-semibold leading-tight text-emerald-900 [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] hover:underline">@{recipientUsername}</div>
               )}
@@ -365,20 +397,20 @@ const GiftCelebrationCardComponent = ({
         </div>
 
         {/* Banner line over the empty emerald band in the plate */}
-        <div className="absolute inset-x-[8%] bottom-[8%] z-10 flex h-[13%] items-center justify-center">
-          <p className="text-center text-[12.5px] sm:text-base font-bold leading-[1.15] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
+        <div className="absolute inset-x-[6%] @[600px]:inset-x-[8%] bottom-[7%] z-10 flex min-h-[13%] items-center justify-center">
+          <p className="text-center text-[12.5px] @[600px]:text-base font-bold leading-[1.2] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
-                <span className="text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
-                {t('giftFrom')} <span className="cursor-pointer hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span> ❤️</>
+                <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
+                {t('giftFrom')} <span className="whitespace-nowrap"><span className="cursor-pointer hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span> ❤️</span></>
             ) : (
               <>🎉 {isExternalGift && externalSenderAddress ? (
                 <span className="cursor-pointer hover:underline" onClick={() => window.open(isBtcGift ? getExplorerAddressUrl(externalSenderAddress!, BTC_MAINNET) : `https://bscscan.com/address/${externalSenderAddress}`, '_blank')}>{senderDisplayName}</span>
               ) : (
                 <span className="cursor-pointer hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span>
               )} {t('giftSentTo')}{' '}
-                <span className="text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
-                {t('giftTo')} <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> ❤️</>
+                <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
+                {t('giftTo')} <span className="whitespace-nowrap"><span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> ❤️</span></>
             )}
           </p>
         </div>
@@ -386,9 +418,9 @@ const GiftCelebrationCardComponent = ({
 
       {/* Middle zone: blessing message, height follows the real text */}
       {post.gift_message ? (
-        <div className="bg-[linear-gradient(180deg,#046c3a_0%,#065f46_100%)] px-3 py-2.5 sm:px-4">
+        <div className="bg-[linear-gradient(180deg,#046c3a_0%,#065f46_100%)] px-3 py-2.5 @[600px]:px-4">
           <div className="rounded-2xl border border-amber-300/90 bg-[#fffdf2] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(0,0,0,0.18)]">
-            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[15px] leading-relaxed text-emerald-950' : 'text-[15px] leading-relaxed text-emerald-950 line-clamp-3'} />
+            <GiftMessageContent message={post.gift_message} className={showFullMessage ? 'text-[14.5px] @[600px]:text-[15px] leading-relaxed text-emerald-950' : 'text-[14.5px] @[600px]:text-[15px] leading-relaxed text-emerald-950 line-clamp-3'} />
             {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
               <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-1.5 text-sm font-bold text-emerald-800 hover:underline">
                 {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
@@ -413,11 +445,11 @@ const GiftCelebrationCardComponent = ({
       </div>
 
       {/* Bottom zone: crystals, real coin logos, time, transaction, actions */}
-      <div className="relative h-[168px] sm:h-[192px]">
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-fill select-none" />
-        <div className="relative flex h-full flex-col justify-between px-3 py-2.5 sm:px-4">
-          <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
-            <span className="flex items-center gap-1.5">
+      <div className="relative h-[168px] @[600px]:h-[192px]">
+        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-fill select-none" />
+        <div className="relative flex h-full flex-col justify-between px-3 py-2.5 @[600px]:px-4">
+          <div className="flex items-center justify-between text-xs @[600px]:text-sm font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-950/50 px-2.5 py-1 ring-1 ring-white/25 backdrop-blur-[2px]">
               <Clock className="h-4 w-4" aria-hidden />
               {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}
             </span>
@@ -426,7 +458,7 @@ const GiftCelebrationCardComponent = ({
                 href={scanUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-white hover:text-amber-200 transition-colors"
+                className="flex items-center gap-1.5 rounded-full bg-emerald-950/50 px-2.5 py-1 text-white ring-1 ring-white/25 backdrop-blur-[2px] transition-colors hover:text-amber-200"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden />
                 {t('viewTransaction')}
@@ -434,13 +466,13 @@ const GiftCelebrationCardComponent = ({
             )}
           </div>
 
-          <div className="flex items-end justify-center gap-3 sm:gap-5" aria-hidden>
-            <img src={btcLogoImg} alt="" draggable={false} className="h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover ring-2 ring-amber-300/90 shadow-[0_2px_10px_rgba(0,0,0,0.4)]" />
-            <img src={camlyCoinImg} alt="" draggable={false} className="h-14 w-14 sm:h-[72px] sm:w-[72px] rounded-full object-cover ring-2 ring-amber-300 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
-            <img src={funMoneyCoinImg} alt="" draggable={false} className="h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover ring-2 ring-amber-300/90 shadow-[0_2px_10px_rgba(0,0,0,0.4)]" />
+          <div className="flex items-end justify-center gap-3 @[600px]:gap-5" aria-hidden>
+            <img src={btcLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-11 w-11 @[600px]:h-14 @[600px]:w-14 rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_10px_rgba(0,0,0,0.4)]" />
+            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-14 w-14 @[600px]:h-[72px] @[600px]:w-[72px] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-11 w-11 @[600px]:h-14 @[600px]:w-14 rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_10px_rgba(0,0,0,0.4)]" />
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 gap-2 @[600px]:gap-3">
             <div className="flex overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold">
               <ReactionButton
                 postId={post.id}
@@ -455,7 +487,7 @@ const GiftCelebrationCardComponent = ({
               className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
             >
               <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
-              <span className="text-sm sm:text-base font-bold">{t('comment')}</span>
+              <span className="text-sm @[600px]:text-base font-bold">{t('comment')}</span>
             </button>
             <button
               className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] px-2 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors hover:bg-amber-100"
@@ -464,7 +496,7 @@ const GiftCelebrationCardComponent = ({
               }}
             >
               <Share2 className="h-[18px] w-[18px]" aria-hidden />
-              <span className="text-sm sm:text-base font-bold">{t('share')}</span>
+              <span className="text-sm @[600px]:text-base font-bold">{t('share')}</span>
             </button>
           </div>
         </div>
