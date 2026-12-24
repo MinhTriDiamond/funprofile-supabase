@@ -74,3 +74,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** giữ nguyên mặc định/bố cục như hình đã ok, chỉ chỉnh màu xanh ở vùng chữ lời chúc cho giống xanh ngọc đậm bên dưới, đồng nhất một màu liền mạch toàn thẻ — không còn dải xanh nhạt khác tông ở vùng chữ, chữ trắng vẫn đọc rõ, "Xem thêm" vàng ngang dòng. Không đổi gì khác.
 - **Giữ mọi chốt:** không ô trao gửi/không ô chúc, bỏ 2 hoa sen dưới, hàng chữ phẳng Thích/Bình luận/Chia sẻ, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, đồng CAMLY/Bitcoin bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
+
+## 2026-12-24 23:14 — BỔ SUNG: chữ lời chúc full đến sát Xem thêm, không để trống (PR #297)
+
+- **Nguyên văn Ái Vân** kèm ảnh cắt `image-5bf03f19.png`: "cho chữ full đến chỗ này luôn ạ, ko để trống" (dòng cuối lời chúc kết thúc sớm "...the..." rồi khoảng trống lớn mới tới "Xem thêm" ở mép phải).
+- **Áp dụng cùng đợt đồng nhất màu xanh vùng chữ trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chữ lời chúc rút gọn chạy full đến sát chỗ "Xem thêm" luôn, không để khoảng trống lớn giữa chữ cuối và "Xem thêm" — dòng cuối đầy chữ tới gần "Xem thêm" vàng ngang dòng, vẫn không đè chữ cuối. Thu hẹp khoảng chừa cạnh "Xem thêm" đúng bề rộng chữ "Xem thêm" thay vì chừa thừa.
