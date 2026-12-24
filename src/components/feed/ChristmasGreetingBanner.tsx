@@ -54,6 +54,35 @@ export interface ChristmasGiftPerson {
   username: string;
   full_name: string | null;
   avatar_url: string | null;
+  /** Tổng tiền đã nhận quy đổi USD từ bảng xếp hạng người nhận quà. */
+  total_received_usd?: number;
+}
+
+/** Được tặng nhiều tiền nhất lên hàng đầu; cùng mức thì theo tên cho ổn định. */
+export function sortChristmasGiftPeople(people: ChristmasGiftPerson[]): ChristmasGiftPerson[] {
+  return [...people].sort((a, b) => {
+    const byTotal = (b.total_received_usd ?? 0) - (a.total_received_usd ?? 0);
+    if (byTotal !== 0) return byTotal;
+    return (a.full_name || a.username).localeCompare(b.full_name || b.username, 'vi');
+  });
+}
+
+export function formatChristmasReceivedUsd(value: number): string {
+  return `$${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+
+/** Lấy đủ mọi trang kết quả, không cắt bớt danh sách bạn bè. */
+export async function collectAllChristmasPages<T>(
+  fetchPage: (from: number, to: number) => Promise<T[]>,
+  pageSize = 1000,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const rows = await fetchPage(from, from + pageSize - 1);
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return all;
 }
 
 export function filterChristmasGiftPeople(people: ChristmasGiftPerson[], query: string): ChristmasGiftPerson[] {
@@ -108,6 +137,16 @@ function PersonRow({ person, onSelect }: { person: ChristmasGiftPerson; onSelect
         <span className="block truncate font-medium text-foreground">{displayName}</span>
         <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
       </span>
+      {typeof person.total_received_usd === 'number' && person.total_received_usd > 0 && (
+        <span className="shrink-0 text-right">
+          <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Tổng nhận
+          </span>
+          <span className="block whitespace-nowrap text-sm font-bold text-emerald-700">
+            {formatChristmasReceivedUsd(person.total_received_usd)}
+          </span>
+        </span>
+      )}
       <Gift className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
     </button>
   );
@@ -350,28 +389,74 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     setFriendsError(false);
     (async () => {
       try {
-        const { data: friendships, error } = await supabase
-          .from('friendships')
-          .select('user_id, friend_id')
-          .eq('status', 'accepted')
-          .or(`user_id.eq.${currentUserId},friend_id.eq.${currentUserId}`);
-        if (error) throw error;
-        const friendIds = (friendships ?? []).map((f) =>
-          f.user_id === currentUserId ? f.friend_id : f.user_id,
+        // Lấy TOÀN BỘ bạn bè: truy vấn theo từng trang 1.000 dòng cho tới hết,
+        // không để giới hạn mặc định cắt bớt danh sách.
+        const friendships = await collectAllChristmasPages(async (from, to) => {
+          const { data, error } = await supabase
+            .from('friendships')
+            .select('user_id, friend_id')
+            .eq('status', 'accepted')
+            .or(`user_id.eq.${currentUserId},friend_id.eq.${currentUserId}`)
+            .order('user_id', { ascending: true })
+            .order('friend_id', { ascending: true })
+            .range(from, to);
+          if (error) throw error;
+          return data ?? [];
+        });
+        const friendIds = Array.from(
+          new Set(
+            friendships.map((f) => (f.user_id === currentUserId ? f.friend_id : f.user_id)),
+          ),
         );
         if (friendIds.length === 0) {
           if (!cancelled) setFriends([]);
           return;
         }
-        const { data: profiles, error: profileError } = await supabase
-          .from('profiles')
-          .select('id, username, full_name, avatar_url')
-          .in('id', friendIds);
-        if (profileError) throw profileError;
-        if (!cancelled) {
-          setFriends(
-            (profiles ?? []).filter(
+        // Hồ sơ bạn bè cũng lấy đủ theo từng nhóm 500 id.
+        const profiles: ChristmasGiftPerson[] = [];
+        for (let i = 0; i < friendIds.length; i += 500) {
+          const { data, error: profileError } = await supabase
+            .from('profiles')
+            .select('id, username, full_name, avatar_url')
+            .in('id', friendIds.slice(i, i + 500));
+          if (profileError) throw profileError;
+          profiles.push(
+            ...(data ?? []).filter(
               (p): p is ChristmasGiftPerson => typeof p.username === 'string' && p.username.length > 0,
+            ),
+          );
+        }
+        // Tổng đã nhận từ bảng xếp hạng người nhận quà sẵn có của hệ thống
+        // (toàn thời gian, quy đổi USD), lấy theo trang tới khi đủ bạn bè.
+        const receivedById = new Map<string, number>();
+        try {
+          const friendIdSet = new Set(friendIds);
+          for (let offset = 0; receivedById.size < friendIdSet.size; offset += 1000) {
+            const { data: ranking, error: rankingError } = await supabase.rpc(
+              'get_recipient_leaderboard',
+              { p_limit: 1000, p_offset: offset, p_time_range: 'all', p_token_symbol: null },
+            );
+            if (rankingError) throw rankingError;
+            const rows = (ranking ?? []) as Array<{ user_id: string; total_amount_usd: number | string }>;
+            for (const row of rows) {
+              if (friendIdSet.has(row.user_id)) {
+                receivedById.set(row.user_id, Number(row.total_amount_usd ?? 0) || 0);
+              }
+            }
+            if (rows.length < 1000) break;
+          }
+        } catch (rankingError) {
+          // Không lấy được số liệu thì danh sách vẫn hiện, sắp theo tên.
+          console.error('[ChristmasGreetingBanner] Error fetching recipient ranking:', rankingError);
+        }
+        if (!cancelled) {
+          const byId = new Map(profiles.map((p) => [p.id, p]));
+          setFriends(
+            sortChristmasGiftPeople(
+              friendIds
+                .map((id) => byId.get(id))
+                .filter((p): p is ChristmasGiftPerson => !!p)
+                .map((p) => ({ ...p, total_received_usd: receivedById.get(p.id) ?? 0 })),
             ),
           );
         }

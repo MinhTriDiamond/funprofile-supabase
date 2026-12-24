@@ -15,7 +15,7 @@ function queryResult(table: string) {
           ? [member]
           : [];
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'or', 'in', 'limit']) {
+  for (const method of ['select', 'eq', 'or', 'in', 'limit', 'order', 'range']) {
     builder[method] = () => builder;
   }
   builder.then = (resolve: (value: { data: unknown; error: null }) => void) =>
@@ -31,6 +31,10 @@ vi.mock('@/integrations/supabase/client', () => ({
       })),
     },
     from: (table: string) => queryResult(table),
+    rpc: vi.fn(async () => ({
+      data: [{ user_id: 'friend-1', total_amount_usd: 1234.5 }],
+      error: null,
+    })),
   },
 }));
 
@@ -51,8 +55,10 @@ import {
   ChristmasGreetingBanner,
   christmasDismissalKey,
   christmasPlayedKey,
+  collectAllChristmasPages,
   filterChristmasGiftPeople,
   isChristmasGreetingWindow,
+  sortChristmasGiftPeople,
 } from '../ChristmasGreetingBanner';
 
 function mockViewport({ desktop = false, reducedMotion = false } = {}) {
@@ -90,6 +96,32 @@ describe('Christmas greeting window', () => {
     expect(isChristmasGreetingWindow(new Date(2027, 11, 24, 12, 0))).toBe(false);
   });
 
+  it('collects every page so the full friend list is not cut off', async () => {
+    const all = Array.from({ length: 2500 }, (_, i) => i);
+    const collected = await collectAllChristmasPages(async (from, to) => all.slice(from, to + 1));
+    expect(collected).toHaveLength(2500);
+    expect(collected[2499]).toBe(2499);
+  });
+
+  it('sorts people who received the most money first, then by name', () => {
+    const people = [
+      { id: '1', username: 'b', full_name: 'Bình', avatar_url: null, total_received_usd: 10 },
+      { id: '2', username: 'a', full_name: 'An', avatar_url: null, total_received_usd: 500 },
+      { id: '3', username: 'c', full_name: 'Chi', avatar_url: null, total_received_usd: 0 },
+      { id: '4', username: 'd', full_name: 'Dung', avatar_url: null },
+      { id: '5', username: 'e', full_name: 'Em', avatar_url: null, total_received_usd: 10 },
+    ];
+    expect(sortChristmasGiftPeople(people).map((p) => p.username)).toEqual(['a', 'b', 'e', 'c', 'd']);
+    // Tìm kiếm lọc trên toàn bộ danh sách và giữ thứ tự xếp hạng.
+    expect(filterChristmasGiftPeople(sortChristmasGiftPeople(people), '').map((p) => p.username)).toEqual([
+      'a',
+      'b',
+      'e',
+      'c',
+      'd',
+    ]);
+  });
+
   it('filters people by name or username', () => {
     expect(filterChristmasGiftPeople([friend, member], 'bạn')).toEqual([friend]);
     expect(filterChristmasGiftPeople([friend, member], 'thanhvien')).toEqual([member]);
@@ -106,6 +138,9 @@ describe('ChristmasGreetingBanner', () => {
 
     fireEvent.click(giftButton);
     expect(await screen.findByText('Bạn Một')).toBeTruthy();
+    expect(screen.getByText('Bạn bè (1)')).toBeTruthy();
+    expect(screen.getByText('Tổng nhận')).toBeTruthy();
+    expect(screen.getByText('$1,234.5')).toBeTruthy();
     expect(screen.getByPlaceholderText('Tìm bạn bè hoặc thành viên...')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Tặng quà cho Bạn Một' }));
