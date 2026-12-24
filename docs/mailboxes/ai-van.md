@@ -1,3 +1,12 @@
+## 2026-12-24 tối — CẬP NHẬT: hình nhỏ lại chút, nút trao quà hình viên thuốc nhảy liên tục
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé xem bản xem thử 3a064b6d lúc 23:35 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur) và nói “ok rồi ạ”, chỉnh thêm 3 ý: hình ảnh nhỏ lại chút nữa; nút “🎁 Trao quà yêu thương đến bạn bè” cho hình viên thuốc; nút nhảy liên tục để đập vào mắt người dùng.
+- Việc cập nhật: hình lúc nhảy tới giữa màn hình và hình nằm yên đều nhỏ lại khoảng 15–20% (vẫn rõ, không cắt chữ/mặt người; bấm hình nhỏ vẫn phóng lớn xem được; chỗ giữ trống ở đích cập nhật theo kích thước mới). Nút trao quà thành viên thuốc bo tròn hẳn hai đầu, xanh ngọc/vàng, chữ rõ, dễ chạm, không xuống dòng xấu ở cột hẹp máy tính. Nút nhảy nhẹ liên tục bằng transform không đẩy bố cục xung quanh; tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm bàn phím và khi hộp danh sách bạn bè/hộp tặng quà đang mở; giảm chuyển động thì nút đứng yên. Nút vẫn mở danh sách bạn bè như cũ kể cả lúc đang nhảy/trượt.
+- Âm thanh: vẫn không có âm thanh theo ý Ái Vân (“khỏi nhac cũng dc”) — không giọng đọc, không nhạc, không nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/vòng Ecosystem/hộp tặng quà/danh sách bạn bè, không đổi database/backend, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh f60f04a trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 tối — CẬP NHẬT PHẠM VI: hiệu ứng nhảy tới + trượt xuống dưới vòng FUN Ecosystem, không âm thanh
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi tin cập nhật hiệu ứng + giọng đọc 23:09 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur); 23:14 bé đổi ý “khỏi đọc nha muse”, 23:15 bé chốt nhạc ding dong, 23:16 bé chốt cuối “khỏi nhac cũng dc” nên bỏ hẳn mọi âm thanh
