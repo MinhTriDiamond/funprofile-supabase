@@ -58,9 +58,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(plates).toHaveLength(2);
   plates.forEach((img) => {
     expect(img.className).toContain('w-full');
-    expect(img.className).toContain('h-auto');
     expect(img.className).not.toContain('object-fill');
   });
+  // Top plate keeps natural height; the bottom scene layer rises
+  // through the blessing zone as one continuous image (Ai Van
+  // 01:08, no separate box), cropped by object-cover, never
+  // stretched, under a long soft top mask.
+  expect(plates[0].className).toContain('h-auto');
+  expect(plates[1].className).toContain('object-cover');
+  expect(plates[1].className).toContain('h-[76%]');
   expect(container.innerHTML).not.toContain('object-fill');
   expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_72%,transparent_99%)');
 
@@ -116,11 +122,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('#1e8a4c_41%');
   expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_22%,rgba(255,232,150,0.34)_38%');
   expect(container.innerHTML).toContain('#073d1f_62%');
-  expect(container.innerHTML).toContain('rgba(7,61,31,0.62)_18%');
+  expect(container.innerHTML).not.toContain('rgba(7,61,31,0.62)');
   expect(container.innerHTML).not.toContain('#46cf82_34%');
   expect(container.innerHTML).not.toContain('#25b96c_46%');
   expect(container.innerHTML).not.toContain('#12a35e_62%');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(255,238,170,0.16)');
+  expect(container.innerHTML).toContain('rgba(255,232,150,0.55)');
   expect(container.innerHTML).not.toContain('#2fbf71_34%');
   expect(container.innerHTML).not.toContain('#14a85e_46%');
   expect(container.innerHTML).not.toContain('#06703a_46%');
@@ -129,7 +135,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('#9fe3b4_31%');
   expect(container.innerHTML).not.toContain('#35a866');
   expect(container.innerHTML).not.toContain('#a8e0b8');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_82%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_42%)');
   // Time / View transaction labels carry a faint deep-emerald wash
   // so they stay readable over the bright water (corner lotus removed, Ai Van 22:53).
   expect(container.innerHTML).toContain('bg-emerald-950/40');

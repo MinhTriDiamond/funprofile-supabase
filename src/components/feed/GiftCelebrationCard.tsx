@@ -445,6 +445,34 @@ const GiftCelebrationCardComponent = ({
           edges, behind all text and logos. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(255,232,150,0.34)_38%,rgba(255,214,110,0.22)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(255,238,170,0.27)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(255,236,160,0.20)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(255,240,180,0.22)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
 
+      {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
+          be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
+          the blessing zone read as a separate flat dark-green
+          rectangle cut across between the castle top and the
+          waves/logo bottom. Root cause: the only scenery lived in
+          the top and bottom plates, the middle sat on the root
+          gradient plus a flat plateau wash behind the text. Now
+          the bottom plate's gold waves, crystal light and water
+          rise as one continuous scene layer behind the whole
+          lower card - through the blessing text down to the logos
+          and action row - under a long soft top mask, with gold
+          light-wave ribbons running unbroken across the text
+          zone, so the words lie inside the same picture. No flat
+          layer, no plateau, no horizontal edge anywhere; expanded
+          Xem them simply reveals more of the same scene. */}
+      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[76%] w-full select-none object-cover object-bottom opacity-95 [mask-image:linear-gradient(180deg,transparent_0%,black_42%)]" />
+      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 top-[26%] h-[74%] w-full opacity-80 [mask-image:linear-gradient(180deg,transparent_0%,black_30%)]">
+        <path d="M-2 22 C 18 12, 34 30, 52 20 S 84 10, 102 18" fill="none" stroke="rgba(255,232,150,0.55)" strokeWidth="0.55" />
+        <path d="M-2 34 C 16 26, 36 42, 55 32 S 86 24, 102 30" fill="none" stroke="rgba(255,214,110,0.42)" strokeWidth="0.8" />
+        <path d="M-2 48 C 20 38, 38 56, 58 46 S 88 38, 102 44" fill="none" stroke="rgba(255,238,170,0.38)" strokeWidth="0.6" />
+        <path d="M-2 63 C 18 54, 40 70, 60 60 S 88 52, 102 58" fill="none" stroke="rgba(255,232,150,0.45)" strokeWidth="0.75" />
+        <path d="M-2 78 C 22 68, 42 84, 62 74 S 90 66, 102 72" fill="none" stroke="rgba(190,255,220,0.30)" strokeWidth="0.55" />
+      </svg>
+      {/* Continuous deepening veil over the scene only (no plateau,
+          no edge): keeps white blessing text readable on the
+          bright waves while the picture shows through everywhere */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(4,44,22,0.34)_46%,rgba(4,44,22,0.42)_72%,rgba(3,36,18,0.50)_100%)]" />
+
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
           pointer-events-none, kept to the card edges so they never
@@ -574,7 +602,7 @@ const GiftCelebrationCardComponent = ({
               of its height, so text zone and bottom are one tone
               with no band or edge. White text stays readable on
               its layered shadow. */}
-          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[linear-gradient(180deg,transparent_0%,rgba(7,61,31,0.62)_18%,rgba(7,61,31,0.62)_82%,transparent_100%)]" />
+
           <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.95),0_0_14px_rgba(2,60,34,0.78)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
@@ -644,12 +672,12 @@ const GiftCelebrationCardComponent = ({
             continue as emerald water and light waves with no seam.
             The top of the plate fades out (mask) into the zone
             gradient above it instead of ending in a straight edge */}
-        <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,transparent_0%,black_82%)]" />
+
         {/* Soft radial glow behind the logos only (no straight-edged
             wash): melts the upright blue crystal tips beside the
             logos into a soft glowing lotus, as in the mau, instead
             of spiky petals. Decoration only, behind all content */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(2,44,20,0.40)_0%,rgba(2,44,20,0.55)_100%)]" />
+
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(255,242,175,0.34)_0%,transparent_66%),radial-gradient(ellipse_34%_40%_at_34%_40%,rgba(18,140,82,0.26)_0%,transparent_70%),radial-gradient(ellipse_34%_40%_at_66%_40%,rgba(18,140,82,0.26)_0%,transparent_70%)]" />
         <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(2px,0.35cqw,5px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
