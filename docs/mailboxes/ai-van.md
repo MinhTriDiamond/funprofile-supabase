@@ -1,3 +1,8 @@
+## 2026-12-24 — BỔ SUNG 14:14: dạng hàng phản ứng như ảnh bé gửi (PR #297)
+- Bé gửi ảnh image-8af5bc10.png và nói "dạ, hiển thị dạng như vậy nha": hàng phản ứng nằm ngay TRÊN hàng nút hành động, bên trái biểu tượng phản ứng chồng nhau + số lượt, bên phải số bình luận, dưới là hàng nút Thương thương/Bình luận/Chia sẻ trên nền sáng
+- Áp dụng dạng này cho Gift Card, ưu tiên hơn cách hiểu "dời xuống dưới nút Thích" lúc 14:09: biểu tượng phản ứng thật chồng nhau + tổng số bên trái, số bình luận thật bên phải, một hàng gọn ngay trên hàng nút Thích/Bình luận/Chia sẻ, nền xanh ngọc hài hoà thẻ, không dải tách lạ; giữ nguyên chức năng phản ứng/bình luận thật, số liệu thật, không hardcode số trong ảnh
+- Các yêu cầu còn lại giữ nguyên: bỏ khung trắng quanh lời chúc, chữ hài hoà nền ảnh đọc rõ, banner sát, logo lớn cân đối, tỉ lệ không kéo dọc, logo CAMLY/FUN Profile/FUN Money; cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật
+
 ## 2026-12-24 — BỔ SUNG 14:09: bỏ khung nội dung chúc, dời like xuống dưới nút Thích (PR #297)
 - Bé nói nguyên văn: "dạ, mà muse ơi, xoá bỏ cái khung chỗ nội dung chúc luôn nhé, chỉnh cho tự nhiên hài hoà với màu sắc trogn ảnh, còn nút like dưới câu chúc thì muse chỉnh cho nó nằm dưới chỗ nút thích nha"
 - Áp dụng vào cùng bản sửa Gift Card đang làm, cùng nhánh feat/aivan-gift-card-emerald-lotus, cùng PR #297, dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật

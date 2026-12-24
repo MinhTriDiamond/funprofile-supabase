@@ -481,7 +481,7 @@ const GiftCelebrationCardComponent = ({
           A taller narrow-card zone gets emerald gradient above/below the
           plate; a wider card crops only the plate's outer emerald/water
           edges, so lotus, crystals and gold waves keep their true shape. */}
-      <div className="relative h-[max(19.8cqw,136px)] overflow-hidden bg-[linear-gradient(180deg,#065f36_0%,#0a8a4c_42%,#0e9d8a_78%,#12b5a5_100%)]">
+      <div className="relative h-[max(23.8cqw,166px)] overflow-hidden bg-[linear-gradient(180deg,#065f36_0%,#0a8a4c_42%,#0e9d8a_78%,#12b5a5_100%)]">
         {/* Plate anchored to the bottom so the white lotus corners and
             water stay in frame; only outer emerald edges crop */}
         <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="absolute bottom-0 left-0 h-auto w-full select-none" />
@@ -523,6 +523,21 @@ const GiftCelebrationCardComponent = ({
             <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(46px,6.8cqw,84px)] w-[clamp(46px,6.8cqw,84px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
           </div>
 
+          {/* Reaction row directly above the action buttons, as in the
+              image Ái Vân sent 14:14: overlapping real reaction icons +
+              total on the left, real comment count on the right, white
+              text on the card's emerald, no separate strip */}
+          <div className="relative px-[clamp(2px,0.8cqw,10px)] [&>div]:py-0.5 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-emerald-800/50">
+            <ReactionSummary
+              postId={post.id}
+              reactions={reactionCounts}
+              totalCount={likeCount}
+              commentCount={commentCount}
+              shareCount={shareCount}
+              onCommentClick={openComments}
+            />
+          </div>
+
           <div className="grid grid-cols-3 gap-[clamp(8px,1.8cqw,20px)]">
             <div className="flex min-h-[clamp(44px,4.6cqw,56px)] overflow-hidden rounded-full border border-amber-400/80 bg-[linear-gradient(180deg,#fffdf2_0%,#fef3c7_100%)] text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.3)] [&_button]:font-bold [&_button]:text-[length:clamp(14px,1.6cqw,19px)]">
               <ReactionButton
@@ -551,20 +566,6 @@ const GiftCelebrationCardComponent = ({
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Reactions summary below the Thích/Bình luận/Chia sẻ row, like
-          count under the Thích button on the left (Ái Vân 14:09); real
-          function and counts kept, compact on the card's emerald water */}
-      <div className="bg-[linear-gradient(180deg,#12b5a5_0%,#0a7a3f_100%)] px-[clamp(16px,3cqw,36px)] [&>div]:py-1 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white/90 [&_.ring-card]:ring-emerald-700/60">
-        <ReactionSummary
-          postId={post.id}
-          reactions={reactionCounts}
-          totalCount={likeCount}
-          commentCount={commentCount}
-          shareCount={shareCount}
-          onCommentClick={openComments}
-        />
       </div>
 
       {/* Comments */}

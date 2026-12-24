@@ -66,7 +66,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
   expect(container.innerHTML).toContain('h-[max(23.5cqw,138px)]');
-  expect(container.innerHTML).toContain('h-[max(19.8cqw,136px)]');
+  expect(container.innerHTML).toContain('h-[max(23.8cqw,166px)]');
   // Banner sits in the scene with gold ribbons, middle is seamless
   // emerald, logos enlarged in CAMLY / FUN Profile / FUN Money order.
   expect(container.innerHTML).toContain('inset-x-[3.2%]');
