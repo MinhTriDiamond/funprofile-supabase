@@ -415,7 +415,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#6fce94_25%,#45c278_34%,#63dd95_41%,#34b06c_50%,#2aa564_62%,#1c8f57_76%,#1f9d78_88%,#14947f_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#8fd0f7_0%,#dff6ff_10%,#bdeeda_17%,#4fae6d_25%,#1c7a3d_34%,#2f9e57_41%,#166b34_50%,#0f5c2b_62%,#0a4d26_76%,#0d5c33_88%,#083f27_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -439,7 +439,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(255,255,224,0.20)_38%,rgba(140,255,196,0.13)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(255,244,190,0.14)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(210,255,220,0.22)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(255,240,180,0.16)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_22%,rgba(255,240,170,0.26)_38%,rgba(255,220,130,0.16)_47%,transparent_60%),linear-gradient(65deg,transparent_55%,rgba(255,244,190,0.20)_72%,transparent_86%),radial-gradient(ellipse_60%_34%_at_28%_58%,rgba(255,236,160,0.20)_0%,transparent_70%),radial-gradient(ellipse_55%_30%_at_74%_82%,rgba(255,240,180,0.22)_0%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_42%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
@@ -570,7 +570,7 @@ const GiftCelebrationCardComponent = ({
               of its height, so text zone and bottom are one tone
               with no band or edge. White text stays readable on
               its layered shadow. */}
-          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(226,255,196,0.18)_0%,rgba(160,240,170,0.10)_52%,transparent_78%)]" />
+          <div aria-hidden className="pointer-events-none absolute -inset-y-[3.2cqw] inset-x-0 bg-[radial-gradient(ellipse_88%_62%_at_50%_50%,rgba(255,238,170,0.16)_0%,rgba(255,222,140,0.08)_52%,transparent_78%)]" />
           <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_5px_rgba(2,60,34,0.95),0_0_14px_rgba(2,60,34,0.78)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
@@ -645,7 +645,7 @@ const GiftCelebrationCardComponent = ({
             wash): melts the upright blue crystal tips beside the
             logos into a soft glowing lotus, as in the mau, instead
             of spiky petals. Decoration only, behind all content */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,80,44,0.06)_0%,rgba(4,80,44,0.20)_100%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,60,28,0.22)_0%,rgba(3,60,28,0.38)_100%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(255,242,175,0.34)_0%,transparent_66%),radial-gradient(ellipse_34%_40%_at_34%_40%,rgba(18,140,82,0.26)_0%,transparent_70%),radial-gradient(ellipse_34%_40%_at_66%_40%,rgba(18,140,82,0.26)_0%,transparent_70%)]" />
         <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(2px,0.35cqw,5px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
