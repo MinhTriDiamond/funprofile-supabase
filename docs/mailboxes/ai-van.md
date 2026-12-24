@@ -144,3 +144,12 @@
 
 - **Nguyên văn Ái Vân:** "và cho màu trong ô chúc mừng giống màu bên ngoài để khi bấm xem thêm nội dung thì đảm bảo nhìn 1 tông màu".
 - **Áp dụng cùng đợt màu đậm hơn sang trọng trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** màu vùng lời chúc giống màu bên ngoài/xung quanh, khi bấm Xem thêm mở rộng nội dung vẫn nhìn một tông màu duy nhất liền mạch, không sáng dần, không mờ dòng cuối, chữ trắng đọc rõ.
+
+## 2026-12-25 00:37 — Khúc trên Gift Card sang trọng theo ảnh mẫu mới (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân** kèm ảnh `image-3ba70eaf.png`: "chỉnh nkhúc trên như con gửi nha, nhìn sang trọng".
+- **Ảnh mẫu khúc trên:** lâu đài vàng sang trọng hai bên với tim pha lê xanh lớn giữa lâu đài, cầu vồng trên bầu trời xanh, thác nước hai bên, lá xanh + hoa ở góc, avatar tròn viền vàng hai bên, mũi tên vàng, hộp quà vàng nơ vàng tim ngọc lục bảo ở giữa với hào quang sáng, tên/@ chữ đậm rõ dưới avatar.
+- **Phạm vi sửa (chỉ giao diện Gift Card):** khúc trên thẻ giống như ảnh mẫu, nhìn sang trọng; trang trí tách khỏi dữ liệu động — avatar/tên/@ lấy từ dữ liệu thật, không hardcode tên trong ảnh mẫu, không chữ mẫu ma. Tệp dự kiến: `src/components/feed/GiftCelebrationCard.tsx`, test tỉ lệ, và tấm nền trang trí khúc trên `src/assets/donations/giftcard-emerald-top.b64.txt` nếu cần thay tấm nền sạch mới.
+- **Giữ mọi chốt phần dưới:** xanh lá kim loại đậm sâu sang trọng một tông màu khi mở Xem thêm, sóng vàng, Xem thêm vàng sát chữ cuối, không ô trao gửi/không ô chúc, bỏ hoa sen trắng góc dưới, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải sát hàng chữ Bình luận, hàng chữ phẳng Thích/Bình luận/Chia sẻ, đồng bay nhẹ, hàng phản ứng trên hàng chữ, thời gian/Xem giao dịch sát dưới, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** kiểm tấm nền sạch riêng (không chữ/avatar mẫu ma), transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân, điện thoại và lời chúc ngắn để Ái Vân kiểm tra.
