@@ -55,17 +55,17 @@ it('gives the reaction row its own full height above the action buttons', () => 
   // Bottom zone grows with its real content (min-height), so the logo
   // row + reaction row + action row can never squeeze the reaction
   // row under the Thích button as on preview 6a4f2b66.
-  const zone = container.querySelector('[class*="min-h-[max(23.8cqw,166px)]"]');
+  const zone = container.querySelector('[class*="min-h-[max(19cqw,146px)]"]');
   expect(zone).toBeTruthy();
-  expect(container.innerHTML).not.toContain('h-[max(23.8cqw,166px)]');
+  expect(container.innerHTML).not.toContain('h-[max(19cqw,146px)]');
 
-  // Reaction row: own 34px row, enlarged 24px icon circles, readable
+  // Reaction row: own 30px row, enlarged 24px icon circles, readable
   // 15/14px counts, NO full-width frosted bar cutting across the
   // lotus cluster/logos (Ái Vân, hình 1 14:53) — only a faint local
   // wash behind the count buttons — and it hides completely when
   // ReactionSummary renders nothing (all counts 0).
   const row = getByTestId('reaction-summary').parentElement as HTMLElement;
-  expect(row.className).toContain('[&>div]:min-h-[34px]');
+  expect(row.className).toContain('[&>div]:min-h-[30px]');
   expect(row.className).toContain('shrink-0');
   expect(row.className).toContain('empty:hidden');
   expect(row.className).not.toContain('bg-emerald-950/45');
