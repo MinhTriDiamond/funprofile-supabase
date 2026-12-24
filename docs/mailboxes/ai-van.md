@@ -1,3 +1,12 @@
+## 2026-12-24 tối — BỔ SUNG: hiển thị toàn bộ danh sách bạn bè khi bấm nút trao quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:38 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “dạ và cho hiển thị toàn bộ danh sách bạn bè nha muse”.
+- Việc bổ sung: bấm nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” thì danh sách hiện TOÀN BỘ bạn bè của người dùng, không cắt bớt/giới hạn số lượng hiển thị; lấy đủ kể cả khi nhiều bạn (xử lý phân trang truy vấn nếu cần), hiện tất cả trong danh sách cuộn được với ảnh đại diện, tên, @username, ô tìm kiếm lọc trên toàn bộ danh sách và số lượng bạn bè. Chọn bất kỳ người nào đều mở đúng hộp tặng quà cho người đó. Chưa có bạn bè vẫn trạng thái trống + tìm thành viên như hiện tại.
+- Các ý trước giữ nguyên: hình nhỏ lại chút nữa, nút viên thuốc nhảy nhẹ liên tục, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác, không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
 ## 2026-12-24 tối — CẬP NHẬT: hình nhỏ lại chút, nút trao quà hình viên thuốc nhảy liên tục
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé xem bản xem thử 3a064b6d lúc 23:35 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur) và nói “ok rồi ạ”, chỉnh thêm 3 ý: hình ảnh nhỏ lại chút nữa; nút “🎁 Trao quà yêu thương đến bạn bè” cho hình viên thuốc; nút nhảy liên tục để đập vào mắt người dùng.
