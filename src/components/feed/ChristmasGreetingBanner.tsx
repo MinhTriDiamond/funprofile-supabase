@@ -1,5 +1,6 @@
-import { Component, Suspense, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
-import { Gift, Loader2, Search, Users, X } from 'lucide-react';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Gift, Loader2, Search, Users, Volume2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -25,6 +26,27 @@ export function isChristmasGreetingWindow(date: Date): boolean {
 
 export function christmasDismissalKey(userId: string, lastSignInAt: string | null | undefined): string {
   return `fun-rich-christmas-2026-dismissed:${userId}:${lastSignInAt ?? 'session'}`;
+}
+
+export function christmasPlayedKey(userId: string, lastSignInAt: string | null | undefined): string {
+  return `fun-rich-christmas-2026-played:${userId}:${lastSignInAt ?? 'session'}`;
+}
+
+/** Giữ hình ở giữa màn hình cho xem rõ trước khi trượt xuống chỗ nằm yên. */
+export const CHRISTMAS_INTRO_HOLD_MS = 2700;
+/** Thời gian hình thu nhỏ và trượt xuống chỗ nằm yên. */
+export const CHRISTMAS_FLY_MS = 1400;
+
+type ChristmasPhase = 'waiting' | 'intro' | 'flying' | 'settled';
+
+function matchMediaSafe(query: string): boolean {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(query).matches
+      : false;
+  } catch {
+    return false;
+  }
 }
 
 export interface ChristmasGiftPerson {
@@ -94,6 +116,22 @@ function PersonRow({ person, onSelect }: { person: ChristmasGiftPerson; onSelect
 export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: string }) {
   const [visible, setVisible] = useState(false);
   const [dismissalKey, setDismissalKey] = useState<string | null>(null);
+  const [playedKey, setPlayedKey] = useState<string | null>(null);
+  const [alreadyPlayed, setAlreadyPlayed] = useState(false);
+  const [phase, setPhase] = useState<ChristmasPhase>('waiting');
+  const [enlarged, setEnlarged] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 1024px)'));
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const [flyStyle, setFlyStyle] = useState<CSSProperties | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceAttemptedRef = useRef(false);
+  const startedRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+  const introCardRef = useRef<HTMLDivElement | null>(null);
+  const mobileSlotRef = useRef<HTMLDivElement | null>(null);
+  const phaseRef = useRef<ChristmasPhase>('waiting');
+  phaseRef.current = phase;
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [friendListOpen, setFriendListOpen] = useState(false);
   const [friends, setFriends] = useState<ChristmasGiftPerson[]>([]);
@@ -125,13 +163,19 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       }
       if (cancelled) return;
       const key = christmasDismissalKey(currentUserId, lastSignInAt);
+      const played = christmasPlayedKey(currentUserId, lastSignInAt);
       setDismissalKey(key);
+      setPlayedKey(played);
       let dismissed = false;
+      let wasPlayed = false;
       try {
         dismissed = window.sessionStorage.getItem(key) === '1';
+        wasPlayed = window.sessionStorage.getItem(played) === '1';
       } catch {
         dismissed = false;
+        wasPlayed = false;
       }
+      setAlreadyPlayed(wasPlayed);
       setVisible(!dismissed);
     })();
     return () => {
@@ -156,7 +200,185 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     };
   }, [visible, imageSrc]);
 
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    timersRef.current = [];
+  }, []);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    const timer = window.setTimeout(fn, ms);
+    timersRef.current.push(timer);
+    return timer;
+  }, []);
+
+  const stopVoice = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Âm thanh đã dừng hoặc chưa sẵn sàng.
+      }
+    }
+  }, []);
+
+  const playVoice = useCallback(async () => {
+    try {
+      if (!audioRef.current) {
+        const mod = await import('@/assets/feed/christmas-2026-voice.b64.txt?raw');
+        const audio = new Audio(`data:audio/mpeg;base64,${mod.default.trim()}`);
+        audio.volume = 0.55;
+        audio.preload = 'auto';
+        audioRef.current = audio;
+      }
+      const audio = audioRef.current;
+      audio.currentTime = 0;
+      await audio.play();
+      setAudioBlocked(false);
+    } catch {
+      // Trình duyệt chặn tiếng tự phát: nút loa vẫn hiện để chạm nghe.
+      setAudioBlocked(true);
+    }
+  }, []);
+
+  const attemptVoiceOnce = useCallback(() => {
+    if (voiceAttemptedRef.current) return;
+    voiceAttemptedRef.current = true;
+    void playVoice();
+  }, [playVoice]);
+
+  const settle = useCallback(() => {
+    clearTimers();
+    setFlyStyle(null);
+    setPhase('settled');
+  }, [clearTimers]);
+
+  const beginFly = useCallback(() => {
+    const card = introCardRef.current;
+    const target = isDesktop ? slotEl : mobileSlotRef.current;
+    if (!card || !target) {
+      settle();
+      return;
+    }
+    const from = card.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const targetOffScreen = to.bottom < 0 || to.top > window.innerHeight;
+    if (!from.width || !to.width || targetOffScreen) {
+      settle();
+      return;
+    }
+    setFlyStyle({
+      position: 'fixed',
+      left: from.left,
+      top: from.top,
+      width: from.width,
+      height: from.height,
+      zIndex: 190,
+      margin: 0,
+    });
+    setPhase('flying');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setFlyStyle({
+          position: 'fixed',
+          left: to.left,
+          top: to.top,
+          width: to.width,
+          height: to.height,
+          zIndex: 190,
+          margin: 0,
+          transition: `left ${CHRISTMAS_FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), top ${CHRISTMAS_FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), width ${CHRISTMAS_FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), height ${CHRISTMAS_FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        });
+      });
+    });
+    later(() => settle(), CHRISTMAS_FLY_MS + 80);
+  }, [isDesktop, later, settle, slotEl]);
+
+  // Khổ màn hình: máy tính nằm yên dưới vòng FUN Ecosystem,
+  // điện thoại/máy bảng nằm yên ở đầu cột giữa trang chủ.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(query.matches);
+    onChange();
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!visible || !isDesktop) {
+      setSlotEl(null);
+      return;
+    }
+    setSlotEl(document.getElementById('christmas-greeting-slot'));
+  }, [visible, isDesktop, phase]);
+
+  // Bắt đầu khi hình đã tải xong (hoặc chờ tối đa một lúc nếu hình chậm),
+  // chỉ một lần mỗi lần đăng nhập.
+  useEffect(() => {
+    if (!visible || !imageSrc || startedRef.current) return;
+    let cancelled = false;
+    const start = () => {
+      if (cancelled || startedRef.current) return;
+      startedRef.current = true;
+      if (alreadyPlayed) {
+        setPhase('settled');
+        return;
+      }
+      if (playedKey) {
+        try {
+          window.sessionStorage.setItem(playedKey, '1');
+        } catch {
+          // Không ghi nhớ được thì vẫn chạy hiệu ứng lần này.
+        }
+      }
+      attemptVoiceOnce();
+      if (matchMediaSafe('(prefers-reduced-motion: reduce)')) {
+        setPhase('settled');
+        return;
+      }
+      setPhase('intro');
+      later(() => beginFly(), CHRISTMAS_INTRO_HOLD_MS);
+    };
+    const preload = new Image();
+    preload.onload = start;
+    preload.onerror = start;
+    preload.src = imageSrc;
+    const fallback = window.setTimeout(start, 900);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+    };
+  }, [visible, imageSrc, alreadyPlayed, playedKey, attemptVoiceOnce, beginFly, later]);
+
+  // Người dùng cuộn trang giữa chừng thì gắn thẳng vào chỗ nằm yên,
+  // không bị hiệu ứng giữ lại.
+  useEffect(() => {
+    if (phase !== 'intro' && phase !== 'flying') return;
+    const onScroll = () => settle();
+    const scroller = document.querySelector<HTMLElement>('[data-app-scroll]');
+    window.addEventListener('scroll', onScroll, { passive: true });
+    scroller?.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      scroller?.removeEventListener('scroll', onScroll);
+    };
+  }, [phase, settle]);
+
+  // Rời trang/đóng component: dừng tiếng và hẹn giờ.
+  useEffect(
+    () => () => {
+      clearTimers();
+      stopVoice();
+    },
+    [clearTimers, stopVoice],
+  );
+
   const closeBanner = () => {
+    stopVoice();
+    clearTimers();
+    setEnlarged(false);
     setVisible(false);
     if (dismissalKey) {
       try {
@@ -271,22 +493,44 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
     setGiftDialogOpen(true);
   };
 
-  if (!visible) return null;
-
   const searching = debouncedSearch.trim().length >= 2;
 
-  return (
-    <section aria-label="Thông báo chúc mừng Giáng Sinh" className="px-3 pt-3 sm:px-0">
+  const openFriendList = () => {
+    if (phaseRef.current === 'intro' || phaseRef.current === 'flying') settle();
+    setEnlarged(false);
+    setFriendListOpen(true);
+  };
+
+  const renderBlock = (variant: 'intro' | 'settled-desktop' | 'settled-mobile' | 'enlarged') => (
+    <div className={variant === 'settled-desktop' ? 'mt-3' : undefined}>
       <div className="relative overflow-hidden rounded-2xl border border-amber-200/70 bg-emerald-950 shadow-md">
         {imageSrc ? (
-          <img
-            src={imageSrc}
-            alt="Merry Christmas and Happy New Year from Fun.Rich"
-            width={1671}
-            height={941}
-            className="block aspect-[1671/941] h-auto w-full object-contain"
-            draggable={false}
-          />
+          variant === 'settled-desktop' || variant === 'settled-mobile' ? (
+            <button
+              type="button"
+              onClick={() => setEnlarged(true)}
+              aria-label="Phóng lớn hình Giáng Sinh"
+              className="block w-full cursor-zoom-in"
+            >
+              <img
+                src={imageSrc}
+                alt="Merry Christmas and Happy New Year from Fun.Rich"
+                width={1671}
+                height={941}
+                className="block aspect-[1671/941] h-auto w-full object-contain"
+                draggable={false}
+              />
+            </button>
+          ) : (
+            <img
+              src={imageSrc}
+              alt="Merry Christmas and Happy New Year from Fun.Rich"
+              width={1671}
+              height={941}
+              className="block aspect-[1671/941] h-auto w-full object-contain"
+              draggable={false}
+            />
+          )
         ) : (
           <div className="flex aspect-[1671/941] w-full items-center justify-center bg-gradient-to-br from-emerald-800 to-emerald-950 px-6 text-center">
             <p className="text-lg font-bold text-amber-100 sm:text-2xl">
@@ -296,8 +540,19 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         )}
         <button
           type="button"
-          onClick={closeBanner}
-          aria-label="Đóng thông báo Giáng Sinh"
+          onClick={() => void playVoice()}
+          aria-label="Nghe lời chúc Giáng Sinh"
+          className={`absolute left-2 top-2 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/90 px-3 text-sm font-semibold text-emerald-950 shadow-md transition hover:bg-white active:scale-95 sm:left-3 sm:top-3 ${
+            audioBlocked ? 'animate-pulse ring-2 ring-amber-400' : ''
+          }`}
+        >
+          <Volume2 className="h-4 w-4" aria-hidden="true" />
+          🔊 Nghe lời chúc
+        </button>
+        <button
+          type="button"
+          onClick={variant === 'enlarged' ? () => setEnlarged(false) : closeBanner}
+          aria-label={variant === 'enlarged' ? 'Thu nhỏ hình Giáng Sinh' : 'Đóng thông báo Giáng Sinh'}
           className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-emerald-950 shadow-md transition hover:bg-white active:scale-95 sm:right-3 sm:top-3"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -306,12 +561,119 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
 
       <button
         type="button"
-        onClick={() => setFriendListOpen(true)}
+        onClick={openFriendList}
         aria-label="Trao quà yêu thương đến bạn bè"
-        className="mt-3 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-4 py-3 text-base font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] sm:text-lg"
+        className={`mt-3 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 px-4 py-3 font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] ${
+          variant === 'settled-desktop' ? 'text-sm xl:text-base' : 'text-base sm:text-lg'
+        }`}
       >
         🎁 Trao quà yêu thương đến bạn bè
       </button>
+    </div>
+  );
+
+  // Chỗ giữ vị trí ở đích, đúng chiều cao ngay từ đầu để bố cục không giật
+  // khi hình trượt xuống gắn vào.
+  const reservedPlaceholder = (desktop: boolean) => (
+    <div aria-hidden="true" className={desktop ? 'mt-3' : undefined}>
+      <div className="aspect-[1671/941] w-full rounded-2xl bg-emerald-950/10" />
+      <div className={`mt-3 w-full rounded-2xl bg-emerald-700/10 ${desktop ? "h-[68px]" : "min-h-12"}`} />
+    </div>
+  );
+
+  const bannerContent = !visible ? null : phase === 'intro' ? (
+    <>
+      <div className="lg:hidden">
+        <div ref={mobileSlotRef} className="px-3 pt-3 sm:px-0">
+          {reservedPlaceholder(false)}
+        </div>
+      </div>
+      {isDesktop && slotEl ? createPortal(reservedPlaceholder(true), slotEl) : null}
+      <div
+        data-testid="christmas-intro"
+        className="fixed inset-0 z-[190] flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
+      >
+        <style>{`@keyframes christmas-pop { 0% { transform: scale(0.55) translateY(48px); opacity: 0; } 55% { transform: scale(1.05) translateY(-8px); opacity: 1; } 75% { transform: scale(0.98) translateY(3px); } 100% { transform: scale(1) translateY(0); opacity: 1; } }`}</style>
+        <section
+          aria-label="Thông báo chúc mừng Giáng Sinh"
+          ref={introCardRef}
+          className="w-[min(94vw,760px)]"
+          style={{ animation: 'christmas-pop 700ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
+        >
+          {renderBlock('intro')}
+        </section>
+      </div>
+    </>
+  ) : phase === 'flying' ? (
+    <>
+      <div className="lg:hidden">
+        <div ref={mobileSlotRef} className="px-3 pt-3 sm:px-0">
+          {reservedPlaceholder(false)}
+        </div>
+      </div>
+      {isDesktop && slotEl ? createPortal(reservedPlaceholder(true), slotEl) : null}
+      <section
+        aria-label="Thông báo chúc mừng Giáng Sinh"
+        data-testid="christmas-flying"
+        style={flyStyle ?? undefined}
+        className="overflow-hidden"
+      >
+        {renderBlock('intro')}
+      </section>
+    </>
+  ) : phase === 'settled' ? (
+    isDesktop && !slotEl ? (
+      <div aria-hidden="true" />
+    ) : isDesktop && slotEl ? (
+      <>
+        <div className="lg:hidden" aria-hidden="true" />
+        {createPortal(
+          <section aria-label="Thông báo chúc mừng Giáng Sinh" data-testid="christmas-settled">
+            {renderBlock('settled-desktop')}
+          </section>,
+          slotEl,
+        )}
+      </>
+    ) : (
+      <section
+        aria-label="Thông báo chúc mừng Giáng Sinh"
+        data-testid="christmas-settled"
+        className="px-3 pt-3 sm:px-0"
+      >
+        {renderBlock('settled-mobile')}
+      </section>
+    )
+  ) : (
+    // Đang chờ hình tải: giữ chỗ ở đích, chưa hiện hình.
+    <>
+      <div className="lg:hidden">
+        <div ref={mobileSlotRef} className="px-3 pt-3 sm:px-0">
+          {reservedPlaceholder(false)}
+        </div>
+      </div>
+      {isDesktop && slotEl ? createPortal(reservedPlaceholder(true), slotEl) : null}
+    </>
+  );
+
+  return (
+    <>
+      {bannerContent}
+
+      {visible && enlarged && (
+        <div
+          data-testid="christmas-enlarged"
+          className="fixed inset-0 z-[195] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setEnlarged(false)}
+        >
+          <section
+            aria-label="Hình chúc mừng Giáng Sinh phóng lớn"
+            className="w-[min(94vw,760px)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {renderBlock('enlarged')}
+          </section>
+        </div>
+      )}
 
       <Dialog open={friendListOpen} onOpenChange={setFriendListOpen}>
         <DialogContent className="flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-w-[425px]">
@@ -417,6 +779,6 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
           </Suspense>
         </ChristmasGiftDialogBoundary>
       )}
-    </section>
+    </>
   );
 }

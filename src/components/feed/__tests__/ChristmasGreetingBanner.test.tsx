@@ -46,16 +46,50 @@ vi.mock('@/components/providers/OptionalWeb3Provider', () => ({
 }));
 
 import {
+  CHRISTMAS_FLY_MS,
+  CHRISTMAS_INTRO_HOLD_MS,
   ChristmasGreetingBanner,
   christmasDismissalKey,
+  christmasPlayedKey,
   filterChristmasGiftPeople,
   isChristmasGreetingWindow,
 } from '../ChristmasGreetingBanner';
+
+const audioInstances: Array<{ play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; volume: number; currentTime: number }> = [];
+let audioPlayImpl: () => Promise<void> = async () => {};
+
+class MockAudio {
+  play = vi.fn(() => audioPlayImpl());
+  pause = vi.fn();
+  volume = 1;
+  currentTime = 0;
+  preload = '';
+  constructor(public src: string) {
+    audioInstances.push(this);
+  }
+}
+
+function mockViewport({ desktop = false, reducedMotion = false } = {}) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes('min-width: 1024px') ? desktop : query.includes('prefers-reduced-motion') ? reducedMotion : false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+    onchange: null,
+  })) as unknown as typeof window.matchMedia;
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date(2026, 11, 24, 22, 0, 0));
   window.sessionStorage.clear();
+  audioInstances.length = 0;
+  audioPlayImpl = async () => {};
+  vi.stubGlobal('Audio', MockAudio);
+  mockViewport();
 });
 
 afterEach(() => {
@@ -104,6 +138,72 @@ describe('ChristmasGreetingBanner', () => {
     expect(
       window.sessionStorage.getItem(christmasDismissalKey('me', '2026-12-24T15:00:00Z')),
     ).toBe('1');
+  });
+
+  it('jumps in once per sign-in, plays the voice, then settles at the top of the mobile feed', async () => {
+    const { unmount } = render(<ChristmasGreetingBanner currentUserId="me" />);
+
+    expect(await screen.findByTestId('christmas-intro')).toBeTruthy();
+    await waitFor(() => expect(audioInstances[0]?.play).toHaveBeenCalledTimes(1));
+    expect(audioInstances[0].volume).toBeLessThan(1);
+    expect(window.sessionStorage.getItem(christmasPlayedKey('me', '2026-12-24T15:00:00Z'))).toBe('1');
+
+    await vi.advanceTimersByTimeAsync(CHRISTMAS_INTRO_HOLD_MS + CHRISTMAS_FLY_MS + 200);
+    expect(await screen.findByTestId('christmas-settled')).toBeTruthy();
+    expect(screen.queryByTestId('christmas-intro')).toBeNull();
+
+    // Quay lại trang chủ trong cùng phiên đăng nhập: nằm yên sẵn, không nhảy/đọc lại.
+    unmount();
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+    expect(await screen.findByTestId('christmas-settled')).toBeTruthy();
+    expect(screen.queryByTestId('christmas-intro')).toBeNull();
+    expect(audioInstances[0].play).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles under the FUN Ecosystem wheel slot on desktop', async () => {
+    mockViewport({ desktop: true });
+    render(
+      <>
+        <div id="christmas-greeting-slot" />
+        <ChristmasGreetingBanner currentUserId="me" />
+      </>,
+    );
+    expect(await screen.findByTestId('christmas-intro')).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(CHRISTMAS_INTRO_HOLD_MS + CHRISTMAS_FLY_MS + 200);
+    const settled = await screen.findByTestId('christmas-settled');
+    expect(document.getElementById('christmas-greeting-slot')?.contains(settled)).toBe(true);
+  });
+
+  it('shows the speaker button when autoplay is blocked and plays on tap; X stops the voice', async () => {
+    audioPlayImpl = async () => {
+      throw new Error('autoplay blocked');
+    };
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+    const speaker = await screen.findByRole('button', { name: 'Nghe lời chúc Giáng Sinh' });
+    await waitFor(() => expect(audioInstances[0]?.play).toHaveBeenCalledTimes(1));
+
+    audioPlayImpl = async () => {};
+    fireEvent.click(speaker);
+    await waitFor(() => expect(audioInstances[0].play).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng thông báo Giáng Sinh' }));
+    expect(audioInstances[0].pause).toHaveBeenCalled();
+  });
+
+  it('skips the jump and slide with reduced motion but still attempts the voice', async () => {
+    mockViewport({ reducedMotion: true });
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+    expect(await screen.findByTestId('christmas-settled')).toBeTruthy();
+    expect(screen.queryByTestId('christmas-intro')).toBeNull();
+    await waitFor(() => expect(audioInstances[0]?.play).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens the friend list immediately when tapping gift during the intro', async () => {
+    render(<ChristmasGreetingBanner currentUserId="me" />);
+    expect(await screen.findByTestId('christmas-intro')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Trao quà yêu thương đến bạn bè' }));
+    expect(await screen.findByText('Bạn Một')).toBeTruthy();
+    expect(screen.queryByTestId('christmas-intro')).toBeNull();
   });
 
   it('does not show outside the Christmas window', async () => {

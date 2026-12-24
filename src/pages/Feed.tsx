@@ -28,7 +28,7 @@ import { DisplayNameReminderBanner } from '@/components/profile/DisplayNameRemin
 import { GiftTransactionToast } from '@/components/feed/GiftTransactionToast';
 import { NewUserSocialGuideDialog } from '@/components/onboarding/NewUserSocialGuideDialog';
 import { LiveNowStrip } from '@/components/live/LiveNowStrip';
-import { ChristmasGreetingBanner } from '@/components/feed/ChristmasGreetingBanner';
+import { ChristmasGreetingBanner, isChristmasGreetingWindow } from '@/components/feed/ChristmasGreetingBanner';
 
 
 // Lightweight skeleton components
@@ -216,7 +216,7 @@ const Feed = () => {
               {/* Left Sidebar - Hidden on mobile/tablet */}
               <aside className="hidden lg:block lg:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pr-2 scrollbar-thin">
-                  <MemoLeftSidebar />
+                  <MemoLeftSidebar christmasGreetingSlot={!!currentUserId && isChristmasGreetingWindow(new Date())} />
                 </div>
               </aside>
 
