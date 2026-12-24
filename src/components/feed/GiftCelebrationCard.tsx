@@ -385,8 +385,8 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative h-[max(20cqw,118px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full select-none [mask-image:linear-gradient(180deg,black_72%,transparent_99%)]" />
+      <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [mask-image:linear-gradient(180deg,black_72%,transparent_99%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
@@ -404,7 +404,7 @@ const GiftCelebrationCardComponent = ({
         )}
         <ArrowRight aria-hidden className="absolute left-[40.5%] top-[10%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
-          <div className="absolute left-[34%] top-[0.7cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[34%] top-[1.1cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={senderAvatarUrl}
               fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
@@ -438,7 +438,7 @@ const GiftCelebrationCardComponent = ({
             </button>
           </div>
 
-          <div className="absolute left-[66%] top-[0.7cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[66%] top-[1.1cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
@@ -493,12 +493,20 @@ const GiftCelebrationCardComponent = ({
                 own row (profile, preview ea502ce4). Flattened, the
                 ellipsis always ends a text line as in the mau. The
                 expanded message keeps its original line structure */}
-            <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950 line-clamp-3'} />
-            {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
-              <button type="button" onClick={() => setShowFullMessage(value => !value)} className="mt-0.5 text-[clamp(13px,1.7cqw,22px)] font-extrabold text-emerald-800 hover:underline">
-                {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
-              </button>
-            )}
+            {/* Xem them sits on the same line as the end of the
+                collapsed text, never on its own row (Ai Van 22:13):
+                anchored to the bottom-right of the text block over a
+                cream fade matching the pill, so the ellipsis and
+                Xem them share the last line. Thu gon does the same
+                at the end of the expanded text. */}
+            <div className="relative">
+              <GiftMessageContent message={showFullMessage ? post.gift_message : post.gift_message.replace(/\s*\n\s*/g, ' ')} className={showFullMessage ? 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950' : 'text-[clamp(13px,1.75cqw,23px)] font-semibold leading-[1.32] text-emerald-950 line-clamp-3'} />
+              {(post.gift_message.length > 120 || post.gift_message.includes('\n')) && (
+                <button type="button" onClick={() => setShowFullMessage(value => !value)} className="absolute bottom-0 right-0 bg-[linear-gradient(90deg,transparent_0%,#fef6d8_28%,#fef6d8_100%)] pl-[clamp(18px,3cqw,40px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-emerald-800 hover:underline">
+                  {showFullMessage ? t('collapseText') : t('showMoreText')} {showFullMessage ? '▲' : '▼'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       ) : (

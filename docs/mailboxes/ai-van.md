@@ -1,3 +1,8 @@
+## 2026-12-24 22:13–22:15 — BỔ SUNG: "Xem thêm" ngang dòng + hộp quà không bị banner che/cắt (PR #297)
+
+- **Nguyên văn Ái Vân:** 22:13 "và chỗ chữ xem thêm cho ngang dognf luôn chứ đừng xuống dòng ạ, cho đẹp mắt hơn". 22:15 kèm ảnh `image-3ce78c47.png`: "khúc này vẫn còn bị cắt và bị che hộp quà, musse dịch xuống dưới nữa cho thoáng và đẹp nhé" (hộp quà bị banner che phần dưới, tim ngọc bị cắt, tên/@ sát banner).
+- **Áp dụng cùng đợt tinh chỉnh cuối trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** (1) chữ "Xem thêm" nằm ngang dòng ở cuối dòng chữ lời chúc rút gọn, không xuống dòng riêng, giữ dấu ... cuối chữ, "Thu gọn" tương tự ở cuối nội dung mở rộng, bấm hoạt động như cũ, ô chúc gọn đẹp mắt; (2) dịch/chỉnh vùng trên cho thoáng đẹp — hộp quà hiện trọn vẹn phía trên banner không bị che/cắt, tên và @ không bị cắt, khoảng cách avatar/tên/hộp quà/banner cân đối thoáng, vùng trên rộng hơn đủ để không gì bị cắt nhưng tổng thẻ không phình cao quá mức, nền vẫn hoà quyện liền mạch.
+
 ## 2026-12-24 22:13 — BỔ SUNG: đồng CAMLY và Bitcoin bay nhảy như trước (PR #297)
 
 - **Nguyên văn Ái Vân:** "mà muse ơi cho những đôgnf tiền camly và bitcoin bay nhảy như trước nữa nhé".
