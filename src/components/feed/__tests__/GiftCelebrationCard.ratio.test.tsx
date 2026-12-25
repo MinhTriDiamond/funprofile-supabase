@@ -82,15 +82,17 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('-mt-[3.2cqw]');
   // Blessing words not bold (Ai Van 02:11).
   expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
-  // Ai Van 25/12 23:10: names and usernames all white.
+  // Ai Van 25/12 23:32: names luxurious green, clear, not too dark/black; usernames stay white, no box behind.
   expect(container.innerHTML).not.toContain('#ecfdf5');
-  expect(container.innerHTML).toContain('font-black leading-tight text-white [color:#ffffff]');
+  expect(container.innerHTML).toContain('#16a34a');
+  expect(container.innerHTML).toContain('#047857');
+  expect(container.innerHTML).not.toContain('font-black leading-tight text-white [color:#ffffff]');
   expect(container.innerHTML).not.toContain('rgba(3,52,36');
   expect(container.innerHTML).toContain('[color:#ffffff]');
   expect(container.innerHTML).not.toContain('#059669_62%');
   expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
   expect(container.innerHTML).not.toContain('text-emerald-950');
-  expect(container.innerHTML).not.toContain('-webkit-background-clip: text');
+  expect(container.innerHTML).toContain('-webkit-background-clip: text');
   expect(container.innerHTML).not.toContain('bg-clip-text text-transparent');
   expect(container.innerHTML).toContain('shadow-[0_0_30px_rgba(255,215,90,0.95)');
   expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
