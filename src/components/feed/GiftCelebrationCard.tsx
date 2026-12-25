@@ -598,6 +598,7 @@ const GiftCelebrationCardComponent = ({
           27.6cqw so the trao gui line and blessing keep their
           room and the gift box stays whole. */}
       <div className="relative z-[2] h-[max(27.6cqw,158px)] overflow-hidden">
+        {/* Ai Van 25/12 23:19: cho ten chua dep - no grey box behind name/@, white name/@ directly on the seamless scene, no frame/box. */}
         {/* Ai Van 25/12 22:26 + 22:46: gift box still not
             smaller, two users still not standing out - the box
             is baked into the centre of the top plate, so the
@@ -650,7 +651,7 @@ const GiftCelebrationCardComponent = ({
                 }
               }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(3,52,36,0.62)_0%,rgba(3,52,36,0.34)_58%,transparent_82%)]" onClick={() => {
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -675,7 +676,7 @@ const GiftCelebrationCardComponent = ({
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(3,52,36,0.62)_0%,rgba(3,52,36,0.34)_58%,transparent_82%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
               <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight text-white [color:#ffffff] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">@{recipientUsername}</div>
