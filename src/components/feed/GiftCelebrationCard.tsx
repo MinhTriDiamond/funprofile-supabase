@@ -66,7 +66,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(46px,8.9cqw,104px)] w-[clamp(46px,8.9cqw,104px)] shrink-0 cursor-pointer overflow-hidden rounded-full p-[3.5px] shadow-[0_0_30px_rgba(255,215,90,0.95),0_0_58px_rgba(255,190,60,0.55)] [background:linear-gradient(135deg,#fff3b0_0%,#d4af37_28%,#fff8d6_50%,#b8860b_74%,#ffe98a_100%)]"
+      className="relative h-[clamp(52px,10cqw,118px)] w-[clamp(52px,10cqw,118px)] shrink-0 cursor-pointer overflow-hidden rounded-full p-[3.5px] shadow-[0_0_30px_rgba(255,215,90,0.95),0_0_58px_rgba(255,190,60,0.55)] [background:linear-gradient(135deg,#fff3b0_0%,#d4af37_28%,#fff8d6_50%,#b8860b_74%,#ffe98a_100%)]"
     >
       {currentSrc ? (
         <img
