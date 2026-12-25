@@ -8,6 +8,10 @@
 @layer base {
   :root {
     /* Pearl/Ivory White Background - Elegant & Warm */
+    /* Dấu nhận biết file định dạng chính đã áp dụng — đoạn bảo vệ trong
+       index.html kiểm tra dấu này để tự cứu khi bộ nhớ đệm giữ nhầm
+       trang HTML dưới địa chỉ file định dạng. */
+    --fun-styles-loaded: 1;
     --background: 45 30% 97%;
     --foreground: 142 50% 15%;
 

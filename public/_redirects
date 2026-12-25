@@ -1,0 +1,5 @@
+# Duong trang con (SPA) tra ve trang chinh.
+# File duoi /assets/ khong ton tai duoc functions/assets/[[path]].js chan
+# tra 404, vi _redirects khong tra duoc ma 404 va quy tac du phong nay
+# tung che loi do, lam trinh duyet giu nham HTML duoi dia chi file dinh dang.
+/*  /index.html  200

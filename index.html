@@ -242,6 +242,56 @@
         reloadFreshEntry();
       }
 
+
+      // Cứu file định dạng: trong lúc phát hành liên tiếp, trình duyệt có thể
+      // giữ nhầm trang HTML dưới địa chỉ file CSS (máy chủ trả HTML 200 cho
+      // file /assets/ chưa kịp có, kèm giữ đệm một năm). Nội dung vẫn chạy
+      // nhưng bố cục vỡ. Kiểm tra dấu --fun-styles-loaded trong CSS chính;
+      // thiếu dấu thì nạp lại các file định dạng bằng địa chỉ mới tránh bản
+      // giữ nhầm, rồi thử bản dự phòng pages.dev nếu vẫn chưa được.
+      var CSS_RECOVERY_KEY = 'fun:css-recovery-v1';
+      function stylesApplied(){
+        try{
+          return getComputedStyle(document.documentElement)
+            .getPropertyValue('--fun-styles-loaded').trim() === '1';
+        }catch(_){ return true; }
+      }
+      function reloadStylesheets(useMirror){
+        var links = document.querySelectorAll('link[rel="stylesheet"][href*="/assets/"]');
+        links.forEach(function(link){
+          try{
+            var u = new URL(link.getAttribute('href'), window.location.href);
+            if(useMirror && u.hostname !== 'funprofile-supabase.pages.dev'){
+              u.protocol = 'https:';
+              u.hostname = 'funprofile-supabase.pages.dev';
+            }
+            u.searchParams.set('__fun_css', String(Date.now()));
+            var fresh = document.createElement('link');
+            fresh.rel = 'stylesheet';
+            fresh.crossOrigin = 'anonymous';
+            fresh.href = u.toString();
+            document.head.appendChild(fresh);
+          }catch(_){}
+        });
+      }
+      function checkStyles(stage){
+        if(stylesApplied()) return;
+        if(stage === 0){
+          try{
+            if(sessionStorage.getItem(CSS_RECOVERY_KEY)) return;
+            sessionStorage.setItem(CSS_RECOVERY_KEY, '1');
+          }catch(_){}
+          reloadStylesheets(false);
+          window.setTimeout(function(){ checkStyles(1); }, 2500);
+        } else if(stage === 1){
+          reloadStylesheets(true);
+        }
+      }
+      window.setTimeout(function(){ checkStyles(0); }, 600);
+      window.addEventListener('load', function(){
+        window.setTimeout(function(){ checkStyles(0); }, 600);
+      });
+
       // Fallback: neu tep khoi dong tren fun.rich khong tai duoc (duong mang toi
       // may user loi, ca cua so an danh cung loi - Ai Van bao 2026-12-22), tai
       // cung tep do tu ban du phong pages.dev roi moi bao loi.
