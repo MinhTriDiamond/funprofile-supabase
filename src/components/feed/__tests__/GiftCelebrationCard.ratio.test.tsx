@@ -62,8 +62,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 25/12 22:26: gift box a little smaller so the two users
   // stand out - top plate 93% wide centred at natural ratio, the
   // baked centre gift box shrinks with the scene.
-  expect(plates[0].className).toContain('w-[93%]');
-  expect(plates[0].className).toContain('left-[3.5%]');
+  expect(plates[0].className).toContain('w-[80%]');
+  expect(plates[0].className).toContain('left-[10%]');
   expect(plates[1].className).toContain('w-full');
   // Top plate keeps natural height; the bottom scene layer rises
   // through the blessing zone as one continuous image (Ai Van
@@ -83,7 +83,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Blessing words not bold (Ai Van 02:11).
   expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
   expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
-  expect(container.innerHTML).toContain('text-emerald-800');
+  expect(container.innerHTML).not.toContain('text-emerald-950');
+  expect(container.innerHTML).toContain('bg-clip-text text-transparent');
+  expect(container.innerHTML).toContain('shadow-[0_0_30px_rgba(255,215,90,0.95)');
   expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
 
   // Zone heights follow the plate ratio with only a content floor, so the
@@ -96,7 +98,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // the floating coin stays clear of the blessing's first letters
   // (Ai Van 00:38).
   expect(container.innerHTML).toContain('text-[clamp(13px,2.28cqw,28px)] font-black');
-  expect(container.innerHTML).toContain('text-[#ffe45c]');
+  expect(container.innerHTML).toContain('text-[#ffdf00]');
   expect(container.innerHTML).toContain('left-[0.6%] top-[25.5%]');
   expect(container.innerHTML).not.toContain('left-[1.2%] top-[34%]');
   expect(container.innerHTML).not.toContain('min-h-[max(20.5cqw,152px)]');
