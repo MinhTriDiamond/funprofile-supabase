@@ -318,7 +318,7 @@ export const ReactionButton = memo(function ReactionButton({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        aria-label={activeReaction ? `${activeLabel} — ${t('clickToToggle') || ''}` : t('like')}
+        aria-label={`${activeReaction ? `${activeLabel} — ${t('clickToToggle') || ''}` : t('like')}${likeCount > 0 ? ` (${likeCount})` : ''}`}
         aria-pressed={!!activeReaction}
         className={`relative flex-1 w-full min-h-[44px] flex items-center justify-center gap-1.5 py-2 rounded-md transition-all duration-200 hover:bg-secondary/60 active:bg-secondary select-none text-sm ${
           activeReaction ? 'font-semibold' : 'text-muted-foreground font-medium'
@@ -342,6 +342,14 @@ export const ReactionButton = memo(function ReactionButton({
           <ThumbsUp className="w-[18px] h-[18px] pointer-events-none" strokeWidth={1.6} />
         )}
         <span className="pointer-events-none tracking-tight">{activeLabel}</span>
+        {likeCount > 0 && (
+          <span
+            data-testid="like-reaction-count"
+            className="pointer-events-none tabular-nums tracking-tight"
+          >
+            {likeCount}
+          </span>
+        )}
       </button>
 
       {/* Premium Reaction Picker */}
