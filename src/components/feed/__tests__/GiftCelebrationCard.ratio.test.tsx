@@ -167,13 +167,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
     expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
   expect(container.innerHTML).not.toContain('-mt-[clamp(2px,0.45cqw,6px)]');
-  expect(container.innerHTML).toContain('#0a5f3e_38cqw,#0a5f3e_100%');
+  expect(container.innerHTML).toContain('#2a6b3a_38cqw,#2a6b3a_100%');
   // Preview 8d8abec6: deep metallic emerald anchored to the foot
   // itself, so collapsed/short cards keep the same deep tone as
   // expanded ones; no height-scaled pale glows, no clipped wash
   // behind the action row.
   expect(container.innerHTML).toContain('-top-[16cqw]');
-  expect(container.innerHTML).toContain('rgba(10,95,62,0.85)_58%,#0a5f3e_74%,#0a5f3e_100%');
+  expect(container.innerHTML).toContain('rgba(42,107,58,0.85)_58%,#2a6b3a_74%,#2a6b3a_100%');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
@@ -217,8 +217,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#177a4e_30cqw');
-  expect(container.innerHTML).toContain('#ffffff_100%');
+  expect(container.innerHTML).toContain('#357a41_29cqw');
+  expect(container.innerHTML).not.toContain('#0a5f3e');
   expect(container.innerHTML).not.toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');
   expect(container.innerHTML).toContain('text-amber-300');
@@ -244,7 +244,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // from blessing words and the reaction count, Thu gon inline
   // right after the last word.
   expect(container.innerHTML).toContain('saturate(0.78)');
-  expect(container.innerHTML).toContain('saturate(0.12)');
+  expect(container.innerHTML).not.toContain('saturate(0.12)');
   expect(container.innerHTML).not.toContain('saturate(0.72)');
   expect(container.innerHTML).toContain('rgba(255,150,175,0.82)');
   expect(container.innerHTML).not.toContain('ellipse_88%_190%');
@@ -253,4 +253,14 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('top-[25.5%]');
   expect(container.innerHTML).not.toContain('top-[68%]');
   expect(container.innerHTML).not.toContain('absolute bottom-0 right-0');
+  // Ai Van 25/12 18:33: mau xanh nhu hinh cu (image-1d5a6f8e leaf
+  // green sampled ~#477a46/#669671) + dong bitcoin camly coin nhay
+  // nhu cu: glowing coins scattered around the card, jumping via
+  // gift-coin-float, Bitcoin always present.
+  expect(container.innerHTML).toContain('#4c9a52_24cqw');
+  expect(container.innerHTML).toContain('gift-coin-float');
+  expect(container.innerHTML).toContain('translateY(-13px)');
+  expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
+  expect(container.innerHTML).toContain('top-[36%]');
+  expect(container.innerHTML).toContain('top-[64%]');
 });
