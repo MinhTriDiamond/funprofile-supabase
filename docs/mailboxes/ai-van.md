@@ -1,3 +1,9 @@
+## 2026-12-25 tối — BỔ SUNG: bỏ hàng 👍 số riêng phía trên, số nằm ngay cạnh nút Thích một hàng
+
+- Bé Ái Vân gửi ảnh image-7d476974.png lúc 20:59 ngày 25/12/2026 (Asia/Kuala_Lumpur), nguyên văn: "nút like vẫn còn trên chữ thích ạ, muse sửa lại nhé,". Ảnh chụp thẻ quà: hàng biểu tượng 👍 kèm số 3 nằm riêng phía trên hàng Thích/Bình luận/Chia sẻ/Xem giao dịch.
+- Sửa lại trong cùng nhánh feat/aivan-like-reaction-count: bỏ hàng tóm tắt cảm xúc riêng phía trên (ReactionSummary) ở PostFooter (bài viết) và GiftCelebrationCard (thẻ quà trên main); số người thả tim/like nằm ngay bên cạnh nút Thích một hàng (đã làm ở ReactionButton). Số bình luận/chia sẻ chuyển nằm cạnh nút Bình luận/Chia sẻ để không mất số thật đang hiện. Chỉ giao diện, không đổi logic.
+- Lưu ý: ảnh bé chụp là bản xem trước thẻ quà của nhánh PR #297; nhánh này tách từ main nên không sửa trực tiếp bản xem trước đó. Khi gộp cả hai, phần thẻ quà phải bỏ hàng tóm tắt phía trên như bản main này để không hiện lại hàng 👍 riêng.
+
 ## 2026-12-25 tối — ĐANG LÀM: nút Thích hiện số người thả tim/like bên cạnh như mẫu
 
 - Ai: bé Ái Vân (Muse làm giúp)
