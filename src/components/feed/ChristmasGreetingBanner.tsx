@@ -689,7 +689,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
         onClick={openFriendList}
         aria-label="Trao quà yêu thương đến gia đình và bạn bè"
         data-testid="christmas-gift-button"
-        className={`christmas-pill-bounce relative mx-auto mt-2.5 flex min-h-[56px] w-full max-w-[340px] items-center justify-center gap-1.5 overflow-hidden rounded-full border border-amber-300/90 bg-[linear-gradient(135deg,#022c22_0%,#065f46_28%,#10b981_52%,#047857_74%,#92400e_128%)] px-4 py-2 text-center font-bold leading-snug text-amber-50 shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55),0_6px_16px_-4px_rgba(6,95,70,0.55),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-3px_7px_rgba(0,0,0,0.35)] ring-1 ring-amber-200/70 transition-[filter] hover:brightness-110 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
+        className={`christmas-pill-bounce relative mx-auto mt-2.5 flex min-h-[56px] w-full max-w-[340px] items-center justify-center gap-1.5 overflow-hidden rounded-full border border-amber-300/90 bg-[linear-gradient(135deg,#57a85c_0%,#357a41_38%,#276b36_72%,#1f6230_100%)] px-4 py-2 text-center font-bold leading-snug text-white shadow-[0_8px_20px_-6px_rgba(31,98,48,0.65),0_6px_16px_-4px_rgba(39,107,54,0.55),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-3px_7px_rgba(0,0,0,0.35)] ring-1 ring-amber-200/70 transition-[filter] hover:brightness-110 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
           friendListOpen || giftDialogOpen ? '[animation-play-state:paused]' : ''
         } ${
           variant === 'settled-desktop'

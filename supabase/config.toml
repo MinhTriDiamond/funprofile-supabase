@@ -22,6 +22,8 @@ verify_jwt = false
     verify_jwt = false
   [functions.auth-signup-confirm]
     verify_jwt = false
+  [functions.auth-signup-resend-confirm]
+    verify_jwt = false
   [functions.password-reset-request]
     verify_jwt = false
   [functions.password-reset-confirm]

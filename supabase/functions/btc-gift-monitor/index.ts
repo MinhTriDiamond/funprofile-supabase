@@ -860,18 +860,22 @@ async function processConfirmations(
 ): Promise<void> {
   const maxChecks = Number(Deno.env.get("BTC_GIFT_MONITOR_MAX_CONFIRM_CHECKS") ?? "50") || 50;
   const creditedSince = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: intents } = await supabase
+  const { data: intents, error: confirmationQueryError } = await supabase
     .from("btc_gift_intents")
     .select("*")
-    // reorged included so a reverted intent is rechecked against the
-    // chain and can climb back once the threshold is met again, instead
-    // of being stranded in reorged forever.
+    // Exclude old credited intents BEFORE limiting the query. Otherwise
+    // the oldest completed gifts can permanently consume every slot.
+    // Keep reorged intents and recently credited ones for reconciliation.
     .in("status", ["pending", "confirmed", "credited", "reorged"])
     .not("donation_id", "is", null)
+    .or(`status.neq.credited,credited_at.gte.${creditedSince}`)
     .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(maxChecks);
-  const rows = ((intents ?? []) as IntentRow[])
-    .filter((i) => i.status !== "credited" || (i.credited_at ?? "") >= creditedSince);
+  if (confirmationQueryError) {
+    throw new Error("load BTC confirmation candidates failed: " + confirmationQueryError.message);
+  }
+  const rows = (intents ?? []) as IntentRow[];
   if (rows.length === 0) return;
 
   const { data: donations } = await supabase

@@ -542,8 +542,11 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
         </div>
       </div>
 
-      {/* Avatar ở tâm */}
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+      {/* Avatar ở tâm — zIndex 30, trên khung vòng liên kết (zIndex 20):
+          nhãn máy ảnh nằm trong khung này, nếu khung avatar nằm dưới vòng
+          liên kết thì ô vòng nhận chạm thay nút máy ảnh. Tâm các ô vòng
+          nằm ngoài đĩa avatar (bán kính 115px) nên vẫn bấm/kéo được. */}
+      <div data-avatar-centre style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
         {children}
       </div>
 
