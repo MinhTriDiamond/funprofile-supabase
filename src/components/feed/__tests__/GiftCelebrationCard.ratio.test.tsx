@@ -205,7 +205,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 19:57: waterfall streams pour down, green deepens
   // gradually, fresh energetic old-background colour.
   expect(container.innerHTML).toContain('repeating-linear-gradient(90deg');
-  expect(container.innerHTML).toContain('#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw');
+  expect(container.innerHTML).toContain('#2f9e5f_14cqw,#1a7d45_18cqw,#166534_22cqw,#0d4a2a_26cqw');
   expect(container.innerHTML).not.toContain('#8fce7e_15cqw');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
@@ -291,7 +291,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // green sampled ~#477a46/#669671) + dong bitcoin camly coin nhay
   // nhu cu: glowing coins scattered around the card, jumping via
   // gift-coin-float, Bitcoin always present.
-  expect(container.innerHTML).toContain('#1a7d45_14cqw');
+  expect(container.innerHTML).toContain('#1a7d45_18cqw');
   expect(container.innerHTML).not.toContain('clamp(30px,4cqw,52px)'); // 22:36: bo dong to goc phai, chi dong nho
   expect(container.innerHTML).not.toContain('gift-logo-energy'); // 22:36: 3 logo khong sang khong nhay
   expect(container.innerHTML).toContain('linear-gradient(135deg,#fff3b0'); // vien avatar vang kim loai

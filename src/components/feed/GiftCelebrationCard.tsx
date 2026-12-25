@@ -431,7 +431,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_6cqw,#a8dcb0_10cqw,#2f9e5f_14cqw,#1a7d45_18cqw,#166534_22cqw,#0d4a2a_26cqw,#0d4a2a_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -545,6 +545,7 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
+      {/* Ai Van 26/12 06:56: xanh dep roi, chi chinh mo phia tren xuong - longer softer top fade into the same Honor Board green below. */}
       {/* Ai Van 26/12 06:13: tat ca mau giong mau o Honor Board (#1a7d45 -> #166534 -> #0d4a2a), the gift van xanh mo o tren den xanh dam o duoi, hai hoa tu nhien khong doi mot mau phang. */}
       {/* Ai Van 26/12 00:26: dien thoai ten/@ bi cat va chim (image-db535b35) - kho the hep <=520px cot ten rong 44cqw, ten/@ xuong dong hien day du khong cat, ten trang @ xanh bac ha sang ro net tren nen xanh, khong nen o; may tinh giu nguyen xanh la dam. */}
       {/* Ai Van 25/12 23:24: hinh user phat sang chuyen dong - avatar glow breathes gold and floats gently, staggered sender/recipient, stilled on reduced motion. */}
@@ -626,7 +627,7 @@ const GiftCelebrationCardComponent = ({
             and keep their size, so the two users stand out
             first. */}
         {/* Ai Van 25/12 22:53: canh tren dau full tran sat vien ngoai, 2 goc trai phai - plate spans the full card width edge to edge (no side fade), gently compressed vertically so the baked gift box stays small and both glowing users stand out first. */}
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)] [transform:scaleY(0.84)]" style={{ maskImage: 'linear-gradient(180deg,black 42%,rgba(0,0,0,0.55) 72%,transparent 96%)' }} />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)] [transform:scaleY(0.84)]" style={{ maskImage: 'linear-gradient(180deg,black 38%,rgba(0,0,0,0.62) 68%,rgba(0,0,0,0.28) 88%,transparent 100%)' }} />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
