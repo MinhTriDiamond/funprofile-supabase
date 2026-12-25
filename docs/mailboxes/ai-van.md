@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — KẾT QUẢ: đã thay ảnh thông báo Giáng Sinh mới và lên fun.rich thật
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh mới lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), xác nhận đã gửi tin cập nhật Telegram Coordinator, và dặn “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này).
+- Đã làm: thay đúng dữ liệu ảnh `src/assets/feed/christmas-2026.b64.txt` bằng ảnh mới nguyên vẹn 1671×941 (“Merry Christmas and Happy New Year / Chúc Mừng Giáng Sinh / from Fun.Rich”, bảng hướng dẫn tặng quà), nén WebP chất lượng cao khoảng 510 KB, base64 theo tiền lệ repo; không cắt chữ/mặt người, không đổi tỉ lệ, giữ nguyên hiệu ứng nhảy tới rồi trượt xuống, nút viên thuốc trao quà, danh sách bạn bè, Father Universe và Camly Duong ghim đầu, hiện tới hết 01/01/2027, không âm thanh, phù hợp máy tính/điện thoại/máy tính bảng.
+- Kiểm chứng: bản dựng xem thử nội bộ https://49be9d93.funprofile-supabase.pages.dev dựng thành công đúng commit 9f4769b; đối chiếu dữ liệu ảnh trên nhánh và trên main sau merge khớp đúng ảnh mới bé gửi; fun.rich mở được (chưa đăng nhập thì thông báo không hiện là đúng ý). Muse chưa đăng nhập được nên chưa tận mắt thấy ảnh mới nhảy trên trang thật — bé đăng nhập kiểm tra máy tính + điện thoại là bước xác nhận cuối.
+- Kết quả: PR #303 https://github.com/MinhTriDiamond/funprofile-supabase/pull/303 đã merge vào main, đã lên fun.rich thật.
+- Nhánh còn sót nhờ bé Trí xóa giúp: feat/aivan-christmas-new-image, docs/aivan-christmas-new-image-result.
+
 ## 2026-12-25 sáng — ĐANG LÀM: thay ảnh thông báo Giáng Sinh bằng ảnh mới Ái Vân gửi
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé gửi ảnh mới và nói lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “thay ảnh này vào ảnh cũ giúp con ạ”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm: “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này: kiểm tra dựng/bản xem thử nội bộ đạt và đúng ảnh mới, phù hợp từng thiết bị, rồi merge đưa lên fun.rich thật luôn, không chờ bé duyệt bản xem thử).
