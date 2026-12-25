@@ -1,3 +1,9 @@
+## 2026-12-26 07:55 — BỔ SUNG cùng đợt: nâng tông đậm chút xíu, Honor Board chữ trắng rõ nét
+
+- Ái Vân nguyên văn 07:55 ngày 26/12/2026 (Asia/Kuala_Lumpur): "dạ, cho màu nâng tông lên đậm chút xíu xiu nữa là được, chữ rõ, à cho cả bảng honor board chữ trắng rõ nét luôn nha".
+- Việc: màu thẻ gift điện thoại nâng tông đậm hơn một chút xíu, chữ rõ nét; bảng Honor Board trang chủ chữ nhãn trắng rõ nét. Máy tính gift giữ nguyên đã ok.
+- Phạm vi bổ sung: src/components/feed/GiftCelebrationCard.tsx, src/components/feed/AppHonorBoard.tsx + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 07:53 — BỔ SUNG cùng đợt: tên user điện thoại rõ nét, máy tính giữ nguyên
 
 - Ái Vân nguyên văn 07:53 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-83356830.png (bản xem trước c1d453c2 trên điện thoại): "giao diện máy tính ok rồi, còn điện thoại thì mở ra hơi mờ ạ, ko nhìn rõ tên user, muse chỉnh lại chút nữa nhé".
