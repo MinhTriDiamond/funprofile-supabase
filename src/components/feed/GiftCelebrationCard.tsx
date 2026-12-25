@@ -606,7 +606,8 @@ const GiftCelebrationCardComponent = ({
             with the scene while both real avatars glow gold
             and keep their size, so the two users stand out
             first. */}
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-[10%] top-[1.6cqw] h-auto w-[80%] select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)]" style={{ maskImage: 'linear-gradient(180deg,black 42%,rgba(0,0,0,0.55) 72%,transparent 96%),linear-gradient(90deg,transparent 0%,black 7%,black 93%,transparent 100%)', maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
+        {/* Ai Van 25/12 22:53: canh tren dau full tran sat vien ngoai, 2 goc trai phai - plate spans the full card width edge to edge (no side fade), gently compressed vertically so the baked gift box stays small and both glowing users stand out first. */}
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)] [transform:scaleY(0.84)]" style={{ maskImage: 'linear-gradient(180deg,black 42%,rgba(0,0,0,0.55) 72%,transparent 96%)' }} />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}

@@ -62,8 +62,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 25/12 22:26: gift box a little smaller so the two users
   // stand out - top plate 93% wide centred at natural ratio, the
   // baked centre gift box shrinks with the scene.
-  expect(plates[0].className).toContain('w-[80%]');
-  expect(plates[0].className).toContain('left-[10%]');
+  expect(plates[0].className).toContain('w-full');
+  expect(plates[0].className).toContain('left-0');
   expect(plates[1].className).toContain('w-full');
   // Top plate keeps natural height; the bottom scene layer rises
   // through the blessing zone as one continuous image (Ai Van
