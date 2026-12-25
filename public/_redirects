@@ -1,0 +1,4 @@
+# File duoi /assets/ khong ton tai phai tra 404, khong tra trang HTML chinh.
+# Tra HTML 200 kem giu dem mot nam (/assets/* trong _headers) lam trinh duyet
+# giu nham HTML duoi dia chi file dinh dang/script, gay vo bo cuc toan trang.
+/assets/*  /404.html  404
