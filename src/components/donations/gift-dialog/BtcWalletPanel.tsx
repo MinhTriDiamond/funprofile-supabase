@@ -100,8 +100,9 @@ interface BtcWalletPanelProps {
 }
 
 /** Vòng #31: link explorer mở thẻ mới, TXID 64 ký tự hex mới tạo link,
- * kèm sao chép TXID và lựa chọn Blockstream. Không nhúng iframe vì
- * mempool khóa frame-ancestors self nên khung nhúng xoay hoài. */
+ * kèm sao chép TXID và lựa chọn Mempool. Blockstream là link chính
+ * vì trang mempool mở trắng ở máy Trí 25/12 dù máy chủ trả 200.
+ * Không nhúng iframe vì mempool khóa frame-ancestors self. */
 export function BtcExplorerLinks({ txid }: { txid: string }) {
   const { t } = useLanguage();
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
@@ -109,7 +110,7 @@ export function BtcExplorerLinks({ txid }: { txid: string }) {
   }
   return (
     <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-      <a href={`https://mempool.space/tx/${txid}`} target="_blank" rel="noopener noreferrer"
+      <a href={`https://blockstream.info/tx/${txid}`} target="_blank" rel="noopener noreferrer"
         className="text-xs font-mono text-primary hover:underline flex items-center gap-1">
         {txid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
       </a>
@@ -117,9 +118,9 @@ export function BtcExplorerLinks({ txid }: { txid: string }) {
         onClick={() => { copyToClipboard(txid); toast.success(t('btcPanelCopied') + ' TXID'); }}>
         <Copy className="w-3 h-3" /> TXID
       </button>
-      <a href={`https://blockstream.info/tx/${txid}`} target="_blank" rel="noopener noreferrer"
+      <a href={`https://mempool.space/tx/${txid}`} target="_blank" rel="noopener noreferrer"
         className="text-xs text-primary hover:underline flex items-center gap-1">
-        Blockstream <ExternalLink className="w-3 h-3" />
+        Mempool <ExternalLink className="w-3 h-3" />
       </a>
     </span>
   );
