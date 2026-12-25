@@ -76,8 +76,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('-mb-[5cqw] -mt-[7cqw] h-[12cqw]');
   expect(container.innerHTML).not.toContain('-mt-[3.2cqw]');
   // Blessing words not bold (Ai Van 02:11).
-  expect(container.innerHTML).toContain('font-normal leading-[1.32] text-[#14663c]');
-  expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-[#14663c]');
+  expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
+  expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
   expect(container.innerHTML).toContain('text-emerald-800');
   expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
 
@@ -105,7 +105,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('inset-x-[0.8%]');
   expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
   expect(container.innerHTML).not.toContain('#066b31');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_76%_64%_at_50%_62%,rgba(16,94,52,0.80)');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_76%_64%_at_50%_62%,rgba(4,66,36,0.92)');
   // Blessing text full to the edges of its box (Ai Van 22:54):
   // minimal outer/inner padding, Xem them yellow on the last line.
   expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
@@ -197,9 +197,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#fdf0bc_18%');
+  expect(container.innerHTML).toContain('#075c31_55%');
+  expect(container.innerHTML).toContain('#ffffff_100%');
+  expect(container.innerHTML).not.toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');
-  expect(container.innerHTML).toContain('text-amber-700');
+  expect(container.innerHTML).toContain('text-amber-300');
   expect(container.innerHTML).not.toContain('#2e9e5b_34%');
   expect(container.innerHTML).not.toContain('#125c36_100%');
   // Arrows render as real glyphs, never the literal escape text
@@ -222,7 +224,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // from blessing words and the reaction count, Thu gon inline
   // right after the last word.
   expect(container.innerHTML).toContain('saturate(0.78)');
-  expect(container.innerHTML).toContain('saturate(0.72)');
+  expect(container.innerHTML).toContain('saturate(0.12)');
+  expect(container.innerHTML).not.toContain('saturate(0.72)');
   expect(container.innerHTML).toContain('rgba(255,150,175,0.82)');
   expect(container.innerHTML).not.toContain('ellipse_88%_190%');
   expect(container.innerHTML).not.toContain('ellipse_92%_210%');
