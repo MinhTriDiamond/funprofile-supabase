@@ -208,6 +208,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw');
   expect(container.innerHTML).not.toContain('#cdeef7_0cqw'); // 07:10: khong nhat dai toan the
   expect(container.innerHTML).toContain('rgba(0,0,0,0.82) 58%'); // 07:10: chi doan chuyen canh mo dan mem mai
+  // 07:31: collapsed keeps cqw gradient; expanded height-flow gradient (upper half lighter, lower half deepest) only appears when opened in full.
+  expect(container.innerHTML).not.toContain('#57b877_24%,#2f9e5f_38%,#1a7d45_55%,#166534_74%,#0d4a2a_92%');
   expect(container.innerHTML).not.toContain('#8fce7e_15cqw');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');

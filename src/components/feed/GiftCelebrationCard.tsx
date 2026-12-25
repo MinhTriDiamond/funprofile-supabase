@@ -426,12 +426,17 @@ const GiftCelebrationCardComponent = ({
   const bannerFontSize = `clamp(11.5px, min(calc(2.45cqw + 1px), calc(${(150 / bannerChars).toFixed(3)}cqw + 1px)), 32px)`;
 
 
+  // Ai Van 26/12 07:31: collapsed colour is already right; when the
+  // message is opened in full (Xem them), the background flows by card
+  // height instead - upper half lighter, only the lower half deepest
+  // (Honor Board green at the foot), harmonious like her image, on
+  // desktop and phone alike. Collapsed keeps the cqw-anchored gradient.
   return (
     <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative ${showFullMessage ? 'bg-[linear-gradient(180deg,#b9e2f2_0%,#dff3e8_6%,#a8dcb0_13%,#57b877_24%,#2f9e5f_38%,#1a7d45_55%,#166534_74%,#0d4a2a_92%,#0d4a2a_100%)]' : 'bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%)]'} ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
