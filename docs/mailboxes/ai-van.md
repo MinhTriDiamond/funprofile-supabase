@@ -329,3 +329,11 @@
 
 - **Nguyên văn Ái Vân:** "à muse ơi , chỗ hiển thị số phút đưa lên trên góc trái màn hình nha, còn xem giao dịch cho hiển thị bên cạnh chỗ chia sẻ, tức là daongf đó có 4 mục thích bình luận chia sẻ xem giao dịch".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** số phút/thời gian đưa lên góc trái trên thẻ; hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch ngắn gọn. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 19:09 — Sửa dải trao gửi + vệt ngang dưới logo + thời gian góc trái (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview 9d55f24f gần đạt:** dòng trao gửi vẫn trên dải xanh trong mờ cạnh trên thẳng ngang hết thẻ dạng ô/băng; vệt ngang mờ dưới hàng logo; thời gian góc trái trên trang cá nhân nhỏ, sát đồng xu, kém rõ.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** bỏ mọi lớp/dải sau dòng trao gửi có cạnh thẳng, chữ trực tiếp trên hình tan tự nhiên từ trên xuống dưới; bỏ vệt ngang dưới hàng logo; thời gian góc trái trên rõ hơn, không sát đồng xu.
+- **Giữ mọi chốt:** đồng Bitcoin/CAMLY nhảy không che chữ, hộp quà thấy trọn, chữ rõ nét, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, màu xanh như hình cũ, đồng Bitcoin hiện rõ khi tặng BTC, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
