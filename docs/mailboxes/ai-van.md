@@ -271,3 +271,8 @@
 
 - **Nguyên văn Ái Vân:** "và khúc ở trên chỗ trao gửi muse chỉnh tự nhiên để ko thấy ô vuoong nha".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** khúc trên chỗ trao gửi tự nhiên, không thấy ô vuông, tan hoà vào hình một mạch. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 16:55 — BỔ SUNG: hình hài hoà, khung cảnh tan dần xuống vùng chữ (PR #297)
+
+- **Nguyên văn Ái Vân:** "dạ và chỉnh cho hình nhìn hài hoà nha muse, chứ ở trên có khung cảnh mà đến đoạn chữ xanh lè nhìn ko đẹp".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** hình hài hoà toàn thẻ, khung cảnh khúc trên tan dần tự nhiên xuống vùng chữ xanh kim loại, không đoạn xanh lè tách rời; chữ trắng vẫn rõ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
