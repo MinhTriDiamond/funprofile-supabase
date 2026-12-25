@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
 import { Camera } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ export function AvatarEditor({
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [showViewer, setShowViewer] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -76,15 +77,21 @@ export function AvatarEditor({
 
   const handleCropComplete = async (croppedImageBlob: Blob) => {
     setIsUploading(true);
-    setCropImage(null);
-
+    // Keep the crop dialog open until the save truly finishes. Closing it
+    // first left mobile users with only a tiny spinner and a short-lived
+    // toast, so a failed upload looked like nothing happened.
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        // Mobile sessions expire quietly in the background; try one refresh
+        // before asking the user to sign in again.
+        const refreshed = await supabase.auth.refreshSession();
+        session = refreshed.data.session;
+        sessionError = refreshed.error;
+      }
       if (sessionError || !session) {
         logger.error('[AvatarEditor] Session error:', sessionError);
-        toast.error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại');
-        setIsUploading(false);
-        return;
+        throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại rồi thử lại');
       }
 
       const key = `avatars/${userId}/avatar-${Date.now()}.jpg`;
@@ -128,16 +135,26 @@ export function AvatarEditor({
       const result = await response.json();
       logger.debug('[AvatarEditor] Avatar uploaded to R2:', result.url);
 
-      const { error } = await supabase
+      // Read the row back: an update that matches no row returns no error,
+      // so without this check we could report success while the old
+      // avatar is still saved on the profile.
+      const { data: updatedProfile, error } = await supabase
         .from('profiles')
         .update({ avatar_url: result.url })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('avatar_url')
+        .maybeSingle();
 
       if (error) {
         logger.error('[AvatarEditor] Profile update error:', error);
-        throw new Error(`Profile update failed: ${error.message}`);
+        throw new Error(`Chưa ghi được ảnh mới vào hồ sơ: ${error.message}`);
+      }
+      if (!updatedProfile || updatedProfile.avatar_url !== result.url) {
+        logger.error('[AvatarEditor] Profile update matched no row for user:', userId);
+        throw new Error('Ảnh đã tải lên nhưng chưa ghi được vào hồ sơ, vui lòng thử lại');
       }
 
+      setCropImage(null);
       onAvatarUpdated(result.url);
       toast.success('Đã cập nhật ảnh đại diện');
 
@@ -145,8 +162,11 @@ export function AvatarEditor({
       createAvatarPost(result.url, session.access_token);
     } catch (error) {
       logger.error('[AvatarEditor] Error uploading avatar:', error);
-      const msg = error instanceof Error ? error.message : 'Lỗi không xác định';
-      toast.error(`Không thể tải lên ảnh đại diện: ${msg}`);
+      // Rethrow so the crop dialog stays open, shows the error in place
+      // and lets the user retry with the same crop.
+      throw error instanceof Error
+        ? error
+        : new Error('Không thể tải lên ảnh đại diện, vui lòng thử lại');
     } finally {
       setIsUploading(false);
     }
@@ -158,11 +178,14 @@ export function AvatarEditor({
       ? 'w-32 h-32 md:w-44 md:h-44' 
       : 'w-24 h-24';
   
+  // On phones the whole avatar block is scaled to 0.64 (ProfileHeader), so
+  // a 36px button renders as a ~23px touch target. Use a larger hit area
+  // below md and keep the desktop size/position exactly as before.
   const buttonSizeClasses = size === 'xl'
-    ? 'w-10 h-10 bottom-3 right-3'
+    ? 'w-14 h-14 bottom-1 right-1 md:w-10 md:h-10 md:bottom-3 md:right-3'
     : size === 'large'
-      ? 'w-9 h-9 bottom-2 right-2'
-      : 'w-7 h-7 bottom-1 right-1';
+      ? 'w-14 h-14 bottom-0 right-0 md:w-9 md:h-9 md:bottom-2 md:right-2'
+      : 'w-11 h-11 bottom-0 right-0 md:w-7 md:h-7 md:bottom-1 md:right-1';
 
   const iconSizeClasses = size === 'xl' ? 'w-5 h-5' : size === 'large' ? 'w-5 h-5' : 'w-4 h-4';
 
@@ -186,32 +209,36 @@ export function AvatarEditor({
           </Avatar>
         </div>
         
-        <button 
-          type="button"
-          onClick={(e) => { 
-            e.preventDefault();
-            e.stopPropagation(); 
-            fileInputRef.current?.click(); 
-          }}
+        {/* A <label> bound to the file input opens the photo picker
+            natively. Programmatically clicking a display:none input is
+            silently ignored by some mobile and in-app browsers, which
+            made tapping the camera do nothing on phones. The input is
+            visually hidden but not display:none for the same reason. */}
+        <label
+          htmlFor={isUploading ? undefined : fileInputId}
+          onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
-          disabled={isUploading}
-          className={`absolute ${buttonSizeClasses} bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors disabled:opacity-50 z-10`}
+          className={`absolute ${buttonSizeClasses} bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors z-30 touch-manipulation ${isUploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
           aria-label="Thay đổi ảnh đại diện"
+          aria-disabled={isUploading}
         >
           {isUploading ? (
             <div className="w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
           ) : (
             <Camera className={iconSizeClasses} />
           )}
-        </button>
+        </label>
 
         <input
+          id={fileInputId}
           ref={fileInputRef}
           type="file"
           accept="image/*"
           onChange={handleFileSelect}
-          className="hidden"
+          className="absolute h-px w-px opacity-0 overflow-hidden"
+          aria-hidden="true"
+          tabIndex={-1}
         />
       </div>
 
