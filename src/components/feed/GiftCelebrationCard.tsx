@@ -417,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_9cqw,#c4e8c0_15cqw,#8fce7e_19cqw,#4c9a52_24cqw,#357a41_29cqw,#2c6e3c_34cqw,#2a6b3a_38cqw,#2a6b3a_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_8cqw,#cdeed3_13cqw,#a9dd9b_18cqw,#79c06f_22cqw,#54a35a_26cqw,#3f8a4b_30cqw,#337845_34cqw,#2a6b3a_40cqw,#2a6b3a_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -448,7 +448,14 @@ const GiftCelebrationCardComponent = ({
           gradient now steps through mint and teal over a long
           run into a softer metallic emerald, so the whole card
           is one harmonious picture. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_46cqw_22cqw_at_8%_24cqw,rgba(205,245,190,0.30)_0%,transparent_70%),radial-gradient(ellipse_46cqw_22cqw_at_92%_24cqw,rgba(205,245,190,0.30)_0%,transparent_70%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52cqw_30cqw_at_6%_20cqw,rgba(205,245,190,0.20)_0%,transparent_72%),radial-gradient(ellipse_52cqw_30cqw_at_94%_20cqw,rgba(205,245,190,0.20)_0%,transparent_72%)]" />
+      {/* Ai Van 19:57: "van co net gach tren dau, chinh de hinh tu
+          nhien nhu thac do xuong, dan dan dam dan, mau tuoi nang
+          luong nhu nen cu" - soft vertical waterfall streams pour
+          from the castle scene down through the trao gui line into
+          the blessing, fading out as the fresh old green deepens
+          gradually; no horizontal line anywhere. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[14cqw] h-[22cqw] opacity-70 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
       <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(6px,0.9cqw,12px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950 [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.38)_55%,transparent_80%)] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]">
         <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
         <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
@@ -557,7 +564,7 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(26cqw,148px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_58%,transparent_98%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
