@@ -1,3 +1,9 @@
+## 2026-12-26 07:10 — BỔ SUNG cùng đợt: chỉ đoạn chuyển cảnh mờ dần mềm mại, điện thoại không cứng
+
+- Ái Vân nguyên văn 07:10 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-a0d67cfb.png: "ko dc ạ, bé chỉ cần đoạn này mờ dần cho mềm mại để khi nhìn. trên giao diện điện thoại ko bị cuứng ạ".
+- Việc: bản nhạt dài toàn thẻ không đạt; trả nền xanh Honor Board đẹp như bản 3431ab80, chỉ đoạn chuyển cảnh phía trên xuống dòng trao gửi mờ dần mềm mại, nhất là điện thoại không cứng, không vệt cắt. Giữ xanh đẹp ở phần dưới, chữ trắng/số tiền vàng rõ nét.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 07:00 — BỔ SUNG cùng đợt: nhạt từ trên xuống, hình hài hoà tự nhiên
 
 - Ái Vân nguyên văn 07:00 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỉnh để hình nhìn hài hoà hơn, nhạt từ trên xuống để hình nhìn tự nhiên".
