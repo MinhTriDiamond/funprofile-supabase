@@ -3,9 +3,7 @@ import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAbsolutePostShareUrl } from '@/lib/slug';
 import { getAvatarUrl } from '@/lib/imageTransform';
-import { formatDistanceToNow } from 'date-fns';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { useDateLocale } from '@/hooks/useDateLocale';
 import { CommentSection } from './CommentSection';
 import { PostCommentSpotlight } from './PostCommentSpotlight';
 import { RetainedPostContent } from './RetainedPostContent';
@@ -57,6 +55,24 @@ if (typeof window !== 'undefined') {
 // (and from fun.rich). The gift receipt/modal avatars already load this
 // way. If the transformed URL still fails, retry the original avatar_url
 // once before falling back to the letter.
+
+// Ai Van 26/12 00:32: thoi gian ngan gon (1 gio), chu trang ro net.
+const shortTimeAgo = (iso: string, language: string) => {
+  const diffMs = Math.max(0, Date.now() - new Date(iso).getTime());
+  const minutes = Math.floor(diffMs / 60000);
+  const vi = language === 'vi';
+  if (minutes < 1) return vi ? 'vừa xong' : 'now';
+  if (minutes < 60) return vi ? `${minutes} phút` : `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return vi ? `${hours} giờ` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return vi ? `${days} ngày` : `${days}d`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return vi ? `${months} tháng` : `${months}mo`;
+  const years = Math.floor(months / 12);
+  return vi ? `${years} năm` : `${years}y`;
+};
+
 const GiftAvatar = ({ src, fallback, onClick, glowDelay = '0s' }: { src: string; fallback: string; onClick: () => void; glowDelay?: string }) => {
   const transformedSrc = src ? getAvatarUrl(src, 'md') : '';
   const [attempt, setAttempt] = useState(0);
@@ -155,7 +171,6 @@ const GiftCelebrationCardComponent = ({
   }, [isNew, post.created_at]);
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const dateLocale = useDateLocale();
   const cardRef = useRef<HTMLDivElement>(null);
   const hasPlayedRef = useRef(false);
   const hasConfettiFiredRef = useRef(false);
@@ -453,9 +468,9 @@ const GiftCelebrationCardComponent = ({
           the blessing, fading out as the fresh old green deepens
           gradually; no horizontal line anywhere. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-25 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
-      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(10px,1.3cqw,16px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950">
+      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(10px,1.3cqw,16px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-white">
         <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
-        <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
+        <span className="truncate">{shortTimeAgo(post.created_at, language)}</span>
       </span>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.07)_38%,rgba(255,232,160,0.05)_47%,rgba(120,230,140,0.06)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_14cqw,black_24cqw,transparent_40cqw)]" />
 
@@ -530,8 +545,9 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
+      {/* Ai Van 26/12 00:26: dien thoai ten/@ bi cat va chim (image-db535b35) - kho the hep <=520px cot ten rong 44cqw, ten/@ xuong dong hien day du khong cat, ten trang @ xanh bac ha sang ro net tren nen xanh, khong nen o; may tinh giu nguyen xanh la dam. */}
       {/* Ai Van 25/12 23:24: hinh user phat sang chuyen dong - avatar glow breathes gold and floats gently, staggered sender/recipient, stilled on reduced motion. */}
-      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}`}</style>
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}@container (max-width:520px){.gift-person-col{width:44cqw!important}.gift-person-btn{padding-left:2px!important;padding-right:2px!important}.gift-person-name{font-size:12.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;background-image:none!important;-webkit-text-fill-color:#ffffff!important;color:#ffffff!important}.gift-person-handle{font-size:10.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;color:#a7f3d0!important}}`}</style>
       {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
@@ -637,7 +653,7 @@ const GiftCelebrationCardComponent = ({
         )}
         <ArrowRight aria-hidden className="absolute left-[38.5%] top-[13%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
-          <div className="absolute left-[29%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="gift-person-col absolute left-[29%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={senderAvatarUrl}
               fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
@@ -652,7 +668,7 @@ const GiftCelebrationCardComponent = ({
                 }
               }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => {
+            <button className="gift-person-btn mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -662,26 +678,26 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
+              <div className="gift-person-name truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{senderUsername}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{senderUsername}</div>
               ) : null}
             </button>
           </div>
 
-          <div className="absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="gift-person-col absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               glowDelay="1.6s"
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
+            <button className="gift-person-btn mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+              <div className="gift-person-name truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
               )}
             </button>
           </div>

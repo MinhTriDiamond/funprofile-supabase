@@ -1,3 +1,27 @@
+## 2026-12-26 00:32 — BỔ SUNG cùng đợt: thời gian ngắn gọn, chữ trắng rõ nét
+
+- Ái Vân nguyên văn 00:32 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỗ câu khoảng 1 giờ trước, ghi ngắn gọn thôi ạ: 1 giờ, chữ màu trắng rõ nét".
+- Phạm vi bổ sung đúng các tệp sau: (1) src/components/feed/GiftCelebrationCard.tsx — thời gian góc trái trên ghi ngắn gọn (vừa xong / X phút / X giờ / X ngày / X tháng / X năm), chữ trắng rõ nét. (2) Test tỉ lệ Gift Card. (3) Hộp thư này.
+- Cùng nhánh fix/aivan-gift-card-mobile-name, cùng cổng xem trước; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 00:29 — BỔ SUNG cùng đợt: nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới
+
+- Ái Vân nguyên văn 00:29 ngày 26/12/2026 (Asia/Kuala_Lumpur): "sẵn muse chỉnh nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới luôn nhé".
+- Phạm vi bổ sung đúng các tệp sau: (1) src/components/feed/ChristmasGreetingBanner.tsx — nút "Trao quà yêu thương đến gia đình và bạn bè" đổi nền sang xanh lá tươi giống thẻ gift bên dưới (dải #57a85c → #357a41 → #276b36 → #1f6230), chữ trắng giữ nguyên, giữ nguyên nhịp nhảy, kích thước, danh sách bạn bè và mọi hành vi. (2) Test ChristmasGreetingBanner nếu mẫu test cho phép. (3) Hộp thư này.
+- Cùng nhánh fix/aivan-gift-card-mobile-name, cùng cổng xem trước; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 00:26 — ĐANG LÀM: sửa Gift Card điện thoại tên/@ bị cắt và chìm
+
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 00:27 ngày 26/12/2026 (Asia/Kuala_Lumpur), nguyên văn xác nhận: "rồi ạ".
+- Việc: bé gửi ảnh image-db535b35.png lúc 00:26, nguyên văn: "muse ơi giao diện trên điện thoại chưa đẹp,". Trên điện thoại tên/@ dưới ảnh người tặng/người nhận bị cắt ngắn (Angel Ngu…, Quoctuanb…) và chữ xanh lá đậm chìm trên nền xanh nên khó đọc.
+- Chẩn đoán trên main 11b41b7: cột tên rộng min(27cqw,260px), thẻ điện thoại khoảng 390px nên cột chỉ khoảng 105px, trừ đệm nút còn khoảng 81px, tên 13px bị truncate cắt; tên/@ xanh lá đậm (#15803d→#065f46, @ #065f46) nằm trên nền xanh đậm của thẻ ở khổ điện thoại nên chìm. Máy tính thẻ rộng, cột đủ rộng và tên nằm trên cảnh sáng nên rõ — giữ nguyên máy tính.
+- Phạm vi đúng các tệp sau, không mở rộng: (1) src/components/feed/GiftCelebrationCard.tsx — chỉ khổ thẻ hẹp (điện thoại): cột tên rộng hơn, tên/@ hiện đầy đủ không cắt (xuống dòng khi dài), màu sáng rõ nét không chìm, không nền ô; máy tính giữ nguyên mọi kích thước/màu. (2) Test tỉ lệ Gift Card nếu mẫu test cho phép. (3) Hộp thư này.
+- Giữ mọi chốt Gift Card đã duyệt: hoà quyện một hình không khung/ô, cảnh tràn sát 2 góc, ảnh user to phát sáng chuyển động viền vàng kim loại, hộp quà nhỏ, số tiền vàng sáng đậm, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà (Bitcoin phát sáng như mẫu cũ), Thích số cạnh chữ Thích, hàng 4 mục phẳng, thời gian góc trái trên, Xem thêm/Thu gọn ngang dòng, dữ liệu thật, chỉ giao diện không đổi logic/ví/dữ liệu/bố cục trang chủ. Không đụng Honor Board PR #299, Like PR #324.
+- Bề mặt kiểm tra: trang chủ Khoảnh Khắc Trao Quà + trang cá nhân /angelaivan, điện thoại là chính, máy tính kiểm tra giữ nguyên.
+- Nhánh: fix/aivan-gift-card-mobile-name (tách từ main 11b41b7).
+- Cổng xem trước: dừng ở bản xem trước Cloudflare, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-25 đêm — KẾT QUẢ: Gift Card vương quốc xanh ngọc ĐÃ LÊN fun.rich thật (PR #297)
 
 - **Phê duyệt:** Ái Vân xem preview https://1655d749.funprofile-supabase.pages.dev và nhắn 23:52 25/12/2026 (Asia/Kuala_Lumpur) nguyên văn: "Đẹp rồi ạ, Muse đưa lên thật nhé".
