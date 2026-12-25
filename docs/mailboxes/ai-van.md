@@ -350,3 +350,11 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** nền đậm dần tươi năng lượng như cũ ngay cả thu gọn, không mint nhạt nửa dưới, chữ rõ nét tương phản cao mọi trạng thái; đồng nhảy không sát/chồng thời gian và Xem thêm; Bitcoin hiện rõ nổi bật hơn.
 - **Giữ mọi chốt:** không gạch/dải ô/vệt logo, hộp quà trọn, hàng 4 mục phẳng, chữ chúc không in đậm, Xem thêm sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trước khi gửi Ái Vân.
+
+## 2026-12-25 20:11 — Sửa nền vùng chữ đậm tươi + Bitcoin to rõ (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview 47454556:** vùng trao gửi/lời chúc vẫn mint nhạt, chữ trắng vàng mờ; mở Xem thêm chưa một tông; Bitcoin còn nhỏ.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** vùng trao gửi/lời chúc xanh đậm tươi như nền cũ ngay từ dòng trao gửi, một tông liền mạch thu gọn/mở, chữ rõ nét; Bitcoin to rõ nổi bật.
+- **Giữ mọi chốt:** không gạch/dải ô/vệt logo, đồng không chồng thời gian/Xem thêm, hộp quà trọn, hàng 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, chữ chúc không in đậm, Xem thêm sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
