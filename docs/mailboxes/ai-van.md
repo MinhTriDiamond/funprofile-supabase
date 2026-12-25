@@ -425,3 +425,11 @@
 
 - **Nguyên văn Ái Vân:** "dạ các đồng camly và fun money cũng sáng luôn nhé ạ".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** đồng CAMLY + FUN Money ở quà bình thường sáng rõ, quầng vàng phát sáng như đồng Bitcoin ở quà Bitcoin, vẫn lớp sau chữ không che chữ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 22:36 — BỔ SUNG: hoà quyện không khung, chữ/số không bóng mờ, logo không sáng không nhảy, bỏ đồng to góc phải (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Ảnh Ái Vân gửi:** `image-13647212.png`. **Nguyên văn:** "chỉnh lại giúp bé ko có khung hay ô nào cả, mà hoà quyện như 1 nhé, hình ảnh rõ nét, chữ và số ko có bóng mờ, viền hình user cho vàng kim loại sang trọng, 3 ô camly fun pròile fun money ko phát sáng và ko nhảy nữa, các đồng nhảy nhảy thì xoá bỏ hình to bên góc phải đi nhé , để hình nhỏ là ok rồi ạ".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** không khung/ô nào, toàn thẻ hoà quyện như một hình, hình ảnh rõ nét; chữ và số bỏ mọi bóng mờ/quầng sáng quanh chữ; viền avatar user vàng kim loại sang trọng; 3 logo CAMLY / FUN Profile / FUN Money không phát sáng, không nhảy nữa; đồng nhảy xoá đồng to bên góc phải, chỉ để đồng nhỏ.
+- **Giữ mọi chốt:** 2 user nổi bật đập vào mắt, hộp quà nhỏ lại, số tiền vàng sáng, hàng chữ trao gửi to hơn 1px, chữ trắng chỉ số tiền + token vàng, Thích số cạnh chữ Thích, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
