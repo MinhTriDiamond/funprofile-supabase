@@ -57,9 +57,14 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   );
   expect(plates).toHaveLength(2);
   plates.forEach((img) => {
-    expect(img.className).toContain('w-full');
     expect(img.className).not.toContain('object-fill');
   });
+  // Ai Van 25/12 22:26: gift box a little smaller so the two users
+  // stand out - top plate 93% wide centred at natural ratio, the
+  // baked centre gift box shrinks with the scene.
+  expect(plates[0].className).toContain('w-[93%]');
+  expect(plates[0].className).toContain('left-[3.5%]');
+  expect(plates[1].className).toContain('w-full');
   // Top plate keeps natural height; the bottom scene layer rises
   // through the blessing zone as one continuous image (Ai Van
   // 01:08, no separate box), cropped by object-cover, never

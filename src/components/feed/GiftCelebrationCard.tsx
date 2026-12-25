@@ -603,7 +603,14 @@ const GiftCelebrationCardComponent = ({
           27.6cqw so the trao gui line and blessing keep their
           room and the gift box stays whole. */}
       <div className="relative z-[2] h-[max(27.6cqw,158px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-0.2cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
+        {/* Ai Van 25/12 22:26: "cho hop qua nho lai chut nua de
+            lam noi bac 2 user" - the gift box is baked into the
+            centre of the top plate, so the plate renders a
+            little smaller (93% wide, centred, natural ratio,
+            never stretched) and the box shrinks with the scene
+            while both real avatars/names keep their size, so
+            the two users stand out first. */}
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-[3.5%] top-[0.6cqw] h-auto w-[93%] select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
