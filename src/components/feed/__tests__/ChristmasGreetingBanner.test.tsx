@@ -318,13 +318,18 @@ describe('ChristmasGreetingBanner', () => {
     const giftButton = screen.getByTestId('christmas-gift-button');
     expect(giftButton.className).toContain('rounded-full');
     expect(giftButton.className).toContain('christmas-pill-bounce');
-    // Nhỏ gọn hơn chút và sang hơn: vừa nội dung, canh giữa, viền vàng kim loại,
-    // xanh ngọc kim loại chuyển màu, đệm gọn nhưng vùng chạm vẫn đủ lớn.
-    expect(giftButton.className).toContain('w-fit');
+    // Nhỏ gọn, sang và hiện đủ chữ trên mọi thiết bị: nút không vượt bề ngang
+    // cột/màn hình, chữ xuống dòng cân đối trong nút thay vì khóa một dòng bị cắt,
+    // biểu tượng không bị che, vùng chạm vẫn đủ lớn.
+    expect(giftButton.className).toContain('w-full');
+    expect(giftButton.className).toContain('max-w-[340px]');
+    expect(giftButton.className).not.toContain('whitespace-nowrap');
     expect(giftButton.className).toContain('mx-auto');
-    expect(giftButton.className).toContain('min-h-11');
+    expect(giftButton.className).toContain('min-h-[56px]');
     expect(giftButton.className).toContain('px-4');
     expect(giftButton.className).toContain('py-2');
+    expect(giftButton.textContent).toContain('🎁');
+    expect(giftButton.textContent).toContain('Trao quà yêu thương đến gia đình và bạn bè');
     expect(giftButton.className).toContain('border-amber-300/90');
     expect(giftButton.className).toContain('ring-amber-200/70');
     expect(giftButton.className).toContain('linear-gradient(135deg,#022c22');
