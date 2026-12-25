@@ -57,7 +57,7 @@ if (typeof window !== 'undefined') {
 // (and from fun.rich). The gift receipt/modal avatars already load this
 // way. If the transformed URL still fails, retry the original avatar_url
 // once before falling back to the letter.
-const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string; onClick: () => void }) => {
+const GiftAvatar = ({ src, fallback, onClick, glowDelay = '0s' }: { src: string; fallback: string; onClick: () => void; glowDelay?: string }) => {
   const transformedSrc = src ? getAvatarUrl(src, 'md') : '';
   const [attempt, setAttempt] = useState(0);
   useEffect(() => { setAttempt(0); }, [src]);
@@ -66,7 +66,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(52px,10cqw,118px)] w-[clamp(52px,10cqw,118px)] shrink-0 cursor-pointer overflow-hidden rounded-full p-[3.5px] shadow-[0_0_30px_rgba(255,215,90,0.95),0_0_58px_rgba(255,190,60,0.55)] [background:linear-gradient(135deg,#fff3b0_0%,#d4af37_28%,#fff8d6_50%,#b8860b_74%,#ffe98a_100%)]"
+      className="gift-avatar-glow relative h-[clamp(52px,10cqw,118px)] w-[clamp(52px,10cqw,118px)] shrink-0 cursor-pointer overflow-hidden rounded-full p-[3.5px] [background:linear-gradient(135deg,#fff3b0_0%,#d4af37_28%,#fff8d6_50%,#b8860b_74%,#ffe98a_100%)]" style={{ animation: `gift-avatar-glow 3.2s ease-in-out ${glowDelay} infinite` }}
     >
       {currentSrc ? (
         <img
@@ -530,7 +530,8 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
-      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
+      {/* Ai Van 25/12 23:24: hinh user phat sang chuyen dong - avatar glow breathes gold and floats gently, staggered sender/recipient, stilled on reduced motion. */}
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}`}</style>
       {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
@@ -672,6 +673,7 @@ const GiftCelebrationCardComponent = ({
 
           <div className="absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
+              glowDelay="1.6s"
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}

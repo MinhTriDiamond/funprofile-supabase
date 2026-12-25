@@ -292,6 +292,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('gift-logo-energy'); // 22:36: 3 logo khong sang khong nhay
   expect(container.innerHTML).toContain('linear-gradient(135deg,#fff3b0'); // vien avatar vang kim loai
   expect(container.innerHTML).toContain('gift-coin-float');
+  expect(container.innerHTML).toContain('gift-avatar-glow'); // hinh user phat sang chuyen dong 23:24
   // Ai Van 25/12 20:26: old interface coins scattered across the
   // whole card jumping clearly (image-c62d1267) - coin field layer
   // behind the words so nothing is covered.
