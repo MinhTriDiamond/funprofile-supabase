@@ -338,7 +338,8 @@ describe('ChristmasGreetingBanner', () => {
     expect(giftButton.textContent).toContain('Trao quà yêu thương đến gia đình và bạn bè');
     expect(giftButton.className).toContain('border-amber-300/90');
     expect(giftButton.className).toContain('ring-amber-200/70');
-    expect(giftButton.className).toContain('linear-gradient(135deg,#022c22');
+    expect(giftButton.className).toContain('linear-gradient(135deg,#57a85c_0%,#357a41_38%,#276b36_72%,#1f6230_100%)'); // Ai Van 26/12 00:29: nut xanh giong gift ben duoi
+    expect(giftButton.className).not.toContain('#92400e');
     expect(giftButton.querySelector('span[aria-hidden="true"]')).toBeTruthy();
     expect(giftButton.className).toContain('hover:[animation-play-state:paused]');
     expect(document.querySelector('style')?.textContent).toContain('@keyframes christmas-pill-bounce');
