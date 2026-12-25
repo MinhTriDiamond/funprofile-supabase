@@ -1,3 +1,11 @@
+## 2026-12-25 22:21 — Gift Card nổi bật người tặng/nhận + số tiền vàng sáng, hàng trao gửi to hơn 1px (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân 22:21:** "muse ơi, bé muốn gift khoảnh khắc đó nó nổi bậc 2 điểm, đó là khi ngừoi nhìn vào sẽ đập vào mắt thấy người tặng và người nhận, và chỗ số tiền cho màu vàng sáng lên cho năng lượng nhé, và hàng chữ trao gửi đó to hơn 1px nữa ạ".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** người tặng và người nhận đập vào mắt nổi bật (avatar/tên rõ sáng hơn), số tiền + token vàng sáng năng lượng, hàng chữ trao gửi to hơn 1px, chữ còn lại trắng rõ nét.
+- **Giữ mọi chốt:** avatar không sát mép trên, đồng theo loại quà sáng nhảy không che chữ, Thích số cạnh chữ Thích, hai đồng + logo FUN Profile sáng chuyển động, hộp quà trọn, hàng 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR #297/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
 ## 2026-12-25 21:09 — BỔ SUNG cùng đợt: hai đồng tiền + logo FUN Profile cũng sáng, chuyển động năng lượng (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
