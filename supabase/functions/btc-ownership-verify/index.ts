@@ -305,6 +305,7 @@ Deno.serve(async (req) => {
             pending_consumed_at: null,
             pending_level: 2,
             pending_method: "bip322",
+            pending_evidence: signature,
           })
           .eq("id", challenge.id)
           .eq("user_id", user.id);
