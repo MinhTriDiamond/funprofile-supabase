@@ -1,3 +1,9 @@
+## 2026-12-26 07:00 — BỔ SUNG cùng đợt: nhạt từ trên xuống, hình hài hoà tự nhiên
+
+- Ái Vân nguyên văn 07:00 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỉnh để hình nhìn hài hoà hơn, nhạt từ trên xuống để hình nhìn tự nhiên".
+- Việc: dải màu thẻ gift nhạt mềm từ trên xuống dài hơn, chuyển dần tự nhiên vào xanh Honor Board đẹp ở phần dưới, cả máy tính và điện thoại; chữ trắng/số tiền vàng vẫn rõ nét.
+- Cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 06:59 — BỔ SUNG cùng đợt: điện thoại cũng mờ phía trên xuống
 
 - Ái Vân nguyên văn 06:59 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-744a77ff.png: "giao diện điện thoại cũng vậy ạ".
