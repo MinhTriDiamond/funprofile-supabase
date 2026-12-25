@@ -314,3 +314,8 @@
 
 - **Nguyên văn Ái Vân:** "thêm 1 lỗi nữa là hộp quà ở trên bị che mất rồi, muse chỉnh cho chữ dịch xuống dưới để đảm bảo thấy hộp quà luôn nha, và chỉnh cho chữ rõ nét ạ".
 - **Áp dụng cùng đợt sửa đồng nhảy trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** hộp quà khúc trên thấy trọn luôn không bị che bởi tên/dòng trao gửi; chữ dịch xuống dưới thoáng; chữ rõ nét. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 19:00 — BỔ SUNG: 2 ô dưới cùng chữ phẳng ngắn gọn (PR #297)
+
+- **Ảnh Ái Vân gửi:** `image-53602d16.png`. **Nguyên văn:** "phần dưới cùng 2 ô đó ko để nút như vậy nha, để như 3 mục thích bình luận....ạ, và chỉnh sửa cho thật ngắn gọn".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** thời gian/Xem giao dịch ở dưới cùng bỏ dạng nút/viên thuốc, để chữ phẳng như Thích/Bình luận/Chia sẻ, thật ngắn gọn, vẫn rõ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
