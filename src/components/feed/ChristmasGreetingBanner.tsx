@@ -32,7 +32,7 @@ export function christmasPlayedKey(userId: string, lastSignInAt: string | null |
 }
 
 /** Giữ hình ở giữa màn hình cho xem rõ trước khi trượt xuống chỗ nằm yên. */
-export const CHRISTMAS_INTRO_HOLD_MS = 2700;
+export const CHRISTMAS_INTRO_HOLD_MS = 3500;
 /** Thời gian hình thu nhỏ và trượt xuống chỗ nằm yên. */
 export const CHRISTMAS_FLY_MS = 1400;
 

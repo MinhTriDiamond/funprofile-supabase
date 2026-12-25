@@ -101,6 +101,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('Christmas intro hold timing', () => {
+  it('holds the image open about 3.5 seconds before flying down', () => {
+    expect(CHRISTMAS_INTRO_HOLD_MS).toBe(3500);
+  });
+});
+
 describe('Christmas greeting window', () => {
   it('shows only from 24/12/2026 through 01/01/2027 local time', () => {
     expect(isChristmasGreetingWindow(new Date(2026, 11, 23, 23, 59))).toBe(false);

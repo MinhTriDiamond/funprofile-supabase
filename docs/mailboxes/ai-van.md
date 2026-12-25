@@ -1,3 +1,9 @@
+## 2026-12-25 sáng — chỉnh nhịp hình Giáng Sinh giữ 3–4 giây rồi mới trượt xuống
+- Bé dặn lúc 11:01 ngày 25/12/2026 (Asia/Kuala_Lumpur): “hình mở ra cỡ 3 4 giây gì đó rồi mới chuyển xuống dưới nha muse”, xác nhận đã gửi Telegram, rồi dặn “muse làm nhanh nhé” và “đưa lên tran luôn” (đưa lên trang luôn, bỏ qua cổng xem thử lần này).
+- Việc làm: nhánh feat/aivan-christmas-hold-3-4s từ main mới nhất; chỉ chỉnh thời gian giữ hình giữa màn hình từ khoảng 2,7 giây lên khoảng 3,5 giây (CHRISTMAS_INTRO_HOLD_MS 2700 → 3500), rồi mới thu nhỏ trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại máy tính bảng đầu trang chủ.
+- Giữ nguyên: ảnh mới, nút viên thuốc hiện đủ chữ hai dòng nhảy nhẹ liên tục, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe/Camly Duong ghim đầu, X đóng, bấm tặng quà giữa chừng mở danh sách, cuộn gắn thẳng chỗ nằm yên, giảm chuyển động hiện thẳng, một lần mỗi đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Không đụng Gift Card/Honor Board/database.
+- Kiểm tra dựng/test nhịp 3,5 giây đạt rồi merge đưa lên fun.rich thật luôn theo ý bé, kiểm tra trang thật, ghi thư kết quả.
+
 ## 2026-12-25 sáng — KẾT QUẢ: sửa nút trao quà bị che chữ, đã lên fun.rich thật
 - Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur) nút bị cắt “bạn b” mép phải, biểu tượng 🎁 che mép trái; bé xác nhận đã gửi Telegram sửa nút và dặn “làm thẳng trên đó luôn nhé”.
 - Nguyên nhân: nút khóa chữ một dòng (whitespace-nowrap) + overflow-hidden + w-fit max-w-full, chữ dài hơn cột hẹp nên bị cắt cả hai mép.
