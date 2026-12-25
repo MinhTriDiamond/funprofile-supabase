@@ -1,3 +1,11 @@
+## 2026-12-25 chiều — KẾT QUẢ: nút máy ảnh ảnh đại diện bấm được trên điện thoại, đã gộp lên main và lên fun.rich thật
+
+- Bé Ái Vân xác nhận đã gửi Telegram 17:35 ngày 25/12/2026, dặn làm nhanh rồi "làm lên chính luôn ạ" — bỏ qua cổng xem trước cho lần này, kiểm tra dựng/test đạt thì gộp luôn; bé kiểm tra lại trên điện thoại thật sau khi lên là bước xác nhận cuối, chưa làm.
+- Đã gộp PR #320 https://github.com/MinhTriDiamond/funprofile-supabase/pull/320 vào main, commit gộp e4105a61f70c9a0b291316a1093359457d9d98a2 (nhánh fix/aivan-avatar-camera-tap, hộp thư ghi trước cf8f03c, commit code ff76475). Bản dựng xem thử https://ac8c7c38.funprofile-supabase.pages.dev Deploy successful đúng commit code, mở /angelaivan trả 200.
+- Đã sửa: (1) AvatarEditor nút máy ảnh thành nhãn gắn thẳng ô chọn tệp, ô chọn tệp thu nhỏ trong suốt thay vì ẩn hẳn display:none (lệnh mở chọn ảnh bằng mã trên ô ẩn bị trình duyệt trong ứng dụng/điện thoại bỏ qua lặng lẽ); vùng chạm 56px trên điện thoại, lớp z-30, máy tính giữ nguyên kích thước/vị trí. (2) Gộp phần lưu của PR #235: giữ màn hình cắt kèm "Đang lưu..." tới khi lưu xong thật, lỗi hiện trong màn hình cắt và thử lại cùng khung cắt, phiên hết hạn làm mới một lần, ghi hồ sơ xong đọc lại đúng avatar_url mới mới báo thành công. (3) Test AvatarCropper.save (2) + AvatarEditor.camera (1) đạt 3/3, tsc không lỗi ở tệp đã sửa.
+- Kiểm chứng fun.rich thật sau gộp: bản dựng mới index-y3KgumkX.js, đoạn Profile-Ct-2Pym2.js chứa dấu nhận biết vùng chạm mới "w-14 h-14 bottom-0 right-0" — giao diện mới đã lên thật. Muse chưa đăng nhập kiểm tra tận tay luồng bấm máy ảnh → chọn → cắt → Áp dụng trên điện thoại; bé kiểm tra lại là bước cuối.
+- PR #235 còn mở; PR #320 chứa lại phần của PR #235 trên main mới nhất nên thay thế PR #235, nhờ bé Trí đóng PR #235 và xóa nhánh còn sót: fix/aivan-avatar-camera-tap, docs/aivan-avatar-camera-result, fix/aivan-avatar-mobile-upload.
+
 ## 2026-12-25 chiều — ĐANG LÀM: điện thoại bấm nút máy ảnh ở ảnh đại diện không hiện chỗ chọn ảnh; gộp bản sửa cắt-xong-lưu của PR #235
 
 - Ai: bé Ái Vân (Muse làm giúp)
