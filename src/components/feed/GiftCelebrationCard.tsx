@@ -521,8 +521,16 @@ const GiftCelebrationCardComponent = ({
         {/* Gentle rainbow arc (preview 4616402a: the plate rainbow was
             washed out / hidden behind avatars): soft pastel bands
             arching over the gift box, receipt-gentle, never glaring */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-14cqw] h-[26cqw] w-[62cqw] -translate-x-1/2 rounded-full opacity-70 [background:radial-gradient(closest-side,transparent_62%,rgba(255,183,197,0.55)_66%,rgba(255,214,165,0.55)_70%,rgba(253,255,182,0.55)_74%,rgba(202,255,191,0.55)_78%,rgba(155,246,255,0.55)_82%,rgba(160,196,255,0.5)_86%,transparent_90%)] [mask-image:linear-gradient(180deg,black_55%,transparent_88%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(253,246,216,0.16)_38%,rgba(254,245,211,0.34)_72%,rgba(254,243,208,0.55)_100%)]" />
+        {/* Preview 098ec3d0: the arc was still too faint, lost in
+            the sunburst - it sat UNDER the cream continuation wash
+            at 0.55 alpha x 0.70 opacity over a desaturated plate.
+            Now it paints above that wash (still below the real
+            avatars/names), wider and taller, with deeper pastel
+            bands at near-full opacity, so the rainbow reads
+            clearly at a normal glance yet stays soft and never
+            glaring on the pearl receipt tone. */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-16cqw] h-[29cqw] w-[72cqw] -translate-x-1/2 rounded-full opacity-95 [background:radial-gradient(closest-side,transparent_60%,rgba(255,150,175,0.82)_64%,rgba(255,190,120,0.82)_68%,rgba(250,240,140,0.78)_72%,rgba(150,230,160,0.78)_76%,rgba(120,215,245,0.78)_80%,rgba(130,175,250,0.72)_84%,transparent_90%)] [mask-image:linear-gradient(180deg,black_60%,transparent_90%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -581,10 +589,20 @@ const GiftCelebrationCardComponent = ({
 
         {/* Trao gui line with no box at all (Ai Van 22:54): the
             emerald band is gone, the words sit directly on the
-            seamless scene with only a faint radial wash behind the
-            text itself (edges fully transparent, no box edge or
-            border), harmonious and natural, amount still gold */}
-        <div className="absolute inset-x-[0.8%] bottom-[0.3cqw] z-10 flex min-h-[15.5%] items-center justify-center bg-[radial-gradient(ellipse_88%_190%_at_50%_50%,rgba(20,79,33,0.82)_0%,rgba(27,94,52,0.62)_42%,rgba(27,94,52,0.28)_66%,rgba(27,94,52,0)_88%)] px-[clamp(8px,1.4cqw,20px)] py-[clamp(3px,0.35cqw,6px)]">
+            seamless scene with only an emerald glow behind the
+            text itself, harmonious and natural, amount still gold.
+            Preview 098ec3d0 root cause of the grey-green rectangle:
+            the old glow was an 88%x190% ellipse inside a short
+            15.5% box, so the gradient was still strong where the
+            box (and the top zone's overflow-hidden) clipped it,
+            drawing sharp horizontal edges above and below the
+            words. Now the box is taller (30%) and the ellipse is
+            smaller than the box on every side (76%x64%, centred
+            low behind the words, fully transparent by 84% of its
+            ray), so the glow dissolves completely inside its own
+            area - no rectangle, no cut, one seamless picture,
+            gold-cream words still clear on the emerald heart. */}
+        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[30%] items-end justify-center bg-[radial-gradient(ellipse_76%_64%_at_50%_62%,rgba(16,94,52,0.80)_0%,rgba(22,110,60,0.55)_40%,rgba(30,125,72,0.22)_64%,rgba(30,125,72,0)_84%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff3c4] [text-shadow:0_1px_4px_rgba(2,44,34,0.85)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
@@ -615,7 +633,7 @@ const GiftCelebrationCardComponent = ({
           the boundary, peaking on it and dissolving 5cqw below
           it into the blessing zone, so no horizontal line or box
           edge separates the top picture from the words. */}
-      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(254,243,208,0.30)_42%,rgba(254,245,211,0.45)_58%,rgba(254,243,208,0.30)_78%,transparent_100%)]" />
+      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(254,243,208,0.18)_42%,rgba(254,245,211,0.28)_58%,rgba(254,243,208,0.18)_78%,transparent_100%)]" />
 
       {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
           the blessing is white text directly on the card's soft
@@ -757,15 +775,15 @@ const GiftCelebrationCardComponent = ({
               is invented here and the row keeps the three real
               actions. Reaction row above, time / View transaction
               close below, as already agreed. */}
-          {/* Contrast over the bright gold-green light waves (preview
-              d9c0f110): the white "Binh luan" label in the middle washed
-              out where the wave is brightest, worst on narrow profile
-              cards. A very faint deep-emerald radial wash behind the
-              whole row (edges fully transparent, no pill/button shape)
-              plus a stronger layered text shadow and icon drop-shadow
-              keep all three items readable on any wave brightness,
-              still flat icon + text on the card background. */}
-          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center bg-[radial-gradient(ellipse_92%_210%_at_50%_50%,rgba(255,248,220,0.45)_0%,rgba(255,248,220,0.20)_52%,transparent_86%)] [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] [&_svg]:drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
+          {/* Contrast on the pearl receipt tone: all three labels
+              are deep emerald now, readable directly on the card
+              with only a soft text/icon shadow. Preview 098ec3d0:
+              the old cream radial wash behind this row was a
+              92%x210% ellipse clipped by the short row box, which
+              drew a bright horizontal streak right above
+              Thich/Binh luan/Chia se - the wash is removed
+              entirely, so no band or cut crosses the card here. */}
+          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] [&_svg]:drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
             <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-emerald-900 [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-emerald-900 [&>div>button:hover]:bg-white/50 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}

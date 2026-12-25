@@ -105,7 +105,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('inset-x-[0.8%]');
   expect(container.innerHTML).not.toContain('rounded-[999px] border-2 border-amber-300');
   expect(container.innerHTML).not.toContain('#066b31');
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_72%_140%_at_50%_50%,rgba(20,79,33,0.90)');
+  expect(container.innerHTML).toContain('radial-gradient(ellipse_76%_64%_at_50%_62%,rgba(16,94,52,0.80)');
   // Blessing text full to the edges of its box (Ai Van 22:54):
   // minimal outer/inner padding, Xem them yellow on the last line.
   expect(container.innerHTML).toContain('px-[clamp(4px,0.6cqw,8px)]');
@@ -175,7 +175,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Flat-row contrast over bright light waves (preview d9c0f110):
   // faint deep-emerald radial wash behind the whole row plus a
   // stronger layered text shadow, still flat with no pill shape.
-  expect(container.innerHTML).toContain('radial-gradient(ellipse_72%_130%_at_50%_50%,rgba(255,248,220,0.60)');
+  expect(container.innerHTML).not.toContain('rgba(255,248,220,0.45)');
   expect(container.innerHTML).toContain('[text-shadow:0_1px_3px_rgba(255,255,255,0.95)]');
   // Xem them yellow-gold at the end of the last line (Ai Van 22:38, brighter on green 22:58).
   expect(container.innerHTML).toContain('text-amber-300');
@@ -206,6 +206,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // (preview 59964556 showed lu25bc / lu25b2 on every card).
   expect(container.innerHTML).not.toContain('u25bc');
   expect(container.innerHTML).not.toContain('u25b2');
+  // Preview 098ec3d0 fixes (25/12 08:04): trao gui glow fades
+  // fully inside its taller box (no grey-green rectangle, no
+  // sharp edge), the clipped cream wash above the action row is
+  // gone (no bright streak), and the rainbow arc paints above
+  // the cream wash with deeper pastel bands, clear at a glance
+  // yet soft on the pearl tone.
+  expect(container.innerHTML).toContain('min-h-[30%]');
+  expect(container.innerHTML).toContain('w-[72cqw]');
+  expect(container.innerHTML).toContain('opacity-95');
   // Preview 4616402a fixes (25/12 07:49): plates softened to
   // receipt pearl tone, gentle rainbow arc, banner/action washes
   // melt with no sharp edge or cut line, Thich deep emerald like
@@ -214,9 +223,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // right after the last word.
   expect(container.innerHTML).toContain('saturate(0.58)');
   expect(container.innerHTML).toContain('saturate(0.52)');
-  expect(container.innerHTML).toContain('rgba(255,183,197,0.55)');
-  expect(container.innerHTML).toContain('ellipse_88%_190%');
-  expect(container.innerHTML).toContain('ellipse_92%_210%');
+  expect(container.innerHTML).toContain('rgba(255,150,175,0.82)');
+  expect(container.innerHTML).not.toContain('ellipse_88%_190%');
+  expect(container.innerHTML).not.toContain('ellipse_92%_210%');
   expect(container.innerHTML).not.toContain('[&>div>button]:text-white');
   expect(container.innerHTML).not.toContain('top-[25.5%]');
   expect(container.innerHTML).not.toContain('top-[68%]');
