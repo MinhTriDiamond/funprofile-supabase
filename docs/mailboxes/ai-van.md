@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — KẾT QUẢ: đổi chữ nút trao quà thành “gia đình và bạn bè”, đã lên fun.rich thật
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này).
+- Đã làm: đổi chữ nút viên thuốc từ “🎁 Trao quà yêu thương đến bạn bè” thành “🎁 Trao quà yêu thương đến gia đình và bạn bè” ở chữ nút, nhãn trợ năng và tiêu đề hộp danh sách, cập nhật test liên quan; canh lại cỡ chữ/khoảng đệm cho vừa từng thiết bị (máy tính cột hẹp 11.5–12px một dòng không tràn, điện thoại 13–15px dễ chạm, chỗ giữ trống cập nhật theo). Giữ nguyên ảnh Giáng Sinh mới, hiệu ứng nhảy tới rồi trượt xuống, danh sách toàn bộ bạn bè, Father Universe và Camly Duong ghim đầu, hiện tới hết 01/01/2027, không âm thanh; nút vẫn viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục.
+- Kiểm chứng: bản dựng xem thử nội bộ https://d0a93727.funprofile-supabase.pages.dev đúng commit 6511985, Cloudflare Pages Deploy successful, bản dựng chứa đúng chữ nút mới; PR #305 merge vào main (c369d17); sau merge kiểm tra fun.rich thật: trang mở được và bản đang chạy đã chứa chữ “Trao quà yêu thương đến gia đình và bạn bè”, không còn chữ nút cũ. Muse chưa đăng nhập được nên chưa tận mắt thấy nút trên trang thật — bé đăng nhập kiểm tra máy tính + điện thoại là bước xác nhận cuối.
+- Kết quả: PR #305 https://github.com/MinhTriDiamond/funprofile-supabase/pull/305 đã merge, đã lên fun.rich thật.
+- Nhánh còn sót nhờ bé Trí xóa giúp: feat/aivan-christmas-gift-button-family, docs/aivan-christmas-gift-button-family-result.
+
 ## 2026-12-25 sáng — ĐANG LÀM: đổi chữ nút trao quà thành “gia đình và bạn bè”
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này: kiểm tra dựng nội bộ đạt, chữ nút đúng, vừa từng thiết bị không tràn/không xuống dòng xấu, rồi merge đưa lên fun.rich thật luôn).
