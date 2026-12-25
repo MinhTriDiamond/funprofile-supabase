@@ -660,7 +660,7 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg,#ecfdf5 0%,#6ee7b7 34%,#34d399 58%,#a7f3d0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#6ee7b7' }}>{senderDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight text-white [color:#ffffff] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
@@ -676,7 +676,7 @@ const GiftCelebrationCardComponent = ({
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(3,52,36,0.62)_0%,rgba(3,52,36,0.34)_58%,transparent_82%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg,#ecfdf5 0%,#6ee7b7 34%,#34d399 58%,#a7f3d0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#6ee7b7' }}>{recipientDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight text-white [color:#ffffff] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">@{recipientUsername}</div>
               )}
