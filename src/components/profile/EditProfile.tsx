@@ -310,7 +310,8 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     connectedName: string,
     profileEvmAddress: string,
   ) => {
-    setBtcAddress(address);
+    // Không điền địa chỉ mới vào ô trước khi ký xong: hủy ký hay lỗi thì
+    // ô giữ nguyên địa chỉ cũ, nút Cập nhật không lưu địa chỉ chưa xác minh.
     const payload = await invokeBtcOwnership({ action: 'challenge', address });
     if (!payload.nonce || !payload.message) throw new Error('challenge failed');
     setBtcChallengeNonce(String(payload.nonce));
@@ -327,6 +328,10 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       evmAddress,
     });
     if (bindPayload.success !== true) throw new Error('evm_bind failed');
+    // Máy chủ đã lưu địa chỉ ngay khi ký xong, không cần Cập nhật hồ sơ.
+    // Điền ô và mốc đã lưu cùng lúc để biểu mẫu không ghi lại địa chỉ cũ.
+    setBtcAddress(address);
+    setSavedBtcAddress(address);
     setBtcVerifiedFor(normalizeAddressForCompare(address));
     setBtcVerifyStep('verified');
     setBtcSignature('');
@@ -384,7 +389,8 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setBtcVerifyError(t('btcNoEvmWalletOnProfile'));
       return;
     }
-    setBtcAddress(address);
+    // Chưa điền ô địa chỉ: chỉ điền sau khi gắn thành công ở
+    // bindChosenBtcAddress, hủy gợi ý thì ô giữ nguyên địa chỉ cũ.
     setEvmWalletSuggestion({
       evmAddress: evmAccounts[0],
       btcAddress: address,
