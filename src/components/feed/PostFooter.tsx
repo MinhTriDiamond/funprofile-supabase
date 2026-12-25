@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { MessageCircle, Share2 } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { ReactionButton } from './ReactionButton';
-import { ReactionSummary } from './ReactionSummary';
 import { DonationButton } from '@/components/donations/DonationButton';
 import { VideoDownloadButton } from './VideoDownloadButton';
 import type { PostData, ReactionCount } from './types';
@@ -23,7 +22,7 @@ interface PostFooterProps {
 
 export const PostFooter = memo(function PostFooter({
   post, currentUserId, likeCount, commentCount, shareCount,
-  currentReaction, reactionCounts,
+  currentReaction,
   onToggleComments, onReactionChange, onShareClick,
   downloadableVideoUrl,
 }: PostFooterProps) {
@@ -31,16 +30,7 @@ export const PostFooter = memo(function PostFooter({
 
   return (
     <div className="mx-2 sm:mx-4">
-      {/* Row 1: Reaction summary — emoji+count left, comment/share count right */}
-      <ReactionSummary
-        postId={post.id}
-        reactions={reactionCounts}
-        totalCount={likeCount}
-        commentCount={commentCount}
-        shareCount={shareCount}
-        onCommentClick={onToggleComments}
-      />
-
+      {/* Reaction count sits beside Thích in the action row (no separate summary row above) */}
       {/* Row 2: Action buttons — evenly distributed with icon + text */}
       <div className="border-t border-b border-border flex items-center py-0.5 bg-card">
         <ReactionButton
@@ -57,6 +47,7 @@ export const PostFooter = memo(function PostFooter({
         >
           <MessageCircle className="w-[18px] h-[18px]" />
           <span>{t('comment')}</span>
+          {commentCount > 0 && <span className="tabular-nums">{commentCount}</span>}
         </button>
 
         <button
@@ -65,6 +56,7 @@ export const PostFooter = memo(function PostFooter({
         >
           <Share2 className="w-[18px] h-[18px]" />
           <span>{t('share')}</span>
+          {shareCount > 0 && <span className="tabular-nums">{shareCount}</span>}
         </button>
 
         {downloadableVideoUrl && (

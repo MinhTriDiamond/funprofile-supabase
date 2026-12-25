@@ -10,7 +10,6 @@ import { CommentSection } from './CommentSection';
 import { PostCommentSpotlight } from './PostCommentSpotlight';
 import { RetainedPostContent } from './RetainedPostContent';
 import { ReactionButton } from './ReactionButton';
-import { ReactionSummary } from './ReactionSummary';
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { getExplorerTxUrl, getExplorerAddressUrl, BTC_MAINNET } from '@/lib/chainTokenMapping';
 import { getGiftTokenLabel } from '@/lib/giftTokenLabel';
@@ -127,7 +126,7 @@ const GiftCelebrationCardComponent = ({
   const [commentCount, setCommentCount] = useState(initialStats?.commentCount || 0);
   const [likeCount, setLikeCount] = useState(initialStats?.reactions?.length || 0);
   const [currentReaction, setCurrentReaction] = useState<string | null>(null);
-  const [reactionCounts, setReactionCounts] = useState<{ type: string; count: number }[]>([]);
+  const [, setReactionCounts] = useState<{ type: string; count: number }[]>([]);
   const [shareCount, setShareCount] = useState(initialStats?.shareCount || 0);
   // Use pre-fetched profiles from hook (no loading state / flash of "User")
   const [recipientProfile, setRecipientProfile] = useState(post.recipientProfile || null);
@@ -494,17 +493,7 @@ const GiftCelebrationCardComponent = ({
         </div>
       </div>
 
-      {/* Reactions Summary */}
-        <div className="bg-black/10 [&_.text-muted-foreground]:text-white/70 [&_.text-sm]:text-white/70 [&_.border-card]:border-transparent">
-        <ReactionSummary
-          postId={post.id}
-          reactions={reactionCounts}
-          totalCount={likeCount}
-          commentCount={commentCount}
-          shareCount={shareCount}
-          onCommentClick={openComments}
-        />
-      </div>
+      {/* Reaction count sits beside Thích in the action row (no separate summary row above) */}
 
       {/* Action Buttons */}
       <div className="border-t border-white/10 mx-2 bg-card rounded-md">
@@ -522,6 +511,7 @@ const GiftCelebrationCardComponent = ({
           >
             <MessageCircle className="w-[18px] h-[18px]" />
             <span className="font-medium text-sm">{t('comment')}</span>
+            {commentCount > 0 && <span className="font-medium text-sm tabular-nums">{commentCount}</span>}
           </button>
           <button
             className="flex-1 flex items-center justify-center gap-1.5 py-2 min-h-[40px] rounded-lg transition-colors hover:bg-secondary text-muted-foreground"
@@ -531,6 +521,7 @@ const GiftCelebrationCardComponent = ({
           >
             <Share2 className="w-[18px] h-[18px]" />
             <span className="font-medium text-sm">{t('share')}</span>
+            {shareCount > 0 && <span className="font-medium text-sm tabular-nums">{shareCount}</span>}
           </button>
         </div>
       </div>
