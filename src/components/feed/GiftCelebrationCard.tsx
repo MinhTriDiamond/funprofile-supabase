@@ -66,7 +66,7 @@ const GiftAvatar = ({ src, fallback, onClick }: { src: string; fallback: string;
     <button
       type="button"
       onClick={onClick}
-      className="relative h-[clamp(42px,8.2cqw,96px)] w-[clamp(42px,8.2cqw,96px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3px] ring-amber-300 shadow-[0_0_0_1px_rgba(180,120,20,0.55),0_3px_14px_rgba(120,80,0,0.45)]"
+      className="relative h-[clamp(46px,8.9cqw,104px)] w-[clamp(46px,8.9cqw,104px)] shrink-0 cursor-pointer overflow-hidden rounded-full bg-emerald-700 ring-[3.5px] ring-amber-200 shadow-[0_0_0_1.5px_rgba(217,164,32,0.85),0_0_22px_rgba(255,214,64,0.95),0_4px_16px_rgba(120,80,0,0.5)]"
     >
       {currentSrc ? (
         <img
@@ -408,7 +408,7 @@ const GiftCelebrationCardComponent = ({
     ? `🎉 ${recipientDisplayName} ${t('giftReceivedReward')} ${amount} ${tokenLabel} ${t('giftFrom')} ${senderDisplayName} ❤️`
     : `🎉 ${senderDisplayName} ${t('giftSentTo')} ${amount} ${tokenLabel} ${t('giftTo')} ${recipientDisplayName} ❤️`;
   const bannerChars = Math.max([...bannerText.replace(/️/g, '')].length, 1);
-  const bannerFontSize = `clamp(10.5px, min(2.45cqw, ${(150 / bannerChars).toFixed(3)}cqw), 31px)`;
+  const bannerFontSize = `clamp(11.5px, min(calc(2.45cqw + 1px), calc(${(150 / bannerChars).toFixed(3)}cqw + 1px)), 32px)`;
 
 
   return (
@@ -646,7 +646,7 @@ const GiftCelebrationCardComponent = ({
                 }
               }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => {
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.34)_55%,transparent_80%)]" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -656,7 +656,7 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,1),0_0_12px_rgba(255,255,255,0.95)] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
@@ -671,8 +671,8 @@ const GiftCelebrationCardComponent = ({
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{recipientDisplayName}</div>
+            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.34)_55%,transparent_80%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight text-emerald-950 [text-shadow:0_1px_3px_rgba(255,255,255,1),0_0_12px_rgba(255,255,255,0.95)] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">@{recipientUsername}</div>
               )}
@@ -698,17 +698,17 @@ const GiftCelebrationCardComponent = ({
         <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[38%] items-end justify-center px-[clamp(8px,1.4cqw,20px)] pb-[clamp(3px,0.5cqw,8px)] pt-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_3px_rgba(2,44,34,0.98),0_0_10px_rgba(2,44,34,0.55)] [text-wrap:balance]">
             {isTreasurySender ? (
-              <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
-                <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
-                {t('giftFrom')} <span className="whitespace-nowrap"><span className="cursor-pointer hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span> ❤️</span></>
+              <>🎉 <span className="cursor-pointer font-black [text-shadow:0_0_12px_rgba(255,255,255,0.85),0_1px_3px_rgba(2,44,34,0.98)] hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
+                <span className="whitespace-nowrap text-[1.1em] font-black text-[#ffe45c] tabular-nums [text-shadow:0_0_10px_rgba(255,205,40,0.95),0_0_22px_rgba(255,170,0,0.75),0_1px_3px_rgba(90,55,0,0.9)]">{amount} {tokenLabel}</span>{' '}
+                {t('giftFrom')} <span className="whitespace-nowrap"><span className="cursor-pointer font-black [text-shadow:0_0_12px_rgba(255,255,255,0.85),0_1px_3px_rgba(2,44,34,0.98)] hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span> ❤️</span></>
             ) : (
               <>🎉 {isExternalGift && externalSenderAddress ? (
                 <span className="cursor-pointer hover:underline" onClick={() => window.open(isBtcGift ? getExplorerAddressUrl(externalSenderAddress!, BTC_MAINNET) : `https://bscscan.com/address/${externalSenderAddress}`, '_blank')}>{senderDisplayName}</span>
               ) : (
-                <span className="cursor-pointer hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span>
+                <span className="cursor-pointer font-black [text-shadow:0_0_12px_rgba(255,255,255,0.85),0_1px_3px_rgba(2,44,34,0.98)] hover:underline" onClick={() => senderNavigateId && navigate(`/profile/${senderNavigateId}`)}>{senderDisplayName}</span>
               )} {t('giftSentTo')}{' '}
-                <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
-                {t('giftTo')} <span className="whitespace-nowrap"><span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> ❤️</span></>
+                <span className="whitespace-nowrap text-[1.1em] font-black text-[#ffe45c] tabular-nums [text-shadow:0_0_10px_rgba(255,205,40,0.95),0_0_22px_rgba(255,170,0,0.75),0_1px_3px_rgba(90,55,0,0.9)]">{amount} {tokenLabel}</span>{' '}
+                {t('giftTo')} <span className="whitespace-nowrap"><span className="cursor-pointer font-black [text-shadow:0_0_12px_rgba(255,255,255,0.85),0_1px_3px_rgba(2,44,34,0.98)] hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> ❤️</span></>
             )}
           </p>
         </div>
