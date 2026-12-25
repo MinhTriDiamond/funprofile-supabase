@@ -266,3 +266,8 @@
 
 - **Nguyên văn Ái Vân:** "cho ở dưới xanh như chỗ nội dung tặg quà luôn nha".
 - **Áp dụng cùng đợt sửa đường cắt ngang trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** phần dưới thẻ xanh kim loại như chỗ nội dung tặng quà luôn, một tông xanh liền mạch không đường cắt; nền vàng vẫn trắng trong suốt quanh logo trên nền xanh đó. Chữ hàng Thích/Bình luận/Chia sẻ và thời gian/Xem giao dịch chỉnh rõ trên nền xanh. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 16:52 — BỔ SUNG: khúc trên chỗ trao gửi không thấy ô vuông (PR #297)
+
+- **Nguyên văn Ái Vân:** "và khúc ở trên chỗ trao gửi muse chỉnh tự nhiên để ko thấy ô vuoong nha".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** khúc trên chỗ trao gửi tự nhiên, không thấy ô vuông, tan hoà vào hình một mạch. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
