@@ -188,16 +188,16 @@ export const AppHonorBoard = memo(() => {
               onClick={() => item.modalType && setActiveModal(item.modalType)}
             >
               <div className="p-1.5 rounded-full bg-white/10 shrink-0">
-                <item.icon className="w-4 h-4 text-[#F5E6C8]" />
+                <item.icon className="w-4 h-4 text-white" />
               </div>
               <div className="flex-1 flex items-center justify-between gap-2 min-w-0 overflow-hidden">
-                <span className="text-[#F5E6C8] text-[10px] sm:text-xs uppercase font-semibold truncate flex-shrink min-w-0 underline decoration-dotted underline-offset-2">
+                <span className="text-white text-[10px] sm:text-xs uppercase font-extrabold truncate flex-shrink min-w-0 underline decoration-dotted underline-offset-2">
                   {item.label}
                 </span>
                 <span className="text-[#FFD700] font-bold text-[11px] sm:text-sm flex items-center gap-1 flex-shrink-0">
                   {item.usdBased && pricesUnavailable ? (
                     <span
-                      className="text-[#F5E6C8]/70 text-[10px] font-medium whitespace-nowrap"
+                      className="text-white text-[10px] font-bold whitespace-nowrap"
                       title={t('ahbNoPriceTitle')}
                     >
                       {t('ahbNoPrice')}
@@ -222,7 +222,7 @@ export const AppHonorBoard = memo(() => {
         <button
           type="button"
           onClick={() => setActiveModal('wallet_flow')}
-          className="w-full text-center text-[10px] sm:text-xs text-[#F5E6C8]/80 hover:text-[#FFD700] underline decoration-dotted underline-offset-2 transition-colors pt-1"
+          className="w-full text-center text-[10px] sm:text-xs text-white font-bold hover:text-[#FFD700] underline decoration-dotted underline-offset-2 transition-colors pt-1"
         >
           {t('globalWalletFlowLink')}
         </button>
