@@ -26,8 +26,7 @@ const DIRECTIONS = [
 const STATUSES = [
   { v: 'all', l: 'Tất cả trạng thái' },
   { v: 'success', l: 'Thành công' },
-  { v: 'pending', l: 'Đang xử lý' },
-  { v: 'failed', l: 'Thất bại' },
+  { v: 'failed', l: 'Không hoàn tất' },
 ] as const;
 
 interface Props {

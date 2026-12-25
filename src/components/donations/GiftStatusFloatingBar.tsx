@@ -12,11 +12,11 @@ import { useGiftTransaction, type GiftTxStep } from '@/contexts/GiftTransactionC
 
 const STEP_LABEL: Record<GiftTxStep, string> = {
   idle: '',
-  connecting: 'Đang kết nối ví…',
-  signing: 'Đang chờ bạn ký trong ví…',
-  broadcasted: 'Đang xử lý giao dịch…',
-  confirming: 'Đang xử lý giao dịch…',
-  finalizing: 'Đang hoàn tất…',
+  connecting: 'Kết nối ví của bạn…',
+  signing: 'Mời bạn ký trong ví…',
+  broadcasted: 'Đã gửi giao dịch 🎁',
+  confirming: 'Đã gửi giao dịch 🎁',
+  finalizing: 'Đã gửi giao dịch 🎁',
   success: 'Đã tặng thành công 🎁',
   error: 'Giao dịch chưa hoàn tất',
 };

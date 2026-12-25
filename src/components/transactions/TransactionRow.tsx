@@ -45,16 +45,17 @@ function directionBadge(row: UnifiedTransactionRow) {
 }
 
 function statusBadge(status?: string | null) {
+  // Vòng #31 xác nhận thầm lặng, quy tắc Trí: trạng thái chờ xác nhận
+  // chỉ ở phía sau hệ thống, không hiện nhãn chờ ở bất kỳ bề mặt người
+  // dùng nào kể cả lịch sử cá nhân. Chỉ kết cục cuối mới có nhãn:
+  // thành công, hoặc wording kết cục trung tính khi giao dịch không
+  // hoàn tất. Không đổi trạng thái thành confirmed giả ở dữ liệu.
   const s = (status ?? '').toLowerCase();
   const ok = s === 'confirmed' || s === 'success' || s === 'completed';
-  const pending = s === 'pending' || s === 'processing';
-  const failed = s === 'failed' || s === 'error';
-  const cls = ok ? 'border-emerald-300 text-emerald-600'
-    : pending ? 'border-amber-300 text-amber-600'
-    : failed ? 'border-rose-300 text-rose-600'
-    : 'text-muted-foreground';
-  const label = ok ? '✅ Thành công' : pending ? 'Đang xử lý' : failed ? 'Thất bại' : (status ?? '—');
-  return { label, cls };
+  const failed = s === 'failed' || s === 'error' || s === 'cancelled' || s === 'canceled' || s === 'replaced' || s === 'expired';
+  if (ok) return { label: '✅ Thành công', cls: 'border-emerald-300 text-emerald-600' };
+  if (failed) return { label: 'Không hoàn tất', cls: 'border-rose-300 text-rose-600' };
+  return null;
 }
 
 function explorerUrlFor(row: UnifiedTransactionRow): string | null {
@@ -190,24 +191,51 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
       {/* Footer cố định: trái = Status + Tx Hash · phải = Card button */}
       <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
         <div className="flex min-w-0 items-center gap-2 flex-wrap">
-          <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', stBadge.cls)}>
-            {stBadge.label}
-          </Badge>
+          {stBadge ? (
+            <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', stBadge.cls)}>
+              {stBadge.label}
+            </Badge>
+          ) : null}
           {row.tx_hash ? (
             (() => {
               const url = explorerUrlFor(row);
+              const isBtcTx = row.chain_id === 0 && /^[0-9a-fA-F]{64}$/.test(row.tx_hash);
               return url ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[10px] text-primary underline decoration-dotted underline-offset-2 hover:text-primary/80"
-                  title="Mở trên blockchain explorer"
-                >
-                  Tx: {shortHash(row.tx_hash)}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                <span className="inline-flex items-center gap-2">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[10px] text-primary underline decoration-dotted underline-offset-2 hover:text-primary/80"
+                    title="Mở trên blockchain explorer"
+                  >
+                    Tx: {shortHash(row.tx_hash)}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                  {isBtcTx ? (
+                    <>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Sao chép TXID"
+                        className="cursor-pointer whitespace-nowrap text-[10px] text-primary hover:underline"
+                        onClick={(e) => { e.stopPropagation(); void navigator.clipboard?.writeText(row.tx_hash ?? ''); }}
+                      >
+                        Sao chép TXID
+                      </span>
+                      <a
+                        href={`https://blockstream.info/tx/${row.tx_hash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="whitespace-nowrap text-[10px] text-primary hover:underline"
+                      >
+                        Blockstream
+                      </a>
+                    </>
+                  ) : null}
+                </span>
               ) : (
                 <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">
                   Tx: {shortHash(row.tx_hash)}

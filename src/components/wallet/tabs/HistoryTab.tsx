@@ -80,8 +80,11 @@ function formatUsdValue(usd: number): string {
 function StatusBadge({ status }: { status: string }) {
   const { t } = useLanguage();
   if (status === 'confirmed') return <Badge className="bg-green-600 hover:bg-green-700 text-xs">{t('txSuccess')}</Badge>;
-  if (status === 'pending') return <Badge variant="secondary" className="text-xs">{t('txPending')}</Badge>;
-  return <Badge variant="destructive" className="text-xs">{t('txError')}</Badge>;
+  // Vòng #31 quy tắc Trí: trạng thái chờ xác nhận chỉ ở phía sau hệ
+  // thống, không hiện nhãn chờ kể cả lịch sử cá nhân. Chỉ kết cục cuối
+  // không hoàn tất mới hiện wording trung tính.
+  if (status === 'pending' || status === 'processing') return null;
+  return <Badge variant="destructive" className="text-xs">{t('txNotCompleted')}</Badge>;
 }
 
 function TokenLogo({ symbol }: { symbol: string }) {
@@ -422,9 +425,9 @@ function OnchainBtcCard({ tx, btcPrice }: { tx: BtcTransaction; btcPrice: number
           <Badge variant="secondary" className="bg-orange-100 text-orange-700 border-orange-200 text-[10px] px-1 py-0">
             On-chain
           </Badge>
-          <Badge className={tx.confirmed ? 'bg-green-600 text-xs' : 'bg-yellow-600 text-xs'}>
-            {tx.confirmed ? 'Confirmed' : 'Pending'}
-          </Badge>
+          {tx.confirmed ? (
+            <Badge className="bg-green-600 text-xs">{t('txSuccess')}</Badge>
+          ) : null}
         </div>
       </div>
       <div className="flex items-center justify-between text-sm">

@@ -36,8 +36,8 @@ export const STEP_CONFIG: Record<string, { label: string; progress: number }> = 
   idle: { label: '', progress: 0 },
   signing: { label: 'Vui lòng xác nhận trong ví...', progress: 15 },
   broadcasted: { label: 'Giao dịch đã được gửi lên mạng', progress: 35 },
-  confirming: { label: 'Đang chờ xác nhận từ blockchain...', progress: 60 },
-  finalizing: { label: 'Đang ghi nhận vào hệ thống...', progress: 85 },
+  confirming: { label: 'Giao dịch đã được gửi lên mạng', progress: 60 },
+  finalizing: { label: 'Ghi nhận món quà của bạn', progress: 85 },
   success: { label: 'Hoàn tất!', progress: 100 },
-  timeout: { label: 'Chưa nhận được xác nhận kịp thời', progress: 70 },
+  timeout: { label: 'Giao dịch chưa hoàn tất', progress: 70 },
 };

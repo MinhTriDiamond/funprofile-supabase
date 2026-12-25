@@ -3,7 +3,7 @@
  * Unknown KHÔNG cộng vào In/Out/Net, có card "Need Review" riêng.
  */
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowDownLeft, ArrowUpRight, Wallet, Clock, HelpCircle, AlertTriangle } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Wallet, HelpCircle, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { UnifiedSummary } from './types';
 
@@ -21,8 +21,8 @@ interface Props {
 export function TransactionSummaryCards({ summary, isLoading, onClickNeedReview }: Props) {
   if (isLoading || !summary) {
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}><CardContent className="p-3"><Skeleton className="h-12 w-full" /></CardContent></Card>
         ))}
       </div>
@@ -33,7 +33,6 @@ export function TransactionSummaryCards({ summary, isLoading, onClickNeedReview 
     { icon: ArrowDownLeft, label: 'Tổng nhận', value: fmt(summary.sum_in), sub: `${summary.count_in} giao dịch`, color: 'text-emerald-600' },
     { icon: ArrowUpRight, label: 'Tổng gửi', value: fmt(summary.sum_out), sub: `${summary.count_out} giao dịch`, color: 'text-rose-600' },
     { icon: Wallet, label: 'Net', value: fmt(summary.net), sub: 'Nhận − Gửi', color: summary.net >= 0 ? 'text-emerald-600' : 'text-rose-600' },
-    { icon: Clock, label: 'Đang chờ', value: String(summary.count_pending), sub: 'Pending', color: 'text-amber-600' },
     {
       icon: summary.count_unknown > 0 ? AlertTriangle : HelpCircle,
       label: 'Cần kiểm tra',
@@ -45,7 +44,7 @@ export function TransactionSummaryCards({ summary, isLoading, onClickNeedReview 
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {items.map((it) => {
         const Icon = it.icon;
         const clickable = !!it.onClick;
