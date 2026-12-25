@@ -459,3 +459,8 @@
 
 - **Nguyên văn Ái Vân:** "cảnh trwn đầu là cho full tràn ra màn hình naogi sát viền ngoài luôn nhé".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** cảnh khúc trên full tràn sát viền ngoài thẻ luôn; hộp quà vẫn nhỏ, 2 user vẫn nổi bật. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 22:55 — BỔ SUNG: ảnh user to hơn chút nữa (PR #297)
+
+- **Nguyên văn Ái Vân:** "cho ảnh user to hơn chút nữa nha".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** ảnh avatar 2 user to hơn chút nữa, nổi bật phát sáng. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
