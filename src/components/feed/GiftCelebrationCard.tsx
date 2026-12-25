@@ -906,14 +906,14 @@ const GiftCelebrationCardComponent = ({
               stronger shadow so it stays readable where it crosses
               the bright water on narrow profile cards
               (preview fe54b25a) */}
-          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15.5px)] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.85)]">
-            <span className="flex max-w-[48%] items-center gap-1 rounded-full bg-white/85 px-2 py-0.5 text-emerald-900 backdrop-blur-[2px] ring-1 ring-amber-200/70">
-              <Clock className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />
+          <div className="mx-[clamp(16px,5cqw,80px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15px)] font-bold leading-none text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.9)]">
+            <span className="flex max-w-[48%] items-center gap-1">
+              <Clock className="h-[clamp(13px,1.5cqw,17px)] w-[clamp(13px,1.5cqw,17px)] shrink-0" aria-hidden />
               <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
             </span>
             {post.tx_hash && (
-              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 rounded-full bg-white/60 px-2 py-0.5 text-emerald-900 backdrop-blur-[2px] ring-1 ring-amber-200/70 transition-colors hover:text-amber-800">
-                <ExternalLink className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />
+              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 transition-colors hover:text-amber-200 hover:underline">
+                <ExternalLink className="h-[clamp(13px,1.5cqw,17px)] w-[clamp(13px,1.5cqw,17px)] shrink-0" aria-hidden />
                 <span className="truncate">{t('viewTransaction')}</span>
               </a>
             )}
