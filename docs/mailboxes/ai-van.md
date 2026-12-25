@@ -1,3 +1,11 @@
+## 2026-12-25 21:03 — BỔ SUNG: Gift Card dịch tất cả xuống dưới chút, avatar tròn không sát mép trên (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân 21:03:** "dạ và cho tất cả dịch xuống dưới chút nữa để hình tròn hiển thị user nhìn đẹp hơn, ko có nằm sát mép ở trên quá".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ nếu cần):** dịch tất cả nội dung khúc trên xuống dưới một chút (avatar tròn người tặng/người nhận, tên/@, mũi tên, cảnh lâu đài/hộp quà) để hình tròn avatar không nằm sát mép trên nữa, nhìn đẹp và thoáng hơn; tăng nhẹ chiều cao vùng trên tương ứng để dòng trao gửi và lời chúc không bị chèn, hộp quà vẫn thấy trọn.
+- **Giữ nguyên mọi chốt:** đồng theo loại quà sáng nhảy rải khắp không che chữ (quà thường CAMLY + FUN Money sáng, quà Bitcoin đồng Bitcoin sáng), chữ trắng rõ nét chỉ số tiền + token vàng, màu xanh đậm tươi hoà quyện một hình, hộp quà trọn, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record, xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
+
 ## 2026-12-24 22:44 — SỬA tương phản chữ hàng phẳng Gift Card preview d9c0f110 (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
