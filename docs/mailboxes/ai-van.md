@@ -464,3 +464,11 @@
 
 - **Nguyên văn Ái Vân:** "cho ảnh user to hơn chút nữa nha".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** ảnh avatar 2 user to hơn chút nữa, nổi bật phát sáng. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 23:03 — BỔ SUNG: sửa tên user mất chữ, hiện rõ xanh kim loại sáng (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview c8f1609f:** tên dưới avatar chỉ còn thanh xanh trống, mất chữ; @username trắng đã đạt.
+- **Yêu cầu Ái Vân:** tên user xanh kim loại sang trọng, rõ nét, không màu đen; @username bên dưới chữ màu trắng.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** sửa tên người tặng/người nhận dưới avatar hiện rõ chữ màu xanh kim loại sáng, rõ nét; giữ @username trắng và mọi chốt khác, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
