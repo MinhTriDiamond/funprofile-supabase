@@ -774,12 +774,33 @@ const GiftCelebrationCardComponent = ({
             the old gold background stays clear white transparent
             only as a soft halo around the logo row on that green,
             dissolving fully at its edges. */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[18cqw] bg-[radial-gradient(ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)_0%,rgba(255,255,255,0.65)_45%,rgba(255,255,255,0.25)_68%,transparent_86%)]" />
+        {/* Preview a2350505 root cause: that clear-white halo was
+            one full-width 18cqw box whose radial gradient was
+            still ~0.1 alpha where the box bottom clipped it, so a
+            pale horizontal band edge ran straight across the logo
+            row, the foot read lighter than the blessing green,
+            and white Thich/Binh luan/Chia se words sat on the
+            bright halo centre with no contrast (Binh luan under
+            the centre logo worst). The full-width halo is gone:
+            the foot is the same metallic emerald as the blessing
+            (root gradient #0a5f3e to 100%), and clear white
+            transparent now lives only as three equal soft halos,
+            one behind each logo, dissolving fully inside their
+            own round area - even, soft, no band, no edge. */}
         <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
-            <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
-            <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
-            <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            <span className="relative flex shrink-0">
+              <span aria-hidden className="pointer-events-none absolute -inset-[24%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%,rgba(255,255,255,0.12)_65%,transparent_78%)]" />
+              <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            </span>
+            <span className="relative flex shrink-0">
+              <span aria-hidden className="pointer-events-none absolute -inset-[24%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%,rgba(255,255,255,0.12)_65%,transparent_78%)]" />
+              <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
+            </span>
+            <span className="relative flex shrink-0">
+              <span aria-hidden className="pointer-events-none absolute -inset-[24%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%,rgba(255,255,255,0.12)_65%,transparent_78%)]" />
+              <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+            </span>
           </div>
 
           {/* Reaction row directly above the action buttons, as in the
@@ -793,7 +814,7 @@ const GiftCelebrationCardComponent = ({
               or covering the logos above (Ái Vân, hình 1 14:53).
               ReactionSummary renders nothing when every count is 0,
               so an empty card keeps no spare row */}
-          <div className="relative z-10 -mt-[clamp(3px,0.7cqw,10px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-amber-300/70 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
+          <div className="relative z-10 mt-[clamp(5px,1cqw,12px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-amber-300/70 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
             <ReactionSummary
               postId={post.id}
               reactions={reactionCounts}
@@ -825,7 +846,7 @@ const GiftCelebrationCardComponent = ({
               drew a bright horizontal streak right above
               Thich/Binh luan/Chia se - the wash is removed
               entirely, so no band or cut crosses the card here. */}
-          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.7)]">
+          <div className="mt-[clamp(3px,0.6cqw,8px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [background:radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(4,60,38,0.55)_0%,rgba(4,60,38,0.28)_55%,transparent_100%)] [text-shadow:0_1px_3px_rgba(2,44,26,0.9),0_0_8px_rgba(2,44,26,0.55)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.8)]">
             <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/20 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}

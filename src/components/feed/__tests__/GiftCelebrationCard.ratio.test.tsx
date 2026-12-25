@@ -156,7 +156,18 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Gold band by default below, simple metallic emerald blessing
   // above (Ai Van 01:50): plate at full strength with a soft
   // top fade, veil fades out before the band.
-  expect(container.innerHTML).toContain('ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)');
+  expect(container.innerHTML).not.toContain('ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)');
+  // Preview a2350505: foot same metallic emerald as blessing, no
+  // full-width pale band; clear white only as equal soft halos
+  // behind each logo; action row spaced below logos, white words
+  // on deep emerald wash for contrast.
+  expect(container.innerHTML).toContain('-inset-[24%]');
+  expect(container.innerHTML).toContain('rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%');
+  expect(container.innerHTML).toContain('mt-[clamp(5px,1cqw,12px)]');
+  expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
+  expect(container.innerHTML).toContain('ellipse_50%_50%_at_50%_50%,rgba(4,60,38,0.55)');
+  expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
+  expect(container.innerHTML).not.toContain('-mt-[clamp(2px,0.45cqw,6px)]');
   expect(container.innerHTML).toContain('#0a5f3e_44cqw,#0a5f3e_100%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
   expect(container.innerHTML).toContain('opacity-85');
