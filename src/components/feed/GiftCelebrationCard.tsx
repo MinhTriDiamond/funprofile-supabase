@@ -417,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#e8f6ec_10cqw,#a8dcb2_16cqw,#57b877_20cqw,#128a4c_24cqw,#0a6b3a_28cqw,#075c31_34cqw,#075c31_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_9cqw,#bfe6c8_15cqw,#7cc793_20cqw,#3d9e68_25cqw,#177a4e_30cqw,#0d6b45_36cqw,#0a5f3e_44cqw,#0a5f3e_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -441,7 +441,15 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.30)_38%,rgba(255,232,160,0.16)_47%,rgba(90,220,160,0.24)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw)]" />
+      {/* Ai Van 16:55: hinh hai hoa, khung canh tan dan xuong
+          vung chu, khong doan xanh le tach roi - soft mint/gold
+          scenery light from the castle top carries down both
+          sides through the blessing and bottom, and the root
+          gradient now steps through mint and teal over a long
+          run into a softer metallic emerald, so the whole card
+          is one harmonious picture. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_46%_30%_at_8%_34%,rgba(190,240,210,0.34)_0%,transparent_70%),radial-gradient(ellipse_46%_30%_at_92%_34%,rgba(190,240,210,0.34)_0%,transparent_70%),radial-gradient(ellipse_60%_26%_at_50%_58%,rgba(255,232,160,0.13)_0%,transparent_72%),radial-gradient(ellipse_52%_24%_at_50%_88%,rgba(140,230,190,0.16)_0%,transparent_72%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.26)_38%,rgba(255,232,160,0.14)_47%,rgba(90,220,160,0.20)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -623,7 +631,7 @@ const GiftCelebrationCardComponent = ({
             ray), so the glow dissolves completely inside its own
             area - no rectangle, no cut, one seamless picture,
             gold-cream words still clear on the emerald heart. */}
-        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[46%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(4,66,36,0.88)_0%,rgba(7,92,48,0.62)_38%,rgba(10,120,64,0.24)_62%,rgba(10,120,64,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[46%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(6,84,52,0.82)_0%,rgba(10,107,69,0.55)_38%,rgba(10,120,64,0.24)_62%,rgba(10,120,64,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff3c4] [text-shadow:0_1px_4px_rgba(2,44,34,0.85)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}

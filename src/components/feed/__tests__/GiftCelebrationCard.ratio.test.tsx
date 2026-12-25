@@ -157,7 +157,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // above (Ai Van 01:50): plate at full strength with a soft
   // top fade, veil fades out before the band.
   expect(container.innerHTML).toContain('ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)');
-  expect(container.innerHTML).toContain('#075c31_34cqw,#075c31_100%');
+  expect(container.innerHTML).toContain('#0a5f3e_44cqw,#0a5f3e_100%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
   expect(container.innerHTML).toContain('opacity-85');
   expect(container.innerHTML).toContain('rgba(255,246,210,0.24)_64%,transparent_86%');
@@ -199,7 +199,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#0a6b3a_28cqw');
+  expect(container.innerHTML).toContain('#177a4e_30cqw');
   expect(container.innerHTML).toContain('#ffffff_100%');
   expect(container.innerHTML).not.toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');
