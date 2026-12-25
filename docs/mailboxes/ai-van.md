@@ -1,3 +1,12 @@
+## 2026-12-25 sáng — ĐANG LÀM KHẨN: sửa lỗi fun.rich mất bố cục toàn trang
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé chụp màn hình lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur): vào fun.rich trang mất hết bố cục, hình ảnh phóng to tràn màn hình, chữ và biểu tượng trơ ở góc trái; bé tải lại trang thật sạch vẫn lỗi, không phải máy giữ bản cũ. Bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33 và dặn Muse sửa nhé.
+- Chẩn đoán: nội dung trang vẫn tải nhưng file định dạng chính không được áp dụng trên trang thật, bố cục vỡ toàn trang cho mọi người. Các bản đưa lên sáng nay (PR #300, #301, #303, #305 và thư kết quả #302, #304, #306) không đụng file định dạng hay cấu hình dựng trang, bản xem thử đều dựng thành công và bé xem bình thường; khả năng cao đợt phát hành trang thật gần nhất bị lệch/thiếu file định dạng sau nhiều lần đưa lên liên tiếp (lần cuối thư kết quả PR #306 merge 08:23, vài phút trước ảnh chụp lỗi).
+- Việc làm: kiểm tra bản xem thử của nhánh này có định dạng đầy đủ không; nếu bản xem thử tốt mà trang thật vẫn vỡ thì gộp nhánh để kích hoạt phát hành lại sạch từ main hiện tại, chờ phát hành xong rồi kiểm tra fun.rich thật có bố cục trở lại. Nếu bản xem thử cũng vỡ thì tìm lỗi khâu dựng/file định dạng đầu ra, sửa đúng chỗ rồi mới gộp. Nếu cần quyền bảng điều khiển Cloudflare để quay lại bản phát hành cũ thì ghi rõ nhờ bé Trí hỗ trợ.
+- Phạm vi: chỉ khôi phục định dạng/bố cục trang thật + hộp thư này. Không đổi tính năng Giáng Sinh, không đổi dữ liệu, không revert code Giáng Sinh trừ khi bằng chứng cho thấy đó là nguyên nhân.
+- Nhánh: fix/aivan-funrich-layout-error (tách từ main mới nhất 05a5f28, đã có thư kết quả PR #306)
+- Cổng kiểm tra: đây là sửa lỗi khẩn khôi phục trang thật; kiểm tra bản dựng xem thử của nhánh đạt và có định dạng, gộp để phát hành lại, sau đó kiểm tra fun.rich thật và ghi thư kết quả. Bé đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+
 ## 2026-12-25 sáng — KẾT QUẢ: đổi chữ nút trao quà thành “gia đình và bạn bè”, đã lên fun.rich thật
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này).
