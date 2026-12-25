@@ -181,7 +181,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('rgba(255,246,210,0.24)_64%,transparent_86%');
   // Time / View transaction labels carry a faint deep-emerald wash
   // so they stay readable over the bright water (corner lotus removed, Ai Van 22:53).
-  expect(container.innerHTML).toContain('bg-white/60');
+  expect(container.innerHTML).not.toContain('bg-white/60');
+  expect(container.innerHTML).not.toContain('ellipse_88%_58%');
   expect(container.innerHTML).toContain('clamp(36px,6.3cqw,92px)');
   expect(container.innerHTML).toContain('clamp(46px,7.8cqw,114px)');
   expect(container.innerHTML).toContain('mx-[clamp(28px,9cqw,150px)]');

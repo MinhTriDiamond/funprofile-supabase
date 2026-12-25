@@ -645,7 +645,7 @@ const GiftCelebrationCardComponent = ({
             ray), so the glow dissolves completely inside its own
             area - no rectangle, no cut, one seamless picture,
             gold-cream words still clear on the emerald heart. */}
-        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[38%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(34,92,44,0.82)_0%,rgba(44,110,56,0.55)_38%,rgba(52,122,62,0.24)_62%,rgba(52,122,62,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(3px,0.5cqw,8px)] pt-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[38%] items-end justify-center px-[clamp(8px,1.4cqw,20px)] pb-[clamp(3px,0.5cqw,8px)] pt-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff8d6] [text-shadow:0_1px_3px_rgba(2,44,34,0.95)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
