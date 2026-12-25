@@ -43,7 +43,6 @@ const ENABLE_METAMASK_BTC_SEND = ENABLE_METAMASK_BTC_SEND_PRODUCTION || IS_PREVI
  */
 const BTC_INTENT_STATUS_TEXT: Partial<Record<BtcGiftIntentUiState, { key: string; fallback: string }>> = {
   creating: { key: 'btcIntentCreating', fallback: 'Phiếu tặng quà đã sẵn sàng - Your gift slip is ready' },
-  awaiting: { key: 'btcIntentAwaiting', fallback: 'Gửi xong thiệp sẽ hiện ngay tại đây - Your gift card will appear here right after you send' },
   detected: { key: 'btcIntentDetected', fallback: 'Đã thấy giao dịch của bạn - Your transaction has been seen' },
   pending: { key: 'btcIntentPending', fallback: 'Đã ghi nhận món quà của bạn - Your gift has been recorded' },
   confirmed: { key: 'btcIntentConfirmed', fallback: 'Giao dịch đã đủ xác nhận - Transaction confirmed' },
@@ -350,12 +349,6 @@ export function BtcWalletPanel({
 
       {/* Polling status */}
       <div className="space-y-2 py-1">
-        {pollingStatus === 'polling' && (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 w-full justify-center">
-            <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
-            <span className="text-xs text-amber-700 font-medium">{t('btcPanelWaiting')}</span>
-          </div>
-        )}
         {pollingStatus === 'timeout' && (
           <div className="text-center space-y-2 w-full">
             <div className="flex items-center justify-center gap-2">
