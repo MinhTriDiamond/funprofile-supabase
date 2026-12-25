@@ -32,6 +32,15 @@ it('camera control is a label bound to the file input, not a programmatic click 
   ) as HTMLLabelElement;
   expect(label).toBeTruthy();
   expect(label.htmlFor).toBe(input.id);
+  // The input lives inside the label and covers the whole touch target,
+  // so the tap lands directly on the input (indirect htmlFor to a 1px
+  // input outside the label still opened nothing on iPhone 15).
+  expect(label.contains(input)).toBe(true);
+  expect(input.className).toContain('inset-0');
+  expect(input.className).toContain('h-full');
+  expect(input.className).toContain('w-full');
+  // Plain id: useId's special characters («r0» / :r0:) must not leak in.
+  expect(input.id).toMatch(/^[a-zA-Z0-9_-]+$/);
   // Larger touch target on phones (avatar block is scaled 0.64 there),
   // desktop size unchanged.
   expect(label.className).toContain('w-14');
