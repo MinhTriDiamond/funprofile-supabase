@@ -326,6 +326,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('left-[29%]');
   expect(container.innerHTML).toContain('left-[71%]');
   expect(container.innerHTML).toContain('min-h-[38%]');
+  // Ai Van 26/12 00:26: dien thoai ten/@ bi cat va chim - kho the hep
+  // cot ten rong 44cqw, ten/@ xuong dong day du, ten trang @ bac ha.
+  expect(container.innerHTML).toContain('@container (max-width:520px)');
+  expect(container.innerHTML).toContain('.gift-person-col{width:44cqw!important}');
+  expect(container.innerHTML).toContain('gift-person-name');
+  expect(container.innerHTML).toContain('-webkit-text-fill-color:#ffffff!important');
+  expect(container.innerHTML).toContain('color:#a7f3d0!important');
 });
 
 it('shows bright Bitcoin coins scattered on a Bitcoin gift', () => {

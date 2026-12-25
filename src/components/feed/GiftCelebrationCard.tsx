@@ -530,8 +530,9 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
+      {/* Ai Van 26/12 00:26: dien thoai ten/@ bi cat va chim (image-db535b35) - kho the hep <=520px cot ten rong 44cqw, ten/@ xuong dong hien day du khong cat, ten trang @ xanh bac ha sang ro net tren nen xanh, khong nen o; may tinh giu nguyen xanh la dam. */}
       {/* Ai Van 25/12 23:24: hinh user phat sang chuyen dong - avatar glow breathes gold and floats gently, staggered sender/recipient, stilled on reduced motion. */}
-      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}`}</style>
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}@container (max-width:520px){.gift-person-col{width:44cqw!important}.gift-person-btn{padding-left:2px!important;padding-right:2px!important}.gift-person-name{font-size:12.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;background-image:none!important;-webkit-text-fill-color:#ffffff!important;color:#ffffff!important}.gift-person-handle{font-size:10.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;color:#a7f3d0!important}}`}</style>
       {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
@@ -637,7 +638,7 @@ const GiftCelebrationCardComponent = ({
         )}
         <ArrowRight aria-hidden className="absolute left-[38.5%] top-[13%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
-          <div className="absolute left-[29%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="gift-person-col absolute left-[29%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={senderAvatarUrl}
               fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
@@ -652,7 +653,7 @@ const GiftCelebrationCardComponent = ({
                 }
               }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => {
+            <button className="gift-person-btn mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => {
               if (isExternalGift && externalSenderAddress) {
                 const explorerAddr = isBtcGift
                   ? getExplorerAddressUrl(externalSenderAddress, BTC_MAINNET)
@@ -662,26 +663,26 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
+              <div className="gift-person-name truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{senderUsername}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{senderUsername}</div>
               ) : null}
             </button>
           </div>
 
-          <div className="absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="gift-person-col absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               glowDelay="1.6s"
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
-            <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
+            <button className="gift-person-btn mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
+              <div className="gift-person-name truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
+                <div className="gift-person-handle truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
               )}
             </button>
           </div>
