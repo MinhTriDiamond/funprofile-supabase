@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — ĐANG LÀM: sửa nút trao quà Giáng Sinh bị che chữ
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur): nút viên thuốc dưới hình Giáng Sinh ghi “Trao quà yêu thương đến gia đình và bạn b” rồi bị cắt mép phải, biểu tượng 🎁 bị che mép trái; bé nói: “bị che chữ muse oi, chỉnh lại để mở trên tất cả thiết bị đều ko bị mất chữ nhé”, xác nhận đã gửi tin Telegram sửa nút, rồi dặn: “làm thẳng trên đó luôn nhé” (sửa thẳng, kiểm tra dựng và đo các khổ màn hình đạt rồi merge đưa lên fun.rich thật luôn, bỏ qua cổng xem thử cho lần này).
+- Chẩn đoán: nút khóa chữ một dòng (whitespace-nowrap) + overflow-hidden + w-fit max-w-full, chữ dài hơn cột hẹp nên bị cắt cả hai mép khi canh giữa.
+- Việc làm: chỉ sửa nút “🎁 Trao quà yêu thương đến gia đình và bạn bè” hiện đủ chữ trên tất cả thiết bị — nút không vượt bề ngang cột/màn hình, chữ xuống dòng cân đối trong nút ở khổ hẹp, biểu tượng không bị che, đo kiểm tra cột hẹp máy tính 280–320px, điện thoại 360/390px, máy tính bảng 768px. Giữ nút viên thuốc nhỏ gọn sang trọng xanh ngọc kim loại viền vàng, nhảy nhẹ liên tục, tạm dừng khi rê chuột/chạm giữ/mở hộp, giảm chuyển động đứng yên; giữ nguyên ảnh Giáng Sinh, hiệu ứng trượt, danh sách bạn bè, Father Universe/Camly Duong ghim đầu, thời gian hiển thị, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test `src/components/feed/__tests__/ChristmasGreetingBanner.test.tsx` + hộp thư này. Không đụng Gift Card/Honor Board/database.
+- Nhánh: fix/aivan-christmas-button-text-fit (tách từ main mới nhất 1e9a594)
+
 ## 2026-12-25 sáng — KẾT QUẢ sửa lỗi bố cục 2+3: đã lên fun.rich thật
 - PR #309 merge fc0b8de: dấu --fun-styles-loaded, file định dạng mới index-_0CcGRlH.css, đoạn bảo vệ tự nạp lại định dạng tránh bộ nhớ đệm giữ nhầm HTML, functions/assets/[[path]].js + public/_routes.json chặn file /assets/ không tồn tại trả 404. Bản xem thử 71cb1abf đạt: file định dạng mới text/css chứa dấu, đoạn bảo vệ có mặt, file thiếu 404 text/plain no-store.
 - Kiểm chứng trang thật sau PR #309 phát hiện /angelaivan, /auth trả 404 do public/404.html; PR #310 merge 1886c23 xóa public/404.html, bản xem thử 236e2a64 đạt đủ: /, /angelaivan, /auth 200; file định dạng mới 200 text/css; file thiếu 404.
