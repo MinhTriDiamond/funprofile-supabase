@@ -217,7 +217,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // faint deep-emerald radial wash behind the whole row plus a
   // stronger layered text shadow, still flat with no pill shape.
   expect(container.innerHTML).not.toContain('rgba(255,248,220,0.45)');
-  expect(container.innerHTML).toContain('[text-shadow:0_1px_3px_rgba(255,255,255,0.95)]');
+  expect(container.innerHTML).not.toContain('text-shadow'); // Ai Van 22:36: chu va so khong bong mo
   // Xem them yellow-gold at the end of the last line (Ai Van 22:38, brighter on green 22:58).
   expect(container.innerHTML).toContain('text-amber-300');
   // Blessing with no box at all (Ai Van 22:58): white text on the
@@ -279,7 +279,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // nhu cu: glowing coins scattered around the card, jumping via
   // gift-coin-float, Bitcoin always present.
   expect(container.innerHTML).toContain('#357a41_16.5cqw');
-  expect(container.innerHTML).toContain('clamp(30px,4cqw,52px)');
+  expect(container.innerHTML).not.toContain('clamp(30px,4cqw,52px)'); // 22:36: bo dong to goc phai, chi dong nho
+  expect(container.innerHTML).not.toContain('gift-logo-energy'); // 22:36: 3 logo khong sang khong nhay
+  expect(container.innerHTML).toContain('linear-gradient(135deg,#fff3b0'); // vien avatar vang kim loai
   expect(container.innerHTML).toContain('gift-coin-float');
   // Ai Van 25/12 20:26: old interface coins scattered across the
   // whole card jumping clearly (image-c62d1267) - coin field layer
@@ -317,6 +319,6 @@ it('shows bright Bitcoin coins scattered on a Bitcoin gift', () => {
   // Ai Van 25/12 20:47 (image-308684bd): Bitcoin gift keeps the
   // bright gold Bitcoin coins scattered across the whole card.
   expect((container.innerHTML.match(/\u20bf/g) || []).length).toBeGreaterThanOrEqual(20);
-  expect(container.innerHTML).toContain('clamp(38px,5.2cqw,68px)');
+  expect(container.innerHTML).not.toContain('clamp(38px,5.2cqw,68px)'); // 22:36: bo dong Bitcoin to goc phai
   expect(container.innerHTML).toContain('gift-coin-field');
 });
