@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — ĐANG LÀM: thay ảnh thông báo Giáng Sinh bằng ảnh mới Ái Vân gửi
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh mới và nói lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “thay ảnh này vào ảnh cũ giúp con ạ”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm: “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này: kiểm tra dựng/bản xem thử nội bộ đạt và đúng ảnh mới, phù hợp từng thiết bị, rồi merge đưa lên fun.rich thật luôn, không chờ bé duyệt bản xem thử).
+- Ảnh mới: PNG 1671×941, “Merry Christmas and Happy New Year / Chúc Mừng Giáng Sinh / from Fun.Rich”, bảng hướng dẫn tặng quà, dòng “Cùng nhau lan tỏa yêu thương, xây dựng cộng đồng FUN ngày càng thịnh vượng!”. Ảnh giữ nguyên vẹn, không vẽ lại, không cắt chữ/mặt người, không đổi tỉ lệ; nén nhẹ WebP chất lượng cao tải nhanh, lưu base64 .b64.txt theo tiền lệ repo.
+- Phạm vi tệp: chỉ `src/assets/feed/christmas-2026.b64.txt` (dữ liệu ảnh) + hộp thư này. Giữ nguyên mọi hiệu ứng và tính năng: hình nhảy tới giữa màn hình khi đăng nhập, giữ vài giây, trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại, máy tính bảng đầu trang chủ, phù hợp từng thiết bị không tràn ngang, nút X, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe (@angelfather) và Camly Duong (@camly_duong) ghim đầu, xếp hạng ngầm, một lần mỗi lần đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Không đụng Gift Card/Honor Board/database/tính năng khác.
+- Nhánh: feat/aivan-christmas-new-image (tách từ main mới nhất, đã có PR #300 + thư kết quả PR #302)
+- Cổng kiểm tra: dựng bản xem thử nội bộ đạt, đúng ảnh mới, rồi merge lên thật theo lời bé; sau merge kiểm tra fun.rich thật nhận bản ảnh mới và ghi thư kết quả.
+
 ## 2026-12-25 sáng — KẾT QUẢ: thông báo Giáng Sinh đã lên fun.rich thật
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé duyệt bản xem thử https://cd963740.funprofile-supabase.pages.dev lúc 07:36 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “Đẹp rồi ạ, Muse đưa lên thật nhé”, và dặn thêm lúc 07:37: “dạ, muse nhớ đưa cho phù hợp với từng thiết bị luôn nhé”.
