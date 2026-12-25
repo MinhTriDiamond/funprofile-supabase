@@ -172,8 +172,15 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // itself, so collapsed/short cards keep the same deep tone as
   // expanded ones; no height-scaled pale glows, no clipped wash
   // behind the action row.
-  expect(container.innerHTML).toContain('-top-[24cqw]');
-  expect(container.innerHTML).toContain('rgba(42,107,58,0.75)_70%,#2a6b3a_88%,#2a6b3a_100%');
+  // Preview 9d55f24f: blessing wash and foot layer removed - no
+  // straight-edged band behind trao gui, no line under logos;
+  // top-left coin moved below the time, time words clearer.
+  expect(container.innerHTML).not.toContain('-top-[24cqw]');
+  expect(container.innerHTML).not.toContain('-top-[7cqw]');
+  expect(container.innerHTML).not.toContain('ellipse_92%_88%_at_50%_50%');
+  expect(container.innerHTML).toContain('left-[0.8%] top-[9%]');
+  expect(container.innerHTML).not.toContain('left-[1%] top-[3.5%]');
+  expect(container.innerHTML).toContain('text-[clamp(12px,1.4cqw,15px)] font-extrabold');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
