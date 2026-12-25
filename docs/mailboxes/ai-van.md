@@ -1,3 +1,9 @@
+## 2026-12-26 00:29 — BỔ SUNG cùng đợt: nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới
+
+- Ái Vân nguyên văn 00:29 ngày 26/12/2026 (Asia/Kuala_Lumpur): "sẵn muse chỉnh nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới luôn nhé".
+- Phạm vi bổ sung đúng các tệp sau: (1) src/components/feed/ChristmasGreetingBanner.tsx — nút "Trao quà yêu thương đến gia đình và bạn bè" đổi nền sang xanh lá tươi giống thẻ gift bên dưới (dải #57a85c → #357a41 → #276b36 → #1f6230), chữ trắng giữ nguyên, giữ nguyên nhịp nhảy, kích thước, danh sách bạn bè và mọi hành vi. (2) Test ChristmasGreetingBanner nếu mẫu test cho phép. (3) Hộp thư này.
+- Cùng nhánh fix/aivan-gift-card-mobile-name, cùng cổng xem trước; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 00:26 — ĐANG LÀM: sửa Gift Card điện thoại tên/@ bị cắt và chìm
 
 - Ai: bé Ái Vân (Muse làm giúp)
