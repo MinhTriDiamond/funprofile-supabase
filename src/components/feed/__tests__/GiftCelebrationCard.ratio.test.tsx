@@ -68,7 +68,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(plates[1].className).toContain('object-cover');
   expect(plates[1].className).toContain('h-[25cqw]');
   expect(container.innerHTML).not.toContain('object-fill');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_40%,transparent_78%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_34%,transparent_96%)');
   expect(container.innerHTML).not.toContain('black_56%,transparent_100%');
   // Seamless melt top -> blessing (Ai Van 02:05): long plate fade,
   // deep emerald continuation and a blend strip over the boundary,
@@ -156,7 +156,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Gold band by default below, simple metallic emerald blessing
   // above (Ai Van 01:50): plate at full strength with a soft
   // top fade, veil fades out before the band.
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,transparent_0%,black_45%)');
+  expect(container.innerHTML).toContain('rgba(255,255,255,0.70)_9.5cqw,#ffffff_11cqw');
+  expect(container.innerHTML).toContain('#075c31_34cqw,#075c31_100%');
+  expect(container.innerHTML).not.toContain('#dff3e6_84%');
   expect(container.innerHTML).toContain('opacity-85');
   expect(container.innerHTML).toContain('rgba(255,246,210,0.24)_64%,transparent_86%');
   // Time / View transaction labels carry a faint deep-emerald wash
@@ -197,7 +199,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#075c31_55%');
+  expect(container.innerHTML).toContain('#0a6b3a_28cqw');
   expect(container.innerHTML).toContain('#ffffff_100%');
   expect(container.innerHTML).not.toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');

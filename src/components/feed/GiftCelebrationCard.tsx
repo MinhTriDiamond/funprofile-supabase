@@ -28,7 +28,6 @@ import funMoneyCoinImg from '@/assets/fun-money-coin.png';
 // bottom logo row, larger than the CAMLY coin and FUN Money beside it.
 const funProfileLogoImg = '/fun-profile-logo-128.webp';
 import giftCardTopB64 from '@/assets/donations/giftcard-emerald-top.b64.txt?raw';
-import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.txt?raw';
 
 // Clean decoration plates: top plate rebuilt from Ai Van's 00:37
 // luxury sample (golden crystal-heart castles, rainbows, waterfalls,
@@ -38,7 +37,6 @@ import giftCardBottomB64 from '@/assets/donations/giftcard-emerald-bottom.b64.tx
 // time, logo and button is likewise absent from the plates.
 // All words and data on the card render from the real transaction.
 const GIFT_CARD_TOP = `data:image/webp;base64,${giftCardTopB64}`;
-const GIFT_CARD_BOTTOM = `data:image/webp;base64,${giftCardBottomB64}`;
 
 // Start fetching the three real logos as soon as this chunk loads,
 // so the bottom row never sits as empty gold rings while cards render.
@@ -419,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0%,#dff3e4_10%,#57b877_19%,#128a4c_28%,#0a6b3a_40%,#075c31_55%,#0a6b3a_68%,#dff3e6_84%,#ffffff_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#e8f6ec_10cqw,#a8dcb2_16cqw,#57b877_20cqw,#128a4c_24cqw,#0a6b3a_28cqw,#075c31_34cqw,#075c31_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -443,7 +441,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.30)_38%,rgba(255,232,160,0.16)_47%,rgba(90,220,160,0.24)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.30)_38%,rgba(255,232,160,0.16)_47%,rgba(90,220,160,0.24)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw,black_calc(100%-24cqw),transparent_calc(100%-12cqw))]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -495,8 +493,20 @@ const GiftCelebrationCardComponent = ({
           the deepening veil is only a whisper, and white words
           stay readable on their layered shadow. One seamless
           picture, no box, no cut line. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_24%,rgba(4,70,40,0.20)_44%,rgba(4,66,36,0.26)_62%,transparent_86%)]" />
-      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-50 [filter:saturate(0.12)_brightness(1.30)_contrast(0.90)] [mask-image:linear-gradient(180deg,transparent_0%,black_72%)]" />
+      {/* Preview 447ddb23 root cause of both straight cut lines:
+          the root gradient used percentage stops, so its
+          emerald-to-white transition landed wherever the total
+          card height put it - straight across the logo row,
+          half green half white - and the desaturated bottom
+          plate's white water formed a second straight band at
+          the foot. The background is now one plate anchored in
+          cqw: sky melts into deep metallic emerald over the
+          castle scene at the top, the emerald holds through the
+          blessing at any message length, and a clear-white
+          layer anchored to the bottom zone (below) melts up
+          into the emerald across the empty gap above the logos,
+          so the logo row sits wholly on clear white and no
+          horizontal edge crosses the card anywhere. */}
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
@@ -521,14 +531,14 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_34%,transparent_96%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
         {/* Gentle rainbow arc (preview 4616402a: the plate rainbow was
             washed out / hidden behind avatars): soft pastel bands
             arching over the gift box, receipt-gentle, never glaring */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(18,138,76,0.12)_38%,rgba(10,107,58,0.30)_72%,rgba(7,92,48,0.52)_100%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(18,138,76,0.10)_34%,rgba(10,107,58,0.26)_62%,rgba(7,92,48,0.18)_84%,transparent_100%)]" />
         {/* Preview 098ec3d0: the arc was still too faint, lost in
             the sunburst - it sat UNDER the cream continuation wash
             at 0.55 alpha x 0.70 opacity over a desaturated plate.
@@ -640,7 +650,6 @@ const GiftCelebrationCardComponent = ({
           the boundary, peaking on it and dissolving 5cqw below
           it into the blessing zone, so no horizontal line or box
           edge separates the top picture from the words. */}
-      <div aria-hidden className="pointer-events-none relative z-[1] -mb-[5cqw] -mt-[7cqw] h-[12cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(10,107,58,0.30)_42%,rgba(7,92,48,0.42)_58%,rgba(10,107,58,0.30)_78%,transparent_100%)]" />
 
       {/* Middle zone: no box at all (Ai Van 22:58, "ko can co o"):
           the blessing is white text directly on the card's soft
@@ -664,7 +673,7 @@ const GiftCelebrationCardComponent = ({
               with no band or edge. White text stays readable on
               its layered shadow. */}
 
-          <div aria-hidden className="pointer-events-none absolute -inset-x-[2%] -bottom-[7cqw] -top-[7cqw] bg-[radial-gradient(ellipse_120%_100%_at_50%_50%,rgba(6,84,44,0.55)_0%,rgba(7,92,48,0.38)_55%,rgba(7,92,48,0)_100%)]" />
+          <div aria-hidden className="pointer-events-none absolute -inset-x-[2%] -bottom-[7cqw] -top-[7cqw] bg-[radial-gradient(ellipse_92%_88%_at_50%_50%,rgba(6,84,44,0.45)_0%,rgba(7,92,48,0.28)_55%,rgba(7,92,48,0)_100%)]" />
           <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_4px_rgba(2,44,26,0.75)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
@@ -727,7 +736,7 @@ const GiftCelebrationCardComponent = ({
           a long soft mask, so the blessing zone and logo zone melt
           into each other with no band, line or box edge (Ai Van
           21:57) */}
-      <div className="relative overflow-hidden">
+      <div className="relative">
         {/* Plate anchored to the bottom so the water and gold waves
             stay in frame; the two big white corner lotus are removed
             from the plate itself (Ai Van 22:53), the corners now
@@ -740,8 +749,16 @@ const GiftCelebrationCardComponent = ({
             logos into a soft glowing lotus, as in the mau, instead
             of spiky petals. Decoration only, behind all content */}
 
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(255,255,255,0.60)_0%,transparent_66%),radial-gradient(ellipse_34%_40%_at_34%_40%,rgba(255,255,255,0.38)_0%,transparent_70%),radial-gradient(ellipse_34%_40%_at_66%_40%,rgba(255,255,255,0.38)_0%,transparent_70%)]" />
-        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(2px,0.35cqw,5px)]">
+        {/* Clear-white bottom (Ai Van 16:00) melting up into the
+            deep emerald across the empty gap above the logos:
+            the layer starts 6cqw above this zone, still nearly
+            transparent at the blessing's last line, and reaches
+            full white before the logo row, so logos, reactions,
+            actions and time sit wholly on clear white with no
+            cut line and no half-green logo row (447ddb23). */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-[6cqw] bottom-0 bg-[linear-gradient(180deg,rgba(255,255,255,0)_0cqw,rgba(255,255,255,0.04)_6cqw,rgba(255,255,255,0.25)_8.5cqw,rgba(255,255,255,0.70)_9.5cqw,#ffffff_11cqw,#ffffff_100%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(190,240,210,0.35)_0%,transparent_66%)]" />
+        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(20px,5.5cqw,64px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
             <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
