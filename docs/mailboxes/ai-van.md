@@ -488,3 +488,11 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** bỏ nền ô xám sau tên/@username hai bên, tên + @ trắng hết rõ nét trực tiếp hoà quyện cảnh, không khung/ô.
 - **Giữ mọi chốt:** cảnh trên full tràn 2 góc sát viền, ảnh user to nổi bật phát sáng, hộp quà nhỏ, số tiền vàng sáng đậm, không khung hoà quyện, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà (Bitcoin phát sáng như mẫu cũ), Thích số cạnh chữ Thích, hàng 4 mục phẳng, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 23:24 — BỔ SUNG: hình user phát sáng chuyển động (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "cho hình user phát sáng chuyển động xem có đẹp ko nhé".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** avatar người tặng/người nhận phát sáng chuyển động nhẹ nhàng năng lượng (quầng vàng nhịp thở + nổi nhẹ, lệch nhịp hai bên, tôn trọng giảm chuyển động); tên + @username trắng hết, không nền ô sau tên.
+- **Giữ mọi chốt:** cảnh trên full tràn 2 góc sát viền, ảnh user to nổi bật viền vàng kim loại, hộp quà nhỏ, số tiền vàng sáng đậm, không khung hoà quyện, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà (Bitcoin phát sáng như mẫu cũ), Thích số cạnh chữ Thích, hàng 4 mục phẳng, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
