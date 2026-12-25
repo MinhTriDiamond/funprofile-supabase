@@ -382,3 +382,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** quà bình thường (CAMLY/USDT/FUN...) đồng nhảy rải khắp thẻ là CAMLY + FUN Money, không còn đồng Bitcoin; quà Bitcoin đồng Bitcoin vàng sáng rõ rải khắp thẻ như hình mẫu cũ. Đồng vẫn lớp sau chữ, không che chữ/avatar/logo/thời gian/Xem thêm/nút, nhảy nhẹ liên tục, tôn trọng giảm chuyển động.
 - **Giữ mọi chốt:** chữ trắng chỉ số tiền + token vàng, màu xanh đậm tươi, hộp quà thấy trọn, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân (quà thường CAMLY/FUN Money, quà BTC Bitcoin sáng) trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 20:50 — BỔ SUNG: đồng CAMLY và FUN Money cũng sáng phát sáng (PR #297)
+
+- **Nguyên văn Ái Vân:** "dạ các đồng camly và fun money cũng sáng luôn nhé ạ".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** đồng CAMLY + FUN Money ở quà bình thường sáng rõ, quầng vàng phát sáng như đồng Bitcoin ở quà Bitcoin, vẫn lớp sau chữ không che chữ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
