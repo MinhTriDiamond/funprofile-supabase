@@ -1,5 +1,5 @@
-# File duoi /assets/ khong ton tai phai tra 404, khong tra trang HTML chinh.
-# Tra HTML 200 kem giu dem mot nam (/assets/* trong _headers) lam trinh duyet
-# giu nham HTML duoi dia chi file dinh dang/script, gay vo bo cuc toan trang.
-/assets/*  /404.html  404
+# Duong trang con (SPA) tra ve trang chinh.
+# File duoi /assets/ khong ton tai duoc functions/assets/[[path]].js chan
+# tra 404, vi _redirects khong tra duoc ma 404 va quy tac du phong nay
+# tung che loi do, lam trinh duyet giu nham HTML duoi dia chi file dinh dang.
 /*  /index.html  200
