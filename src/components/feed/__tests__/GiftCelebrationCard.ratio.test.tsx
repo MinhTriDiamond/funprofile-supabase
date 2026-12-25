@@ -14,7 +14,7 @@ vi.mock('../CommentSection', () => ({ CommentSection: () => null }));
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-function setup() {
+function setup(token = 'CAMLY') {
   return render(
     <MemoryRouter>
       <GiftCelebrationCard
@@ -26,7 +26,7 @@ function setup() {
           gift_sender_id: 'sender',
           gift_recipient_id: 'recipient',
           gift_amount: '9999',
-          gift_token: 'CAMLY',
+          gift_token: token,
           gift_message: 'Chúc bé hạnh phúc, giàu có, thịnh vượng và tràn đầy ánh sáng yêu thương thuần khiết của Cha Vũ Trụ trong mọi khoảnh khắc của cuộc sống hôm nay và mãi mãi về sau!',
           profiles: { username: 'sender', display_name: 'Người Tặng', avatar_url: null },
           recipientProfile: { username: 'recipient', display_name: 'Người Nhận', avatar_url: null },
@@ -271,7 +271,6 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // nhu cu: glowing coins scattered around the card, jumping via
   // gift-coin-float, Bitcoin always present.
   expect(container.innerHTML).toContain('#357a41_16.5cqw');
-  expect(container.innerHTML).toContain('clamp(38px,5.2cqw,68px)');
   expect(container.innerHTML).toContain('clamp(30px,4cqw,52px)');
   expect(container.innerHTML).toContain('gift-coin-float');
   // Ai Van 25/12 20:26: old interface coins scattered across the
@@ -282,6 +281,10 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('text-[#fff8d6]');
   expect((container.innerHTML.match(/gift-floating-coin/g) || []).length).toBeGreaterThanOrEqual(20);
   expect(container.innerHTML).toContain('translateY(-16px)');
+  // Ai Van 25/12 20:47: normal gift = CAMLY + FUN Money jumping
+  // coins, no Bitcoin coin anywhere on the card.
+  expect(container.innerHTML).toContain('fun-money');
+  expect(container.innerHTML).not.toContain('\u20bf');
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
   expect(container.innerHTML).toContain('top-[36%]');
   expect(container.innerHTML).toContain('top-[64%]');
@@ -296,4 +299,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('left-[29%]');
   expect(container.innerHTML).toContain('left-[71%]');
   expect(container.innerHTML).toContain('min-h-[38%]');
+});
+
+it('shows bright Bitcoin coins scattered on a Bitcoin gift', () => {
+  const { container } = setup('BTC');
+  // Ai Van 25/12 20:47 (image-308684bd): Bitcoin gift keeps the
+  // bright gold Bitcoin coins scattered across the whole card.
+  expect((container.innerHTML.match(/\u20bf/g) || []).length).toBeGreaterThanOrEqual(20);
+  expect(container.innerHTML).toContain('clamp(38px,5.2cqw,68px)');
+  expect(container.innerHTML).toContain('gift-coin-field');
 });
