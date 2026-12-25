@@ -599,7 +599,7 @@ const GiftCelebrationCardComponent = ({
           27.6cqw so the trao gui line and blessing keep their
           room and the gift box stays whole. */}
       <div className="relative z-[2] h-[max(27.6cqw,158px)] overflow-hidden">
-        {/* Ai Van 25/12 23:19: cho ten chua dep - no grey box behind name/@, white name/@ directly on the seamless scene, no frame/box. */}
+        {/* Ai Van 25/12 23:19: cho ten chua dep - no grey box behind name/@, green name/@ directly on the seamless scene, no frame/box. */}
         {/* Ai Van 25/12 22:26 + 22:46: gift box still not
             smaller, two users still not standing out - the box
             is baked into the centre of the top plate, so the
@@ -664,9 +664,9 @@ const GiftCelebrationCardComponent = ({
             }}>
               <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight [color:#047857] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight [color:#047857] hover:underline">@{senderUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -681,7 +681,7 @@ const GiftCelebrationCardComponent = ({
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
               <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight [color:#047857] hover:underline">@{recipientUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
               )}
             </button>
           </div>
