@@ -662,7 +662,7 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #16a34a 0%, #059669 48%, #047857 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#059669' }}>{senderDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
               {isExternalGift ? (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
@@ -679,7 +679,7 @@ const GiftCelebrationCardComponent = ({
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #16a34a 0%, #059669 48%, #047857 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#059669' }}>{recipientDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">@{recipientUsername}</div>
               )}

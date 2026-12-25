@@ -84,8 +84,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
   // Ai Van 25/12 23:32: names luxurious green, clear, not too dark/black; usernames stay white, no box behind.
   expect(container.innerHTML).not.toContain('#ecfdf5');
-  expect(container.innerHTML).toContain('#16a34a');
-  expect(container.innerHTML).toContain('#047857');
+  expect(container.innerHTML).toContain('#15803d');
+  expect(container.innerHTML).toContain('#065f46');
   expect(container.innerHTML).not.toContain('font-black leading-tight text-white [color:#ffffff]');
   expect(container.innerHTML).not.toContain('rgba(3,52,36');
   expect(container.innerHTML).toContain('[color:#ffffff]');
