@@ -1,3 +1,10 @@
+## 2026-12-25 21:07 — BỔ SUNG cùng đợt: nút Thích Gift Card hiện số người cạnh chữ Thích, bỏ hàng riêng phía trên (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299). Áp dụng như PR #324 (`feat/aivan-like-reaction-count`) đã làm trên nền main.
+- **Nguyên văn Ái Vân 20:52** kèm ảnh `image-b1d5efe6.png`: "muse chỉnh luôn giupe bé trong fun profile, chỗ nút thích, khi có thả tim thả like thì hiển thị như hình bé gửi nha, ví dụ 3 gnuwowif thì ghi số 3 bên cạnh đó". **Nguyên văn 20:59** kèm ảnh `image-7d476974.png`: "nút like vẫn còn trên chữ thích ạ, muse sửa lại nhé,".
+- **Phạm vi sửa (chỉ giao diện, `GiftCelebrationCard.tsx` + `ReactionButton.tsx` + test nếu cần):** bỏ hàng 👍 số riêng phía trên Thích trong GiftCelebrationCard; số người thả tim/like hiện ngay cạnh chữ Thích một hàng (3 người ghi 3, 0 thì ẩn); số bình luận/chia sẻ hiện cạnh nút tương ứng nếu đang hiện. Dữ liệu thật, không đổi logic.
+- **Giữ nguyên mọi chốt Gift Card:** dịch khúc trên xuống dưới chút avatar không sát mép trên (21:03), đồng theo loại quà sáng nhảy không che chữ, chữ trắng chỉ số tiền vàng, hộp quà trọn, hàng 4 mục phẳng, logo CAMLY — FUN Profile — FUN Money.
+
 ## 2026-12-25 21:03 — BỔ SUNG: Gift Card dịch tất cả xuống dưới chút, avatar tròn không sát mép trên (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
