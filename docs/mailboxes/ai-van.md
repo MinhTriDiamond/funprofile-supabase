@@ -366,3 +366,11 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** đồng Bitcoin + CAMLY nhảy rải khắp thẻ như hình 1 cũ — nhiều đồng vàng phát sáng, nhảy nhẹ liên tục thấy rõ; lớp đồng nền rải trong thân thẻ nằm sau chữ nên không che chữ/avatar/logo/thời gian/Xem thêm/nút, đồng mép trước vẫn nhảy rõ. Tôn trọng giảm chuyển động của máy.
 - **Giữ mọi chốt:** màu xanh đậm tươi chữ rõ nét, hộp quà thấy trọn, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân (đồng nhảy thấy rõ, không che chữ) trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 20:39 — Chữ dòng trao gửi màu trắng, chỉ số tiền + token màu vàng (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "chỉnh cho màu chữ dòng trao gửi cũng màu trắng nhé, chỉ có số tiền cmly usdt....mới màu vàng , toàn bộ chữ mauf trắng rõ nét nhé ạ".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** dòng trao gửi chữ trắng rõ nét (bỏ trắng kem), chỉ số tiền + token (CAMLY/USDT/BTC...) màu vàng; toàn bộ chữ trên nền xanh (lời chúc, Xem thêm/Thu gọn, hàng 4 mục, thời gian) màu trắng rõ nét.
+- **Giữ mọi chốt:** đồng BTC/CAMLY nhảy rải khắp thẻ như hình 1 cũ không che chữ, màu xanh đậm tươi, hộp quà thấy trọn, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
