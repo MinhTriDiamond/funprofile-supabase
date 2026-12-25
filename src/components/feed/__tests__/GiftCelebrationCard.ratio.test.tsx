@@ -156,7 +156,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Gold band by default below, simple metallic emerald blessing
   // above (Ai Van 01:50): plate at full strength with a soft
   // top fade, veil fades out before the band.
-  expect(container.innerHTML).toContain('rgba(255,255,255,0.70)_9.5cqw,#ffffff_11cqw');
+  expect(container.innerHTML).toContain('ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)');
   expect(container.innerHTML).toContain('#075c31_34cqw,#075c31_100%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
   expect(container.innerHTML).toContain('opacity-85');

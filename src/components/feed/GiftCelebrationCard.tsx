@@ -441,7 +441,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.30)_38%,rgba(255,232,160,0.16)_47%,rgba(90,220,160,0.24)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw,black_calc(100%-24cqw),transparent_calc(100%-12cqw))]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.30)_38%,rgba(255,232,160,0.16)_47%,rgba(90,220,160,0.24)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -756,9 +756,14 @@ const GiftCelebrationCardComponent = ({
             full white before the logo row, so logos, reactions,
             actions and time sit wholly on clear white with no
             cut line and no half-green logo row (447ddb23). */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-[6cqw] bottom-0 bg-[linear-gradient(180deg,rgba(255,255,255,0)_0cqw,rgba(255,255,255,0.04)_6cqw,rgba(255,255,255,0.25)_8.5cqw,rgba(255,255,255,0.70)_9.5cqw,#ffffff_11cqw,#ffffff_100%)]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_46%_at_50%_38%,rgba(190,240,210,0.35)_0%,transparent_66%)]" />
-        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(20px,5.5cqw,64px)]">
+        {/* Ai Van 16:50: "cho o duoi xanh nhu cho noi dung tang
+            qua luon" - the whole bottom is the same deep metallic
+            emerald as the blessing, one seamless tone, no cut;
+            the old gold background stays clear white transparent
+            only as a soft halo around the logo row on that green,
+            dissolving fully at its edges. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[18cqw] bg-[radial-gradient(ellipse_66%_78%_at_50%_38%,rgba(255,255,255,0.92)_0%,rgba(255,255,255,0.65)_45%,rgba(255,255,255,0.25)_68%,transparent_86%)]" />
+        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
             <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
@@ -776,7 +781,7 @@ const GiftCelebrationCardComponent = ({
               or covering the logos above (Ái Vân, hình 1 14:53).
               ReactionSummary renders nothing when every count is 0,
               so an empty card keeps no spare row */}
-          <div className="relative z-10 -mt-[clamp(3px,0.7cqw,10px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-emerald-900 [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-amber-300/70 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-emerald-900 [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
+          <div className="relative z-10 -mt-[clamp(3px,0.7cqw,10px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-amber-300/70 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
             <ReactionSummary
               postId={post.id}
               reactions={reactionCounts}
@@ -808,8 +813,8 @@ const GiftCelebrationCardComponent = ({
               drew a bright horizontal streak right above
               Thich/Binh luan/Chia se - the wash is removed
               entirely, so no band or cut crosses the card here. */}
-          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center [text-shadow:0_1px_3px_rgba(255,255,255,0.95)] [&_svg]:drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-emerald-900 [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-emerald-900 [&>div>button:hover]:bg-white/50 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
+          <div className="-mt-[clamp(2px,0.45cqw,6px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.7)]">
+            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/20 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -820,13 +825,13 @@ const GiftCelebrationCardComponent = ({
             </div>
             <button
               onClick={openComments}
-              className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-emerald-900 transition-colors hover:bg-white/50"
+              className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/20"
             >
               <MessageCircle className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
               <span className="text-[clamp(13px,1.5cqw,17px)] font-bold leading-none">{t('comment')}</span>
             </button>
             <button
-              className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-emerald-900 transition-colors hover:bg-white/50"
+              className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/20"
               onClick={() => {
                 navigator.clipboard.writeText(getAbsolutePostShareUrl(post));
               }}
@@ -842,8 +847,8 @@ const GiftCelebrationCardComponent = ({
               stronger shadow so it stays readable where it crosses
               the bright water on narrow profile cards
               (preview fe54b25a) */}
-          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15.5px)] font-bold leading-tight text-emerald-900 [text-shadow:0_1px_3px_rgba(255,255,255,0.9)]">
-            <span className="flex max-w-[48%] items-center gap-1 rounded-full bg-white/60 px-2 py-0.5 backdrop-blur-[2px] ring-1 ring-amber-200/70">
+          <div className="mx-[clamp(28px,9cqw,150px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15.5px)] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.85)]">
+            <span className="flex max-w-[48%] items-center gap-1 rounded-full bg-white/85 px-2 py-0.5 text-emerald-900 backdrop-blur-[2px] ring-1 ring-amber-200/70">
               <Clock className="h-[clamp(14px,1.7cqw,19px)] w-[clamp(14px,1.7cqw,19px)] shrink-0" aria-hidden />
               <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
             </span>
