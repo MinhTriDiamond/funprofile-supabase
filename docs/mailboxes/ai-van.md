@@ -1,3 +1,9 @@
+## 2026-12-25 sáng — KẾT QUẢ sửa lỗi bố cục 2+3: đã lên fun.rich thật
+- PR #309 merge fc0b8de: dấu --fun-styles-loaded, file định dạng mới index-_0CcGRlH.css, đoạn bảo vệ tự nạp lại định dạng tránh bộ nhớ đệm giữ nhầm HTML, functions/assets/[[path]].js + public/_routes.json chặn file /assets/ không tồn tại trả 404. Bản xem thử 71cb1abf đạt: file định dạng mới text/css chứa dấu, đoạn bảo vệ có mặt, file thiếu 404 text/plain no-store.
+- Kiểm chứng trang thật sau PR #309 phát hiện /angelaivan, /auth trả 404 do public/404.html; PR #310 merge 1886c23 xóa public/404.html, bản xem thử 236e2a64 đạt đủ: /, /angelaivan, /auth 200; file định dạng mới 200 text/css; file thiếu 404.
+- Kiểm chứng fun.rich thật và funprofile-supabase.pages.dev sau phát hành: trang chính gọi index-_0CcGRlH.css, dấu nhận biết và đoạn bảo vệ có mặt, /angelaivan và /auth 200, file /assets/ không tồn tại (tên mới) trả 404 text/plain no-store. Địa chỉ file thiếu từng dùng để thử trước đây còn bản đệm cũ ở rìa mạng, không ảnh hưởng file định dạng mới.
+- Bé tải lại fun.rich (Ctrl+Shift+R), đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối. Nhánh còn sót nhờ bé Trí xóa: fix/aivan-funrich-layout-error-2, fix/aivan-funrich-layout-error-3, docs/aivan-funrich-layout-error-result-2.
+
 ## 2026-12-25 sáng — SỬA TIẾP 3: bỏ trang 404 làm hỏng đường trang con
 - PR #309 đã merge (fc0b8de), fun.rich thật đã gọi file định dạng mới index-_0CcGRlH.css, dấu --fun-styles-loaded và đoạn bảo vệ tự cứu có mặt, file /assets/ không tồn tại trả 404 đúng.
 - Tuy vậy kiểm chứng trang thật phát hiện /angelaivan và /auth trả 404: public/404.html làm mất cơ chế trả trang chính cho đường trang con, quy tắc dự phòng trong _redirects không cứu được.
