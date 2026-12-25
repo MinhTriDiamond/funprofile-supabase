@@ -1,3 +1,11 @@
+## 2026-12-25 22:26 — BỔ SUNG: hộp quà Gift Card nhỏ lại chút để nổi bật 2 user (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân 22:26:** "cho hộp quà nhỏ lại chút nữa để làm nổi bậc 2 user".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** hộp quà vàng ở giữa nhỏ lại chút, vẫn thấy trọn nơ + trái tim xanh; 2 user (người tặng/người nhận) nổi bật đập vào mắt hơn; giữ số tiền vàng sáng năng lượng và hàng chữ trao gửi to hơn 1px như đợt 22:21.
+- **Giữ mọi chốt:** avatar không sát mép trên, đồng theo loại quà sáng nhảy không che chữ, chữ trắng chỉ số tiền vàng, Thích số cạnh chữ Thích, hai đồng + logo FUN Profile sáng chuyển động, hàng 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR #297/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
 ## 2026-12-25 22:21 — Gift Card nổi bật người tặng/nhận + số tiền vàng sáng, hàng trao gửi to hơn 1px (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
