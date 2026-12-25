@@ -449,6 +449,10 @@ const GiftCelebrationCardComponent = ({
           run into a softer metallic emerald, so the whole card
           is one harmonious picture. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_46cqw_22cqw_at_8%_24cqw,rgba(205,245,190,0.30)_0%,transparent_70%),radial-gradient(ellipse_46cqw_22cqw_at_92%_24cqw,rgba(205,245,190,0.30)_0%,transparent_70%)]" />
+      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(6px,0.9cqw,12px)] z-20 flex items-center gap-1 text-[clamp(11px,1.3cqw,14px)] font-bold leading-none text-emerald-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]">
+        <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
+        <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
+      </span>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.24)_38%,rgba(255,232,160,0.16)_47%,rgba(120,230,140,0.18)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
@@ -872,8 +876,8 @@ const GiftCelebrationCardComponent = ({
               drew a bright horizontal streak right above
               Thich/Binh luan/Chia se - the wash is removed
               entirely, so no band or cut crosses the card here. */}
-          <div className="mt-[clamp(3px,0.6cqw,8px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.9),0_0_8px_rgba(2,44,26,0.55)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.8)]">
-            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/20 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
+          <div className="mt-[clamp(3px,0.6cqw,8px)] mx-[clamp(8px,2.5cqw,40px)] grid grid-cols-4 items-center text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.9),0_0_8px_rgba(2,44,26,0.55)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.8)]">
+            <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/20 [&>div>button]:text-[length:clamp(12px,1.35cqw,16px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
                 currentUserId={currentUserId}
@@ -887,7 +891,7 @@ const GiftCelebrationCardComponent = ({
               className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/20"
             >
               <MessageCircle className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.5cqw,17px)] font-bold leading-none">{t('comment')}</span>
+              <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none">{t('comment')}</span>
             </button>
             <button
               className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/20"
@@ -896,28 +900,16 @@ const GiftCelebrationCardComponent = ({
               }}
             >
               <Share2 className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
-              <span className="text-[clamp(13px,1.5cqw,17px)] font-bold leading-none">{t('share')}</span>
+              <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none">{t('share')}</span>
             </button>
+            {post.tx_hash ? (
+              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-1 text-white transition-colors hover:bg-white/20">
+                <ExternalLink className="h-[clamp(15px,1.6cqw,19px)] w-[clamp(15px,1.6cqw,19px)] shrink-0" aria-hidden />
+                <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none">{t('viewTransaction')}</span>
+              </a>
+            ) : <span aria-hidden />}
           </div>
 
-          {/* Time (left) and View transaction (right) sit right below
-              the action buttons, close under them (Ai Van 21:41).
-              Each label carries a faint deep-emerald wash and a
-              stronger shadow so it stays readable where it crosses
-              the bright water on narrow profile cards
-              (preview fe54b25a) */}
-          <div className="mx-[clamp(16px,5cqw,80px)] flex items-center justify-between text-[clamp(12px,1.4cqw,15px)] font-bold leading-none text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.9)]">
-            <span className="flex max-w-[48%] items-center gap-1">
-              <Clock className="h-[clamp(13px,1.5cqw,17px)] w-[clamp(13px,1.5cqw,17px)] shrink-0" aria-hidden />
-              <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
-            </span>
-            {post.tx_hash && (
-              <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex max-w-[48%] items-center gap-1 transition-colors hover:text-amber-200 hover:underline">
-                <ExternalLink className="h-[clamp(13px,1.5cqw,17px)] w-[clamp(13px,1.5cqw,17px)] shrink-0" aria-hidden />
-                <span className="truncate">{t('viewTransaction')}</span>
-              </a>
-            )}
-          </div>
         </div>
       </div>
 
