@@ -165,10 +165,17 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%');
   expect(container.innerHTML).toContain('mt-[clamp(5px,1cqw,12px)]');
   expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
-  expect(container.innerHTML).toContain('ellipse_50%_50%_at_50%_50%,rgba(4,60,38,0.55)');
-  expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
+    expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
   expect(container.innerHTML).not.toContain('-mt-[clamp(2px,0.45cqw,6px)]');
-  expect(container.innerHTML).toContain('#0a5f3e_44cqw,#0a5f3e_100%');
+  expect(container.innerHTML).toContain('#0a5f3e_38cqw,#0a5f3e_100%');
+  // Preview 8d8abec6: deep metallic emerald anchored to the foot
+  // itself, so collapsed/short cards keep the same deep tone as
+  // expanded ones; no height-scaled pale glows, no clipped wash
+  // behind the action row.
+  expect(container.innerHTML).toContain('-top-[16cqw]');
+  expect(container.innerHTML).toContain('rgba(10,95,62,0.85)_58%,#0a5f3e_74%,#0a5f3e_100%');
+  expect(container.innerHTML).not.toContain('at_50%_88%');
+  expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
   expect(container.innerHTML).toContain('opacity-85');
   expect(container.innerHTML).toContain('rgba(255,246,210,0.24)_64%,transparent_86%');

@@ -417,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_9cqw,#bfe6c8_15cqw,#7cc793_20cqw,#3d9e68_25cqw,#177a4e_30cqw,#0d6b45_36cqw,#0a5f3e_44cqw,#0a5f3e_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_9cqw,#bfe6c8_15cqw,#7cc793_20cqw,#3d9e68_25cqw,#177a4e_28cqw,#0d6b45_33cqw,#0a5f3e_38cqw,#0a5f3e_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -448,7 +448,7 @@ const GiftCelebrationCardComponent = ({
           gradient now steps through mint and teal over a long
           run into a softer metallic emerald, so the whole card
           is one harmonious picture. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_46%_30%_at_8%_34%,rgba(190,240,210,0.34)_0%,transparent_70%),radial-gradient(ellipse_46%_30%_at_92%_34%,rgba(190,240,210,0.34)_0%,transparent_70%),radial-gradient(ellipse_60%_26%_at_50%_58%,rgba(255,232,160,0.13)_0%,transparent_72%),radial-gradient(ellipse_52%_24%_at_50%_88%,rgba(140,230,190,0.16)_0%,transparent_72%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_46cqw_22cqw_at_8%_24cqw,rgba(190,240,210,0.30)_0%,transparent_70%),radial-gradient(ellipse_46cqw_22cqw_at_92%_24cqw,rgba(190,240,210,0.30)_0%,transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(140,255,195,0.26)_38%,rgba(255,232,160,0.14)_47%,rgba(90,220,160,0.20)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_18cqw,black_30cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
@@ -787,6 +787,18 @@ const GiftCelebrationCardComponent = ({
             transparent now lives only as three equal soft halos,
             one behind each logo, dissolving fully inside their
             own round area - even, soft, no band, no edge. */}
+        {/* Preview 8d8abec6: expanded read deep and clear, but the
+            collapsed card is short, so its foot landed in the pale
+            part of the height-scaled background - silvery light
+            green, a horizontal edge under the logos, white
+            Thich/Binh luan/Chia se washed out. The deep metallic
+            emerald is now anchored to the foot itself: this layer
+            rises 16cqw above the bottom zone, fully transparent at
+            its top, melting through the blessing's last lines
+            (which paint above it) and solid #0a5f3e from the logo
+            row down, at every card height - collapsed, expanded,
+            short or long message, one tone, no edge. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-[16cqw] bottom-0 bg-[linear-gradient(180deg,rgba(10,95,62,0)_0%,rgba(10,95,62,0.45)_38%,rgba(10,95,62,0.85)_58%,#0a5f3e_74%,#0a5f3e_100%)]" />
         <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <span className="relative flex shrink-0">
@@ -846,7 +858,7 @@ const GiftCelebrationCardComponent = ({
               drew a bright horizontal streak right above
               Thich/Binh luan/Chia se - the wash is removed
               entirely, so no band or cut crosses the card here. */}
-          <div className="mt-[clamp(3px,0.6cqw,8px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [background:radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(4,60,38,0.55)_0%,rgba(4,60,38,0.28)_55%,transparent_100%)] [text-shadow:0_1px_3px_rgba(2,44,26,0.9),0_0_8px_rgba(2,44,26,0.55)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.8)]">
+          <div className="mt-[clamp(3px,0.6cqw,8px)] mx-[clamp(16px,5cqw,80px)] grid grid-cols-3 items-center text-white [text-shadow:0_1px_3px_rgba(2,44,26,0.9),0_0_8px_rgba(2,44,26,0.55)] [&_svg]:drop-shadow-[0_1px_2px_rgba(2,44,26,0.8)]">
             <div className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center text-white [&_button]:font-bold [&_button]:h-full [&_button]:py-0 [&>div]:h-full [&>div]:w-full [&>div>button]:min-h-0 [&>div>button]:h-full [&>div>button]:w-full [&>div>button]:gap-1.5 [&>div>button]:rounded-md [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:bg-white/20 [&>div>button]:text-[length:clamp(13px,1.5cqw,17px)] [&_svg]:h-[clamp(16px,1.7cqw,20px)] [&_svg]:w-[clamp(16px,1.7cqw,20px)]">
               <ReactionButton
                 postId={post.id}
