@@ -472,3 +472,11 @@
 - **Yêu cầu Ái Vân:** tên user xanh kim loại sang trọng, rõ nét, không màu đen; @username bên dưới chữ màu trắng.
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** sửa tên người tặng/người nhận dưới avatar hiện rõ chữ màu xanh kim loại sáng, rõ nét; giữ @username trắng và mọi chốt khác, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 23:10 — BỔ SUNG: tên user trắng hết (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "cho trắng hết luôn nha cha".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** tên user người tặng/người nhận và @username trắng hết, rõ nét, bỏ gradient xanh kim loại ở tên.
+- **Giữ mọi chốt:** cảnh trên full tràn 2 góc sát viền, ảnh user to nổi bật phát sáng, hộp quà nhỏ, số tiền vàng sáng đậm, không khung hoà quyện, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà, Thích số cạnh chữ Thích, hàng 4 mục phẳng, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
