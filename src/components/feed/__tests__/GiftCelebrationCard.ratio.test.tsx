@@ -68,7 +68,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(plates[1].className).toContain('object-cover');
   expect(plates[1].className).toContain('h-[25cqw]');
   expect(container.innerHTML).not.toContain('object-fill');
-  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_34%,transparent_96%)');
+  expect(container.innerHTML).toContain('mask-image:linear-gradient(180deg,black_58%,transparent_98%)');
   expect(container.innerHTML).not.toContain('black_56%,transparent_100%');
   // Seamless melt top -> blessing (Ai Van 02:05): long plate fade,
   // deep emerald continuation and a blend strip over the boundary,
@@ -83,7 +83,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
 
   // Zone heights follow the plate ratio with only a content floor, so the
   // extra narrow-card height is gradient continuation, not stretched art.
-  expect(container.innerHTML).toContain('h-[max(22.5cqw,132px)]');
+  expect(container.innerHTML).toContain('h-[max(26cqw,148px)]');
   // Luxury top scene (Ai Van 00:37): real avatars/names overlay the
   // clean crystal-heart castle plate, names bold like the mau, and
   // the floating coin stays clear of the blessing's first letters
@@ -270,4 +270,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('-right-[11px] top-[42%]');
   expect(container.innerHTML).not.toContain('left-[0.8%] top-[36%]');
   expect(container.innerHTML).toContain('transparent_68%)');
+  // Ai Van 18:56: gift box fully visible, words moved down, sharp text
+  expect(container.innerHTML).toContain('left-[29%]');
+  expect(container.innerHTML).toContain('left-[71%]');
+  expect(container.innerHTML).toContain('min-h-[38%]');
 });

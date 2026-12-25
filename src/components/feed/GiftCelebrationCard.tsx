@@ -552,8 +552,8 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_34%,transparent_96%)]" />
+      <div className="relative h-[max(26cqw,148px)] overflow-hidden">
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_58%,transparent_98%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
@@ -579,9 +579,9 @@ const GiftCelebrationCardComponent = ({
             {t('gccNewBadge')}
           </div>
         )}
-        <ArrowRight aria-hidden className="absolute left-[39.8%] top-[11%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
+        <ArrowRight aria-hidden className="absolute left-[38.5%] top-[9%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
-          <div className="absolute left-[34%] top-[1.1cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[29%] top-[0.8cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={senderAvatarUrl}
               fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
@@ -606,25 +606,25 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-800 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{senderUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
 
-          <div className="absolute left-[66%] top-[1.1cqw] flex w-[min(34cqw,300px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[71%] top-[0.8cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.18)_55%,transparent_78%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-800 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_10px_rgba(255,255,255,0.85)] hover:underline">{recipientDisplayName}</div>
+              <div className="truncate text-[clamp(12px,2.05cqw,25px)] font-extrabold leading-tight text-emerald-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-700 [text-shadow:0_1px_4px_rgba(255,255,255,0.95),0_0_9px_rgba(255,255,255,0.85)] hover:underline">@{recipientUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-bold leading-tight text-emerald-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.98)] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>
@@ -645,8 +645,8 @@ const GiftCelebrationCardComponent = ({
             ray), so the glow dissolves completely inside its own
             area - no rectangle, no cut, one seamless picture,
             gold-cream words still clear on the emerald heart. */}
-        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[46%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(34,92,44,0.82)_0%,rgba(44,110,56,0.55)_38%,rgba(52,122,62,0.24)_62%,rgba(52,122,62,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
-          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff3c4] [text-shadow:0_1px_4px_rgba(2,44,34,0.85)] [text-wrap:balance]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[38%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(34,92,44,0.82)_0%,rgba(44,110,56,0.55)_38%,rgba(52,122,62,0.24)_62%,rgba(52,122,62,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(3px,0.5cqw,8px)] pt-[clamp(3px,0.35cqw,6px)]">
+          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff8d6] [text-shadow:0_1px_3px_rgba(2,44,34,0.95)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
@@ -700,7 +700,7 @@ const GiftCelebrationCardComponent = ({
               its layered shadow. */}
 
           <div aria-hidden className="pointer-events-none absolute -inset-x-[2%] -bottom-[7cqw] -top-[7cqw] bg-[radial-gradient(ellipse_92%_88%_at_50%_50%,rgba(34,92,46,0.45)_0%,rgba(40,102,52,0.28)_55%,rgba(40,102,52,0)_100%)]" />
-          <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_4px_rgba(2,44,26,0.75)]">
+          <div className="relative px-[clamp(6px,0.9cqw,12px)] pb-[clamp(3px,0.45cqw,6px)] pt-[clamp(5px,0.65cqw,8px)] [text-shadow:0_1px_3px_rgba(2,44,26,0.9)]">
             {/* Collapsed preview flattens paragraph breaks into spaces:
                 with pre-wrap, a blank paragraph line could become the
                 third clamped line and leave the ellipsis alone on its
