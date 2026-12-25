@@ -1,3 +1,9 @@
+## 2026-12-26 00:32 — BỔ SUNG cùng đợt: thời gian ngắn gọn, chữ trắng rõ nét
+
+- Ái Vân nguyên văn 00:32 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỗ câu khoảng 1 giờ trước, ghi ngắn gọn thôi ạ: 1 giờ, chữ màu trắng rõ nét".
+- Phạm vi bổ sung đúng các tệp sau: (1) src/components/feed/GiftCelebrationCard.tsx — thời gian góc trái trên ghi ngắn gọn (vừa xong / X phút / X giờ / X ngày / X tháng / X năm), chữ trắng rõ nét. (2) Test tỉ lệ Gift Card. (3) Hộp thư này.
+- Cùng nhánh fix/aivan-gift-card-mobile-name, cùng cổng xem trước; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 00:29 — BỔ SUNG cùng đợt: nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới
 
 - Ái Vân nguyên văn 00:29 ngày 26/12/2026 (Asia/Kuala_Lumpur): "sẵn muse chỉnh nút trao quà đến gia đình và bạn bè màu xanh giống gift bên dưới luôn nhé".
