@@ -417,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_9cqw,#57a85c_13cqw,#357a41_16.5cqw,#276b36_20cqw,#1f6230_24cqw,#1f6230_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#57a85c_11cqw,#357a41_14cqw,#276b36_17cqw,#1f6230_20cqw,#1f6230_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -535,6 +535,7 @@ const GiftCelebrationCardComponent = ({
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
       <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
+      {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
           card (image-c62d1267) had many glowing gold Bitcoin +
@@ -564,11 +565,11 @@ const GiftCelebrationCardComponent = ({
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[3%] top-[82%] h-[clamp(17px,2.3cqw,32px)] w-[clamp(17px,2.3cqw,32px)] rounded-full object-cover opacity-80 shadow-[0_0_20px_rgba(255,205,60,0.9)]" style={{ animation: 'gift-coin-float 3.8s ease-in-out 1.5s infinite' }} />
         <span className="gift-floating-coin absolute right-[3%] top-[86%] flex h-[clamp(16px,2.1cqw,30px)] w-[clamp(16px,2.1cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(10px,1.3cqw,18px)] font-black leading-none text-white opacity-85 shadow-[0_0_20px_rgba(255,190,40,0.9)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 4.5s ease-in-out 0.3s infinite' }}>₿</span>
       </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[0.8%] top-[14%] h-[clamp(20px,2.8cqw,40px)] w-[clamp(20px,2.8cqw,40px)] rounded-full object-cover opacity-90 shadow-[0_0_16px_rgba(255,205,60,0.85)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
-        <span className="gift-floating-coin absolute right-[1%] top-[3.5%] flex h-[clamp(30px,4cqw,52px)] w-[clamp(30px,4cqw,52px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(17px,2.4cqw,32px)] font-black leading-none text-white opacity-100 shadow-[0_0_26px_rgba(255,190,40,1)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[0.5%] top-[22%] h-[clamp(20px,2.8cqw,40px)] w-[clamp(20px,2.8cqw,40px)] rounded-full object-cover opacity-90 shadow-[0_0_16px_rgba(255,205,60,0.85)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
+        <span className="gift-floating-coin absolute right-[0.5%] top-[7%] flex h-[clamp(30px,4cqw,52px)] w-[clamp(30px,4cqw,52px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(17px,2.4cqw,32px)] font-black leading-none text-white opacity-100 shadow-[0_0_26px_rgba(255,190,40,1)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
         <span className="gift-floating-coin absolute -left-[8px] top-[24%] flex h-[clamp(17px,2.2cqw,30px)] w-[clamp(17px,2.2cqw,30px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
-        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[4.5%] top-[10%] h-[clamp(17px,2.2cqw,30px)] w-[clamp(17px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
+        <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[2%] top-[16%] h-[clamp(17px,2.2cqw,30px)] w-[clamp(17px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[46%] top-[1%] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 5.8s ease-in-out 1s infinite' }} />
         {/* Ai Van 25/12 18:33: dong tien bitcoin camly coin nhay nhu cu -
             glowing gold coins scattered around the whole card like the old
@@ -593,7 +594,7 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative h-[max(26cqw,148px)] overflow-hidden">
+      <div className="relative z-[2] h-[max(26cqw,148px)] overflow-hidden">
         <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
@@ -687,7 +688,7 @@ const GiftCelebrationCardComponent = ({
             area - no rectangle, no cut, one seamless picture,
             gold-cream words still clear on the emerald heart. */}
         <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[38%] items-end justify-center px-[clamp(8px,1.4cqw,20px)] pb-[clamp(3px,0.5cqw,8px)] pt-[clamp(3px,0.35cqw,6px)]">
-          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff8d6] [text-shadow:0_1px_3px_rgba(2,44,34,0.98),0_0_10px_rgba(2,44,34,0.55)] [text-wrap:balance]">
+          <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-white [text-shadow:0_1px_3px_rgba(2,44,34,0.98),0_0_10px_rgba(2,44,34,0.55)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
                 <span className="whitespace-nowrap text-amber-300 tabular-nums">{amount} {tokenLabel}</span>{' '}
@@ -770,7 +771,7 @@ const GiftCelebrationCardComponent = ({
                 <>
                   <GiftMessageContent message={post.gift_message} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white" />
                   {messageIsLong && (
-                    <button type="button" onClick={() => setShowFullMessage(false)} className="whitespace-nowrap pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,26,0.85)] hover:underline">
+                    <button type="button" onClick={() => setShowFullMessage(false)} className="whitespace-nowrap pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-white [text-shadow:0_1px_4px_rgba(2,44,26,0.85)] hover:underline">
                       {t('collapseText')} {'\u25b2'}
                     </button>
                   )}
@@ -778,7 +779,7 @@ const GiftCelebrationCardComponent = ({
               ) : collapsedMessage ? (
                 <p className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white">
                   {collapsedMessage}{' '}
-                  <button type="button" onClick={() => setShowFullMessage(true)} className="whitespace-nowrap text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-300 [text-shadow:0_1px_4px_rgba(2,44,26,0.85)] hover:underline">
+                  <button type="button" onClick={() => setShowFullMessage(true)} className="whitespace-nowrap text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-white [text-shadow:0_1px_4px_rgba(2,44,26,0.85)] hover:underline">
                     {t('showMoreText')} {'\u25bc'}
                   </button>
                 </p>
@@ -865,7 +866,7 @@ const GiftCelebrationCardComponent = ({
             reaches solid #2a6b3a at 38cqw and holds to 100%, so
             the foot is one tone with the blessing at every card
             height with no layer edge anywhere. */}
-        <div className="relative flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
+        <div className="relative z-[2] flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <span className="relative flex shrink-0">
               <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.22)_38%,rgba(255,255,255,0.07)_55%,transparent_68%)]" />

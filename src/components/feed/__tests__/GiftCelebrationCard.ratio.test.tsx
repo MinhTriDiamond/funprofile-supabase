@@ -184,7 +184,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 19:57: waterfall streams pour down, green deepens
   // gradually, fresh energetic old-background colour.
   expect(container.innerHTML).toContain('repeating-linear-gradient(90deg');
-  expect(container.innerHTML).toContain('#57a85c_13cqw,#357a41_16.5cqw,#276b36_20cqw');
+  expect(container.innerHTML).toContain('#57a85c_11cqw,#357a41_14cqw,#276b36_17cqw,#1f6230_20cqw');
   expect(container.innerHTML).not.toContain('#8fce7e_15cqw');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
@@ -278,6 +278,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // whole card jumping clearly (image-c62d1267) - coin field layer
   // behind the words so nothing is covered.
   expect(container.innerHTML).toContain('gift-coin-field');
+  expect(container.innerHTML).not.toContain('z-[6]');
+  expect(container.innerHTML).not.toContain('text-[#fff8d6]');
   expect((container.innerHTML.match(/gift-floating-coin/g) || []).length).toBeGreaterThanOrEqual(20);
   expect(container.innerHTML).toContain('translateY(-16px)');
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
