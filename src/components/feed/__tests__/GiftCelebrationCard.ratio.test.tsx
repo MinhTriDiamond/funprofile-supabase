@@ -285,6 +285,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // coins, no Bitcoin coin anywhere on the card.
   expect(container.innerHTML).toContain('fun-money');
   expect(container.innerHTML).not.toContain('\u20bf');
+  // 20:50: CAMLY + FUN Money bright glowing like Bitcoin.
+  expect(container.innerHTML).toContain('brightness(1.18)');
+  expect(container.innerHTML).toContain('shadow-[0_0_28px_rgba(255,210,70,1)]');
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
   expect(container.innerHTML).toContain('top-[36%]');
   expect(container.innerHTML).toContain('top-[64%]');
