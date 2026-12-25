@@ -33,13 +33,13 @@ function shorten(addr: string) {
 }
 
 function explorerTxUrl(tx: ExternalTx): string {
-  if (tx.chain === 'btc') return `https://mempool.space/tx/${tx.hash}`;
+  if (tx.chain === 'btc') return `https://blockstream.info/tx/${tx.hash}`;
   if (tx.chain === 'bsc_testnet') return `https://testnet.bscscan.com/tx/${tx.hash}`;
   return `https://bscscan.com/tx/${tx.hash}`;
 }
 
 function explorerAddrUrl(tx: ExternalTx, addr: string): string {
-  if (tx.chain === 'btc') return `https://mempool.space/address/${addr}`;
+  if (tx.chain === 'btc') return `https://blockstream.info/address/${addr}`;
   if (tx.chain === 'bsc_testnet') return `https://testnet.bscscan.com/address/${addr}`;
   return `https://bscscan.com/address/${addr}`;
 }

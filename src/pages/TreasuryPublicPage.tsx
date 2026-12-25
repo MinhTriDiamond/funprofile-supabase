@@ -85,7 +85,7 @@ export default function TreasuryPublicPage() {
                   <a
                     href={`https://bscscan.com/address/${TREASURY_ADDRESS}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                   >
                     BscScan <ExternalLink className="w-3 h-3" />
@@ -99,12 +99,12 @@ export default function TreasuryPublicPage() {
                 <code className="font-mono text-xs sm:text-sm break-all flex-1">{TREASURY_BTC_ADDRESS}</code>
                 <div className="flex gap-2 shrink-0">
                   <a
-                    href={`https://mempool.space/address/${TREASURY_BTC_ADDRESS}`}
+                    href={`https://blockstream.info/address/${TREASURY_BTC_ADDRESS}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                   >
-                    Mempool <ExternalLink className="w-3 h-3" />
+                    Blockstream <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </div>
