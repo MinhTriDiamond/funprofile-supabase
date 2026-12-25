@@ -454,3 +454,8 @@
 - **Nguyên văn Ái Vân (22:46):** "tên user ko đẻ màu đen, để màu xanh kim loại sang trọng và rõ nét nhé, @username bên dưới cho chữ màu trắng".
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** đúng hai điểm — tên user dưới avatar xanh kim loại sang trọng sáng rõ nét, không đen/xanh đen; @username bên dưới chữ màu trắng rõ. Giữ mọi chốt khác, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 22:53 — BỔ SUNG: cảnh trên đầu full tràn sát viền ngoài (PR #297)
+
+- **Nguyên văn Ái Vân:** "cảnh trwn đầu là cho full tràn ra màn hình naogi sát viền ngoài luôn nhé".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** cảnh khúc trên full tràn sát viền ngoài thẻ luôn; hộp quà vẫn nhỏ, 2 user vẫn nổi bật. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
