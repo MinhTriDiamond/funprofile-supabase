@@ -404,6 +404,42 @@ Deno.serve(async (req) => {
       const sameAddress = (profile.btc_address ?? "").toLowerCase() === address.toLowerCase();
       const nextLevel = sameAddress && currentLevel >= 2 ? 2 : 1;
 
+      // Vòng #30, quyết định của Trí 25/12/2026: mode pending thì ký xong
+      // CHƯA lưu vào hồ sơ. Chỉ ghi phiếu chờ lên chính dòng challenge đã
+      // dùng, ràng buộc người dùng + ví EVM ký + địa chỉ Bitcoin, hết hạn
+      // 30 phút, dùng một lần khi bấm Cập nhật hồ sơ (evm_bind_apply).
+      // Không gửi mode thì giữ hành vi cũ lưu ngay để giao diện production
+      // hiện tại không đổi trong lúc chờ preview nghiệm thu.
+      if (body.mode === "pending") {
+        const pendingExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+        const { error: pendingError } = await admin
+          .from("btc_ownership_challenges")
+          .update({
+            pending_evm_address: signer,
+            pending_verified_at: new Date().toISOString(),
+            pending_expires_at: pendingExpiresAt.toISOString(),
+            pending_consumed_at: null,
+          })
+          .eq("id", (challenge as { id: string }).id)
+          .eq("user_id", user.id);
+        if (pendingError) {
+          console.error("[btc-ownership-verify] pending link store error:", pendingError);
+          return json({ error: "Failed to store pending link" }, 500);
+        }
+        await admin.from("account_activity_logs").insert({
+          user_id: user.id,
+          action: "btc_ownership_evm_pending",
+          details: { address, evm_address: signer, expires_at: pendingExpiresAt.toISOString() },
+          ip_address: ipAddress,
+        });
+        return json({
+          success: true,
+          pending: true,
+          level: nextLevel,
+          expires_at: pendingExpiresAt.toISOString(),
+        });
+      }
+
       const { error: updateError } = await admin.from("profiles")
         .update({ btc_address: address, btc_verification_level: nextLevel })
         .eq("id", user.id);
@@ -420,6 +456,53 @@ Deno.serve(async (req) => {
       });
 
       return json({ success: true, level: nextLevel });
+    }
+
+    if (action === "evm_bind_apply") {
+      const rawAddress: string | undefined = body.address;
+      const nonce: string | undefined = body.nonce;
+      if (!rawAddress || !nonce) {
+        return json({ error: "address, nonce required" }, 400);
+      }
+      if (!(await checkRateLimit(admin, `btc_ownership_verify:${user.id}`, VERIFY_RATE_LIMIT))) {
+        return json({ error: "Too many requests" }, 429);
+      }
+      const address = btcNormalizeAddress(rawAddress);
+      // Áp dụng nguyên tử trong RPC: khóa phiếu chờ và hồ sơ, kiểm tra hết
+      // hạn, dùng một lần, ví ký còn khớp hồ sơ, địa chỉ chưa thuộc hồ sơ
+      // khác, rồi mới ghi profiles.btc_address và mức xác thực. Đổi địa chỉ
+      // không kế thừa mức 2 của địa chỉ cũ.
+      const { data: applied, error: applyError } = await admin.rpc(
+        "apply_pending_btc_link",
+        { p_user_id: user.id, p_nonce: nonce, p_address: address },
+      );
+      if (applyError) {
+        const msg = applyError.message || "";
+        if (msg.includes("pending_expired")) {
+          return json({ error: "Phiếu xác nhận đã hết hạn 30 phút. Hãy kết nối ví và ký lại nhé." }, 410);
+        }
+        if (msg.includes("pending_already_used")) {
+          return json({ error: "Phiếu xác nhận này đã được dùng rồi. Hãy kết nối ví và ký lại nếu muốn đổi địa chỉ nhé." }, 409);
+        }
+        if (msg.includes("btc_address_taken")) {
+          return json({ error: "Địa chỉ Bitcoin này đã gắn với một tài khoản khác nên chưa lưu được vào hồ sơ của bạn." }, 409);
+        }
+        if (msg.includes("pending_signer_mismatch")) {
+          return json({ error: "Ví EVM trên hồ sơ đã thay đổi sau khi ký nên phiếu xác nhận không còn dùng được. Hãy ký lại nhé." }, 401);
+        }
+        if (msg.includes("pending_not_found")) {
+          return json({ error: "Không tìm thấy phiếu xác nhận chờ lưu. Hãy kết nối ví và ký lại nhé." }, 404);
+        }
+        console.error("[btc-ownership-verify] apply_pending_btc_link error:", applyError);
+        return json({ error: "Failed to apply pending link" }, 500);
+      }
+      await admin.from("account_activity_logs").insert({
+        user_id: user.id,
+        action: "btc_ownership_evm_applied",
+        details: { address, level: (applied as { level?: number } | null)?.level ?? 1 },
+        ip_address: ipAddress,
+      });
+      return json({ success: true, applied: true, level: (applied as { level?: number } | null)?.level ?? 1 });
     }
 
     return json({ error: "Unknown action" }, 400);

@@ -115,6 +115,16 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     btcAddress: string;
     walletName: string;
   } | null>(null);
+  // Vòng #30 theo quyết định của Trí 25/12/2026: ký xong CHƯA lưu vào hồ
+  // sơ. Phiếu chờ lưu phía máy chủ dùng một lần, hết hạn 30 phút, ràng
+  // buộc người dùng + ví EVM ký + địa chỉ Bitcoin; chỉ bấm Cập nhật hồ sơ
+  // mới áp dụng. Rời trang hay tải lại mà chưa cập nhật thì hồ sơ giữ địa
+  // chỉ cũ.
+  const [btcPendingLink, setBtcPendingLink] = useState<{
+    address: string;
+    nonce: string;
+    expiresAt: string;
+  } | null>(null);
   const [location, setLocation] = useState('');
   const [workplace, setWorkplace] = useState('');
   const [education, setEducation] = useState('');
@@ -136,6 +146,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setSavedPublicWalletAddress('');
     setBtcAccountChoices(null);
     setEvmWalletSuggestion(null);
+    setBtcPendingLink(null);
     setBtcAddress('');
     setSavedBtcAddress('');
     setBtcVerifiedFor(null);
@@ -242,6 +253,15 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   };
 
   const handleBtcAddressChange = (value: string) => {
+    // Sửa tay khác địa chỉ đang chờ lưu: phiếu chờ không còn áp dụng được,
+    // chặn lưu địa chỉ chưa xác minh và báo rõ. Sửa về đúng địa chỉ đã lưu
+    // thì coi như bỏ phiếu chờ, hồ sơ giữ nguyên địa chỉ cũ.
+    if (btcPendingLink && normalizeAddressForCompare(value) !== normalizeAddressForCompare(btcPendingLink.address)) {
+      setBtcPendingLink(null);
+      if (normalizeAddressForCompare(value) !== btcSavedNorm) {
+        setBtcVerifyError(t('btcPendingManualEdit'));
+      }
+    }
     setBtcAddress(value);
     // Đổi sang địa chỉ khác thì xác thực cũ không còn giá trị.
     if (normalizeAddressForCompare(value) !== btcVerifiedFor) {
@@ -322,16 +342,24 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     );
     const bindPayload = await invokeBtcOwnership({
       action: 'evm_bind',
+      mode: 'pending',
       address,
       nonce: payload.nonce,
       evmSignature,
       evmAddress,
     });
-    if (bindPayload.success !== true) throw new Error('evm_bind failed');
-    // Máy chủ đã lưu địa chỉ ngay khi ký xong, không cần Cập nhật hồ sơ.
-    // Điền ô và mốc đã lưu cùng lúc để biểu mẫu không ghi lại địa chỉ cũ.
+    if (bindPayload.success !== true || bindPayload.pending !== true) {
+      throw new Error('evm_bind failed');
+    }
+    // Ký xong chưa lưu vào hồ sơ: chỉ hiện địa chỉ chờ lưu trong ô, mốc đã
+    // lưu giữ nguyên địa chỉ cũ. Bấm Cập nhật hồ sơ mới gọi evm_bind_apply
+    // để máy chủ áp dụng phiếu chờ một lần duy nhất.
     setBtcAddress(address);
-    setSavedBtcAddress(address);
+    setBtcPendingLink({
+      address,
+      nonce: String(payload.nonce),
+      expiresAt: String(bindPayload.expires_at ?? ''),
+    });
     setBtcVerifiedFor(normalizeAddressForCompare(address));
     setBtcVerifyStep('verified');
     setBtcSignature('');
@@ -557,11 +585,43 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
         relationship_status: relationshipStatus || null,
       };
 
+      // Phiếu chờ lưu vòng #30: bấm Cập nhật mới áp dụng phía máy chủ,
+      // nguyên tử và dùng một lần. Áp dụng xong thì không gửi cột
+      // btc_address trong lần cập nhật biểu mẫu này nữa.
+      let appliedPendingBtc = false;
+      if (btcPendingLink) {
+        if (btcNorm !== normalizeAddressForCompare(btcPendingLink.address)) {
+          toast.error(t('btcPendingManualEdit'));
+          setLoading(false);
+          return;
+        }
+        try {
+          const applyPayload = await invokeBtcOwnership({
+            action: 'evm_bind_apply',
+            address: btcPendingLink.address,
+            nonce: btcPendingLink.nonce,
+          });
+          if (applyPayload.success !== true) throw new Error('evm_bind_apply failed');
+        } catch (applyError) {
+          const msg = applyError instanceof Error && applyError.message
+            && !applyError.message.endsWith('failed')
+            ? applyError.message
+            : t('btcPendingApplyFailed');
+          toast.error(msg);
+          setBtcVerifyError(msg);
+          setLoading(false);
+          return;
+        }
+        appliedPendingBtc = true;
+        setSavedBtcAddress(btcPendingLink.address);
+        setBtcPendingLink(null);
+      }
+
       // Đổi địa chỉ BTC (vòng #18): chỉ gửi lên server khi đã xác minh sở hữu
       // bằng chữ ký BIP-322 trong phiên này; xóa về trống (gỡ ví) thì không cần
       // xác minh; không đổi thì không gửi cột này. Trigger DB chặn mọi trường
       // hợp còn lại nên client chặn sớm ở đây để báo lỗi rõ cho người dùng.
-      if (btcChanged) {
+      if (btcChanged && !appliedPendingBtc) {
         if (btcAddress.trim() === '') {
           updateData.btc_address = null;
         } else if (btcVerifiedFor === btcNorm) {
@@ -841,6 +901,24 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
                         {t('btcEvmSuggestionCancel')}
                       </Button>
                     </div>
+                  </div>
+                )}
+                {btcPendingLink && (
+                  <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 space-y-2">
+                    <p className="text-xs font-medium">{t('btcPendingNotice')}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setBtcPendingLink(null);
+                        setBtcAddress(savedBtcAddress);
+                        resetBtcVerification();
+                      }}
+                      disabled={btcMetaMaskBusy || loading}
+                    >
+                      {t('btcPendingCancel')}
+                    </Button>
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
