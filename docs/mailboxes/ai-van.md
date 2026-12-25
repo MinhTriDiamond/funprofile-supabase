@@ -1,3 +1,9 @@
+## 2026-12-25 sáng — SỬA TIẾP 3: bỏ trang 404 làm hỏng đường trang con
+- PR #309 đã merge (fc0b8de), fun.rich thật đã gọi file định dạng mới index-_0CcGRlH.css, dấu --fun-styles-loaded và đoạn bảo vệ tự cứu có mặt, file /assets/ không tồn tại trả 404 đúng.
+- Tuy vậy kiểm chứng trang thật phát hiện /angelaivan và /auth trả 404: public/404.html làm mất cơ chế trả trang chính cho đường trang con, quy tắc dự phòng trong _redirects không cứu được.
+- Sửa trong cùng phạm vi khôi phục bố cục: xóa public/404.html; file /assets/ không tồn tại vẫn do functions/assets/[[path]].js chặn trả 404, đường trang con trở lại trang chính. Dựng xem thử kiểm tra /angelaivan, /auth trả 200 và file thiếu trả 404 rồi merge đưa lên thật luôn theo ý bé.
+- Nhánh: fix/aivan-funrich-layout-error-3
+
 ## 2026-12-25 sáng — CẬP NHẬT sửa lỗi bố cục 2: thêm trang 404 cho file không tồn tại
 - Bản dựng xem thử 84076165 (commit 70d35c8) đạt: tên file định dạng mới index-_0CcGRlH.css, tải đúng text/css và chứa dấu --fun-styles-loaded; đoạn bảo vệ tự cứu định dạng có trong trang chính.
 - Tuy vậy file /assets/ không tồn tại trên bản dựng vẫn trả trang HTML 200 kèm giữ đệm một năm, vì repo chưa có public/404.html để quy tắc _redirects trả về. Bổ sung public/404.html tối giản trong cùng phạm vi khôi phục bố cục, dựng lại kiểm tra file không tồn tại phải trả 404 trước khi merge.
