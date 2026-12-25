@@ -299,12 +299,18 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setBtcVerifyError(null);
     try {
       const payload = await invokeBtcOwnership({
-        action: 'verify', address, nonce: btcChallengeNonce, signature: btcSignature.trim(),
+        action: 'verify', mode: 'pending', address, nonce: btcChallengeNonce, signature: btcSignature.trim(),
       });
-      if (payload.success !== true) throw new Error('verify failed');
+      if (payload.success !== true || payload.pending !== true) throw new Error('verify failed');
+      // Ký BIP-322 xong cũng chưa lưu: chờ bấm Cập nhật hồ sơ mới áp dụng.
+      setBtcPendingLink({
+        address,
+        nonce: btcChallengeNonce,
+        expiresAt: String(payload.expires_at ?? ''),
+      });
       setBtcVerifiedFor(normalizeAddressForCompare(address));
       setBtcVerifyStep('verified');
-      toast.success(t('btcVerified'));
+      toast.success(t('btcPendingNotice'));
     } catch (e) {
       console.error('[EditProfile] BTC verify failed', e);
       setBtcVerifyError(

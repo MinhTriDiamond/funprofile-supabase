@@ -6,14 +6,16 @@
 -- quyền bảng hiện tại giữ nguyên, chỉ máy chủ service_role ghi phiếu.
 -- Giao diện cũ không gửi mode pending vẫn giữ hành vi lưu ngay, nên
 -- migration này tương thích ngược với production đang chạy.
--- Rollback: drop function apply_pending_btc_link, bỏ 4 cột pending và
+-- Rollback: drop function apply_pending_btc_link, bỏ 6 cột pending và
 -- index; phiếu chờ chưa áp dụng mất hiệu lực, hồ sơ không bị chạm.
 
 alter table public.btc_ownership_challenges
   add column if not exists pending_evm_address text,
   add column if not exists pending_verified_at timestamptz,
   add column if not exists pending_expires_at timestamptz,
-  add column if not exists pending_consumed_at timestamptz;
+  add column if not exists pending_consumed_at timestamptz,
+  add column if not exists pending_level smallint not null default 1,
+  add column if not exists pending_method text;
 
 create index if not exists btc_ownership_challenges_pending_idx
   on public.btc_ownership_challenges (user_id, pending_expires_at)
@@ -77,7 +79,11 @@ begin
     ''
   )));
 
-  if v_profile_evm = '' or v_profile_evm <> lower(v_ch.pending_evm_address) then
+  -- Phiếu ký ví EVM phải còn khớp ví EVM trên hồ sơ. Phiếu ký BIP-322
+  -- bằng chính ví Bitcoin thì bằng chứng nằm ở chữ ký Bitcoin đã xác
+  -- minh, không đối chiếu ví EVM.
+  if coalesce(v_ch.pending_method, 'evm') = 'evm'
+     and (v_profile_evm = '' or v_profile_evm <> lower(v_ch.pending_evm_address)) then
     raise exception 'pending_signer_mismatch';
   end if;
 
@@ -86,15 +92,31 @@ begin
     where id <> p_user_id
       and btc_address is not null
       and lower(btc_address) = lower(v_addr)
+      and (coalesce(v_ch.pending_method, 'evm') = 'evm'
+           or coalesce(btc_verification_level, 0) >= 2)
   ) then
     raise exception 'btc_address_taken';
   end if;
 
-  if lower(coalesce(v_profile.btc_address, '')) = lower(v_addr)
+  if coalesce(v_ch.pending_method, 'evm') = 'bip322' then
+    v_level := 2;
+  elsif lower(coalesce(v_profile.btc_address, '')) = lower(v_addr)
      and coalesce(v_profile.btc_verification_level, 0) >= 2 then
     v_level := 2;
   else
     v_level := 1;
+  end if;
+
+  -- Phiếu BIP-322 áp dụng mới chuyển quyền: gỡ địa chỉ khỏi hồ sơ tầng 1
+  -- khác đang giữ, đúng như luồng verify cũ nhưng dời tới lúc bấm Cập
+  -- nhật. Phiếu EVM đã bị chặn ở trên nếu địa chỉ thuộc hồ sơ khác.
+  if coalesce(v_ch.pending_method, 'evm') = 'bip322' then
+    update public.profiles
+    set btc_address = null, btc_verification_level = 0
+    where id <> p_user_id
+      and btc_address is not null
+      and lower(btc_address) = lower(v_addr)
+      and coalesce(btc_verification_level, 0) < 2;
   end if;
 
   update public.profiles

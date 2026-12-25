@@ -286,6 +286,35 @@ Deno.serve(async (req) => {
         }, 409);
       }
 
+      // Vòng #30: mode pending thì ký BIP-322 xong cũng chưa lưu hồ sơ,
+      // chưa ghi lịch sử sở hữu, chưa chuyển quyền. Chỉ ghi phiếu chờ
+      // mức 2, bấm Cập nhật hồ sơ mới áp dụng qua evm_bind_apply.
+      // pending_evm_address giữ ví EVM hồ sơ lúc ký để ràng buộc phiếu
+      // với đúng hồ sơ, RPC không đối chiếu ví EVM cho phiếu bip322.
+      if (body.mode === "pending") {
+        const { data: prof } = await admin.from("profiles")
+          .select("public_wallet_address, wallet_address")
+          .eq("id", user.id).single();
+        const pendingExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+        const { error: pendingError } = await admin
+          .from("btc_ownership_challenges")
+          .update({
+            pending_evm_address: (prof?.public_wallet_address || prof?.wallet_address || "bip322").toLowerCase(),
+            pending_verified_at: new Date().toISOString(),
+            pending_expires_at: pendingExpiresAt.toISOString(),
+            pending_consumed_at: null,
+            pending_level: 2,
+            pending_method: "bip322",
+          })
+          .eq("id", challenge.id)
+          .eq("user_id", user.id);
+        if (pendingError) {
+          console.error("[btc-ownership-verify] bip322 pending store error:", pendingError);
+          return json({ error: "Failed to store pending link" }, 500);
+        }
+        return json({ success: true, pending: true, level: 2, expires_at: pendingExpiresAt.toISOString() });
+      }
+
       const { data: ownership, error: claimError } = await admin.rpc("claim_btc_ownership", {
         p_address: address,
         p_user_id: user.id,
@@ -419,6 +448,8 @@ Deno.serve(async (req) => {
             pending_verified_at: new Date().toISOString(),
             pending_expires_at: pendingExpiresAt.toISOString(),
             pending_consumed_at: null,
+            pending_level: nextLevel,
+            pending_method: "evm",
           })
           .eq("id", (challenge as { id: string }).id)
           .eq("user_id", user.id);
