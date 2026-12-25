@@ -319,3 +319,8 @@
 
 - **Ảnh Ái Vân gửi:** `image-53602d16.png`. **Nguyên văn:** "phần dưới cùng 2 ô đó ko để nút như vậy nha, để như 3 mục thích bình luận....ạ, và chỉnh sửa cho thật ngắn gọn".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** thời gian/Xem giao dịch ở dưới cùng bỏ dạng nút/viên thuốc, để chữ phẳng như Thích/Bình luận/Chia sẻ, thật ngắn gọn, vẫn rõ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 19:01 — BỔ SUNG: chỗ trao gửi không dạng ô, tự nhiên trên xuống dưới (PR #297)
+
+- **Ảnh Ái Vân gửi:** `image-54e98a10.png`. **Nguyên văn:** "chỗ này vẫn chon nhìn thấy dạng ô chỗ trao gửi, muse chỉnh để nó thật tự nhiên tự trên xuống dưới luôn nhé".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chỗ trao gửi không còn dạng ô/quầng riêng, thật tự nhiên từ trên xuống dưới một hình liền mạch, chữ vẫn rõ nét, hộp quà thấy trọn. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
