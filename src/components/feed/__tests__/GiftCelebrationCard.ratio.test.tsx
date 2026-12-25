@@ -82,6 +82,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).not.toContain('-mt-[3.2cqw]');
   // Blessing words not bold (Ai Van 02:11).
   expect(container.innerHTML).toContain('font-normal leading-[1.32] text-white');
+  expect(container.innerHTML).toContain('linear-gradient(180deg,#ecfdf5_0%,#6ee7b7_34%,#34d399_58%,#a7f3d0_100%)');
+  expect(container.innerHTML).toContain('[color:#ffffff]');
+  expect(container.innerHTML).not.toContain('#059669_62%');
   expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
   expect(container.innerHTML).not.toContain('text-emerald-950');
   expect(container.innerHTML).toContain('bg-clip-text text-transparent');

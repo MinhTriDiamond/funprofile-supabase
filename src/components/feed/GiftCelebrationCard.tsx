@@ -659,11 +659,11 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight [background:linear-gradient(180deg,#a7f3d0_0%,#34d399_38%,#059669_62%,#6ee7b7_100%)] bg-clip-text text-transparent hover:underline">{senderDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight [background:linear-gradient(180deg,#ecfdf5_0%,#6ee7b7_34%,#34d399_58%,#a7f3d0_100%)] bg-clip-text text-transparent [-webkit-text-fill-color:transparent] hover:underline">{senderDisplayName}</div>
               {isExternalGift ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white hover:underline">@{senderUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">@{senderUsername}</div>
               ) : null}
             </button>
           </div>
@@ -675,9 +675,9 @@ const GiftCelebrationCardComponent = ({
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-3 py-0.5 text-center [background:radial-gradient(ellipse_at_center,rgba(3,52,36,0.62)_0%,rgba(3,52,36,0.34)_58%,transparent_82%)]" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight [background:linear-gradient(180deg,#a7f3d0_0%,#34d399_38%,#059669_62%,#6ee7b7_100%)] bg-clip-text text-transparent hover:underline">{recipientDisplayName}</div>
+              <div className="truncate text-[clamp(13px,2.28cqw,28px)] font-black leading-tight [background:linear-gradient(180deg,#ecfdf5_0%,#6ee7b7_34%,#34d399_58%,#a7f3d0_100%)] bg-clip-text text-transparent [-webkit-text-fill-color:transparent] hover:underline">{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
-                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white hover:underline">@{recipientUsername}</div>
+                <div className="truncate text-[clamp(10.5px,1.45cqw,17px)] font-extrabold leading-tight text-white [color:#ffffff] hover:underline">@{recipientUsername}</div>
               )}
             </button>
           </div>
