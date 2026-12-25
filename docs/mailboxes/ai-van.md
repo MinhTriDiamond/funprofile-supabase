@@ -246,3 +246,11 @@
 
 - **Nguyên văn Ái Vân:** "dạ nhớ chỉnh màu tươi và năng lượng nhé".
 - **Áp dụng cùng đợt sửa 2 điểm còn lại trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** màu tươi sáng tràn năng lượng như biên nhận quà, cân bằng không chói gắt, không xỉn mờ; giữ tông kem ngọc trai dịu, dải trao gửi tan mềm không băng/không cắt, cầu vồng rõ nhẹ, chữ Thích xanh ngọc đậm, đồng bay không chạm chữ, Xem thêm/Thu gọn sát chữ cuối, chữ chúc không in đậm, logo đúng thứ tự, dữ liệu thật, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 16:00 — Tăng xanh kim loại sang trọng đậm hơn, nền vàng thành trắng trong suốt (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân:** "tăng màu xanh kim loại sang trọng đậm hơn, nền vàng để trắng trong suốt".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** tăng xanh kim loại sang trọng đậm hơn ở vùng lời chúc/dải trao gửi (xanh ngọc kim loại sâu sang, tươi năng lượng không chói); nền vàng dải sóng quanh logo đổi trắng trong suốt sáng trong hài hoà. Chữ lời chúc chỉnh màu cho đọc rõ trên nền mới, không in đậm; Xem thêm rõ; hàng Thích/Bình luận/Chia sẻ + thời gian/Xem giao dịch rõ.
+- **Giữ mọi chốt:** một hình liền mạch không băng/cắt, cầu vồng rõ nhẹ, đồng bay không chạm chữ, Xem thêm/Thu gọn sát chữ cuối mũi tên ▼/▲ thật, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, avatar thật, không chữ mẫu ma, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
