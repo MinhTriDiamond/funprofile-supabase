@@ -1,3 +1,15 @@
+## 2026-12-26 06:13 — ĐANG LÀM: màu gift + nút trao quà giống màu ô Honor Board
+
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 06:16 ngày 26/12/2026 (Asia/Kuala_Lumpur), nguyên văn xác nhận: "Bé gửi Telegram rồi ạ".
+- Việc: bé đối chiếu 3 ô gift, Honor Board, nút trao quà yêu thương (ảnh image-43b15dd5.png) và nhắn nguyên văn 06:13: "bé muốn tất cả màu giống màu ô honor board ạ"; bổ sung nguyên văn 06:14: "dạ nhưng ô thẻ gift là từ xanh mờ đến đậm, thì muse cũng chỉnh tông màu cũng dạng như vậy luôn nha, cho hài hoa tự nhiên và màu ko đổi ạ".
+- Màu ô Honor Board trang chủ (AppHonorBoard.tsx trên main c1601f5): dải xanh lá đậm #1a7d45 → #166534 → #0d4a2a, viền vàng #D4AF37. Thẻ gift hiện dải #57a85c → #357a41 → #276b36 → #1f6230; nút trao quà cùng dải đó.
+- Phạm vi đúng các tệp sau, không mở rộng: (1) src/components/feed/GiftCelebrationCard.tsx — nền thẻ vẫn xanh mờ ở trên đến xanh đậm ở dưới, chuyển tông sang họ màu Honor Board (#1a7d45 → #166534 → #0d4a2a) hài hoà tự nhiên, không đổi hẳn một màu phẳng. (2) src/components/feed/ChristmasGreetingBanner.tsx — nút "Trao quà yêu thương đến gia đình và bạn bè" cùng tông Honor Board. (3) Test tỉ lệ Gift Card / test Christmas nếu mẫu test cho phép. (4) Hộp thư này.
+- Giữ mọi chốt đã duyệt: hoà quyện một hình không khung/ô, cảnh tràn sát 2 góc, ảnh user to phát sáng chuyển động, tên/@ rõ nét (điện thoại đầy đủ không cắt), hộp quà nhỏ, số tiền vàng sáng đậm, chữ trắng rõ nét, 3 logo đứng yên, đồng nhỏ nhảy theo loại quà, Thích số cạnh, hàng 4 mục phẳng, thời gian ngắn gọn trắng, dữ liệu thật, chỉ giao diện không đổi logic/ví/dữ liệu/bố cục. Không đụng Honor Board PR #299, Like PR #324.
+- Bề mặt kiểm tra: trang chủ Khoảnh Khắc Trao Quà + Honor Board + nút trao quà cạnh nhau, trang cá nhân /angelaivan, máy tính và điện thoại.
+- Nhánh: feat/aivan-gift-honor-color (tách từ main c1601f5).
+- Cổng xem trước: dừng ở bản xem trước Cloudflare, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 00:32 — BỔ SUNG cùng đợt: thời gian ngắn gọn, chữ trắng rõ nét
 
 - Ái Vân nguyên văn 00:32 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỗ câu khoảng 1 giờ trước, ghi ngắn gọn thôi ạ: 1 giờ, chữ màu trắng rõ nét".
