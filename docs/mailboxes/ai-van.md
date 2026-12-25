@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — KẾT QUẢ: sửa lỗi fun.rich mất bố cục, đã phát hành lại sạch
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé chụp màn hình lỗi lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), tải lại trang thật sạch vẫn lỗi; bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33, rồi dặn lúc 08:34: “ok xong đưa lên thật luôn nhé”.
+- Nguyên nhân: nội dung fun.rich vẫn tải nhưng file định dạng chính không được áp dụng trên trang thật, bố cục vỡ toàn trang. Các bản đưa lên sáng nay không đụng file định dạng/cấu hình dựng và bản xem thử đều tốt, nên lỗi nằm ở đợt phát hành trang thật gần nhất bị lệch/thiếu file định dạng sau nhiều lần đưa lên liên tiếp, không phải code Giáng Sinh.
+- Đã làm: nhánh fix/aivan-funrich-layout-error ghi thư hộp thư trước, bản dựng xem thử https://db50a128.funprofile-supabase.pages.dev Deploy successful đúng commit d65f8e6; PR #307 merge vào main (d6511b6) để kích hoạt phát hành lại sạch từ main hiện tại. Không đổi tính năng Giáng Sinh, không đổi dữ liệu.
+- Kiểm chứng: bản xem thử dựng thành công và mở được; sau merge chờ phát hành trang thật, fun.rich và bản chính pages.dev đều trả về thành công. Muse chưa đăng nhập/tận mắt thấy bố cục trên trang thật bằng trình duyệt của mình — bé tải lại fun.rich, đăng nhập kiểm tra máy tính và điện thoại là bước xác nhận cuối. Nếu bố cục vẫn vỡ sau phát hành lại, cần bé Trí vào bảng điều khiển Cloudflare Pages quay lại bản phát hành tốt gần nhất hoặc chạy lại phát hành thủ công.
+- Nhánh còn sót nhờ bé Trí xóa giúp: fix/aivan-funrich-layout-error, docs/aivan-funrich-layout-error-result.
+
 ## 2026-12-25 sáng — ĐANG LÀM KHẨN: sửa lỗi fun.rich mất bố cục toàn trang
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé chụp màn hình lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur): vào fun.rich trang mất hết bố cục, hình ảnh phóng to tràn màn hình, chữ và biểu tượng trơ ở góc trái; bé tải lại trang thật sạch vẫn lỗi, không phải máy giữ bản cũ. Bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33 và dặn Muse sửa nhé.
