@@ -1,3 +1,9 @@
+## 2026-12-26 07:31 — BỔ SUNG cùng đợt: khi sổ xem hết tin nhắn, nửa dưới đậm nhất, nửa trên nhạt hài hoà
+
+- Ái Vân nguyên văn 07:31 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-b9aa19e6.png: "giao diện máy tính màu sắc như vậy là ok rồi, bé muốn khi sổ ra xem hết toàn bộ tin nhắn thì hình ảnh màu sắc hài hoà kiểu như chỉ có nửa dứoi là đậm nhất còn nửa trên nhìn nhạt , đại khái như tấm bé đang gửi, và trên giao diện điện thoại cũng vậy luôn ạ,"
+- Việc: màu máy tính khi chưa sổ giữ nguyên như hiện tại. Khi bấm Xem thêm sổ hết toàn bộ tin nhắn: nền chuyển dần theo chiều cao thẻ, nửa trên nhạt, chỉ nửa dưới đậm nhất (xanh Honor Board đẹp ở đáy), hài hoà tự nhiên như ảnh bé gửi, cả máy tính và điện thoại; chữ trắng/số tiền vàng vẫn rõ nét.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 07:10 — BỔ SUNG cùng đợt: chỉ đoạn chuyển cảnh mờ dần mềm mại, điện thoại không cứng
 
 - Ái Vân nguyên văn 07:10 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-a0d67cfb.png: "ko dc ạ, bé chỉ cần đoạn này mờ dần cho mềm mại để khi nhìn. trên giao diện điện thoại ko bị cuứng ạ".
