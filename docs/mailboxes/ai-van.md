@@ -1,3 +1,11 @@
+
+## 2026-12-26 01:05 — KẾT QUẢ: Gift Card điện thoại + nút xanh + thời gian ngắn gọn ĐÃ LÊN THẬT
+
+- Ái Vân phê duyệt preview 3a0cff01 nguyên văn 01:05 ngày 26/12/2026 (Asia/Kuala_Lumpur): "Đẹp rồi ạ, Muse đưa lên thật nhé".
+- PR #326 đã merge: https://github.com/MinhTriDiamond/funprofile-supabase/pull/326 (merge c1601f5).
+- Kiểm chứng live: fun.rich chuyển bản dựng index-Bq9TuQaq.js, trang chủ và /angelaivan trả 200, bản dựng chứa gift-avatar-glow, nút "Trao quà yêu thương đến gia đình và bạn bè" nền xanh 57a85c. Chưa kiểm tra nhìn thật điện thoại trong lượt này; Ái Vân kiểm tra điện thoại là xác nhận cuối.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-card-mobile-name, docs/aivan-gift-card-mobile-result.
+
 ## 2026-12-26 00:32 — BỔ SUNG cùng đợt: thời gian ngắn gọn, chữ trắng rõ nét
 
 - Ái Vân nguyên văn 00:32 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỗ câu khoảng 1 giờ trước, ghi ngắn gọn thôi ạ: 1 giờ, chữ màu trắng rõ nét".
