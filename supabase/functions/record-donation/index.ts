@@ -3,6 +3,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ensureBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
+import { btcNormalizeAddress } from "../_shared/btcAddress.ts";
+import { hasVerifiedPrimarySenderEvidence } from "../_shared/btcSenderEvidence.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -273,6 +275,7 @@ serve(async (req: Request) => {
       existing: { id: string; status: string; metadata: unknown },
       senderVerified: boolean,
     ): Promise<{ outcome: "claimed" | "already_mine" | "conflict" | "error"; status?: string }> => {
+      if (!senderVerified) return { outcome: "conflict" };
       const existingMeta = existing.metadata && typeof existing.metadata === "object"
         ? existing.metadata as Record<string, unknown>
         : {};
@@ -283,6 +286,7 @@ serve(async (req: Request) => {
           ...existingMeta,
           is_external: false,
           sender_verified: senderVerified,
+          sender_evidence_policy: "v3_primary_all_inputs",
           claimed_at: new Date().toISOString(),
         },
       };
@@ -365,7 +369,7 @@ serve(async (req: Request) => {
       if (existingDonation.sender_id === body.sender_id) {
         // Ghi lại idempotent: đồng thời sửa/bổ sung hiệu ứng quà BTC nếu
         // lần ghi đầu còn thiếu bài đăng, tin nhắn hoặc thông báo.
-        const effects = isBtcRequest
+        const effects = isBtcRequest && existingDonation.metadata?.sender_evidence_policy === "v3_primary_all_inputs"
           ? await ensureBtcGiftEffects(supabase, existingDonation.id)
           : null;
         return new Response(
@@ -453,38 +457,43 @@ serve(async (req: Request) => {
       }
       console.log(`[record-donation][BTC_VERIFY] ok tx=${body.tx_hash} matched=${verification.matchedSats} sats confirmed=${verification.confirmed}`);
 
-      // ── Xác minh người tặng (vòng #23 lớp 1, quy tắc trung gian) ──
-      // Input thuộc hồ sơ FUN khác người khai tặng: chặn chiếm ghi nhận.
-      // Input thuộc chính người tặng: sender_verified = true.
-      // Input không thuộc hồ sơ nào (ví sàn, ví ngoài như Bitget): ghi nhận
-      // trung thực sender_verified = false, không suy đoán danh tính.
-      const vinAddresses = verification.vinAddresses ?? [];
-      let senderVerified = false;
+      // V3 P0: require independent, complete BTC input evidence before named
+      // attribution or claiming an existing external donation. EVM-only links
+      // and unknown/auxiliary inputs are not sufficient in this pilot.
+      const vinAddresses = (verification.vinAddresses ?? []).map(btcNormalizeAddress).filter(Boolean);
+      const { data: primary, error: primaryError } = await supabase
+        .from("profiles").select("btc_address, btc_verification_level")
+        .eq("id", body.sender_id).maybeSingle();
+      if (primaryError) {
+        return new Response(JSON.stringify({ error: "BTC_VERIFICATION_UNAVAILABLE" }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      let conflictingOwner = false;
       if (vinAddresses.length > 0) {
-        const { data: ownerProfiles } = await supabase
-          .from("profiles")
-          .select("id")
-          .in("btc_address", vinAddresses);
-        const { data: ownerAux } = await supabase
-          .from("profile_btc_aux_addresses")
-          .select("user_id")
-          .in("address", vinAddresses)
-          .eq("verified", true);
-        const ownerIds = new Set<string>([
-          ...((ownerProfiles ?? []).map((r: { id: string }) => r.id)),
-          ...((ownerAux ?? []).map((r: { user_id: string }) => r.user_id)),
-        ]);
-        if (ownerIds.size > 0 && !ownerIds.has(body.sender_id)) {
-          console.warn(`[record-donation][BTC_SENDER] mismatch tx=${body.tx_hash} claimant=${body.sender_id} owners=${[...ownerIds].join(",")}`);
-          return new Response(
-            JSON.stringify({
-              error: "BTC_SENDER_MISMATCH",
-              message: "Địa chỉ gửi Bitcoin thuộc hồ sơ FUN khác, không ghi nhận món quà này cho tài khoản của bạn.",
-            }),
-            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
+        const { data: ownerProfiles, error: profileError } = await supabase
+          .from("profiles").select("id").in("btc_address", [...new Set(vinAddresses)]);
+        const { data: ownerAux, error: auxError } = await supabase
+          .from("profile_btc_aux_addresses").select("user_id")
+          .in("address", [...new Set(vinAddresses)]).eq("verified", true);
+        if (profileError || auxError) {
+          return new Response(JSON.stringify({ error: "BTC_VERIFICATION_UNAVAILABLE" }),
+            { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        senderVerified = ownerIds.has(body.sender_id);
+        conflictingOwner = (ownerProfiles ?? []).some((row: { id: string }) => row.id !== body.sender_id)
+          || (ownerAux ?? []).some((row: { user_id: string }) => row.user_id !== body.sender_id);
+      }
+      const senderVerified = hasVerifiedPrimarySenderEvidence({
+        completeInputs: verification.completeInputs === true,
+        inputAddresses: vinAddresses,
+        primaryAddress: primary?.btc_address,
+        verificationLevel: primary?.btc_verification_level,
+        conflictingOwner,
+      });
+      if (!senderVerified) {
+        return new Response(JSON.stringify({
+          error: conflictingOwner ? "BTC_SENDER_MISMATCH" : "BTC_SENDER_EVIDENCE_REQUIRED",
+          message: "Chưa đủ bằng chứng xác minh người gửi Bitcoin. Giao dịch trên blockchain không bị thay đổi.",
+        }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       btcVerification = {
         confirmed: verification.confirmed ?? false,
@@ -586,6 +595,7 @@ serve(async (req: Request) => {
         block_height: btcVerification?.blockHeight ?? null,
         metadata: btcVerification ? {
           sender_verified: btcVerification.senderVerified,
+          sender_evidence_policy: "v3_primary_all_inputs",
           required_confirmations: requiredConfirmations,
           detected_at: new Date().toISOString(),
           source: "record-donation",

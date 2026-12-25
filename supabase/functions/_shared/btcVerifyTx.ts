@@ -41,6 +41,8 @@ export interface BtcVerifyResult {
   confirmed?: boolean;
   /** Địa chỉ input của giao dịch (người gửi thật trên chuỗi). */
   vinAddresses?: string[];
+  /** Every input has a provider-resolved prevout address. */
+  completeInputs?: boolean;
   /** Địa chỉ người nhận khớp đầu tiên. */
   recipientAddress?: string;
   blockHeight?: number;
@@ -108,6 +110,7 @@ export async function verifyBtcDonationTx(opts: {
     txid,
     confirmed: tx.status?.confirmed ?? false,
     vinAddresses,
+    completeInputs: (tx.vin?.length ?? 0) > 0 && (tx.vin ?? []).every((vin) => !!btcNormalizeAddress(vin?.prevout?.scriptpubkey_address)),
     recipientAddress,
     blockHeight: tx.status?.block_height,
     blockTime: tx.status?.block_time,
