@@ -167,7 +167,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
     expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
   expect(container.innerHTML).not.toContain('-mt-[clamp(2px,0.45cqw,6px)]');
-  expect(container.innerHTML).toContain('#226030_36cqw,#226030_100%');
+  expect(container.innerHTML).toContain('#276b36_20cqw,#1f6230_24cqw,#1f6230_100%');
   // Preview 8d8abec6: deep metallic emerald anchored to the foot
   // itself, so collapsed/short cards keep the same deep tone as
   // expanded ones; no height-scaled pale glows, no clipped wash
@@ -184,7 +184,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 19:57: waterfall streams pour down, green deepens
   // gradually, fresh energetic old-background colour.
   expect(container.innerHTML).toContain('repeating-linear-gradient(90deg');
-  expect(container.innerHTML).toContain('#57a85c_19cqw,#3c8a47_23cqw,#2f7a3e_27cqw');
+  expect(container.innerHTML).toContain('#57a85c_13cqw,#357a41_16.5cqw,#276b36_20cqw');
+  expect(container.innerHTML).not.toContain('#8fce7e_15cqw');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
@@ -269,7 +270,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // green sampled ~#477a46/#669671) + dong bitcoin camly coin nhay
   // nhu cu: glowing coins scattered around the card, jumping via
   // gift-coin-float, Bitcoin always present.
-  expect(container.innerHTML).toContain('#3c8a47_23cqw');
+  expect(container.innerHTML).toContain('#357a41_16.5cqw');
+  expect(container.innerHTML).toContain('clamp(38px,5.2cqw,68px)');
+  expect(container.innerHTML).toContain('clamp(30px,4cqw,52px)');
   expect(container.innerHTML).toContain('gift-coin-float');
   expect(container.innerHTML).toContain('translateY(-13px)');
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');

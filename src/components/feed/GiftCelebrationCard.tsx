@@ -417,7 +417,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_7cqw,#bfe6c4_11cqw,#8fce7e_15cqw,#57a85c_19cqw,#3c8a47_23cqw,#2f7a3e_27cqw,#276b36_31cqw,#226030_36cqw,#226030_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_9cqw,#57a85c_13cqw,#357a41_16.5cqw,#276b36_20cqw,#1f6230_24cqw,#1f6230_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -448,19 +448,20 @@ const GiftCelebrationCardComponent = ({
           gradient now steps through mint and teal over a long
           run into a softer metallic emerald, so the whole card
           is one harmonious picture. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52cqw_30cqw_at_6%_20cqw,rgba(205,245,190,0.20)_0%,transparent_72%),radial-gradient(ellipse_52cqw_30cqw_at_94%_20cqw,rgba(205,245,190,0.20)_0%,transparent_72%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52cqw_30cqw_at_6%_20cqw,rgba(205,245,190,0.07)_0%,transparent_72%),radial-gradient(ellipse_52cqw_30cqw_at_94%_20cqw,rgba(205,245,190,0.07)_0%,transparent_72%)]" />
+      {/* Preview 47454556: trao gui/blessing still pale mint, white/gold words washed, expanded not one tone, Bitcoin small. Root gradient now reaches deep fresh old-background green (#276b36 at 20cqw, #1f6230 from 24cqw) right at the trao gui line and holds that one tone to the foot collapsed or expanded; mint side glows, waterfall light and sheen are gentler so words stay sharp; Bitcoin coins are larger and glow stronger, biggest on a BTC gift. */}
       {/* Ai Van 19:57: "van co net gach tren dau, chinh de hinh tu
           nhien nhu thac do xuong, dan dan dam dan, mau tuoi nang
           luong nhu nen cu" - soft vertical waterfall streams pour
           from the castle scene down through the trao gui line into
           the blessing, fading out as the fresh old green deepens
           gradually; no horizontal line anywhere. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-45 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-25 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
       <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(6px,0.9cqw,12px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950 [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.38)_55%,transparent_80%)] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]">
         <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
         <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
       </span>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.13)_38%,rgba(255,232,160,0.09)_47%,rgba(120,230,140,0.10)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_14cqw,black_24cqw,transparent_40cqw)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.07)_38%,rgba(255,232,160,0.05)_47%,rgba(120,230,140,0.06)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_14cqw,black_24cqw,transparent_40cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -536,7 +537,7 @@ const GiftCelebrationCardComponent = ({
       <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(9deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[0.8%] top-[14%] h-[clamp(16px,2.2cqw,30px)] w-[clamp(16px,2.2cqw,30px)] rounded-full object-cover opacity-90 shadow-[0_0_16px_rgba(255,205,60,0.85)]" style={{ animation: 'gift-coin-float 4.6s ease-in-out infinite' }} />
-        <span className="gift-floating-coin absolute right-[1%] top-[3.5%] flex h-[clamp(20px,2.7cqw,36px)] w-[clamp(20px,2.7cqw,36px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(12px,1.7cqw,22px)] font-black leading-none text-white opacity-100 shadow-[0_0_20px_rgba(255,190,40,0.95)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
+        <span className="gift-floating-coin absolute right-[1%] top-[3.5%] flex h-[clamp(30px,4cqw,52px)] w-[clamp(30px,4cqw,52px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(17px,2.4cqw,32px)] font-black leading-none text-white opacity-100 shadow-[0_0_26px_rgba(255,190,40,1)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.4s ease-in-out 0.7s infinite' }}>₿</span>
         <span className="gift-floating-coin absolute -left-[8px] top-[24%] flex h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5s ease-in-out 1.3s infinite' }}>₿</span>
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute right-[4.5%] top-[10%] h-[clamp(13px,1.7cqw,23px)] w-[clamp(13px,1.7cqw,23px)] rounded-full object-cover opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 4.2s ease-in-out 0.4s infinite' }} />
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute left-[46%] top-[1%] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 5.8s ease-in-out 1s infinite' }} />
@@ -553,7 +554,7 @@ const GiftCelebrationCardComponent = ({
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute -left-[10px] top-[58%] h-[clamp(13px,1.7cqw,22px)] w-[clamp(13px,1.7cqw,22px)] rounded-full object-cover opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 4.8s ease-in-out 1.5s infinite' }} />
         <span className="gift-floating-coin absolute -right-[14px] top-[68%] flex h-[clamp(13px,1.7cqw,22px)] w-[clamp(13px,1.7cqw,22px)] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] text-[clamp(8px,1.1cqw,14px)] font-black leading-none text-white opacity-90 shadow-[0_0_13px_rgba(255,205,60,0.75)] ring-1 ring-amber-200" style={{ animation: 'gift-coin-float 5.6s ease-in-out 0.2s infinite' }}>₿</span>
         <img src={camlyCoinImg} alt="" draggable={false} className="gift-floating-coin absolute bottom-[2%] -left-[9px] h-[clamp(12px,1.5cqw,20px)] w-[clamp(12px,1.5cqw,20px)] rounded-full object-cover opacity-85 shadow-[0_0_13px_rgba(255,205,60,0.75)]" style={{ animation: 'gift-coin-float 4.1s ease-in-out 1.1s infinite' }} />
-        <span className={`gift-floating-coin absolute bottom-[15%] -right-[8px] flex items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] font-black leading-none text-white ring-1 ring-amber-200 ${isBtcGift ? 'h-[clamp(26px,3.6cqw,48px)] w-[clamp(26px,3.6cqw,48px)] text-[clamp(15px,2.2cqw,28px)] opacity-100 shadow-[0_0_26px_rgba(255,190,40,1)]' : 'h-[clamp(17px,2.2cqw,28px)] w-[clamp(17px,2.2cqw,28px)] text-[clamp(10px,1.4cqw,17px)] opacity-95 shadow-[0_0_18px_rgba(255,205,60,0.9)]'}`} style={{ animation: 'gift-coin-float 4.9s ease-in-out 0.6s infinite' }}>₿</span>
+        <span className={`gift-floating-coin absolute bottom-[17%] -right-[10px] flex items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd97a_0%,#f7931a_62%,#c46a08_100%)] font-black leading-none text-white ring-1 ring-amber-200 ${isBtcGift ? 'h-[clamp(38px,5.2cqw,68px)] w-[clamp(38px,5.2cqw,68px)] text-[clamp(21px,3.1cqw,40px)] opacity-100 shadow-[0_0_34px_rgba(255,190,40,1)]' : 'h-[clamp(22px,3cqw,38px)] w-[clamp(22px,3cqw,38px)] text-[clamp(13px,1.9cqw,24px)] opacity-100 shadow-[0_0_22px_rgba(255,205,60,0.95)]'}`} style={{ animation: 'gift-coin-float 4.9s ease-in-out 0.6s infinite' }}>₿</span>
       </div>
       {/* Top zone: kingdom scene, avatars, emerald banner.
           The clean plate is 1400x350 (4:1), so it always renders at its
