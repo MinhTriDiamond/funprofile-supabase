@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — KẾT QUẢ: sửa nút trao quà bị che chữ, đã lên fun.rich thật
+- Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur) nút bị cắt “bạn b” mép phải, biểu tượng 🎁 che mép trái; bé xác nhận đã gửi Telegram sửa nút và dặn “làm thẳng trên đó luôn nhé”.
+- Nguyên nhân: nút khóa chữ một dòng (whitespace-nowrap) + overflow-hidden + w-fit max-w-full, chữ dài hơn cột hẹp nên bị cắt cả hai mép.
+- Đã làm: nút w-full max-w-[340px] min-h-[56px], bỏ khóa một dòng, chữ text-balance xuống dòng cân đối trong nút, biểu tượng shrink-0, chỗ giữ trống h-[56px] w-full max-w-[340px]; cập nhật test. Giữ nút viên thuốc sang trọng nhảy nhẹ, ảnh/hiệu ứng/danh sách bạn bè/Father Universe/Camly Duong ghim đầu giữ nguyên.
+- Đo mô phỏng chữ đậm: cột máy tính 280/300/320px nút 280/300/320px chữ 2 dòng vừa trong nút; điện thoại 360px nút 336px, 390px nút 340px, máy tính bảng nút 340px, đều 2 dòng không cắt, vùng chạm cao tối thiểu 56px.
+- Kiểm chứng: bản dựng xem thử https://d7c8c0dc.funprofile-supabase.pages.dev Deploy successful đúng commit 0e86ef5, mở được; PR #312 merge vào main (d4c40e7); fun.rich trả về thành công và bản chính pages.dev mở được sau merge. Muse chưa đăng nhập tận mắt thấy nút trên trang thật — bé tải lại đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+- Nhánh còn sót nhờ bé Trí xóa giúp: fix/aivan-christmas-button-text-fit, docs/aivan-christmas-button-text-fit-result.
+
 ## 2026-12-25 sáng — ĐANG LÀM: sửa nút trao quà Giáng Sinh bị che chữ
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur): nút viên thuốc dưới hình Giáng Sinh ghi “Trao quà yêu thương đến gia đình và bạn b” rồi bị cắt mép phải, biểu tượng 🎁 bị che mép trái; bé nói: “bị che chữ muse oi, chỉnh lại để mở trên tất cả thiết bị đều ko bị mất chữ nhé”, xác nhận đã gửi tin Telegram sửa nút, rồi dặn: “làm thẳng trên đó luôn nhé” (sửa thẳng, kiểm tra dựng và đo các khổ màn hình đạt rồi merge đưa lên fun.rich thật luôn, bỏ qua cổng xem thử cho lần này).
