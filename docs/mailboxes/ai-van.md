@@ -1,3 +1,10 @@
+## 2026-12-26 07:53 — BỔ SUNG cùng đợt: tên user điện thoại rõ nét, máy tính giữ nguyên
+
+- Ái Vân nguyên văn 07:53 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-83356830.png (bản xem trước c1d453c2 trên điện thoại): "giao diện máy tính ok rồi, còn điện thoại thì mở ra hơi mờ ạ, ko nhìn rõ tên user, muse chỉnh lại chút nữa nhé".
+- Chẩn đoán từ ảnh bé: trên điện thoại tên trắng/@ xanh bạc hà nhạt nằm trên nền xanh nhạt nửa trên nên mờ, khó đọc; máy tính đã ok.
+- Việc: chỉ khổ điện thoại/thẻ hẹp, tên và @username đậm rõ nét, hiện đầy đủ không cắt, không nền ô; máy tính giữ nguyên mọi màu/kích thước.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 07:38 — BỔ SUNG cùng đợt: giao diện điện thoại vẫn chưa đẹp, nửa trên nhạt nửa dưới đậm nhất
 
 - Ái Vân nguyên văn 07:38 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-3e74a3e5.png (bản xem trước 12f4d8f4 trên điện thoại): "giao diện điện thoại vẫn chưa đẹp ạ".
