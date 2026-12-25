@@ -324,3 +324,8 @@
 
 - **Ảnh Ái Vân gửi:** `image-54e98a10.png`. **Nguyên văn:** "chỗ này vẫn chon nhìn thấy dạng ô chỗ trao gửi, muse chỉnh để nó thật tự nhiên tự trên xuống dưới luôn nhé".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** chỗ trao gửi không còn dạng ô/quầng riêng, thật tự nhiên từ trên xuống dưới một hình liền mạch, chữ vẫn rõ nét, hộp quà thấy trọn. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 19:03 — BỔ SUNG: thời gian góc trái trên, hàng dưới 4 mục (PR #297)
+
+- **Nguyên văn Ái Vân:** "à muse ơi , chỗ hiển thị số phút đưa lên trên góc trái màn hình nha, còn xem giao dịch cho hiển thị bên cạnh chỗ chia sẻ, tức là daongf đó có 4 mục thích bình luận chia sẻ xem giao dịch".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** số phút/thời gian đưa lên góc trái trên thẻ; hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch ngắn gọn. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
