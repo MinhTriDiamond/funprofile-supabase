@@ -1,3 +1,7 @@
+## 2026-12-25 sáng — CẬP NHẬT sửa lỗi bố cục 2: thêm trang 404 cho file không tồn tại
+- Bản dựng xem thử 84076165 (commit 70d35c8) đạt: tên file định dạng mới index-_0CcGRlH.css, tải đúng text/css và chứa dấu --fun-styles-loaded; đoạn bảo vệ tự cứu định dạng có trong trang chính.
+- Tuy vậy file /assets/ không tồn tại trên bản dựng vẫn trả trang HTML 200 kèm giữ đệm một năm, vì repo chưa có public/404.html để quy tắc _redirects trả về. Bổ sung public/404.html tối giản trong cùng phạm vi khôi phục bố cục, dựng lại kiểm tra file không tồn tại phải trả 404 trước khi merge.
+
 ## 2026-12-25 sáng — ĐANG LÀM KHẨN 2: fun.rich vẫn mất bố cục sau phát hành lại, sửa gốc rễ bộ nhớ đệm định dạng
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé tải lại fun.rich sau PR #307 phát hành lại sạch và nói lúc 08:53 ngày 25/12/2026 (Asia/Kuala_Lumpur), nguyên văn: “Vẫn vỡ ạ, Muse sửa tiếp nhé”. Trước đó bé đã cho đưa lên thật luôn. Màn hình của bé là sự thật: trang thật vẫn vỡ trên máy bé.
