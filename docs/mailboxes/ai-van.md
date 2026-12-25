@@ -1,3 +1,13 @@
+## 2026-12-25 tối — ĐANG LÀM: nút Thích hiện số người thả tim/like bên cạnh như mẫu
+
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 20:53 ngày 25/12/2026 (Asia/Kuala_Lumpur), bé nhắn "rồi ạ".
+- Yêu cầu nguyên văn 20:52 kèm ảnh mẫu image-b1d5efe6.png: "muse chỉnh luôn giupe bé trong fun profile, chỗ nút thích, khi có thả tim thả like thì hiển thị như hình bé gửi nha, ví dụ 3 gnuwowif thì ghi số 3 bên cạnh đó". Ảnh mẫu: biểu tượng ngón tay cái, bên cạnh ghi số 3.
+- Khảo sát bề mặt trên main 893cf98: nút Thích dùng chung một thành phần ReactionButton (src/components/feed/ReactionButton.tsx), đã nhận sẵn số thật likeCount nhưng chưa hiện số trên nút; số hiện chỉ nằm ở hàng tóm tắt phía trên (ReactionSummary). ReactionButton được dùng ở PostFooter (bài viết trang chủ, trang cá nhân, trang bài viết, bài chia sẻ qua FacebookPostCard) và GiftCelebrationCard (thẻ quà). Nút thích ở bình luận (CommentReactionButton) đã hiện số sẵn, không đụng.
+- Phạm vi đúng các tệp sau, không mở rộng: (1) src/components/feed/ReactionButton.tsx — khi likeCount > 0 hiện số người thả tim/like ngay bên cạnh chữ Thích (3 người ghi 3), dữ liệu thật likeCount, số 0 thì không hiện; chỉ giao diện, không đổi logic thả/bỏ cảm xúc. (2) Test khẳng định hiện số khi có người thả và không hiện khi 0, nếu mẫu test cho phép. Không đụng database, logic, Gift Card/Honor Board, hàng tóm tắt phía trên.
+- Nhánh: feat/aivan-like-reaction-count (tách từ main 893cf98).
+- Cổng xem trước: bé kiểm tra bản xem trước rồi mới quyết định gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-25 chiều — KẾT QUẢ: sửa tiếp nút máy ảnh (bảng chọn iOS hiện nhưng chọn Thư viện/Chụp ảnh không mở), đã gộp lên fun.rich thật
 
 - Triệu chứng đúng bé Ái Vân báo thêm (iPhone 15, app và Chrome): bấm nút máy ảnh CÓ hiện bảng chọn của iOS, nhưng chọn "Thư viện ảnh" hay "Chụp ảnh" đều không mở tiếp — cú bấm đã tới nhãn/ô chọn tệp, lỗi nằm sau khi chọn trong bảng, không phải vòng liên kết che tâm nút (tính tọa độ: ô vòng gần nhất cách mép nhãn 3–6px). Điểm mong manh: nhãn gắn gián tiếp htmlFor + id useId ký tự đặc biệt tới ô chọn tệp 1px nằm ngoài nhãn, trong khung avatar thu nhỏ scale 0.64 — các ô tải ảnh khác trong repo (đăng bài, bình luận) đều là ô ẩn gọi bằng mã và không nằm trong khung thu nhỏ/vòng liên kết như ảnh đại diện.
