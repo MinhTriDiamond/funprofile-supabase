@@ -10,7 +10,6 @@ import { CommentSection } from './CommentSection';
 import { PostCommentSpotlight } from './PostCommentSpotlight';
 import { RetainedPostContent } from './RetainedPostContent';
 import { ReactionButton } from './ReactionButton';
-import { ReactionSummary } from './ReactionSummary';
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { getExplorerTxUrl, getExplorerAddressUrl, BTC_MAINNET } from '@/lib/chainTokenMapping';
 import { getGiftTokenLabel } from '@/lib/giftTokenLabel';
@@ -166,7 +165,7 @@ const GiftCelebrationCardComponent = ({
   const [commentCount, setCommentCount] = useState(initialStats?.commentCount || 0);
   const [likeCount, setLikeCount] = useState(initialStats?.reactions?.length || 0);
   const [currentReaction, setCurrentReaction] = useState<string | null>(null);
-  const [reactionCounts, setReactionCounts] = useState<{ type: string; count: number }[]>([]);
+  const [, setReactionCounts] = useState<{ type: string; count: number }[]>([]);
   const [shareCount, setShareCount] = useState(initialStats?.shareCount || 0);
   // Use pre-fetched profiles from hook (no loading state / flash of "User")
   const [recipientProfile, setRecipientProfile] = useState(post.recipientProfile || null);
@@ -891,27 +890,7 @@ const GiftCelebrationCardComponent = ({
             </span>
           </div>
 
-          {/* Reaction row directly above the action buttons, as in the
-              image Ái Vân sent 14:14: overlapping real reaction icons +
-              total on the left, real comment count on the right. It
-              owns a full 36px row that never shrinks under the Thích
-              button, icons enlarged to 24px circles, counts at a
-              readable 15/14px, white text with a soft shadow and only
-              a faint local wash behind the counts themselves — no
-              full-width frosted bar cutting across the lotus cluster
-              or covering the logos above (Ái Vân, hình 1 14:53).
-              ReactionSummary renders nothing when every count is 0,
-              so an empty card keeps no spare row */}
-          <div className="relative z-10 mt-[clamp(5px,1cqw,12px)] mx-[clamp(28px,9cqw,150px)] shrink-0 empty:hidden [text-shadow:0_1px_3px_rgba(2,44,26,0.85)] [&>div]:min-h-[18px] [&>div]:py-0 [&_.text-muted-foreground]:text-white [&_.border-card]:border-transparent [&_.bg-card]:bg-white [&_.ring-card]:ring-amber-300/70 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:px-1 [&_button]:py-1 [&_button]:text-[14px] [&_button]:font-semibold [&_button]:text-white [&_.reaction-count-bump]:text-[15px] [&_.reaction-count-bump]:font-bold [&_button_span.rounded-full]:h-5 [&_button_span.rounded-full]:w-5 [&_[role=img]]:scale-110">
-            <ReactionSummary
-              postId={post.id}
-              reactions={reactionCounts}
-              totalCount={likeCount}
-              commentCount={commentCount}
-              shareCount={shareCount}
-              onCommentClick={openComments}
-            />
-          </div>
+          {/* Ai Van 20:52+20:59: so nguoi tha tim/like nam ngay canh chu Thich mot hang (3 ghi 3), bo hang so rieng phia tren Thich; so binh luan/chia se canh nut tuong ung. */}
 
           {/* Flat action row, no buttons at all (Ai Van 22:36, image
               image-1f8ba692.png): Thich / Binh luan / Chia se are
@@ -950,6 +929,7 @@ const GiftCelebrationCardComponent = ({
             >
               <MessageCircle className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
               <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none">{t('comment')}</span>
+              {commentCount > 0 && <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none tabular-nums">{commentCount}</span>}
             </button>
             <button
               className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-2 text-white transition-colors hover:bg-white/20"
@@ -959,6 +939,7 @@ const GiftCelebrationCardComponent = ({
             >
               <Share2 className="h-[clamp(16px,1.7cqw,20px)] w-[clamp(16px,1.7cqw,20px)]" aria-hidden />
               <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none">{t('share')}</span>
+              {shareCount > 0 && <span className="whitespace-nowrap text-[clamp(12px,1.35cqw,16px)] font-bold leading-none tabular-nums">{shareCount}</span>}
             </button>
             {post.tx_hash ? (
               <a href={scanUrl} target="_blank" rel="noopener noreferrer" className="flex h-[clamp(36px,3.2cqw,44px)] items-center justify-center gap-1.5 rounded-md bg-transparent px-1 text-white transition-colors hover:bg-white/20">
