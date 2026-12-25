@@ -38,9 +38,14 @@ interface Profile {
 
 interface FacebookLeftSidebarProps {
   onItemClick?: () => void;
+  /**
+   * Chỉ bật ở trang chủ máy tính: chỗ nằm yên của hình Giáng Sinh
+   * ngay dưới vòng FUN Ecosystem. Ngăn kéo menu không bật để không hiện trùng.
+   */
+  christmasGreetingSlot?: boolean;
 }
 
-export const LeftSidebar = ({ onItemClick }: FacebookLeftSidebarProps) => {
+export const LeftSidebar = ({ onItemClick, christmasGreetingSlot = false }: FacebookLeftSidebarProps) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { userId, isAuthenticated } = useCurrentUser();
@@ -116,6 +121,8 @@ export const LeftSidebar = ({ onItemClick }: FacebookLeftSidebarProps) => {
           </h3>
         </div>
         <EcosystemWheel onItemClick={onItemClick} />
+
+        {christmasGreetingSlot && <div id="christmas-greeting-slot" />}
 
         <div className="mt-3 pt-3 border-t border-yellow-400/30 space-y-1">
           <EcosystemBelowItems onItemClick={onItemClick} />

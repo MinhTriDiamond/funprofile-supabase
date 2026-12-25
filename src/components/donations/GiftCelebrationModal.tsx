@@ -12,6 +12,7 @@ import { playCelebrationMusic } from '@/lib/celebrationSounds';
 import funEcosystemLogoAsset from '@/assets/tokens/fun-ecosystem-logo.gif.asset.json';
 const funEcosystemLogo = funEcosystemLogoAsset.url;
 import { RichTextOverlay } from './RichTextOverlay';
+import { giftAmountFontSize } from './giftAmountFontSize';
 import { format } from 'date-fns';
 import { useDateLocale } from '@/hooks/useDateLocale';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -269,8 +270,8 @@ export const GiftCelebrationModal = ({
                   </span>
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
-                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
-                  <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.senderUsername}</div>
+                  <div className="text-[15px] font-extrabold leading-tight break-words" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
+                  <div className="text-xs font-medium leading-tight [overflow-wrap:anywhere]" style={{ color: '#047857' }}>@{data.senderUsername}</div>
                 </div>
               </div>
 
@@ -295,25 +296,26 @@ export const GiftCelebrationModal = ({
                   </span>
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
-                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
-                  <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
+                  <div className="text-[15px] font-extrabold leading-tight break-words" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
+                  <div className="text-xs font-medium leading-tight [overflow-wrap:anywhere]" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
                 </div>
               </div>
             </div>
 
             {/* Amount — emerald metallic numerals like the new receipt */}
-            <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-wrap">
+            <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-nowrap">
               {data.tokenSymbol?.toUpperCase().includes('CAMLY') ? (
-                <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
+                <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 sm:w-[44px] sm:h-[44px] object-contain shrink-0" />
               ) : (
-                <span className="text-3xl">💰</span>
+                <span className="text-2xl sm:text-3xl shrink-0">💰</span>
               )}
               <span
-                className="text-[38px] font-black leading-none tracking-tight break-all"
+                className="font-black leading-none tracking-tight whitespace-nowrap"
                 style={{
                   fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
                   fontVariantNumeric: 'lining-nums tabular-nums',
                   letterSpacing: '0.01em',
+                  fontSize: giftAmountFontSize(`${Number(data.amount).toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 8 })} ${data.tokenSymbol}`, 38),
                   background: 'linear-gradient(180deg,#0d8a57 0%,#065f46 52%,#0a7a4b 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',

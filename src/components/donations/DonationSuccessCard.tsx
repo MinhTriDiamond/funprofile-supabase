@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import camlyLogo from '@/assets/tokens/camly-coin-rainbow.png';
 import { RichTextOverlay } from './RichTextOverlay';
+import { giftAmountFontSize } from './giftAmountFontSize';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
 import { playCelebrationMusic } from '@/lib/celebrationSounds';
@@ -166,7 +167,7 @@ export const DonationSuccessCard = ({
   // Dynamic font size for amount - scale down for long numbers
   const formattedAmount = Number(data.amount).toLocaleString(numLocale, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   const amountText = `${formattedAmount} ${data.tokenSymbol}`;
-  const amountFontSize = amountText.length > 20 ? 'text-2xl' : amountText.length > 14 ? 'text-3xl' : 'text-[38px]';
+  const amountFontSize = giftAmountFontSize(amountText, 38);
   const baseTokenSymbol = getGiftTokenBaseSymbol(data.tokenSymbol);
   const txUrl = data.chainId != null ? getExplorerTxUrl(data.txHash, data.chainId) : getBscScanTxUrl(data.txHash, data.tokenSymbol);
   const networkLabel = data.chainId != null
@@ -236,9 +237,9 @@ export const DonationSuccessCard = ({
                   </span>
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
-                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
+                  <div className="text-[15px] font-extrabold leading-tight break-words" style={{ color: '#065f46' }}>{data.senderDisplayName || data.senderUsername}</div>
                   {data.senderUsername && (
-                    <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.senderUsername}</div>
+                    <div className="text-xs font-medium leading-tight [overflow-wrap:anywhere]" style={{ color: '#047857' }}>@{data.senderUsername}</div>
                   )}
                 </div>
               </div>
@@ -264,9 +265,9 @@ export const DonationSuccessCard = ({
                   </span>
                 </span>
                 <div className="text-center w-full min-w-0 mt-1">
-                  <div className="text-[15px] font-extrabold leading-tight truncate" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
+                  <div className="text-[15px] font-extrabold leading-tight break-words" style={{ color: '#065f46' }}>{data.recipientDisplayName || data.recipientUsername}</div>
                   {data.recipientUsername && (
-                    <div className="text-xs font-medium truncate" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
+                    <div className="text-xs font-medium leading-tight [overflow-wrap:anywhere]" style={{ color: '#047857' }}>@{data.recipientUsername}</div>
                   )}
                 </div>
               </div>
@@ -274,18 +275,19 @@ export const DonationSuccessCard = ({
 
             {/* Amount */}
             <div className="mx-3 mt-3 text-center py-3">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
+              <div className="flex items-center justify-center gap-2 flex-nowrap">
                 {baseTokenSymbol === 'CAMLY' ? (
-                  <img src={camlyLogo} alt="CAMLY" className="w-[44px] h-[44px] object-contain shrink-0" />
+                  <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 sm:w-[44px] sm:h-[44px] object-contain shrink-0" />
                 ) : (
-                  <span className="text-3xl">💰</span>
+                  <span className="text-2xl sm:text-3xl shrink-0">💰</span>
                 )}
                 <span
-                  className={`${amountFontSize} font-black leading-none tracking-tight break-all`}
+                  className="font-black leading-none tracking-tight whitespace-nowrap"
                   style={{
                     fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
                     fontVariantNumeric: 'lining-nums tabular-nums',
                     letterSpacing: '0.01em',
+                    fontSize: amountFontSize,
                     background: 'linear-gradient(180deg,#0d8a57 0%,#065f46 52%,#0a7a4b 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',

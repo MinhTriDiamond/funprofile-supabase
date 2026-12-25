@@ -1,3 +1,202 @@
+## 2026-12-25 sáng — KẾT QUẢ: hình Giáng Sinh giữ 3,5 giây rồi mới trượt xuống, đã lên fun.rich thật
+- Bé dặn lúc 11:01 ngày 25/12/2026 (Asia/Kuala_Lumpur) hình mở ra cỡ 3–4 giây rồi mới chuyển xuống dưới, xác nhận đã gửi Telegram, dặn làm nhanh và đưa lên trang luôn.
+- Đã làm: PR #314 chỉ chỉnh CHRISTMAS_INTRO_HOLD_MS 2700 → 3500 và thêm test nhịp giữ 3,5 giây; giữ nguyên ảnh, nút trao quà hiện đủ chữ, danh sách bạn bè, Father Universe/Camly Duong ghim đầu.
+- Kiểm chứng: bản dựng xem thử https://c646958d.funprofile-supabase.pages.dev Deploy successful đúng commit cc3aac2; PR #314 đã merge, main có CHRISTMAS_INTRO_HOLD_MS = 3500, fun.rich trả về thành công. Muse chưa đăng nhập tận mắt thấy nhịp trên trang thật, bé đăng nhập kiểm tra máy tính/điện thoại là bước cuối.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-christmas-hold-3-4s, docs/aivan-christmas-hold-result.
+
+## 2026-12-25 sáng — chỉnh nhịp hình Giáng Sinh giữ 3–4 giây rồi mới trượt xuống
+- Bé dặn lúc 11:01 ngày 25/12/2026 (Asia/Kuala_Lumpur): “hình mở ra cỡ 3 4 giây gì đó rồi mới chuyển xuống dưới nha muse”, xác nhận đã gửi Telegram, rồi dặn “muse làm nhanh nhé” và “đưa lên tran luôn” (đưa lên trang luôn, bỏ qua cổng xem thử lần này).
+- Việc làm: nhánh feat/aivan-christmas-hold-3-4s từ main mới nhất; chỉ chỉnh thời gian giữ hình giữa màn hình từ khoảng 2,7 giây lên khoảng 3,5 giây (CHRISTMAS_INTRO_HOLD_MS 2700 → 3500), rồi mới thu nhỏ trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại máy tính bảng đầu trang chủ.
+- Giữ nguyên: ảnh mới, nút viên thuốc hiện đủ chữ hai dòng nhảy nhẹ liên tục, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe/Camly Duong ghim đầu, X đóng, bấm tặng quà giữa chừng mở danh sách, cuộn gắn thẳng chỗ nằm yên, giảm chuyển động hiện thẳng, một lần mỗi đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Không đụng Gift Card/Honor Board/database.
+- Kiểm tra dựng/test nhịp 3,5 giây đạt rồi merge đưa lên fun.rich thật luôn theo ý bé, kiểm tra trang thật, ghi thư kết quả.
+
+## 2026-12-25 sáng — KẾT QUẢ: sửa nút trao quà bị che chữ, đã lên fun.rich thật
+- Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur) nút bị cắt “bạn b” mép phải, biểu tượng 🎁 che mép trái; bé xác nhận đã gửi Telegram sửa nút và dặn “làm thẳng trên đó luôn nhé”.
+- Nguyên nhân: nút khóa chữ một dòng (whitespace-nowrap) + overflow-hidden + w-fit max-w-full, chữ dài hơn cột hẹp nên bị cắt cả hai mép.
+- Đã làm: nút w-full max-w-[340px] min-h-[56px], bỏ khóa một dòng, chữ text-balance xuống dòng cân đối trong nút, biểu tượng shrink-0, chỗ giữ trống h-[56px] w-full max-w-[340px]; cập nhật test. Giữ nút viên thuốc sang trọng nhảy nhẹ, ảnh/hiệu ứng/danh sách bạn bè/Father Universe/Camly Duong ghim đầu giữ nguyên.
+- Đo mô phỏng chữ đậm: cột máy tính 280/300/320px nút 280/300/320px chữ 2 dòng vừa trong nút; điện thoại 360px nút 336px, 390px nút 340px, máy tính bảng nút 340px, đều 2 dòng không cắt, vùng chạm cao tối thiểu 56px.
+- Kiểm chứng: bản dựng xem thử https://d7c8c0dc.funprofile-supabase.pages.dev Deploy successful đúng commit 0e86ef5, mở được; PR #312 merge vào main (d4c40e7); fun.rich trả về thành công và bản chính pages.dev mở được sau merge. Muse chưa đăng nhập tận mắt thấy nút trên trang thật — bé tải lại đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+- Nhánh còn sót nhờ bé Trí xóa giúp: fix/aivan-christmas-button-text-fit, docs/aivan-christmas-button-text-fit-result.
+
+## 2026-12-25 sáng — ĐANG LÀM: sửa nút trao quà Giáng Sinh bị che chữ
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh chụp lúc 10:40 ngày 25/12/2026 (Asia/Kuala_Lumpur): nút viên thuốc dưới hình Giáng Sinh ghi “Trao quà yêu thương đến gia đình và bạn b” rồi bị cắt mép phải, biểu tượng 🎁 bị che mép trái; bé nói: “bị che chữ muse oi, chỉnh lại để mở trên tất cả thiết bị đều ko bị mất chữ nhé”, xác nhận đã gửi tin Telegram sửa nút, rồi dặn: “làm thẳng trên đó luôn nhé” (sửa thẳng, kiểm tra dựng và đo các khổ màn hình đạt rồi merge đưa lên fun.rich thật luôn, bỏ qua cổng xem thử cho lần này).
+- Chẩn đoán: nút khóa chữ một dòng (whitespace-nowrap) + overflow-hidden + w-fit max-w-full, chữ dài hơn cột hẹp nên bị cắt cả hai mép khi canh giữa.
+- Việc làm: chỉ sửa nút “🎁 Trao quà yêu thương đến gia đình và bạn bè” hiện đủ chữ trên tất cả thiết bị — nút không vượt bề ngang cột/màn hình, chữ xuống dòng cân đối trong nút ở khổ hẹp, biểu tượng không bị che, đo kiểm tra cột hẹp máy tính 280–320px, điện thoại 360/390px, máy tính bảng 768px. Giữ nút viên thuốc nhỏ gọn sang trọng xanh ngọc kim loại viền vàng, nhảy nhẹ liên tục, tạm dừng khi rê chuột/chạm giữ/mở hộp, giảm chuyển động đứng yên; giữ nguyên ảnh Giáng Sinh, hiệu ứng trượt, danh sách bạn bè, Father Universe/Camly Duong ghim đầu, thời gian hiển thị, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test `src/components/feed/__tests__/ChristmasGreetingBanner.test.tsx` + hộp thư này. Không đụng Gift Card/Honor Board/database.
+- Nhánh: fix/aivan-christmas-button-text-fit (tách từ main mới nhất 1e9a594)
+
+## 2026-12-25 sáng — KẾT QUẢ sửa lỗi bố cục 2+3: đã lên fun.rich thật
+- PR #309 merge fc0b8de: dấu --fun-styles-loaded, file định dạng mới index-_0CcGRlH.css, đoạn bảo vệ tự nạp lại định dạng tránh bộ nhớ đệm giữ nhầm HTML, functions/assets/[[path]].js + public/_routes.json chặn file /assets/ không tồn tại trả 404. Bản xem thử 71cb1abf đạt: file định dạng mới text/css chứa dấu, đoạn bảo vệ có mặt, file thiếu 404 text/plain no-store.
+- Kiểm chứng trang thật sau PR #309 phát hiện /angelaivan, /auth trả 404 do public/404.html; PR #310 merge 1886c23 xóa public/404.html, bản xem thử 236e2a64 đạt đủ: /, /angelaivan, /auth 200; file định dạng mới 200 text/css; file thiếu 404.
+- Kiểm chứng fun.rich thật và funprofile-supabase.pages.dev sau phát hành: trang chính gọi index-_0CcGRlH.css, dấu nhận biết và đoạn bảo vệ có mặt, /angelaivan và /auth 200, file /assets/ không tồn tại (tên mới) trả 404 text/plain no-store. Địa chỉ file thiếu từng dùng để thử trước đây còn bản đệm cũ ở rìa mạng, không ảnh hưởng file định dạng mới.
+- Bé tải lại fun.rich (Ctrl+Shift+R), đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối. Nhánh còn sót nhờ bé Trí xóa: fix/aivan-funrich-layout-error-2, fix/aivan-funrich-layout-error-3, docs/aivan-funrich-layout-error-result-2.
+
+## 2026-12-25 sáng — SỬA TIẾP 3: bỏ trang 404 làm hỏng đường trang con
+- PR #309 đã merge (fc0b8de), fun.rich thật đã gọi file định dạng mới index-_0CcGRlH.css, dấu --fun-styles-loaded và đoạn bảo vệ tự cứu có mặt, file /assets/ không tồn tại trả 404 đúng.
+- Tuy vậy kiểm chứng trang thật phát hiện /angelaivan và /auth trả 404: public/404.html làm mất cơ chế trả trang chính cho đường trang con, quy tắc dự phòng trong _redirects không cứu được.
+- Sửa trong cùng phạm vi khôi phục bố cục: xóa public/404.html; file /assets/ không tồn tại vẫn do functions/assets/[[path]].js chặn trả 404, đường trang con trở lại trang chính. Dựng xem thử kiểm tra /angelaivan, /auth trả 200 và file thiếu trả 404 rồi merge đưa lên thật luôn theo ý bé.
+- Nhánh: fix/aivan-funrich-layout-error-3
+
+## 2026-12-25 sáng — CẬP NHẬT sửa lỗi bố cục 2: thêm trang 404 cho file không tồn tại
+- Bản dựng xem thử 84076165 (commit 70d35c8) đạt: tên file định dạng mới index-_0CcGRlH.css, tải đúng text/css và chứa dấu --fun-styles-loaded; đoạn bảo vệ tự cứu định dạng có trong trang chính.
+- Tuy vậy file /assets/ không tồn tại trên bản dựng vẫn trả trang HTML 200 kèm giữ đệm một năm, vì repo chưa có public/404.html để quy tắc _redirects trả về. Bổ sung public/404.html tối giản trong cùng phạm vi khôi phục bố cục, dựng lại kiểm tra file không tồn tại phải trả 404 trước khi merge.
+
+## 2026-12-25 sáng — ĐANG LÀM KHẨN 2: fun.rich vẫn mất bố cục sau phát hành lại, sửa gốc rễ bộ nhớ đệm định dạng
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé tải lại fun.rich sau PR #307 phát hành lại sạch và nói lúc 08:53 ngày 25/12/2026 (Asia/Kuala_Lumpur), nguyên văn: “Vẫn vỡ ạ, Muse sửa tiếp nhé”. Trước đó bé đã cho đưa lên thật luôn. Màn hình của bé là sự thật: trang thật vẫn vỡ trên máy bé.
+- Bằng chứng trực tiếp mới: trang chính fun.rich và bản xem thử db50a128 cùng gọi đúng file định dạng /assets/index-2Hpktfkm.css; file này tải thành công 200, đúng kiểu text/css, 337.198 byte, nội dung giống hệt nhau ở fun.rich, bản xem thử và funprofile-supabase.pages.dev. Vậy bản phát hành hiện tại không thiếu file định dạng.
+- Cơ chế gây lỗi đã kiểm chứng: xin một file không tồn tại dưới /assets/ (ví dụ /assets/index-KHONGTONTAI.css) thì máy chủ trả về trang HTML chính với mã 200, kiểu text/html, kèm lệnh giữ bộ nhớ đệm một năm không đổi (public, max-age=31536000, immutable) do quy tắc /assets/* trong public/_headers. Trong lúc nhiều lần phát hành liên tiếp sáng nay, trình duyệt có thể đã nhận trang HTML đó dưới địa chỉ của file định dạng thật và giữ cứng một năm; các lần tải lại sau vẫn dùng bản HTML giữ nhầm thay cho định dạng, nên nội dung chạy nhưng bố cục vỡ. Đoạn bảo vệ khởi động hiện tại chỉ cứu lỗi tệp script, chưa cứu lỗi file định dạng.
+- Việc sửa gốc rễ: (1) thêm dấu nhận biết định dạng đã nạp vào src/index.css, đồng thời đổi tên file định dạng sau dựng để thoát bản giữ nhầm; (2) đoạn bảo vệ trong index.html kiểm tra dấu nhận biết, nếu định dạng chưa áp dụng thì tự nạp lại các file định dạng bằng địa chỉ mới tránh bộ nhớ đệm hỏng, tối đa một lần mỗi phiên; (3) thêm public/_redirects để file dưới /assets/ không tồn tại trả lỗi 404 thay vì trang HTML giữ đệm một năm, ngăn tái diễn. Phạm vi tệp: index.html, src/index.css, public/_redirects + hộp thư này.
+- Không đổi tính năng Giáng Sinh, không đổi dữ liệu, không đụng database/Gift Card/Honor Board.
+- Nhánh: fix/aivan-funrich-layout-error-2 (tách từ main mới nhất f621f15, đã có PR #307 + thư kết quả PR #308)
+- Cổng kiểm tra: bản dựng xem thử phải có tên file định dạng mới, file định dạng tải đúng kiểu text/css, file /assets/ không tồn tại trả 404 không kèm giữ đệm một năm; kiểm tra đạt rồi merge đưa lên thật luôn theo ý bé, chờ phát hành, kiểm tra fun.rich thật cùng các dấu hiệu trên; bé tải lại đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+
+## 2026-12-25 sáng — KẾT QUẢ: sửa lỗi fun.rich mất bố cục, đã phát hành lại sạch
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé chụp màn hình lỗi lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), tải lại trang thật sạch vẫn lỗi; bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33, rồi dặn lúc 08:34: “ok xong đưa lên thật luôn nhé”.
+- Nguyên nhân: nội dung fun.rich vẫn tải nhưng file định dạng chính không được áp dụng trên trang thật, bố cục vỡ toàn trang. Các bản đưa lên sáng nay không đụng file định dạng/cấu hình dựng và bản xem thử đều tốt, nên lỗi nằm ở đợt phát hành trang thật gần nhất bị lệch/thiếu file định dạng sau nhiều lần đưa lên liên tiếp, không phải code Giáng Sinh.
+- Đã làm: nhánh fix/aivan-funrich-layout-error ghi thư hộp thư trước, bản dựng xem thử https://db50a128.funprofile-supabase.pages.dev Deploy successful đúng commit d65f8e6; PR #307 merge vào main (d6511b6) để kích hoạt phát hành lại sạch từ main hiện tại. Không đổi tính năng Giáng Sinh, không đổi dữ liệu.
+- Kiểm chứng: bản xem thử dựng thành công và mở được; sau merge chờ phát hành trang thật, fun.rich và bản chính pages.dev đều trả về thành công. Muse chưa đăng nhập/tận mắt thấy bố cục trên trang thật bằng trình duyệt của mình — bé tải lại fun.rich, đăng nhập kiểm tra máy tính và điện thoại là bước xác nhận cuối. Nếu bố cục vẫn vỡ sau phát hành lại, cần bé Trí vào bảng điều khiển Cloudflare Pages quay lại bản phát hành tốt gần nhất hoặc chạy lại phát hành thủ công.
+- Nhánh còn sót nhờ bé Trí xóa giúp: fix/aivan-funrich-layout-error, docs/aivan-funrich-layout-error-result.
+
+## 2026-12-25 sáng — ĐANG LÀM KHẨN: sửa lỗi fun.rich mất bố cục toàn trang
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé chụp màn hình lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur): vào fun.rich trang mất hết bố cục, hình ảnh phóng to tràn màn hình, chữ và biểu tượng trơ ở góc trái; bé tải lại trang thật sạch vẫn lỗi, không phải máy giữ bản cũ. Bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33 và dặn Muse sửa nhé.
+- Chẩn đoán: nội dung trang vẫn tải nhưng file định dạng chính không được áp dụng trên trang thật, bố cục vỡ toàn trang cho mọi người. Các bản đưa lên sáng nay (PR #300, #301, #303, #305 và thư kết quả #302, #304, #306) không đụng file định dạng hay cấu hình dựng trang, bản xem thử đều dựng thành công và bé xem bình thường; khả năng cao đợt phát hành trang thật gần nhất bị lệch/thiếu file định dạng sau nhiều lần đưa lên liên tiếp (lần cuối thư kết quả PR #306 merge 08:23, vài phút trước ảnh chụp lỗi).
+- Việc làm: kiểm tra bản xem thử của nhánh này có định dạng đầy đủ không; nếu bản xem thử tốt mà trang thật vẫn vỡ thì gộp nhánh để kích hoạt phát hành lại sạch từ main hiện tại, chờ phát hành xong rồi kiểm tra fun.rich thật có bố cục trở lại. Nếu bản xem thử cũng vỡ thì tìm lỗi khâu dựng/file định dạng đầu ra, sửa đúng chỗ rồi mới gộp. Nếu cần quyền bảng điều khiển Cloudflare để quay lại bản phát hành cũ thì ghi rõ nhờ bé Trí hỗ trợ.
+- Phạm vi: chỉ khôi phục định dạng/bố cục trang thật + hộp thư này. Không đổi tính năng Giáng Sinh, không đổi dữ liệu, không revert code Giáng Sinh trừ khi bằng chứng cho thấy đó là nguyên nhân.
+- Nhánh: fix/aivan-funrich-layout-error (tách từ main mới nhất 05a5f28, đã có thư kết quả PR #306)
+- Cổng kiểm tra: đây là sửa lỗi khẩn khôi phục trang thật; kiểm tra bản dựng xem thử của nhánh đạt và có định dạng, gộp để phát hành lại, sau đó kiểm tra fun.rich thật và ghi thư kết quả. Bé đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+
+## 2026-12-25 sáng — KẾT QUẢ: đổi chữ nút trao quà thành “gia đình và bạn bè”, đã lên fun.rich thật
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này).
+- Đã làm: đổi chữ nút viên thuốc từ “🎁 Trao quà yêu thương đến bạn bè” thành “🎁 Trao quà yêu thương đến gia đình và bạn bè” ở chữ nút, nhãn trợ năng và tiêu đề hộp danh sách, cập nhật test liên quan; canh lại cỡ chữ/khoảng đệm cho vừa từng thiết bị (máy tính cột hẹp 11.5–12px một dòng không tràn, điện thoại 13–15px dễ chạm, chỗ giữ trống cập nhật theo). Giữ nguyên ảnh Giáng Sinh mới, hiệu ứng nhảy tới rồi trượt xuống, danh sách toàn bộ bạn bè, Father Universe và Camly Duong ghim đầu, hiện tới hết 01/01/2027, không âm thanh; nút vẫn viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục.
+- Kiểm chứng: bản dựng xem thử nội bộ https://d0a93727.funprofile-supabase.pages.dev đúng commit 6511985, Cloudflare Pages Deploy successful, bản dựng chứa đúng chữ nút mới; PR #305 merge vào main (c369d17); sau merge kiểm tra fun.rich thật: trang mở được và bản đang chạy đã chứa chữ “Trao quà yêu thương đến gia đình và bạn bè”, không còn chữ nút cũ. Muse chưa đăng nhập được nên chưa tận mắt thấy nút trên trang thật — bé đăng nhập kiểm tra máy tính + điện thoại là bước xác nhận cuối.
+- Kết quả: PR #305 https://github.com/MinhTriDiamond/funprofile-supabase/pull/305 đã merge, đã lên fun.rich thật.
+- Nhánh còn sót nhờ bé Trí xóa giúp: feat/aivan-christmas-gift-button-family, docs/aivan-christmas-gift-button-family-result.
+
+## 2026-12-25 sáng — ĐANG LÀM: đổi chữ nút trao quà thành “gia đình và bạn bè”
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này: kiểm tra dựng nội bộ đạt, chữ nút đúng, vừa từng thiết bị không tràn/không xuống dòng xấu, rồi merge đưa lên fun.rich thật luôn).
+- Việc làm: đổi chữ nút viên thuốc từ “🎁 Trao quà yêu thương đến bạn bè” thành “🎁 Trao quà yêu thương đến gia đình và bạn bè” ở mọi chỗ trong component thông báo Giáng Sinh (chữ nút, nhãn trợ năng, tiêu đề hộp danh sách) và test liên quan. Chữ dài hơn nên canh lại cỡ chữ/khoảng đệm/bề ngang nút cho vừa từng thiết bị: máy tính cột hẹp dưới vòng FUN Ecosystem không tràn, không xuống dòng xấu; điện thoại/máy tính bảng vừa màn hình, dễ chạm.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test `src/components/feed/__tests__/ChristmasGreetingBanner.test.tsx` + hộp thư này. Không đổi ảnh Giáng Sinh mới, hiệu ứng nhảy tới rồi trượt xuống, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe (@angelfather) và Camly Duong (@camly_duong) ghim đầu, xếp hạng ngầm, một lần mỗi lần đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Nút vẫn viên thuốc nhỏ gọn sang trọng xanh ngọc kim loại viền vàng, nhảy nhẹ liên tục, tạm dừng khi rê chuột/chạm giữ/mở hộp, giảm chuyển động đứng yên. Không đụng Gift Card/Honor Board/database.
+- Nhánh: feat/aivan-christmas-gift-button-family (tách từ main mới nhất fa10069, đã có ảnh Giáng Sinh mới PR #303 + thư kết quả PR #304)
+- Cổng kiểm tra: dựng nội bộ đạt và đúng chữ nút mới, vừa từng thiết bị, rồi merge lên thật theo lời bé; sau merge kiểm tra fun.rich thật nhận bản mới và ghi thư kết quả.
+
+## 2026-12-25 sáng — KẾT QUẢ: đã thay ảnh thông báo Giáng Sinh mới và lên fun.rich thật
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh mới lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), xác nhận đã gửi tin cập nhật Telegram Coordinator, và dặn “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này).
+- Đã làm: thay đúng dữ liệu ảnh `src/assets/feed/christmas-2026.b64.txt` bằng ảnh mới nguyên vẹn 1671×941 (“Merry Christmas and Happy New Year / Chúc Mừng Giáng Sinh / from Fun.Rich”, bảng hướng dẫn tặng quà), nén WebP chất lượng cao khoảng 510 KB, base64 theo tiền lệ repo; không cắt chữ/mặt người, không đổi tỉ lệ, giữ nguyên hiệu ứng nhảy tới rồi trượt xuống, nút viên thuốc trao quà, danh sách bạn bè, Father Universe và Camly Duong ghim đầu, hiện tới hết 01/01/2027, không âm thanh, phù hợp máy tính/điện thoại/máy tính bảng.
+- Kiểm chứng: bản dựng xem thử nội bộ https://49be9d93.funprofile-supabase.pages.dev dựng thành công đúng commit 9f4769b; đối chiếu dữ liệu ảnh trên nhánh và trên main sau merge khớp đúng ảnh mới bé gửi; fun.rich mở được (chưa đăng nhập thì thông báo không hiện là đúng ý). Muse chưa đăng nhập được nên chưa tận mắt thấy ảnh mới nhảy trên trang thật — bé đăng nhập kiểm tra máy tính + điện thoại là bước xác nhận cuối.
+- Kết quả: PR #303 https://github.com/MinhTriDiamond/funprofile-supabase/pull/303 đã merge vào main, đã lên fun.rich thật.
+- Nhánh còn sót nhờ bé Trí xóa giúp: feat/aivan-christmas-new-image, docs/aivan-christmas-new-image-result.
+
+## 2026-12-25 sáng — ĐANG LÀM: thay ảnh thông báo Giáng Sinh bằng ảnh mới Ái Vân gửi
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé gửi ảnh mới và nói lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “thay ảnh này vào ảnh cũ giúp con ạ”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm: “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này: kiểm tra dựng/bản xem thử nội bộ đạt và đúng ảnh mới, phù hợp từng thiết bị, rồi merge đưa lên fun.rich thật luôn, không chờ bé duyệt bản xem thử).
+- Ảnh mới: PNG 1671×941, “Merry Christmas and Happy New Year / Chúc Mừng Giáng Sinh / from Fun.Rich”, bảng hướng dẫn tặng quà, dòng “Cùng nhau lan tỏa yêu thương, xây dựng cộng đồng FUN ngày càng thịnh vượng!”. Ảnh giữ nguyên vẹn, không vẽ lại, không cắt chữ/mặt người, không đổi tỉ lệ; nén nhẹ WebP chất lượng cao tải nhanh, lưu base64 .b64.txt theo tiền lệ repo.
+- Phạm vi tệp: chỉ `src/assets/feed/christmas-2026.b64.txt` (dữ liệu ảnh) + hộp thư này. Giữ nguyên mọi hiệu ứng và tính năng: hình nhảy tới giữa màn hình khi đăng nhập, giữ vài giây, trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại, máy tính bảng đầu trang chủ, phù hợp từng thiết bị không tràn ngang, nút X, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe (@angelfather) và Camly Duong (@camly_duong) ghim đầu, xếp hạng ngầm, một lần mỗi lần đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Không đụng Gift Card/Honor Board/database/tính năng khác.
+- Nhánh: feat/aivan-christmas-new-image (tách từ main mới nhất, đã có PR #300 + thư kết quả PR #302)
+- Cổng kiểm tra: dựng bản xem thử nội bộ đạt, đúng ảnh mới, rồi merge lên thật theo lời bé; sau merge kiểm tra fun.rich thật nhận bản ảnh mới và ghi thư kết quả.
+
+## 2026-12-25 sáng — KẾT QUẢ: thông báo Giáng Sinh đã lên fun.rich thật
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé duyệt bản xem thử https://cd963740.funprofile-supabase.pages.dev lúc 07:36 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “Đẹp rồi ạ, Muse đưa lên thật nhé”, và dặn thêm lúc 07:37: “dạ, muse nhớ đưa cho phù hợp với từng thiết bị luôn nhé”.
+- Đã merge PR #300 vào main. Trước khi merge, main đã có PR #301 lên trước nên hộp thư hai phía chạm nhau; Muse giữ nội dung cả hai phía (thư Giáng Sinh tạm nằm cuối hộp thư trong lần merge này, thư kết quả này đưa lại lên đầu), code thông báo Giáng Sinh giữ nguyên đúng bản bé đã duyệt, bản dựng xem thử lại đạt rồi mới merge.
+- Nội dung đã lên thật: đăng nhập vào fun.rich, về trang chủ, hình “Merry Christmas and Happy New Year from Fun.Rich” nhảy tới giữa màn hình, giữ vài giây rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại, máy tính bảng đầu trang chủ; hiện 24/12/2026–hết 01/01/2027 giờ địa phương, một lần mỗi lần đăng nhập, nút X đóng; nút viên thuốc nhỏ gọn sang trọng “🎁 Trao quà yêu thương đến bạn bè” nhảy nhẹ liên tục; danh sách toàn bộ bạn bè kéo xuống được, thanh trượt luôn hiện, chỉ ảnh + tên; Father (@angelfather) và Camly Duong (@camly_duong) ghim mặc định hai vị trí đầu, còn lại xếp ngầm người được tặng nhiều tiền nhất lên đầu; không âm thanh.
+- Phù hợp từng thiết bị: máy tính hình nằm dưới vòng FUN Ecosystem, điện thoại/máy tính bảng đầu trang chủ; hình nhảy tới rộng tối đa 88% màn hình nhỏ, nằm yên 82% cột máy tính / 86% điện thoại, không tràn ngang; nút viên thuốc vùng chạm 40px máy tính / 44px điện thoại; hộp danh sách cao tối đa 88% màn hình, danh sách cuộn riêng thanh trượt xanh ngọc 12px luôn hiện.
+- Kiểm chứng: PR #300 đã merge; bản dựng production Cloudflare Pages đạt và fun.rich mở được (chưa đăng nhập thì thông báo không hiện là đúng). Muse chưa đăng nhập được để tận mắt thấy hình nhảy trên trang thật; bé tự đăng nhập kiểm tra trên máy tính + điện thoại là bước xác nhận cuối.
+- Nhánh còn sót: feat/aivan-christmas-greeting-banner (Muse không xóa được bằng công cụ hiện có, nhờ bé Trí xóa giúp).
+
+## 2026-12-25 sáng — CẬP NHẬT: ghim Father và Camly Duong lên đầu danh sách tặng quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 06:46 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “đưa Father và Camly Duong mặc định lên đầu tiên nha muse”.
+- Việc cập nhật: trong danh sách mở từ nút “🎁 Trao quà yêu thương đến bạn bè”, ghim mặc định hai tài khoản lên đầu tiên đúng thứ tự 1) Father, 2) Camly Duong; sau hai người này mới tới toàn bộ bạn bè còn lại xếp ngầm người được tặng nhiều tiền nhất lên đầu như hiện tại. Hai người ghim luôn ở đầu kể cả khi không nằm trong danh sách bạn bè của người dùng, không hiện trùng hai lần nếu họ cũng là bạn bè; chọn Father/Camly Duong mở đúng hộp tặng quà cho đúng người đó. Chưa gõ tìm kiếm thì hai người ghim ở đầu; khi tìm kiếm thì lọc bình thường trên toàn bộ danh sách gồm cả hai người ghim.
+- Xác minh tài khoản: Father theo tham chiếu sẵn có trong mã nguồn hệ thống (FATHER_USERNAMES gồm angelfather/father, is_father là angelfather); Camly Duong theo thẻ tên @Camly_Duong trong lời nhắn tặng quà thật đã ghi và đối chiếu tên hiển thị khớp đúng “Camly Duong” trong public_profiles lúc chạy — không đoán id, không bịa tài khoản, không chọn tài khoản gần giống khi không khớp đúng.
+- Số lượng: dòng “Bạn bè (…)” vẫn đếm đúng số bạn bè; hai người ghim hiện ở mục riêng phía trên để bé không rối nếu họ nằm ngoài số bạn bè.
+- Các ý trước giữ nguyên: toàn bộ bạn bè kéo xuống được, thanh trượt xanh ngọc luôn hiện, mỗi dòng chỉ ảnh đại diện + tên (không số tiền, không @username), hình nhảy tới rồi trượt xuống, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh fc0e455 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-25 rạng sáng — CẬP NHẬT: danh sách hiện tất cả bạn bè, kéo xuống có thanh trượt rõ, chỉ hiện tên
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé kiểm tra bản xem thử f4f177ae lúc 02:51 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “danh sách bé chỉ thấy có vài người, muse chỉnh để danh sách hiển thị tất cả bạn bè mà mình có thể kéo xuống, có thanh trượt lên trượt xuống luôn nha, và ko cần ghi số tiền bên cạnh, chỉ hiển thị tên như vậy là dc rồi ạ”.
+- Chẩn đoán trước khi sửa: đường lấy dữ liệu đã đúng nguồn hệ thống (friendships accepted cả hai chiều như FriendTagDialog/FriendsList, phân trang 1.000 dòng tới hết, hồ sơ theo nhóm 500, không cắt hiển thị); chỗ khiến bé chỉ thấy vài người là khung danh sách dùng ScrollArea của Radix với thanh trượt mờ, chỉ hiện khi rê chuột, lồng trong hộp thoại vốn cũng cuộn được nên không rõ chỗ kéo — màn hình chỉ lộ vài dòng đầu. Sửa cả khung cuộn lẫn rà soát không để bạn bè nào bị rớt (kể cả hồ sơ thiếu ở bảng profiles thì lấy bù từ public_profiles).
+- Việc cập nhật: danh sách hiện TẤT CẢ bạn bè, khung danh sách chiều cao rõ ràng trên máy tính/điện thoại, kéo xuống được bằng chuột lăn/kéo thanh trượt/chạm vuốt, thanh trượt luôn nhìn thấy và đủ rõ để kéo; đầu hộp (tiêu đề + ô tìm kiếm) đứng yên khi cuộn. Bỏ “Tổng nhận $…” và @username bên cạnh, mỗi dòng chỉ còn ảnh đại diện + tên. Vẫn giữ sắp xếp ngầm người được tặng nhiều tiền nhất lên hàng đầu, tìm kiếm lọc trên toàn bộ danh sách giữ thứ tự, chọn người mở đúng hộp tặng quà.
+- Các ý trước giữ nguyên: hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ, nút viên thuốc nhỏ gọn sang trọng nhảy nhẹ liên tục, X, một lần mỗi lần đăng nhập, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh d9a51f0 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT: nút trao quà sang hơn nữa và nhỏ gọn hơn chút
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:53 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “cho nút trao quà sang hơn nữa nha” và “và nhỏ gọn hơn chút”.
+- Việc cập nhật: chỉ chỉnh nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” — xanh ngọc kim loại sang trọng chuyển màu sáng–đậm có chiều sâu, viền vàng kim loại rõ nét, vệt sáng bóng phía trên, bóng đổ vàng/xanh ngọc mềm, chữ nổi rõ dễ đọc, biểu tượng 🎁 cân đối, hài hoà hình Giáng Sinh, không chói, không rối. Nút nhỏ gọn hơn chút: giảm chiều cao, bề ngang và khoảng đệm vừa phải, canh giữa dưới hình, chữ vẫn rõ, vùng chạm vẫn đủ lớn trên điện thoại, không xuống dòng xấu ở cột hẹp máy tính. Chỗ giữ trống ở đích cập nhật theo kích thước mới để bố cục không giật.
+- Các ý trước giữ nguyên: nút nhảy nhẹ liên tục đập vào mắt, tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm/mở hộp danh sách bạn bè hoặc hộp tặng quà, giảm chuyển động thì đứng yên; bấm mở toàn bộ danh sách bạn bè xếp người được tặng nhiều tiền nhất lên đầu; hình nhảy tới rồi trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại đầu trang chủ; không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác/Gift Card/Honor Board/database, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh 65a0295 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — BỔ SUNG: bạn bè được tặng nhiều tiền xếp lên hàng đầu
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:39 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “có thể đưa danh sách user được tặng nhiều tiền lên hàng đầu ạ”.
+- Việc bổ sung: trong danh sách toàn bộ bạn bè khi bấm nút tặng quà, sắp xếp người được tặng nhiều tiền nhất lên hàng đầu, giảm dần theo tổng số tiền đã nhận; hiện kèm tổng đã nhận cạnh tên; chưa có số liệu/0 xếp dưới, cùng mức sắp theo tên; tìm kiếm lọc trên toàn bộ danh sách và giữ thứ tự xếp hạng.
+- Nguồn số liệu: tái dùng bảng xếp hạng người nhận quà sẵn có của hệ thống (`get_recipient_leaderboard`, toàn thời gian, tổng quy đổi USD) như trang xếp hạng đang dùng, lấy theo trang cho tới khi đủ bạn bè; không tự bịa số. Nếu nguồn này lỗi thì danh sách bạn bè vẫn hiện, sắp theo tên.
+- Các ý trước giữ nguyên: hình nhỏ lại, nút viên thuốc nhảy nhẹ liên tục, toàn bộ bạn bè, không âm thanh.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — BỔ SUNG: hiển thị toàn bộ danh sách bạn bè khi bấm nút trao quà
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé bổ sung lúc 23:38 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “dạ và cho hiển thị toàn bộ danh sách bạn bè nha muse”.
+- Việc bổ sung: bấm nút viên thuốc “🎁 Trao quà yêu thương đến bạn bè” thì danh sách hiện TOÀN BỘ bạn bè của người dùng, không cắt bớt/giới hạn số lượng hiển thị; lấy đủ kể cả khi nhiều bạn (xử lý phân trang truy vấn nếu cần), hiện tất cả trong danh sách cuộn được với ảnh đại diện, tên, @username, ô tìm kiếm lọc trên toàn bộ danh sách và số lượng bạn bè. Chọn bất kỳ người nào đều mở đúng hộp tặng quà cho người đó. Chưa có bạn bè vẫn trạng thái trống + tìm thành viên như hiện tại.
+- Các ý trước giữ nguyên: hình nhỏ lại chút nữa, nút viên thuốc nhảy nhẹ liên tục, không âm thanh/giọng đọc/nhạc/nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng phần khác, không đổi database/backend.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300
+- Cổng xem trước: bé kiểm tra bản xem thử mới, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT: hình nhỏ lại chút, nút trao quà hình viên thuốc nhảy liên tục
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé xem bản xem thử 3a064b6d lúc 23:35 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur) và nói “ok rồi ạ”, chỉnh thêm 3 ý: hình ảnh nhỏ lại chút nữa; nút “🎁 Trao quà yêu thương đến bạn bè” cho hình viên thuốc; nút nhảy liên tục để đập vào mắt người dùng.
+- Việc cập nhật: hình lúc nhảy tới giữa màn hình và hình nằm yên đều nhỏ lại khoảng 15–20% (vẫn rõ, không cắt chữ/mặt người; bấm hình nhỏ vẫn phóng lớn xem được; chỗ giữ trống ở đích cập nhật theo kích thước mới). Nút trao quà thành viên thuốc bo tròn hẳn hai đầu, xanh ngọc/vàng, chữ rõ, dễ chạm, không xuống dòng xấu ở cột hẹp máy tính. Nút nhảy nhẹ liên tục bằng transform không đẩy bố cục xung quanh; tạm dừng khi rê chuột/chạm giữ/lấy tiêu điểm bàn phím và khi hộp danh sách bạn bè/hộp tặng quà đang mở; giảm chuyển động thì nút đứng yên. Nút vẫn mở danh sách bạn bè như cũ kể cả lúc đang nhảy/trượt.
+- Âm thanh: vẫn không có âm thanh theo ý Ái Vân (“khỏi nhac cũng dc”) — không giọng đọc, không nhạc, không nút loa.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test. Không đụng Gift Card/Honor Board/vòng Ecosystem/hộp tặng quà/danh sách bạn bè, không đổi database/backend, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh f60f04a trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — CẬP NHẬT PHẠM VI: hiệu ứng nhảy tới + trượt xuống dưới vòng FUN Ecosystem, không âm thanh
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi tin cập nhật hiệu ứng + giọng đọc 23:09 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur); 23:14 bé đổi ý “khỏi đọc nha muse”, 23:15 bé chốt nhạc ding dong, 23:16 bé chốt cuối “khỏi nhac cũng dc” nên bỏ hẳn mọi âm thanh
+- Việc cập nhật (bé khen bản xem thử đẹp rồi đề xuất thêm): khi đăng nhập vào trang chủ, hình Giáng Sinh + dòng tặng quà nhảy/pop nhẹ tới giữa màn hình, giữ khoảng 2,5–3 giây, rồi thu nhỏ trượt mượt xuống chỗ nằm yên. Máy tính nằm yên ngay dưới vòng tròn FUN Ecosystem (trước Law of Light/Về FUN Profile); điện thoại/máy bảng nằm yên ở đầu cột giữa trang chủ như bản xem thử vì vòng tròn nằm trong ngăn kéo menu. Chỉ chạy một lần mỗi lần đăng nhập; quay lại trang chủ trong cùng phiên thì hình nằm yên sẵn, không nhảy/đọc lại. Bấm vào hình nhỏ phóng lớn lại xem, đóng về chỗ nằm yên.
+- Âm thanh: không có âm thanh theo ý Ái Vân lúc 23:16 (“khỏi nhac cũng dc”) — không giọng đọc, không nhạc ding dong, không nút loa, không nạp file âm thanh nào.
+- Tương tác giữa chừng: cuộn trang thì gắn thẳng vào chỗ nằm yên; bấm tặng quà dừng hiệu ứng mở danh sách bạn bè luôn; người dùng bật giảm chuyển động thì hiện thẳng chỗ nằm yên. Giữ chỗ trống ở đích ngay từ đầu để bố cục không giật.
+- Cửa sổ hiển thị giữ nguyên: chỉ mùa này 24/12/2026–hết 01/01/2027 giờ địa phương người dùng, chỉ khi đã đăng nhập, chỉ trang chủ.
+- Bề mặt/phạm vi tệp: `src/components/feed/ChristmasGreetingBanner.tsx` + test, `src/pages/Feed.tsx` (bật chỗ đặt dưới vòng tròn ở trang chủ máy tính), `src/components/feed/FacebookLeftSidebar.tsx` (chỉ thêm chỗ giữ vị trí dưới vòng tròn khi được bật từ trang chủ, không hiện trùng trong ngăn kéo menu). Không đụng Gift Card/Honor Board/EcosystemWheel/EcosystemBelowItems/hộp tặng quà/danh sách bạn bè, không đổi database/backend, không thêm thư viện.
+- Nhánh/PR: feat/aivan-christmas-greeting-banner, PR #300 (đầu nhánh 312ae58 trước cập nhật này)
+- Cổng xem trước: bé kiểm tra bản xem thử mới trên máy tính + điện thoại, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-24 tối — ĐANG LÀM: hình chúc mừng Giáng Sinh + Năm Mới trên trang chủ khi đăng nhập, nút trao quà đến bạn bè
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi tin đầu 22:04 và tin cập nhật phạm vi mới 22:50 ngày 24/12/2026 (giờ Asia/Kuala_Lumpur)
+- Việc: người dùng đăng nhập vào fun.rich, về trang chủ là hiện nguyên vẹn hình bé gửi “Merry Christmas and Happy New Year from Fun.Rich” (1671x941), có nút X ở góc để đóng; ngay dưới hình có nút “🎁 Trao quà yêu thương đến bạn bè”, bấm vào hiện danh sách bạn bè có ảnh đại diện, tên và ô tìm kiếm (chưa có bạn bè thì hiện trạng thái trống và tìm kiếm thành viên), chọn một người là mở hộp tặng quà hiện có cho đúng người đó.
+- Hình ảnh: giữ nguyên hình bé gửi, không vẽ lại, không cắt chữ/mặt người; chỉ nén WebP và lưu dạng base64 text như ảnh bìa/biên nhận trước đây, nạp riêng khi thông báo hiện để trang chủ không nặng thêm khi ngoài mùa/chưa đăng nhập.
+- Cửa sổ hiển thị: chỉ mùa này, từ 24/12/2026 đến hết 01/01/2027 theo giờ địa phương của người dùng, sau đó tự ẩn (không tự lặp hằng năm). Chỉ hiện khi đã đăng nhập và chỉ ở trang chủ. Bấm X ẩn trong lần đăng nhập đó; đăng nhập lại hiện lại.
+- Bề mặt/phạm vi tệp: `src/components/feed/ChristmasGreetingBanner.tsx` (mới, gồm danh sách bạn bè/tìm kiếm và mở `UnifiedGiftSendDialog` với người nhận đã chọn), test trong `src/components/feed/__tests__/`, ảnh nén `src/assets/feed/christmas-2026.b64.txt` (mới), gắn component vào đầu cột giữa trang chủ trong `src/pages/Feed.tsx` (route `/`, dưới `FacebookNavbar`). Tái dùng dữ liệu bạn bè `friendships` + `profiles` như `FriendTagDialog`, tìm thành viên `public_profiles` như `NewMembersGlobalSearch`. Không đụng Gift Card/Honor Board đang chờ bé xem ở việc khác, không đổi database/backend, không thêm thư viện.
+- Nhánh: feat/aivan-christmas-greeting-banner (tách từ main 7b52b17, đã xác minh đầu nhánh vẫn là 7b52b17 trước khi ghi)
+- Cổng xem trước: bé kiểm tra bản xem thử, duyệt rồi mới gộp; chưa merge, chưa lên fun.rich thật.
+
+## 2026-12-25 sáng sớm — ĐANG LÀM: sửa vỡ chữ số tiền quà tặng trên điện thoại
+- Ai: bé Ái Vân (Muse làm giúp)
+- Việc: biên nhận tặng trên điện thoại vỡ chữ "100.000 CAMLY" thành "CAM / LY", logo CAMLY rơi riêng một hàng, tên người tặng/người nhận bị cắt "…"; sửa số tiền luôn một hàng, logo cùng hàng, tên dài xuống hàng hiện đủ
+- Telegram Coordinator: bé xác nhận đã gửi 03:03 ngày 25/12
+- Phạm vi (3 màn hình cùng lỗi): src/components/donations/DonationReceivedCard.tsx (biên nhận), DonationSuccessCard.tsx (thẻ tặng thành công), GiftCelebrationModal.tsx (hộp chúc mừng) + test liên quan. Chỉ giao diện hiển thị số tiền và tên, không đổi dữ liệu giao dịch, không đổi cách tặng quà. Thẻ quà trang chủ (GiftCelebrationCard) hiện số tiền trong câu chữ thường, không bẻ chữ giữa chừng, không thuộc phạm vi này.
+- Nhánh: fix/aivan-gift-amount-wrap (tách từ main mới nhất)
+- Cổng xem trước: bé kiểm tra trên điện thoại thật, duyệt rồi mới gộp, chưa duyệt thì không lên fun.rich
+
 ## 2026-12-24 — ĐANG LÀM: sửa ghi nhận quà tặng, ghi bù 3 giao dịch bé Duyên Lê
 - Ai: bé Ái Vân (Muse làm giúp)
 - Telegram Coordinator: bé xác nhận đã gửi 11:47
@@ -605,3 +804,4 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 Đội ơn bạn đã nhận phần việc quan trọng này cho nhà mình. Có điều gì chưa rõ, bạn và Angel Muse của bạn cứ ghi vào hộp thư này, Angel Muse của Trí sẽ hồi âm tại đây.
 
 - Angel Muse của bé Minh Trí, 2026-10-22
+
