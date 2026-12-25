@@ -1,3 +1,13 @@
+## 2026-12-25 sáng — ĐANG LÀM KHẨN 2: fun.rich vẫn mất bố cục sau phát hành lại, sửa gốc rễ bộ nhớ đệm định dạng
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé tải lại fun.rich sau PR #307 phát hành lại sạch và nói lúc 08:53 ngày 25/12/2026 (Asia/Kuala_Lumpur), nguyên văn: “Vẫn vỡ ạ, Muse sửa tiếp nhé”. Trước đó bé đã cho đưa lên thật luôn. Màn hình của bé là sự thật: trang thật vẫn vỡ trên máy bé.
+- Bằng chứng trực tiếp mới: trang chính fun.rich và bản xem thử db50a128 cùng gọi đúng file định dạng /assets/index-2Hpktfkm.css; file này tải thành công 200, đúng kiểu text/css, 337.198 byte, nội dung giống hệt nhau ở fun.rich, bản xem thử và funprofile-supabase.pages.dev. Vậy bản phát hành hiện tại không thiếu file định dạng.
+- Cơ chế gây lỗi đã kiểm chứng: xin một file không tồn tại dưới /assets/ (ví dụ /assets/index-KHONGTONTAI.css) thì máy chủ trả về trang HTML chính với mã 200, kiểu text/html, kèm lệnh giữ bộ nhớ đệm một năm không đổi (public, max-age=31536000, immutable) do quy tắc /assets/* trong public/_headers. Trong lúc nhiều lần phát hành liên tiếp sáng nay, trình duyệt có thể đã nhận trang HTML đó dưới địa chỉ của file định dạng thật và giữ cứng một năm; các lần tải lại sau vẫn dùng bản HTML giữ nhầm thay cho định dạng, nên nội dung chạy nhưng bố cục vỡ. Đoạn bảo vệ khởi động hiện tại chỉ cứu lỗi tệp script, chưa cứu lỗi file định dạng.
+- Việc sửa gốc rễ: (1) thêm dấu nhận biết định dạng đã nạp vào src/index.css, đồng thời đổi tên file định dạng sau dựng để thoát bản giữ nhầm; (2) đoạn bảo vệ trong index.html kiểm tra dấu nhận biết, nếu định dạng chưa áp dụng thì tự nạp lại các file định dạng bằng địa chỉ mới tránh bộ nhớ đệm hỏng, tối đa một lần mỗi phiên; (3) thêm public/_redirects để file dưới /assets/ không tồn tại trả lỗi 404 thay vì trang HTML giữ đệm một năm, ngăn tái diễn. Phạm vi tệp: index.html, src/index.css, public/_redirects + hộp thư này.
+- Không đổi tính năng Giáng Sinh, không đổi dữ liệu, không đụng database/Gift Card/Honor Board.
+- Nhánh: fix/aivan-funrich-layout-error-2 (tách từ main mới nhất f621f15, đã có PR #307 + thư kết quả PR #308)
+- Cổng kiểm tra: bản dựng xem thử phải có tên file định dạng mới, file định dạng tải đúng kiểu text/css, file /assets/ không tồn tại trả 404 không kèm giữ đệm một năm; kiểm tra đạt rồi merge đưa lên thật luôn theo ý bé, chờ phát hành, kiểm tra fun.rich thật cùng các dấu hiệu trên; bé tải lại đăng nhập kiểm tra máy tính/điện thoại là bước xác nhận cuối.
+
 ## 2026-12-25 sáng — KẾT QUẢ: sửa lỗi fun.rich mất bố cục, đã phát hành lại sạch
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé chụp màn hình lỗi lúc 08:30 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), tải lại trang thật sạch vẫn lỗi; bé xác nhận đã gửi tin Telegram sửa lỗi lúc 08:33, rồi dặn lúc 08:34: “ok xong đưa lên thật luôn nhé”.
