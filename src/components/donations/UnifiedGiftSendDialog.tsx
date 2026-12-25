@@ -520,6 +520,11 @@ export const UnifiedGiftSendDialog = ({
   useEffect(() => {
     if (!BTC_GIFT_ENGINE_LAYER2) return;
     if (btcIntent.uiState !== 'confirmed' && btcIntent.uiState !== 'credited') return;
+    // Vòng #31 sửa lỗi thiệp giả 25/12: chỉ hiện thiệp lớp máy chủ
+    // khi user đã bấm gửi trong phiên này (btcLocked đã khóa). Phiếu
+    // cũ đã confirmed của món quà trước không bao giờ tự hiện thiệp
+    // cho món quà mới chưa mở ví phê duyệt.
+    if (!btcLocked) return;
     // Vòng #31 bỏ ô nhắc nối tiếp: phiếu máy chủ đã xác minh thì hoàn
     // tất ngay trong hộp thoại đang mở, không chờ user bấm xem tiến trình.
     if (flowStep === 'celebration') return;
@@ -531,7 +536,7 @@ export const UnifiedGiftSendDialog = ({
     setBtcPollingEnabled(false);
     showInstantBtcCard(txid);
     void finalizeBtcGift(txid);
-  }, [btcIntent.uiState, btcIntent.donationTxid, finalizeBtcGift, flowStep, showInstantBtcCard]);
+  }, [btcIntent.uiState, btcIntent.donationTxid, finalizeBtcGift, flowStep, showInstantBtcCard, btcLocked]);
 
   // ── Effects ──
   useEffect(() => {
@@ -570,6 +575,10 @@ export const UnifiedGiftSendDialog = ({
       setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
       btcFinalizedTxidRef.current = null;
       setBtcLocked(null); setBtcRecordErrorTxid(null);
+      // Vòng #31: xóa trạng thái phiếu cũ mỗi lần mở hộp thoại, phiếu
+      // confirmed của món quà trước không hiện thiệp cho món mới.
+      // Phiếu đang chờ thật vẫn nối tiếp qua createIntent ở bước gửi.
+      btcIntent.reset();
       setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
       search.resetSearch(); resetState();
 
@@ -922,6 +931,10 @@ export const UnifiedGiftSendDialog = ({
       // giây; phiếu tạo chậm hoặc thất bại thì vẫn hiện QR và đi đường
       // lớp 1 nguyên vẹn, phiếu về muộn vẫn được hook hỏi tiếp và gắn
       // txid chờ sẵn. Người nhận ngoài FUN.Rich không có phiếu.
+      // Xóa trạng thái phiếu món trước trước khi tạo phiếu món này:
+      // tạo phiếu chậm quá 4 giây cũng không để trạng thái confirmed
+      // cũ hiện thiệp bằng txid cũ (lỗi thiệp giả 25/12).
+      btcIntent.reset();
       if (BTC_GIFT_ENGINE_LAYER2 && recipient.id && !recipient.isExternal) {
         await Promise.race([
           btcIntent.createIntent({
@@ -1482,6 +1495,7 @@ export const UnifiedGiftSendDialog = ({
                 btcAmount={btcLocked?.amount ?? amount}
                 btcPollingStatus={btcPolling.status}
                 btcIntentStatus={BTC_GIFT_ENGINE_LAYER2 ? btcIntent.uiState : null}
+                btcSenderBalanceInsufficient={isBtcNetwork && parsedAmountNum > 0 && btcBalance < parsedAmountNum}
                 btcTxid={btcPolling.txid}
                 btcManualConfirmEnabled={btcManualConfirm.data === true}
                 onBtcMarkManualSend={() => {

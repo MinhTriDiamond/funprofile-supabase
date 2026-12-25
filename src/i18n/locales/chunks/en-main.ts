@@ -1426,6 +1426,7 @@ const chunk = {
   noRecipientSuccess: 'Could not send to any recipient',
   unrecordedWarning: '{count} transactions not recorded. Admin will handle later.',
   btcPanelDetected: 'Bitcoin transaction detected!',
+  btcPanelInsufficientBalanceGuide: 'The BTC address on your profile does not have enough balance for this gift. Switch MetaMask to the account holding BTC and tap Send with MetaMask, or copy the address below to send from an external wallet. Until you approve in the wallet, there is no transaction and no gift card.',
   btcPanelWaiting: 'Your gift card will appear here right after you send',
   btcPanelDetectError: 'Cannot reach the Bitcoin network yet, retrying...',
   btcPanelRescan: 'Scan again now',

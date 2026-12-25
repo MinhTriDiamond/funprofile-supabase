@@ -97,6 +97,12 @@ interface BtcWalletPanelProps {
    * Tùy chọn: không truyền thì panel chạy nguyên đường lớp 1.
    */
   intentStatus?: BtcGiftIntentUiState | null;
+  /**
+   * Số dư địa chỉ BTC trên hồ sơ không đủ: hướng dẫn rõ chuyển đúng
+   * tài khoản MetaMask có BTC hoặc sao chép địa chỉ gửi ví ngoài.
+   * Chưa phê duyệt trong ví thì chưa có giao dịch, chưa có thiệp.
+   */
+  senderBalanceInsufficient?: boolean;
 }
 
 /** Vòng #31: Blockstream là explorer Bitcoin duy nhất phía người dùng,
@@ -134,6 +140,7 @@ export function BtcWalletPanel({
   recordErrorTxid,
   onRecordRetry,
   intentStatus,
+  senderBalanceInsufficient,
 }: BtcWalletPanelProps) {
   const { t } = useLanguage();
   const isMobile = useMemo(
@@ -234,6 +241,13 @@ export function BtcWalletPanel({
 
   return (
     <div className="space-y-3 py-2">
+      {senderBalanceInsufficient && (
+        <div className="p-2 rounded-lg bg-amber-50 border border-amber-200">
+          <p className="text-xs text-amber-800 font-medium text-center">
+            {t('btcPanelInsufficientBalanceGuide')}
+          </p>
+        </div>
+      )}
       {/* Gửi bằng MetaMask (desktop): đường chính khi ví sẵn sàng */}
       {ENABLE_METAMASK_BTC_SEND && !isMobile && metaMaskAvailable && (
         <div className="space-y-1.5">

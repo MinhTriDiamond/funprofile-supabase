@@ -1396,6 +1396,7 @@ const chunk = {
   noRecipientSuccess: 'Không gửi được cho bất kỳ người nhận nào',
   unrecordedWarning: '{count} giao dịch chưa ghi nhận được. Admin sẽ xử lý sau.',
   btcPanelDetected: 'Đã phát hiện giao dịch BTC!',
+  btcPanelInsufficientBalanceGuide: 'Số dư địa chỉ BTC trên hồ sơ chưa đủ cho món quà này. Hãy chuyển MetaMask sang đúng tài khoản có BTC rồi bấm Gửi bằng MetaMask, hoặc sao chép địa chỉ bên dưới để gửi bằng ví ngoài. Chưa phê duyệt trong ví thì chưa có giao dịch và chưa có thiệp.',
   btcPanelWaiting: 'Gửi xong thiệp sẽ hiện ngay tại đây',
   btcPanelDetectError: 'Chưa kết nối được tới mạng Bitcoin, đang thử lại...',
   btcPanelRescan: 'Quét lại ngay',
