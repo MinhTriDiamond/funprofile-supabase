@@ -1,3 +1,10 @@
+## 2026-12-25 21:09 — BỔ SUNG cùng đợt: hai đồng tiền + logo FUN Profile cũng sáng, chuyển động năng lượng (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Nguyên văn Ái Vân 21:09:** "muse cho hai đồng tiền và logo fun profile cũng sáng luôn nhé, chuyển động cho năng lượng ạ".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `GiftCelebrationCard.tsx`):** hai đồng tiền hai bên (CAMLY trái, FUN Money phải) và logo FUN Profile giữa lớn cũng sáng phát sáng như các đồng nhảy, chuyển động năng lượng nhẹ nhàng liên tục nhịp lệch nhau, tôn trọng giảm chuyển động; không che chữ/nút, thứ tự logo giữ nguyên.
+- **Giữ nguyên mọi chốt:** dịch khúc trên xuống dưới chút (21:03), số người cạnh Thích bỏ hàng riêng (20:52+20:59), đồng theo loại quà sáng nhảy không che chữ, chữ trắng chỉ số tiền vàng, hộp quà trọn, hàng 4 mục phẳng, dữ liệu thật, không logic.
+
 ## 2026-12-25 21:07 — BỔ SUNG cùng đợt: nút Thích Gift Card hiện số người cạnh chữ Thích, bỏ hàng riêng phía trên (PR #297)
 
 - **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299). Áp dụng như PR #324 (`feat/aivan-like-reaction-count`) đã làm trên nền main.
