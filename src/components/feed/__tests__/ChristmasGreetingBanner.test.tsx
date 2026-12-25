@@ -208,7 +208,7 @@ describe('ChristmasGreetingBanner', () => {
   it('shows the greeting, opens the friend list and opens the gift dialog for the chosen friend', async () => {
     render(<ChristmasGreetingBanner currentUserId="me" />);
 
-    const giftButton = await screen.findByRole('button', { name: 'Trao quà yêu thương đến bạn bè' });
+    const giftButton = await screen.findByRole('button', { name: 'Trao quà yêu thương đến gia đình và bạn bè' });
     expect(screen.getByRole('button', { name: 'Đóng thông báo Giáng Sinh' })).toBeTruthy();
 
     fireEvent.click(giftButton);
@@ -247,7 +247,7 @@ describe('ChristmasGreetingBanner', () => {
 
   it('opens the gift dialog for pinned Father and Camly Duong', async () => {
     render(<ChristmasGreetingBanner currentUserId="me" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Trao quà yêu thương đến bạn bè' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Trao quà yêu thương đến gia đình và bạn bè' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tặng quà cho Camly Duong' }));
     expect(await screen.findByText('Hộp tặng quà cho @camly_duong')).toBeTruthy();
   });
@@ -256,7 +256,7 @@ describe('ChristmasGreetingBanner', () => {
     render(<ChristmasGreetingBanner currentUserId="me" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Đóng thông báo Giáng Sinh' }));
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Trao quà yêu thương đến bạn bè' })).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Trao quà yêu thương đến gia đình và bạn bè' })).toBeNull(),
     );
     expect(
       window.sessionStorage.getItem(christmasDismissalKey('me', '2026-12-24T15:00:00Z')),
@@ -304,7 +304,7 @@ describe('ChristmasGreetingBanner', () => {
   it('opens the friend list immediately when tapping gift during the intro', async () => {
     render(<ChristmasGreetingBanner currentUserId="me" />);
     expect(await screen.findByTestId('christmas-intro')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Trao quà yêu thương đến bạn bè' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trao quà yêu thương đến gia đình và bạn bè' }));
     expect(await screen.findByText('Bạn Một')).toBeTruthy();
     expect(screen.queryByTestId('christmas-intro')).toBeNull();
   });
@@ -350,7 +350,7 @@ describe('ChristmasGreetingBanner', () => {
     vi.setSystemTime(new Date(2027, 0, 2, 9, 0, 0));
     render(<ChristmasGreetingBanner currentUserId="me" />);
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Trao quà yêu thương đến bạn bè' })).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Trao quà yêu thương đến gia đình và bạn bè' })).toBeNull(),
     );
   });
 });
