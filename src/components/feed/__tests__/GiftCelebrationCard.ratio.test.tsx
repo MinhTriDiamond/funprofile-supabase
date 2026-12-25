@@ -274,7 +274,12 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('clamp(38px,5.2cqw,68px)');
   expect(container.innerHTML).toContain('clamp(30px,4cqw,52px)');
   expect(container.innerHTML).toContain('gift-coin-float');
-  expect(container.innerHTML).toContain('translateY(-13px)');
+  // Ai Van 25/12 20:26: old interface coins scattered across the
+  // whole card jumping clearly (image-c62d1267) - coin field layer
+  // behind the words so nothing is covered.
+  expect(container.innerHTML).toContain('gift-coin-field');
+  expect((container.innerHTML.match(/gift-floating-coin/g) || []).length).toBeGreaterThanOrEqual(20);
+  expect(container.innerHTML).toContain('translateY(-16px)');
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
   expect(container.innerHTML).toContain('top-[36%]');
   expect(container.innerHTML).toContain('top-[64%]');
