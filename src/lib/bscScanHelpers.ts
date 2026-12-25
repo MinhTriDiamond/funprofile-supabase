@@ -37,7 +37,7 @@ const isBitcoin = (tokenSymbol?: string): boolean => {
  * @returns URL đầy đủ đến trang giao dịch trên BscScan
  */
 export const getBscScanTxUrl = (txHash: string, tokenSymbol?: string): string => {
-  if (isBitcoin(tokenSymbol)) return `https://mempool.space/tx/${txHash}`;
+  if (isBitcoin(tokenSymbol)) return `https://blockstream.info/tx/${txHash}`;
   const baseUrl = isFunMoney(tokenSymbol) ? TESTNET_URL : MAINNET_URL;
   return `${baseUrl}/tx/${txHash}`;
 };
@@ -49,7 +49,7 @@ export const getBscScanTxUrl = (txHash: string, tokenSymbol?: string): string =>
  * @returns URL đầy đủ đến trang địa chỉ trên BscScan
  */
 export const getBscScanAddressUrl = (address: string, tokenSymbol?: string): string => {
-  if (isBitcoin(tokenSymbol)) return `https://mempool.space/address/${address}`;
+  if (isBitcoin(tokenSymbol)) return `https://blockstream.info/address/${address}`;
   const baseUrl = isFunMoney(tokenSymbol) ? TESTNET_URL : MAINNET_URL;
   return `${baseUrl}/address/${address}`;
 };
@@ -61,7 +61,7 @@ export const getBscScanAddressUrl = (address: string, tokenSymbol?: string): str
  * @returns URL đầy đủ đến trang token trên BscScan
  */
 export const getBscScanTokenUrl = (contractAddress: string, tokenSymbol?: string): string => {
-  if (isBitcoin(tokenSymbol)) return `https://mempool.space/address/${contractAddress}`;
+  if (isBitcoin(tokenSymbol)) return `https://blockstream.info/address/${contractAddress}`;
   const baseUrl = isFunMoney(tokenSymbol) ? TESTNET_URL : MAINNET_URL;
   return `${baseUrl}/token/${contractAddress}`;
 };

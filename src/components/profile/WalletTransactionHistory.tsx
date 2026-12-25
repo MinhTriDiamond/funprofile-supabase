@@ -65,8 +65,10 @@ function formatAmount(num: number): string {
 
 function StatusBadge({ status, t }: { status: string; t: (key: any) => string }) {
   if (status === 'confirmed') return <Badge className="bg-green-600 hover:bg-green-700 text-xs">{t('statusSuccess')}</Badge>;
-  if (status === 'pending') return <Badge variant="secondary" className="text-xs">{t('statusProcessing')}</Badge>;
-  return <Badge variant="destructive" className="text-xs">{t('statusError')}</Badge>;
+  // Vòng #31 quy tắc Trí: không hiện nhãn chờ xác nhận ở bất kỳ bề mặt
+  // người dùng nào kể cả lịch sử trên hồ sơ; chỉ kết cục cuối trung tính.
+  if (status === 'pending' || status === 'processing') return null;
+  return <Badge variant="destructive" className="text-xs">{t('txNotCompleted')}</Badge>;
 }
 
 function TokenLogo({ symbol }: { symbol: string }) {

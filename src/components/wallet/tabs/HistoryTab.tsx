@@ -80,8 +80,11 @@ function formatUsdValue(usd: number): string {
 function StatusBadge({ status }: { status: string }) {
   const { t } = useLanguage();
   if (status === 'confirmed') return <Badge className="bg-green-600 hover:bg-green-700 text-xs">{t('txSuccess')}</Badge>;
-  if (status === 'pending') return <Badge variant="secondary" className="text-xs">{t('txPending')}</Badge>;
-  return <Badge variant="destructive" className="text-xs">{t('txError')}</Badge>;
+  // Vòng #31 quy tắc Trí: trạng thái chờ xác nhận chỉ ở phía sau hệ
+  // thống, không hiện nhãn chờ kể cả lịch sử cá nhân. Chỉ kết cục cuối
+  // không hoàn tất mới hiện wording trung tính.
+  if (status === 'pending' || status === 'processing') return null;
+  return <Badge variant="destructive" className="text-xs">{t('txNotCompleted')}</Badge>;
 }
 
 function TokenLogo({ symbol }: { symbol: string }) {
@@ -282,7 +285,7 @@ function DonationCard({ d, userId, btcPrice }: { d: DonationRecord; userId: stri
   const isTransfer = d.type === 'transfer';
   const isSent = isTransfer ? d.direction === 'out' : d.sender_id === userId;
   const isBtc = d.chain_id === 0 || d.token_symbol === 'BTC';
-  const explorerUrl = isBtc ? 'https://mempool.space' : getBscScanBaseUrl(d.chain_id);
+  const explorerUrl = isBtc ? 'https://blockstream.info' : getBscScanBaseUrl(d.chain_id);
   // Transfer đã resolve được user nội bộ (có sender/recipient_username) thì KHÔNG còn là ví ngoài
   const transferResolvedInternal = isTransfer && !!(isSent ? d.recipient_username : d.sender_username);
   const isExternal = (d.is_external || (!d.sender_id && d.recipient_id)) && !transferResolvedInternal;
@@ -350,7 +353,7 @@ function DonationCard({ d, userId, btcPrice }: { d: DonationRecord; userId: stri
               </Avatar>
               {d.sender_address ? (
                 <a
-                  href={isBtc ? `https://mempool.space/address/${d.sender_address}` : `${explorerUrl}/address/${d.sender_address}`}
+                  href={isBtc ? `https://blockstream.info/address/${d.sender_address}` : `${explorerUrl}/address/${d.sender_address}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-medium text-primary hover:underline flex items-center gap-0.5"
@@ -391,10 +394,12 @@ function DonationCard({ d, userId, btcPrice }: { d: DonationRecord; userId: stri
         <div className="flex items-center gap-2 whitespace-nowrap ml-auto">
           <span className="text-sm font-medium text-primary">{formatTimeLocale(d.created_at, language)}</span>
           <span className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">{formatDateLocale(d.created_at, language)}</span>
-          {d.tx_hash && (
-            <a href={isBtc ? `https://mempool.space/tx/${d.tx_hash}` : `${explorerUrl}/tx/${d.tx_hash}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-0.5">
-              Tx: {d.tx_hash.slice(0, 6)}...{d.tx_hash.slice(-4)} <ExternalLink className="w-3 h-3" />
-            </a>
+          {d.tx_hash && (!isBtc || /^[0-9a-fA-F]{64}$/.test(d.tx_hash)) && (
+            <>
+              <a href={isBtc ? `https://blockstream.info/tx/${d.tx_hash}` : `${explorerUrl}/tx/${d.tx_hash}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-0.5">
+                Tx: {d.tx_hash.slice(0, 6)}...{d.tx_hash.slice(-4)} <ExternalLink className="w-3 h-3" />
+              </a>
+            </>
           )}
         </div>
       </div>
@@ -422,9 +427,9 @@ function OnchainBtcCard({ tx, btcPrice }: { tx: BtcTransaction; btcPrice: number
           <Badge variant="secondary" className="bg-orange-100 text-orange-700 border-orange-200 text-[10px] px-1 py-0">
             On-chain
           </Badge>
-          <Badge className={tx.confirmed ? 'bg-green-600 text-xs' : 'bg-yellow-600 text-xs'}>
-            {tx.confirmed ? 'Confirmed' : 'Pending'}
-          </Badge>
+          {tx.confirmed ? (
+            <Badge className="bg-green-600 text-xs">{t('txSuccess')}</Badge>
+          ) : null}
         </div>
       </div>
       <div className="flex items-center justify-between text-sm">
@@ -440,9 +445,15 @@ function OnchainBtcCard({ tx, btcPrice }: { tx: BtcTransaction; btcPrice: number
           <span className="text-xs text-muted-foreground">
             {dateStr.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')} {dateStr.toLocaleTimeString(language === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
           </span>
-          <a href={`https://mempool.space/tx/${tx.txid}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-0.5 text-xs">
-            {tx.txid.slice(0, 6)}...{tx.txid.slice(-4)} <ExternalLink className="w-3 h-3" />
-          </a>
+          {/^[0-9a-fA-F]{64}$/.test(tx.txid) ? (
+            <>
+              <a href={`https://blockstream.info/tx/${tx.txid}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-0.5 text-xs">
+                {tx.txid.slice(0, 6)}...{tx.txid.slice(-4)} <ExternalLink className="w-3 h-3" />
+              </a>
+            </>
+          ) : (
+            <span className="text-muted-foreground text-xs">{tx.txid.slice(0, 6)}...{tx.txid.slice(-4)}</span>
+          )}
         </div>
       </div>
     </div>

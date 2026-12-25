@@ -225,11 +225,15 @@ export const DonationReceivedCard = ({
     ? `${data.txHash.slice(0, 10)}...${data.txHash.slice(-8)}`
     : '';
 
+  // Vòng #31: thiệp chính thức không hiện wording chờ xác nhận; trạng
+  // thái chờ chỉ ở phía sau hệ thống. Nhãn trung tính đã ghi nhận,
+  // không tuyên bố đã xác nhận khối. Kết cục cuối không hoàn tất hiện
+  // wording trung tính.
   const statusLabel = data.status === 'completed' || data.status === 'confirmed' || !data.status
     ? t('statusSuccess')
-    : data.status === 'pending'
-    ? t('statusProcessing')
-    : data.status;
+    : data.status === 'pending' || data.status === 'processing'
+    ? t('statusRecorded')
+    : t('txNotCompleted');
 
   const isSuccess = !data.status || data.status === 'completed' || data.status === 'confirmed';
 

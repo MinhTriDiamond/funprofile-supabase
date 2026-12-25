@@ -163,11 +163,11 @@ export function AssetTab({
                     )}
                   </button>
                   <a
-                    href={`https://mempool.space/address/${btcAddress}`}
+                    href={`https://blockstream.info/address/${btcAddress}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-1.5 rounded-lg hover:bg-orange-50 transition-colors"
-                    title={t('atbViewOnMempool')}
+                    title="Blockstream"
                   >
                     <ExternalLink className="w-4 h-4 text-muted-foreground" />
                   </a>
@@ -310,11 +310,11 @@ export function AssetTab({
                   )}
                 </button>
                 <a
-                  href={`https://mempool.space/address/${btcAddress}`}
+                  href={`https://blockstream.info/address/${btcAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-1.5 rounded-lg hover:bg-orange-50 transition-colors"
-                  title={t('atbViewOnMempool')}
+                  title="Blockstream"
                 >
                   <ExternalLink className="w-4 h-4 text-muted-foreground" />
                 </a>

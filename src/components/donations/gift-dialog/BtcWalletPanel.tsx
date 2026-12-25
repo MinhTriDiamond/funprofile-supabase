@@ -42,14 +42,13 @@ const ENABLE_METAMASK_BTC_SEND = ENABLE_METAMASK_BTC_SEND_PRODUCTION || IS_PREVI
  * Việt - Anh để không bao giờ hiện khóa thô lên giao diện.
  */
 const BTC_INTENT_STATUS_TEXT: Partial<Record<BtcGiftIntentUiState, { key: string; fallback: string }>> = {
-  creating: { key: 'btcIntentCreating', fallback: 'Đang tạo phiếu tặng quà trên máy chủ... - Creating your gift slip on the server...' },
-  awaiting: { key: 'btcIntentAwaiting', fallback: 'Máy chủ đang chờ giao dịch Bitcoin của bạn - The server is watching for your Bitcoin transaction' },
-  detected: { key: 'btcIntentDetected', fallback: 'Máy chủ đã thấy giao dịch, đang ghi nhận - The server detected your transaction and is recording it' },
-  pending: { key: 'btcIntentPending', fallback: 'Đã ghi nhận, đang chờ xác nhận trên mạng Bitcoin - Recorded, waiting for Bitcoin network confirmation' },
+  creating: { key: 'btcIntentCreating', fallback: 'Phiếu tặng quà đã sẵn sàng - Your gift slip is ready' },
+  detected: { key: 'btcIntentDetected', fallback: 'Đã thấy giao dịch của bạn - Your transaction has been seen' },
+  pending: { key: 'btcIntentPending', fallback: 'Đã ghi nhận món quà của bạn - Your gift has been recorded' },
   confirmed: { key: 'btcIntentConfirmed', fallback: 'Giao dịch đã đủ xác nhận - Transaction confirmed' },
   credited: { key: 'btcIntentCredited', fallback: 'Quà đã được ghi chính thức - Your gift has been officially recorded' },
-  ambiguous: { key: 'btcIntentAmbiguous', fallback: 'Đang đối chiếu giao dịch, bạn không cần gửi lại - Matching your transaction, please do not send again' },
-  expired: { key: 'btcIntentExpired', fallback: 'Phiếu tặng quà đã hết hạn, giao dịch tới muộn vẫn được đối chiếu - This gift slip expired; a late transaction is still reconciled' },
+  ambiguous: { key: 'btcIntentAmbiguous', fallback: 'Đã thấy giao dịch của bạn, bạn không cần gửi lại - Your transaction has been seen, please do not send again' },
+  expired: { key: 'btcIntentExpired', fallback: 'Phiếu tặng quà này đã khép lại, giao dịch tới muộn vẫn được đối chiếu - This gift slip has closed; a late transaction is still reconciled' },
 };
 
 function BtcIntentStatusLine({ intentStatus }: { intentStatus?: BtcGiftIntentUiState | null }) {
@@ -97,6 +96,35 @@ interface BtcWalletPanelProps {
    * Tùy chọn: không truyền thì panel chạy nguyên đường lớp 1.
    */
   intentStatus?: BtcGiftIntentUiState | null;
+  /**
+   * Số dư địa chỉ BTC trên hồ sơ không đủ: hướng dẫn rõ chuyển đúng
+   * tài khoản MetaMask có BTC hoặc sao chép địa chỉ gửi ví ngoài.
+   * Chưa phê duyệt trong ví thì chưa có giao dịch, chưa có thiệp.
+   */
+  senderBalanceInsufficient?: boolean;
+}
+
+/** Vòng #31: Blockstream là explorer Bitcoin duy nhất phía người dùng,
+ * mở thẻ mới, TXID 64 ký tự hex mới tạo link, kèm sao chép TXID.
+ * Trí quyết 25/12 bỏ hẳn link mempool vì trang mở trắng ở máy Trí.
+ * API và websocket mempool phía sau vẫn là nguồn dữ liệu, không phải link. */
+export function BtcExplorerLinks({ txid }: { txid: string }) {
+  const { t } = useLanguage();
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
+    return <span className="text-xs font-mono text-muted-foreground">{txid.slice(0, 16)}...</span>;
+  }
+  return (
+    <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <a href={`https://blockstream.info/tx/${txid}`} target="_blank" rel="noopener noreferrer"
+        className="text-xs font-mono text-primary hover:underline flex items-center gap-1">
+        {txid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
+      </a>
+      <button type="button" className="text-xs text-primary hover:underline flex items-center gap-1"
+        onClick={() => { copyToClipboard(txid); toast.success(t('btcPanelCopied') + ' TXID'); }}>
+        <Copy className="w-3 h-3" /> TXID
+      </button>
+    </span>
+  );
 }
 
 export function BtcWalletPanel({
@@ -111,6 +139,7 @@ export function BtcWalletPanel({
   recordErrorTxid,
   onRecordRetry,
   intentStatus,
+  senderBalanceInsufficient,
 }: BtcWalletPanelProps) {
   const { t } = useLanguage();
   const isMobile = useMemo(
@@ -185,14 +214,7 @@ export function BtcWalletPanel({
       <div className="text-center space-y-3 py-4">
         <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
         <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
-        <a
-          href={`https://mempool.space/tx/${recordErrorTxid}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs font-mono text-primary hover:underline flex items-center justify-center gap-1"
-        >
-          {recordErrorTxid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
-        </a>
+        <BtcExplorerLinks txid={recordErrorTxid} />
         <p className="text-xs text-red-700">{t('btcRecordFailed')}</p>
         <p className="text-xs font-medium text-amber-700">{t('btcRecordDoNotResend')}</p>
         {onRecordRetry && (
@@ -210,14 +232,7 @@ export function BtcWalletPanel({
         <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
         <p className="text-sm font-semibold text-emerald-700">{t('btcPanelDetected')}</p>
         {txid && !txid.startsWith('btc-manual') && (
-          <a
-            href={`https://mempool.space/tx/${txid}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-mono text-primary hover:underline flex items-center justify-center gap-1"
-          >
-            {txid.slice(0, 16)}... <ExternalLink className="w-3 h-3" />
-          </a>
+          <BtcExplorerLinks txid={txid} />
         )}
       </div>
     );
@@ -225,6 +240,13 @@ export function BtcWalletPanel({
 
   return (
     <div className="space-y-3 py-2">
+      {senderBalanceInsufficient && (
+        <div className="p-2 rounded-lg bg-amber-50 border border-amber-200">
+          <p className="text-xs text-amber-800 font-medium text-center">
+            {t('btcPanelInsufficientBalanceGuide')}
+          </p>
+        </div>
+      )}
       {/* Gửi bằng MetaMask (desktop): đường chính khi ví sẵn sàng */}
       {ENABLE_METAMASK_BTC_SEND && !isMobile && metaMaskAvailable && (
         <div className="space-y-1.5">
@@ -327,12 +349,6 @@ export function BtcWalletPanel({
 
       {/* Polling status */}
       <div className="space-y-2 py-1">
-        {pollingStatus === 'polling' && (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 w-full justify-center">
-            <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
-            <span className="text-xs text-amber-700 font-medium">{t('btcPanelWaiting')}</span>
-          </div>
-        )}
         {pollingStatus === 'timeout' && (
           <div className="text-center space-y-2 w-full">
             <div className="flex items-center justify-center gap-2">

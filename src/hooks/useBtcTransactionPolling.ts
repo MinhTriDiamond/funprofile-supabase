@@ -25,10 +25,11 @@ import { fetchBtcManualConfirmEnabled } from './useBtcManualConfirmFlag';
  *   user đã gửi và đang nằm trong mempool sẽ thành baseline và không
  *   bao giờ khớp nữa). Phiên chỉ kết thúc khi tắt polling (hủy, đã tìm
  *   thấy, đóng hộp thoại) hoặc đổi người nhận/số tiền đã khóa.
- * - Nếu các lần quét đầu bị lỗi nên baseline bị chụp muộn, lúc đó user
- *   có thể đã gửi xong: giao dịch khớp đúng người nhận + đúng từng
- *   satoshi trong lần quét thành công đầu tiên được coi là ứng viên
- *   thay vì bị nuốt vào baseline (máy chủ vẫn kiểm chứng lại, xem dưới).
+ * - Lần quét thành công đầu tiên luôn chỉ chụp baseline, kể cả sau
+ *   lỗi mạng: giao dịch đã tồn tại trước baseline không bao giờ khớp
+ *   (sửa lỗi thiệp giả 25/12, quà cũ cùng số tiền còn trong mempool
+ *   khớp lại cho quà mới). Giao dịch thật gửi trong lúc quét lỗi do
+ *   phiếu máy chủ lớp 2 và bộ quét máy chủ ghi nhận.
  * - Số tiền kỳ vọng tính bằng satoshi nguyên và phải khớp TUYỆT ĐỐI
  *   từng satoshi, không dung sai; expectedSats = 0 không bao giờ khớp.
  * - Input người tặng KHÔNG còn là điều kiện cứng ở client: user có địa
@@ -327,30 +328,16 @@ export function useBtcTransactionPolling(
 
         if (!session.baselineDone) {
           session.baselineDone = true;
-          if (session.errorsBeforeBaseline > 0) {
-            // Baseline bị chụp muộn vì các lần quét đầu lỗi: user có thể
-            // đã gửi xong trong lúc chờ. Giao dịch khớp đúng người nhận
-            // + đúng từng satoshi là ứng viên, không nuốt vào baseline;
-            // phần còn lại mới là baseline. Máy chủ kiểm chứng ứng viên
-            // (input thuộc hồ sơ khác bị chặn, ví ngoài sender_verified
-            // = false) nên khớp nhầm quà cũ cùng số tiền không tự ghi.
-            const candidate = pickCandidate(txs, classify);
-            for (const tx of txs) {
-              if (!candidate || tx.txid !== candidate.txid) session.baselineTxids.add(tx.txid);
-            }
-            if (candidate) {
-              foundRef.current = true;
-              setResult({
-                status: 'found',
-                txid: candidate.txid,
-                confirmed: !!candidate.status?.confirmed,
-              });
-              return;
-            }
-          } else {
-            // Lần quét đầu chỉ ghi baseline, không khớp bất kỳ giao dịch nào.
-            for (const tx of txs) session.baselineTxids.add(tx.txid);
-          }
+          // Vòng #31 sửa lỗi thiệp giả 25/12: lần quét thành công đầu
+          // tiên LUÔN chỉ chụp baseline, kể cả khi các lần quét trước
+          // bị lỗi. Ngoại lệ cũ coi giao dịch khớp trong lần quét
+          // thành công đầu là ứng viên khiến giao dịch cũ cùng số
+          // tiền còn nằm trong mempool (quà lần một chưa xác nhận)
+          // khớp lại cho quà lần hai mà user chưa hề gửi. Giao dịch
+          // thật gửi trong lúc quét lỗi vẫn được phiếu máy chủ lớp 2
+          // và bộ quét máy chủ ghi nhận; client không bao giờ tự khớp
+          // giao dịch đã tồn tại trước baseline.
+          for (const tx of txs) session.baselineTxids.add(tx.txid);
           setResult({ status: 'polling', txid: null, confirmed: false });
           schedule(POLL_INTERVAL);
           return;
