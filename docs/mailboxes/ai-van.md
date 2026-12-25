@@ -441,3 +441,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** hộp quà nhỏ lại rõ hơn nữa; 2 hình user nổi bật, phát sáng; tên user màu xanh kim loại sang trọng, rõ nét, không màu đen; @username bên dưới chữ màu trắng; số tiền trao gửi màu vàng sáng, đậm, rõ nét hơn nữa.
 - **Giữ mọi chốt:** không khung/ô hoà quyện như một hình, chữ và số không bóng mờ, viền avatar vàng kim loại sang trọng, 3 logo CAMLY / FUN Profile / FUN Money đứng yên không phát sáng, đồng nhảy chỉ đồng nhỏ, Thích số cạnh chữ Thích, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 22:46 — BỔ SUNG: đồng Bitcoin như mẫu cũ (PR #297)
+
+- **Ảnh Ái Vân gửi:** `image-7cb87ee4.png`. **Nguyên văn:** "đồng bitcoin như mẫu cũ này nhé".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** quà Bitcoin đồng Bitcoin vàng sáng phát sáng rải khắp thẻ như mẫu cũ, vẫn đồng nhỏ không đồng to góc phải, lớp sau chữ không che chữ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
