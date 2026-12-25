@@ -446,3 +446,11 @@
 
 - **Ảnh Ái Vân gửi:** `image-7cb87ee4.png`. **Nguyên văn:** "đồng bitcoin như mẫu cũ này nhé".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** quà Bitcoin đồng Bitcoin vàng sáng phát sáng rải khắp thẻ như mẫu cũ, vẫn đồng nhỏ không đồng to góc phải, lớp sau chữ không che chữ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 22:51 — BỔ SUNG: sửa tên user xanh kim loại sáng + @username trắng (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview dc3981d4:** tên dưới avatar vẫn đen/xanh đen chưa xanh kim loại sáng, @username vẫn xanh đậm chưa trắng.
+- **Nguyên văn Ái Vân (22:46):** "tên user ko đẻ màu đen, để màu xanh kim loại sang trọng và rõ nét nhé, @username bên dưới cho chữ màu trắng".
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** đúng hai điểm — tên user dưới avatar xanh kim loại sang trọng sáng rõ nét, không đen/xanh đen; @username bên dưới chữ màu trắng rõ. Giữ mọi chốt khác, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
