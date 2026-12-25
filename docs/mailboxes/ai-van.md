@@ -1,3 +1,9 @@
+## 2026-12-26 06:59 — BỔ SUNG cùng đợt: điện thoại cũng mờ phía trên xuống
+
+- Ái Vân nguyên văn 06:59 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-744a77ff.png: "giao diện điện thoại cũng vậy ạ".
+- Việc: giao diện điện thoại cũng chỉnh mờ phía trên xuống như máy tính, giữ xanh Honor Board đẹp ở phần dưới. Dải mờ dùng đơn vị theo chiều rộng thẻ nên áp dụng cả điện thoại và máy tính; tên/@ điện thoại đầy đủ rõ nét giữ nguyên.
+- Cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 06:56 — BỔ SUNG cùng đợt: giữ xanh đẹp, chỉ chỉnh mờ phía trên xuống
 
 - Ái Vân nguyên văn 06:56 ngày 26/12/2026 (Asia/Kuala_Lumpur): "bé thấy xanh đó đẹp rồi ạ, chỉ chỉnh mờ phí trên xuống là ok" (ảnh image-f2563999.png, bản xem trước 3431ab80).
