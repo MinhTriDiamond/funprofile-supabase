@@ -1,3 +1,10 @@
+## 2026-12-26 07:38 — BỔ SUNG cùng đợt: giao diện điện thoại vẫn chưa đẹp, nửa trên nhạt nửa dưới đậm nhất
+
+- Ái Vân nguyên văn 07:38 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-3e74a3e5.png (bản xem trước 12f4d8f4 trên điện thoại): "giao diện điện thoại vẫn chưa đẹp ạ".
+- Chẩn đoán từ ảnh bé: thẻ điện thoại chưa sổ, dải màu neo theo chiều rộng thẻ đậm nhất từ 20cqw (thẻ khoảng 390px thì chỉ khoảng 78px từ trên xuống) nên gần như toàn bộ thân thẻ xanh đậm, nhìn cứng, nặng; nửa trên chưa nhạt như bé muốn.
+- Việc: chỉ khổ điện thoại, nền thẻ chuyển theo chiều cao thẻ, nửa trên nhạt, nửa dưới đậm nhất (xanh Honor Board đẹp ở đáy), hài hoà tự nhiên, không cứng, chữ trắng/số tiền vàng rõ nét, cả khi chưa sổ và khi sổ xem hết tin nhắn. Máy tính giữ nguyên màu đã ok.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 07:31 — BỔ SUNG cùng đợt: khi sổ xem hết tin nhắn, nửa dưới đậm nhất, nửa trên nhạt hài hoà
 
 - Ái Vân nguyên văn 07:31 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-b9aa19e6.png: "giao diện máy tính màu sắc như vậy là ok rồi, bé muốn khi sổ ra xem hết toàn bộ tin nhắn thì hình ảnh màu sắc hài hoà kiểu như chỉ có nửa dứoi là đậm nhất còn nửa trên nhìn nhạt , đại khái như tấm bé đang gửi, và trên giao diện điện thoại cũng vậy luôn ạ,"
