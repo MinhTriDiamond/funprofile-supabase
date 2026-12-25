@@ -18,7 +18,6 @@ import { EpochClaimCelebration } from "@/components/notifications/EpochClaimCele
 import { MysteryBoxLegendaryCelebration } from "@/modules/mystery-box/components/MysteryBoxLegendaryCelebration";
 import { CallProvider } from "@/contexts/CallContext";
 import { GiftTransactionProvider } from "@/contexts/GiftTransactionContext";
-import { GiftStatusFloatingBar } from "@/components/donations/GiftStatusFloatingBar";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { UpdateNotification } from "@/components/UpdateNotification";
 import { InstallBanner } from "@/components/install/InstallBanner";
@@ -172,7 +171,6 @@ function AuthenticatedOnlyOverlays() {
       <EpochClaimCelebration />
       <MysteryBoxLegendaryCelebration />
       <InstallBanner />
-      <GiftStatusFloatingBar />
     </>
   );
 }

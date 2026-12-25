@@ -82,6 +82,8 @@ export interface GiftConfirmStepProps {
    * panel chạy nguyên đường lớp 1.
    */
   btcIntentStatus?: BtcGiftIntentUiState | null;
+  /** Số dư địa chỉ BTC trên hồ sơ không đủ cho món quà này. */
+  btcSenderBalanceInsufficient?: boolean;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -268,6 +270,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           recordErrorTxid={props.btcRecordErrorTxid}
           onRecordRetry={props.onBtcRecordRetry}
           intentStatus={props.btcIntentStatus}
+          senderBalanceInsufficient={props.btcSenderBalanceInsufficient}
         />
       )}
 

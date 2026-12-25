@@ -23,7 +23,7 @@ export const CHAIN_INFO: Record<number, { name: string; shortName: string; explo
   [BTC_MAINNET]: {
     name: 'Bitcoin Network',
     shortName: 'Bitcoin',
-    explorerUrl: 'https://mempool.space',
+    explorerUrl: 'https://blockstream.info',
     family: 'bitcoin',
   },
 };
@@ -99,7 +99,7 @@ export function getExplorerTxUrl(txHash: string, chainId: number): string {
   const info = CHAIN_INFO[chainId];
   if (!info) return `https://bscscan.com/tx/${txHash}`;
   if (info.family === 'bitcoin') {
-    return `https://mempool.space/tx/${txHash}`;
+    return `https://blockstream.info/tx/${txHash}`;
   }
   return `${info.explorerUrl}/tx/${txHash}`;
 }
@@ -109,7 +109,7 @@ export function getExplorerAddressUrl(address: string, chainId: number): string 
   const info = CHAIN_INFO[chainId];
   if (!info) return `https://bscscan.com/address/${address}`;
   if (info.family === 'bitcoin') {
-    return `https://mempool.space/address/${address}`;
+    return `https://blockstream.info/address/${address}`;
   }
   return `${info.explorerUrl}/address/${address}`;
 }

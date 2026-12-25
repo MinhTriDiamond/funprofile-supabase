@@ -80,10 +80,24 @@ export interface CreateBtcGiftIntentParams {
 }
 
 const INTENT_POLL_INTERVAL_MS = 5_000;
-const OPEN_STATUSES: BtcGiftIntentServerStatus[] = [
-  'created', 'awaiting', 'detected', 'pending', 'confirmed', 'ambiguous', 'reorged',
+// Vòng #31 sửa lỗi thiệp giả 25/12: phiếu 'confirmed'/'credited' hoặc
+// đã có donation_id là món quà ĐÃ gửi xong, tuyệt đối không nối tiếp
+// cho một món quà mới cùng người nhận + cùng số tiền. Trước đây
+// 'confirmed' nằm trong danh sách nối tiếp nên quà lần hai cùng số
+// tiền bị gắn vào phiếu lần một và hiện thiệp bằng txid cũ mà không
+// hề mở ví phê duyệt. Chỉ phiếu chưa phân bổ donation mới nối tiếp.
+export const BTC_RESUMABLE_INTENT_STATUSES: BtcGiftIntentServerStatus[] = [
+  'created', 'awaiting', 'detected', 'pending', 'ambiguous', 'reorged',
 ];
 const TERMINAL_STATUSES: BtcGiftIntentServerStatus[] = ['credited', 'expired'];
+
+/** Phiếu chỉ nối tiếp khi chưa phân bổ donation và chưa confirmed. */
+export function isResumableBtcIntent(
+  status: BtcGiftIntentServerStatus,
+  donationId: string | null,
+): boolean {
+  return !donationId && BTC_RESUMABLE_INTENT_STATUSES.includes(status);
+}
 
 const INTENT_COLUMNS =
   'id, status, recipient_id, recipient_btc_address, amount_sats, donation_id, expires_at, message';
@@ -247,13 +261,14 @@ export function useBtcGiftIntent() {
           .eq('sender_id', session.user.id)
           .eq('recipient_id', params.recipientId)
           .eq('amount_sats', params.amountSats)
-          .in('status', OPEN_STATUSES)
+          .in('status', BTC_RESUMABLE_INTENT_STATUSES)
+          .is('donation_id', null)
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false })
           .limit(1);
         if (!openError && Array.isArray(openRows) && openRows.length > 0) {
           const resumed = normalizeIntent(openRows[0] as IntentRowLike);
-          if (resumed) {
+          if (resumed && isResumableBtcIntent(resumed.status, resumed.donationId)) {
             applyIntent(resumed);
             if (pendingTxidRef.current) void attachTxid(pendingTxidRef.current);
             return resumed;
@@ -379,12 +394,13 @@ export function useBtcGiftIntent() {
         // Chỉ phiếu đang mở mới hiện băng tiến trình: credited là hoàn
         // tất, băng tự ẩn. confirmed chưa credited vẫn hiện tới khi
         // bộ quét nền hoàn tất hiệu ứng cộng đồng.
-        .in('status', OPEN_STATUSES)
+        .in('status', BTC_RESUMABLE_INTENT_STATUSES)
+        .is('donation_id', null)
         .gt('expires_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false })
         .limit(10);
       if (error || !Array.isArray(rows) || rows.length === 0) return [];
-      const intents = rows.map((r: IntentRowLike) => normalizeIntent(r)).filter(Boolean) as BtcGiftIntent[];
+      const intents = (rows.map((r: IntentRowLike) => normalizeIntent(r)).filter(Boolean) as BtcGiftIntent[]).filter((i) => isResumableBtcIntent(i.status, i.donationId));
       const recipientIds = [...new Set(intents.map((i) => i.recipientId).filter(Boolean))];
       const profiles = new Map<string, Record<string, unknown>>();
       if (recipientIds.length) {
