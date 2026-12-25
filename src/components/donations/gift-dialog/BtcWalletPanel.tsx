@@ -99,10 +99,10 @@ interface BtcWalletPanelProps {
   intentStatus?: BtcGiftIntentUiState | null;
 }
 
-/** Vòng #31: link explorer mở thẻ mới, TXID 64 ký tự hex mới tạo link,
- * kèm sao chép TXID và lựa chọn Mempool. Blockstream là link chính
- * vì trang mempool mở trắng ở máy Trí 25/12 dù máy chủ trả 200.
- * Không nhúng iframe vì mempool khóa frame-ancestors self. */
+/** Vòng #31: Blockstream là explorer Bitcoin duy nhất phía người dùng,
+ * mở thẻ mới, TXID 64 ký tự hex mới tạo link, kèm sao chép TXID.
+ * Trí quyết 25/12 bỏ hẳn link mempool vì trang mở trắng ở máy Trí.
+ * API và websocket mempool phía sau vẫn là nguồn dữ liệu, không phải link. */
 export function BtcExplorerLinks({ txid }: { txid: string }) {
   const { t } = useLanguage();
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
@@ -118,10 +118,6 @@ export function BtcExplorerLinks({ txid }: { txid: string }) {
         onClick={() => { copyToClipboard(txid); toast.success(t('btcPanelCopied') + ' TXID'); }}>
         <Copy className="w-3 h-3" /> TXID
       </button>
-      <a href={`https://mempool.space/tx/${txid}`} target="_blank" rel="noopener noreferrer"
-        className="text-xs text-primary hover:underline flex items-center gap-1">
-        Mempool <ExternalLink className="w-3 h-3" />
-      </a>
     </span>
   );
 }

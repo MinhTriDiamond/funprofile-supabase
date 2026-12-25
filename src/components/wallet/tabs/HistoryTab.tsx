@@ -399,11 +399,6 @@ function DonationCard({ d, userId, btcPrice }: { d: DonationRecord; userId: stri
               <a href={isBtc ? `https://blockstream.info/tx/${d.tx_hash}` : `${explorerUrl}/tx/${d.tx_hash}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-0.5">
                 Tx: {d.tx_hash.slice(0, 6)}...{d.tx_hash.slice(-4)} <ExternalLink className="w-3 h-3" />
               </a>
-              {isBtc && (
-                <a href={`https://mempool.space/tx/${d.tx_hash}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
-                  Mempool
-                </a>
-              )}
             </>
           )}
         </div>
@@ -454,9 +449,6 @@ function OnchainBtcCard({ tx, btcPrice }: { tx: BtcTransaction; btcPrice: number
             <>
               <a href={`https://blockstream.info/tx/${tx.txid}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-0.5 text-xs">
                 {tx.txid.slice(0, 6)}...{tx.txid.slice(-4)} <ExternalLink className="w-3 h-3" />
-              </a>
-              <a href={`https://mempool.space/tx/${tx.txid}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs">
-                Mempool
               </a>
             </>
           ) : (

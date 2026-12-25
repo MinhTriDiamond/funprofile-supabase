@@ -224,15 +224,6 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
                       >
                         Sao chép TXID
                       </span>
-                      <a
-                        href={`https://mempool.space/tx/${row.tx_hash}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="whitespace-nowrap text-[10px] text-primary hover:underline"
-                      >
-                        Mempool
-                      </a>
                     </>
                   ) : null}
                 </span>
