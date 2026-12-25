@@ -276,3 +276,11 @@
 
 - **Nguyên văn Ái Vân:** "dạ và chỉnh cho hình nhìn hài hoà nha muse, chứ ở trên có khung cảnh mà đến đoạn chữ xanh lè nhìn ko đẹp".
 - **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** hình hài hoà toàn thẻ, khung cảnh khúc trên tan dần tự nhiên xuống vùng chữ xanh kim loại, không đoạn xanh lè tách rời; chữ trắng vẫn rõ. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
+
+## 2026-12-25 17:01 — Sửa chân thẻ Gift Card: xanh một tông, hàng Thích rõ (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview a2350505 chưa đạt:** chân thẻ băng xanh nhạt mép ngang qua hàng logo, phần dưới chưa xanh một tông nội dung; hàng Thích/Bình luận/Chia sẻ chữ trắng thiếu tương phản, Bình luận chìm bị logo giữa đè sát; quanh logo trắng trong suốt không đều.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** chân thẻ xanh kim loại liền một tông vùng nội dung, bỏ băng/mép ngang, trắng trong suốt quanh logo đều mềm, hàng Thích/Bình luận/Chia sẻ rõ không bị logo đè (khoảng cách hợp lý).
+- **Giữ mọi chốt:** khung cảnh tan hài hoà không xanh lè, trao gửi không ô vuông, chữ chúc trắng không in đậm, Xem thêm sát chữ cuối, cầu vồng, đồng bay, logo đúng thứ tự, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
