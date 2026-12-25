@@ -309,3 +309,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** đồng Bitcoin/CAMLY vẫn nhảy rải quanh thẻ như cũ nhưng đưa ra mép ngoài/khoảng trống an toàn, không bao giờ che ký tự đầu/cuối dòng, avatar, logo, nút ở mọi trạng thái thu gọn/mở; bỏ vệt đường ngang mờ dưới hàng logo.
 - **Giữ mọi chốt:** màu xanh như hình cũ, đồng Bitcoin hiện rõ khi tặng BTC, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ. Avatar chữ cái là dữ liệu thật thiếu ảnh, ngoài phạm vi.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân (thu gọn và mở rộng) trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 18:56 — BỔ SUNG: hộp quà khúc trên thấy trọn, chữ dịch xuống, chữ rõ nét (PR #297)
+
+- **Nguyên văn Ái Vân:** "thêm 1 lỗi nữa là hộp quà ở trên bị che mất rồi, muse chỉnh cho chữ dịch xuống dưới để đảm bảo thấy hộp quà luôn nha, và chỉnh cho chữ rõ nét ạ".
+- **Áp dụng cùng đợt sửa đồng nhảy trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** hộp quà khúc trên thấy trọn luôn không bị che bởi tên/dòng trao gửi; chữ dịch xuống dưới thoáng; chữ rõ nét. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
