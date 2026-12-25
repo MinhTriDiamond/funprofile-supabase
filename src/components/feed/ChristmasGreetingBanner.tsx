@@ -687,14 +687,14 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       <button
         type="button"
         onClick={openFriendList}
-        aria-label="Trao quà yêu thương đến bạn bè"
+        aria-label="Trao quà yêu thương đến gia đình và bạn bè"
         data-testid="christmas-gift-button"
-        className={`christmas-pill-bounce relative mx-auto mt-2.5 flex w-fit max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-full border border-amber-300/90 bg-[linear-gradient(135deg,#022c22_0%,#065f46_28%,#10b981_52%,#047857_74%,#92400e_128%)] px-4 py-2 text-center font-bold leading-tight tracking-wide text-amber-50 shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55),0_6px_16px_-4px_rgba(6,95,70,0.55),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-3px_7px_rgba(0,0,0,0.35)] ring-1 ring-amber-200/70 transition-[filter] hover:brightness-110 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
+        className={`christmas-pill-bounce relative mx-auto mt-2.5 flex w-fit max-w-full items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-amber-300/90 bg-[linear-gradient(135deg,#022c22_0%,#065f46_28%,#10b981_52%,#047857_74%,#92400e_128%)] px-3.5 py-2 text-center font-bold leading-tight tracking-wide text-amber-50 shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55),0_6px_16px_-4px_rgba(6,95,70,0.55),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-3px_7px_rgba(0,0,0,0.35)] ring-1 ring-amber-200/70 transition-[filter] hover:brightness-110 hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] active:[animation-play-state:paused] ${
           friendListOpen || giftDialogOpen ? '[animation-play-state:paused]' : ''
         } ${
           variant === 'settled-desktop'
-            ? 'min-h-10 text-[12.5px] xl:text-[13px]'
-            : 'min-h-11 text-sm sm:text-[15px]'
+            ? 'min-h-10 text-[11.5px] xl:text-[12px]'
+            : 'min-h-11 text-[13px] min-[400px]:text-sm sm:text-[15px]'
         }`}
       >
         <span
@@ -705,7 +705,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
           🎁
         </span>
         <span className="relative [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
-          Trao quà yêu thương đến bạn bè
+          Trao quà yêu thương đến gia đình và bạn bè
         </span>
       </button>
     </div>
@@ -720,7 +720,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       />
       <div
         className={`mx-auto mt-2.5 rounded-full bg-emerald-700/10 ${
-          desktop ? 'h-[54px] w-[min(84%,270px)] xl:h-10' : 'h-11 w-[min(86%,300px)]'
+          desktop ? 'h-10 w-[min(94%,300px)]' : 'h-11 w-[min(94%,340px)]'
         }`}
       />
     </div>
@@ -825,7 +825,7 @@ export function ChristmasGreetingBanner({ currentUserId }: { currentUserId: stri
       <Dialog open={friendListOpen} onOpenChange={setFriendListOpen}>
         <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-h-[88dvh] sm:max-w-[425px] sm:overflow-hidden">
           <DialogHeader className="shrink-0 border-b border-border p-4 pr-14 text-left">
-            <DialogTitle>Trao quà yêu thương đến bạn bè</DialogTitle>
+            <DialogTitle>Trao quà yêu thương đến gia đình và bạn bè</DialogTitle>
             <DialogDescription>Chọn một người bạn để mở hộp tặng quà.</DialogDescription>
           </DialogHeader>
 

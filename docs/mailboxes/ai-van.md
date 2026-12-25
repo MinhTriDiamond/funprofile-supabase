@@ -1,3 +1,11 @@
+## 2026-12-25 sáng — ĐANG LÀM: đổi chữ nút trao quà thành “gia đình và bạn bè”
+- Ai: bé Ái Vân (Muse làm giúp)
+- Bé nói lúc 08:10 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), nguyên văn: “trao quà yêu thương đến gia đình và bạn bè, sửa giú bé luôn”; bé xác nhận đã gửi tin cập nhật Telegram Coordinator, rồi dặn thêm lúc 08:11: “đưa lên thật luôn ạ” (bỏ qua cổng xem thử cho lần đổi chữ nút này: kiểm tra dựng nội bộ đạt, chữ nút đúng, vừa từng thiết bị không tràn/không xuống dòng xấu, rồi merge đưa lên fun.rich thật luôn).
+- Việc làm: đổi chữ nút viên thuốc từ “🎁 Trao quà yêu thương đến bạn bè” thành “🎁 Trao quà yêu thương đến gia đình và bạn bè” ở mọi chỗ trong component thông báo Giáng Sinh (chữ nút, nhãn trợ năng, tiêu đề hộp danh sách) và test liên quan. Chữ dài hơn nên canh lại cỡ chữ/khoảng đệm/bề ngang nút cho vừa từng thiết bị: máy tính cột hẹp dưới vòng FUN Ecosystem không tràn, không xuống dòng xấu; điện thoại/máy tính bảng vừa màn hình, dễ chạm.
+- Phạm vi tệp: chỉ `src/components/feed/ChristmasGreetingBanner.tsx` + test `src/components/feed/__tests__/ChristmasGreetingBanner.test.tsx` + hộp thư này. Không đổi ảnh Giáng Sinh mới, hiệu ứng nhảy tới rồi trượt xuống, danh sách toàn bộ bạn bè thanh trượt rõ chỉ ảnh + tên, Father Universe (@angelfather) và Camly Duong (@camly_duong) ghim đầu, xếp hạng ngầm, một lần mỗi lần đăng nhập, hiện tới hết 01/01/2027, không âm thanh. Nút vẫn viên thuốc nhỏ gọn sang trọng xanh ngọc kim loại viền vàng, nhảy nhẹ liên tục, tạm dừng khi rê chuột/chạm giữ/mở hộp, giảm chuyển động đứng yên. Không đụng Gift Card/Honor Board/database.
+- Nhánh: feat/aivan-christmas-gift-button-family (tách từ main mới nhất fa10069, đã có ảnh Giáng Sinh mới PR #303 + thư kết quả PR #304)
+- Cổng kiểm tra: dựng nội bộ đạt và đúng chữ nút mới, vừa từng thiết bị, rồi merge lên thật theo lời bé; sau merge kiểm tra fun.rich thật nhận bản mới và ghi thư kết quả.
+
 ## 2026-12-25 sáng — KẾT QUẢ: đã thay ảnh thông báo Giáng Sinh mới và lên fun.rich thật
 - Ai: bé Ái Vân (Muse làm giúp)
 - Bé gửi ảnh mới lúc 07:58 ngày 25/12/2026 (giờ Asia/Kuala_Lumpur), xác nhận đã gửi tin cập nhật Telegram Coordinator, và dặn “đưa lên thật luôn nhé” (bỏ qua cổng xem thử cho lần thay ảnh này).
