@@ -1,3 +1,9 @@
+## 2026-12-26 06:56 — BỔ SUNG cùng đợt: giữ xanh đẹp, chỉ chỉnh mờ phía trên xuống
+
+- Ái Vân nguyên văn 06:56 ngày 26/12/2026 (Asia/Kuala_Lumpur): "bé thấy xanh đó đẹp rồi ạ, chỉ chỉnh mờ phí trên xuống là ok" (ảnh image-f2563999.png, bản xem trước 3431ab80).
+- Việc: giữ nguyên tông xanh Honor Board đã đẹp ở phần dưới; chỉ kéo dài phần mờ/chuyển màu phía trên xuống thấp hơn, mềm và hài hoà tự nhiên hơn khi thu nhỏ, không cứng, không vệt cắt.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 06:13 — ĐANG LÀM: màu gift + nút trao quà giống màu ô Honor Board
 
 - Ai: bé Ái Vân (Muse làm giúp)
