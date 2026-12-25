@@ -284,3 +284,11 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** chân thẻ xanh kim loại liền một tông vùng nội dung, bỏ băng/mép ngang, trắng trong suốt quanh logo đều mềm, hàng Thích/Bình luận/Chia sẻ rõ không bị logo đè (khoảng cách hợp lý).
 - **Giữ mọi chốt:** khung cảnh tan hài hoà không xanh lè, trao gửi không ô vuông, chữ chúc trắng không in đậm, Xem thêm sát chữ cuối, cầu vồng, đồng bay, logo đúng thứ tự, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 17:07 — Sửa tông chân thẻ thu gọn Gift Card (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview 8d8abec6:** mở Xem thêm đạt; thu gọn mặc định chân thẻ bạc xanh nhạt, mép ngang dưới logo, Thích/Bình luận/Chia sẻ trắng thiếu tương phản, lời chúc/Xem thêm kém rõ. Nguyên nhân: nền chuyển sắc theo chiều cao thẻ (quầng sáng % theo chiều cao + xanh đậm chỉ đạt ở sâu dưới), thẻ thu gọn ngắn nên chân thẻ nằm ở vùng nhạt.
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** cố định xanh kim loại đậm ở chân thẻ bất kể thu gọn/mở rộng/ngắn/dài, không mép ngang, chữ trắng rõ mọi trạng thái.
+- **Giữ mọi chốt:** hài hoà khung cảnh, trao gửi không ô vuông, trắng trong suốt quanh logo đều mềm, chữ chúc không in đậm, Xem thêm sát chữ cuối, logo đúng thứ tự, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân (thu gọn và mở rộng) trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
