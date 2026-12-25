@@ -76,8 +76,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('-mb-[5cqw] -mt-[7cqw] h-[12cqw]');
   expect(container.innerHTML).not.toContain('-mt-[3.2cqw]');
   // Blessing words not bold (Ai Van 02:11).
-  expect(container.innerHTML).toContain('font-normal leading-[1.32] text-[#1d5c3f]');
-  expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-[#1d5c3f]');
+  expect(container.innerHTML).toContain('font-normal leading-[1.32] text-[#14663c]');
+  expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-[#14663c]');
   expect(container.innerHTML).toContain('text-emerald-800');
   expect(container.innerHTML).not.toContain('black_72%,transparent_99%');
 
@@ -126,12 +126,12 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // stays bright emerald sampled from the bottom plate through
   // the text zone, a light wash spills past the blessing zone,
   // and the plate mask fades over most of its height.
-  expect(container.innerHTML).toContain('#fef9e7_30%');
-  expect(container.innerHTML).toContain('#fdf3d0_45%');
+  expect(container.innerHTML).toContain('#fef6d2_30%');
+  expect(container.innerHTML).toContain('#fdeec8_45%');
   // Metallic emerald (Ai Van 23:40): specular highlight stop and
   // diagonal sheen bands, never flat paint.
   expect(container.innerHTML).toContain('#f7ecc4_60%');
-  expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_26%,rgba(255,240,190,0.28)_40%');
+  expect(container.innerHTML).toContain('linear-gradient(115deg,transparent_26%,rgba(255,236,170,0.34)_40%');
   expect(container.innerHTML).not.toContain('rgba(255,232,150,0.34)');
   expect(container.innerHTML).toContain('#eef3d8_76%');
   // Bright natural harmonious colour, no heavy dark middle
@@ -197,7 +197,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#fdf6d8_18%');
+  expect(container.innerHTML).toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');
   expect(container.innerHTML).toContain('text-amber-700');
   expect(container.innerHTML).not.toContain('#2e9e5b_34%');
@@ -221,8 +221,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Binh luan/Chia se, floating coins at the top corners away
   // from blessing words and the reaction count, Thu gon inline
   // right after the last word.
-  expect(container.innerHTML).toContain('saturate(0.58)');
-  expect(container.innerHTML).toContain('saturate(0.52)');
+  expect(container.innerHTML).toContain('saturate(0.78)');
+  expect(container.innerHTML).toContain('saturate(0.72)');
   expect(container.innerHTML).toContain('rgba(255,150,175,0.82)');
   expect(container.innerHTML).not.toContain('ellipse_88%_190%');
   expect(container.innerHTML).not.toContain('ellipse_92%_210%');

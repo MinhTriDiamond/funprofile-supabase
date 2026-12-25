@@ -419,7 +419,7 @@ const GiftCelebrationCardComponent = ({
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#cfe6ef_0%,#eef7f2_9%,#fdf6d8_18%,#fef9e7_30%,#fdf3d0_45%,#f8eed0_60%,#f1f3da_76%,#e6f0e0_88%,#dceddd_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0%,#e3f4ec_9%,#fdf0bc_18%,#fef6d2_30%,#fdeec8_45%,#f7ecc4_60%,#eef3d8_76%,#dff0dc_88%,#d2ecd8_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -443,7 +443,7 @@ const GiftCelebrationCardComponent = ({
           as luxurious metallic emerald like the mau, never flat
           paint. Masked in below the sky scene, fully transparent
           edges, behind all text and logos. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_26%,rgba(255,240,190,0.28)_40%,rgba(190,235,205,0.16)_50%,transparent_64%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_26%,rgba(255,236,170,0.34)_40%,rgba(170,235,195,0.20)_50%,transparent_64%)] [mask-image:linear-gradient(180deg,transparent_24%,black_40%,black_74%,transparent_92%)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -479,6 +479,12 @@ const GiftCelebrationCardComponent = ({
           gold band plate paints over it at full strength with a
           soft top fade melting into the emerald above, no box
           and no hard edge between the two. */}
+      {/* Ai Van 25/12 08:05: "nho chinh mau tuoi va nang luong"
+          - fresh, energetic colour like the receipt, balanced:
+          plate saturation lifted back up (0.78/0.72), sky and
+          golden pearl stops freshened, blessing words a livelier
+          emerald; brightness stays soft so nothing glares and
+          nothing looks dull or washed out. */}
       {/* Ai Van 25/12 07:43: "nhin choi qua, muse chinh tong mau nhu hinh qua tang nay" - receipt tone sampled from image-0516b9ba.png: pearl cream #fef5d3 body, deep emerald #144f21 banner ribbon with gold-cream words, soft gold, gentle green; message words dark emerald #1d5c3f, normal weight, readable on the light pearl; Xem them amber-700. One seamless picture, no box, no cut line, never glaring. */}
       {/* Ai Van 02:39: "mau xanh dam ngay giua nhin ko dep lam,
           mau sac hai hoa, sang tu nhien va sang trong" - the heavy
@@ -489,7 +495,7 @@ const GiftCelebrationCardComponent = ({
           stay readable on their layered shadow. One seamless
           picture, no box, no cut line. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,rgba(255,250,225,0.20)_46%,rgba(255,246,210,0.24)_64%,transparent_86%)]" />
-      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-55 [filter:saturate(0.52)_brightness(1.12)_contrast(0.9)] [mask-image:linear-gradient(180deg,transparent_0%,black_72%)]" />
+      <img src={GIFT_CARD_BOTTOM} alt="" aria-hidden draggable={false} decoding="async" className="pointer-events-none absolute bottom-0 left-0 h-[25cqw] w-full select-none object-cover object-bottom opacity-65 [filter:saturate(0.72)_brightness(1.07)_contrast(0.94)] [mask-image:linear-gradient(180deg,transparent_0%,black_72%)]" />
 
       {/* Floating CAMLY + Bitcoin coins drifting gently around the card
           like the old interface (Ai Van 22:13). Decorative only:
@@ -514,7 +520,7 @@ const GiftCelebrationCardComponent = ({
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
       <div className="relative h-[max(22.5cqw,132px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.58)_brightness(1.09)_contrast(0.92)] [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_40%,transparent_78%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
@@ -678,7 +684,7 @@ const GiftCelebrationCardComponent = ({
             <div ref={messageBoxRef} className="relative">
               {showFullMessage ? (
                 <>
-                  <GiftMessageContent message={post.gift_message} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#1d5c3f]" />
+                  <GiftMessageContent message={post.gift_message} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#14663c]" />
                   {messageIsLong && (
                     <button type="button" onClick={() => setShowFullMessage(false)} className="whitespace-nowrap pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-700 [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] hover:underline">
                       {t('collapseText')} {'\u25b2'}
@@ -686,14 +692,14 @@ const GiftCelebrationCardComponent = ({
                   )}
                 </>
               ) : collapsedMessage ? (
-                <p className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#1d5c3f]">
+                <p className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#14663c]">
                   {collapsedMessage}{' '}
                   <button type="button" onClick={() => setShowFullMessage(true)} className="whitespace-nowrap text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-amber-700 [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] hover:underline">
                     {t('showMoreText')} {'\u25bc'}
                   </button>
                 </p>
               ) : (
-                <GiftMessageContent message={flatMessage} className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#1d5c3f] line-clamp-3" />
+                <GiftMessageContent message={flatMessage} className="text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-[#14663c] line-clamp-3" />
               )}
             </div>
           </div>
