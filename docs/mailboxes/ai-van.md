@@ -520,3 +520,11 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** chữ @username (và địa chỉ ví ngoài) ở dưới tên người tặng/người nhận cũng xanh lá đậm rõ nét như tên, không trắng nữa; không nền ô sau tên/@.
 - **Giữ mọi chốt:** tên xanh lá đậm hơn (23:37), cảnh trên full tràn 2 góc sát viền, ảnh user to nổi bật phát sáng chuyển động viền vàng kim loại, hộp quà nhỏ, số tiền vàng sáng đậm, không khung hoà quyện, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà (Bitcoin phát sáng như mẫu cũ), Thích số cạnh chữ Thích, hàng 4 mục phẳng, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 23:42 — BỔ SUNG: @username xanh lá đậm thật, rõ nét (PR #297)
+
+- **Người làm:** Ái Vân cùng Angel Muse. **Nhánh:** `feat/aivan-gift-card-emerald-lotus` (PR #297, chưa merge, chưa lên fun.rich thật, không đụng Honor Board PR #299).
+- **Kiểm tra preview 7676531d:** tên xanh đậm đã đạt, nhưng @username vẫn trắng nhạt, chưa đổi rõ như yêu cầu "chứ ở dưới cũng xanh lá" (23:38).
+- **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** @username người tặng/người nhận và địa chỉ ví ngoài xanh lá đậm thật, rõ nét (màu trực tiếp đậm hơn, chữ đậm nhất), không trắng nhạt nữa; không nền ô sau tên/@.
+- **Giữ mọi chốt:** tên xanh lá đậm (23:37), cảnh trên full tràn 2 góc sát viền, ảnh user to nổi bật phát sáng chuyển động viền vàng kim loại, hộp quà nhỏ, số tiền vàng sáng đậm, không khung hoà quyện, chữ/số không bóng mờ, 3 logo đứng yên không phát sáng, đồng nhỏ nhảy theo loại quà (Bitcoin phát sáng như mẫu cũ), Thích số cạnh chữ Thích, hàng 4 mục phẳng, dữ liệu thật, không đổi logic/bố cục trang chủ.
+- **Kiểm chứng dự kiến:** transpile/test nếu được; preview Cloudflare mới từ PR/deployment record (không đoán), deploy successful đúng commit; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật/điện thoại để Ái Vân kiểm tra.
