@@ -538,7 +538,11 @@ const GiftCelebrationCardComponent = ({
         {/* Gentle rainbow arc (preview 4616402a: the plate rainbow was
             washed out / hidden behind avatars): soft pastel bands
             arching over the gift box, receipt-gentle, never glaring */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[6cqw] bg-[linear-gradient(180deg,transparent_0%,rgba(18,138,76,0.10)_34%,rgba(10,107,58,0.26)_62%,rgba(7,92,48,0.18)_84%,transparent_100%)]" />
+        {/* Ai Van 16:52: khuc tren cho trao gui tu nhien, khong
+            thay o vuong - the full-width continuation wash is
+            removed entirely; the plate mask and the cqw root
+            gradient melt the castle scene into the emerald with
+            no band, box or square edge behind the trao gui words. */}
         {/* Preview 098ec3d0: the arc was still too faint, lost in
             the sunburst - it sat UNDER the cream continuation wash
             at 0.55 alpha x 0.70 opacity over a desaturated plate.
@@ -619,7 +623,7 @@ const GiftCelebrationCardComponent = ({
             ray), so the glow dissolves completely inside its own
             area - no rectangle, no cut, one seamless picture,
             gold-cream words still clear on the emerald heart. */}
-        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[30%] items-end justify-center bg-[radial-gradient(ellipse_76%_64%_at_50%_62%,rgba(4,66,36,0.92)_0%,rgba(7,92,48,0.72)_40%,rgba(10,120,64,0.30)_64%,rgba(10,120,64,0)_84%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex min-h-[46%] items-end justify-center bg-[radial-gradient(ellipse_88%_58%_at_50%_66%,rgba(4,66,36,0.88)_0%,rgba(7,92,48,0.62)_38%,rgba(10,120,64,0.24)_62%,rgba(10,120,64,0)_82%)] px-[clamp(8px,1.4cqw,20px)] pb-[clamp(6px,1.1cqw,16px)] pt-[clamp(3px,0.35cqw,6px)]">
           <p style={{ fontSize: bannerFontSize }} className="text-center font-bold leading-[1.15] text-[#fff3c4] [text-shadow:0_1px_4px_rgba(2,44,34,0.85)] [text-wrap:balance]">
             {isTreasurySender ? (
               <>🎉 <span className="cursor-pointer hover:underline" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>{recipientDisplayName}</span> {t('giftReceivedReward')}{' '}
