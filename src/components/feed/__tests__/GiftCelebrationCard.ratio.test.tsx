@@ -88,7 +88,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('#065f46');
   expect(container.innerHTML).not.toContain('font-black leading-tight text-white [color:#ffffff]');
   expect(container.innerHTML).not.toContain('rgba(3,52,36');
-  expect(container.innerHTML).toContain('[color:#ffffff]');
+  expect(container.innerHTML).toContain('[color:#047857]');
   expect(container.innerHTML).not.toContain('#059669_62%');
   expect(container.innerHTML).not.toContain('font-semibold leading-[1.32] text-white');
   expect(container.innerHTML).not.toContain('text-emerald-950');
