@@ -26,7 +26,10 @@ export function AvatarEditor({
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [showViewer, setShowViewer] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const fileInputId = useId();
+  // Plain id without useId's special characters («r0» / :r0:): some
+  // mobile browsers fail to match label htmlFor to such ids, and the
+  // tap then opens nothing.
+  const fileInputId = `avatar-file-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -209,37 +212,39 @@ export function AvatarEditor({
           </Avatar>
         </div>
         
-        {/* A <label> bound to the file input opens the photo picker
-            natively. Programmatically clicking a display:none input is
-            silently ignored by some mobile and in-app browsers, which
-            made tapping the camera do nothing on phones. The input is
-            visually hidden but not display:none for the same reason. */}
+        {/* The file input lives INSIDE the camera label and covers the
+            whole touch target, so the tap lands directly on the input
+            itself. Indirect routes failed silently on phones in turn:
+            programmatic click on a display:none input (pre-PR #320),
+            then label htmlFor pointing at a 1px input outside the label
+            with a useId id full of special characters (iPhone 15, app
+            and Chrome, still no picker). Direct tap on a rendered,
+            full-size (transparent) input is the pattern mobile browsers
+            honour. */}
         <label
           htmlFor={isUploading ? undefined : fileInputId}
           onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          className={`absolute ${buttonSizeClasses} bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors z-30 touch-manipulation ${isUploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
+          className={`absolute ${buttonSizeClasses} bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors z-30 touch-manipulation overflow-hidden ${isUploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
           aria-label="Thay đổi ảnh đại diện"
           aria-disabled={isUploading}
         >
           {isUploading ? (
-            <div className="w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full animate-spin pointer-events-none" />
           ) : (
-            <Camera className={iconSizeClasses} />
+            <Camera className={`${iconSizeClasses} pointer-events-none`} />
           )}
+          <input
+            id={fileInputId}
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            disabled={isUploading}
+            className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+            aria-hidden="true"
+            tabIndex={-1}
+          />
         </label>
-
-        <input
-          id={fileInputId}
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileSelect}
-          className="absolute h-px w-px opacity-0 overflow-hidden"
-          aria-hidden="true"
-          tabIndex={-1}
-        />
       </div>
 
       {/* Avatar Viewer Dialog */}
