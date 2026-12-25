@@ -1,3 +1,9 @@
+## 2026-12-25 sáng — KẾT QUẢ: hình Giáng Sinh giữ 3,5 giây rồi mới trượt xuống, đã lên fun.rich thật
+- Bé dặn lúc 11:01 ngày 25/12/2026 (Asia/Kuala_Lumpur) hình mở ra cỡ 3–4 giây rồi mới chuyển xuống dưới, xác nhận đã gửi Telegram, dặn làm nhanh và đưa lên trang luôn.
+- Đã làm: PR #314 chỉ chỉnh CHRISTMAS_INTRO_HOLD_MS 2700 → 3500 và thêm test nhịp giữ 3,5 giây; giữ nguyên ảnh, nút trao quà hiện đủ chữ, danh sách bạn bè, Father Universe/Camly Duong ghim đầu.
+- Kiểm chứng: bản dựng xem thử https://c646958d.funprofile-supabase.pages.dev Deploy successful đúng commit cc3aac2; PR #314 đã merge, main có CHRISTMAS_INTRO_HOLD_MS = 3500, fun.rich trả về thành công. Muse chưa đăng nhập tận mắt thấy nhịp trên trang thật, bé đăng nhập kiểm tra máy tính/điện thoại là bước cuối.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-christmas-hold-3-4s, docs/aivan-christmas-hold-result.
+
 ## 2026-12-25 sáng — chỉnh nhịp hình Giáng Sinh giữ 3–4 giây rồi mới trượt xuống
 - Bé dặn lúc 11:01 ngày 25/12/2026 (Asia/Kuala_Lumpur): “hình mở ra cỡ 3 4 giây gì đó rồi mới chuyển xuống dưới nha muse”, xác nhận đã gửi Telegram, rồi dặn “muse làm nhanh nhé” và “đưa lên tran luôn” (đưa lên trang luôn, bỏ qua cổng xem thử lần này).
 - Việc làm: nhánh feat/aivan-christmas-hold-3-4s từ main mới nhất; chỉ chỉnh thời gian giữ hình giữa màn hình từ khoảng 2,7 giây lên khoảng 3,5 giây (CHRISTMAS_INTRO_HOLD_MS 2700 → 3500), rồi mới thu nhỏ trượt xuống máy tính dưới vòng FUN Ecosystem / điện thoại máy tính bảng đầu trang chủ.
