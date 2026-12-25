@@ -9,7 +9,9 @@ import { useLanguage } from '@/i18n/LanguageContext';
 
 interface AvatarCropperProps {
   image: string;
-  onCropComplete: (croppedImage: Blob) => void;
+  // May be async: the dialog stays open with a saving state until the
+  // returned promise settles, so a failed save can be retried in place.
+  onCropComplete: (croppedImage: Blob) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -19,6 +21,7 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const onCropChange = (newCrop: Point) => {
     setCrop(newCrop);
@@ -89,12 +92,16 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
       return;
     }
     setIsProcessing(true);
+    setSaveError(null);
     try {
       const croppedImage = await getCroppedImg(image, croppedAreaPixels);
-      onCropComplete(croppedImage);
+      // Wait for the upload + profile save to finish. On success the parent
+      // closes this dialog; on failure we stay open so the user can retry
+      // with the same crop instead of starting over.
+      await onCropComplete(croppedImage);
     } catch (e) {
       const msg = e instanceof Error ? e.message : t('cropUnknown');
-      toast.error(t('cropCanvasErr', { msg }));
+      setSaveError(msg);
       setIsProcessing(false);
     }
   };
@@ -129,16 +136,25 @@ export const AvatarCropper = ({ image, onCropComplete, onCancel }: AvatarCropper
             min={1}
             max={3}
             step={0.1}
+            disabled={isProcessing}
             onValueChange={(value) => setZoom(value[0])}
           />
         </div>
+        {saveError && (
+          <div
+            role="alert"
+            className="shrink-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {saveError}
+          </div>
+        )}
         <DialogFooter className="shrink-0 flex-row flex-wrap gap-2 sm:gap-2">
           <Button variant="outline" onClick={onCancel} disabled={isProcessing} className="flex-1 sm:flex-initial">
             {t('cancel')}
           </Button>
           <Button onClick={handleCrop} disabled={isProcessing} className="flex-1 sm:flex-initial">
             {isProcessing ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('processingShort')}</>
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('savingImageBtn')}</>
             ) : (
               t('applyAction')
             )}
