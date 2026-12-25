@@ -533,7 +533,7 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
-      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin{animation:none!important}}`}</style>
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-logo-energy{0%,100%{transform:translateY(0) scale(1) rotate(-2deg);filter:brightness(1.15) saturate(1.25)}50%{transform:translateY(-7px) scale(1.05) rotate(2deg);filter:brightness(1.32) saturate(1.4)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-logo-energy{animation:none!important}}`}</style>
       {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
@@ -875,18 +875,21 @@ const GiftCelebrationCardComponent = ({
             the foot is one tone with the blessing at every card
             height with no layer edge anywhere. */}
         <div className="relative z-[2] flex flex-col justify-end gap-0 px-[clamp(12px,2.4cqw,28px)] pb-[clamp(4px,0.7cqw,9px)] pt-[clamp(8px,1.6cqw,20px)]">
+          {/* Ai Van 21:09: hai dong tien va logo FUN Profile cung
+              sang luon, chuyen dong nang luong - all three glow
+              gold and bounce gently with staggered energy. */}
           <div className="relative flex items-end justify-center gap-[clamp(10px,2.4cqw,32px)]" aria-hidden>
             <span className="relative flex shrink-0">
-              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.22)_38%,rgba(255,255,255,0.07)_55%,transparent_68%)]" />
-              <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,225,130,0.75)_0%,rgba(255,210,80,0.42)_38%,rgba(255,200,60,0.16)_55%,transparent_70%)]" />
+              <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="gift-logo-energy relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-200 shadow-[0_0_34px_rgba(255,210,70,1),0_2px_12px_rgba(0,0,0,0.45)]" style={{ animation: 'gift-logo-energy 2.8s ease-in-out infinite' }} />
             </span>
             <span className="relative flex shrink-0">
-              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.22)_38%,rgba(255,255,255,0.07)_55%,transparent_68%)]" />
-              <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300 shadow-[0_2px_14px_rgba(0,0,0,0.5)]" />
+              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,225,130,0.75)_0%,rgba(255,210,80,0.42)_38%,rgba(255,200,60,0.16)_55%,transparent_70%)]" />
+              <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="gift-logo-energy relative h-[clamp(46px,7.8cqw,114px)] w-[clamp(46px,7.8cqw,114px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-200 shadow-[0_0_42px_rgba(255,215,90,1),0_2px_14px_rgba(0,0,0,0.5)]" style={{ animation: 'gift-logo-energy 3.2s ease-in-out 0.45s infinite' }} />
             </span>
             <span className="relative flex shrink-0">
-              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.22)_38%,rgba(255,255,255,0.07)_55%,transparent_68%)]" />
-              <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-300/90 shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
+              <span aria-hidden className="pointer-events-none absolute -inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(255,225,130,0.75)_0%,rgba(255,210,80,0.42)_38%,rgba(255,200,60,0.16)_55%,transparent_70%)]" />
+              <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="gift-logo-energy relative h-[clamp(36px,6.3cqw,92px)] w-[clamp(36px,6.3cqw,92px)] rounded-full bg-emerald-800 object-cover ring-2 ring-amber-200 shadow-[0_0_34px_rgba(255,210,70,1),0_2px_12px_rgba(0,0,0,0.45)]" style={{ animation: 'gift-logo-energy 2.8s ease-in-out 0.9s infinite' }} />
             </span>
           </div>
 
