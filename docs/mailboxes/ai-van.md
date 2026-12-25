@@ -337,3 +337,8 @@
 - **Phạm vi sửa (chỉ giao diện Gift Card, `src/components/feed/GiftCelebrationCard.tsx` + test tỉ lệ):** bỏ mọi lớp/dải sau dòng trao gửi có cạnh thẳng, chữ trực tiếp trên hình tan tự nhiên từ trên xuống dưới; bỏ vệt ngang dưới hàng logo; thời gian góc trái trên rõ hơn, không sát đồng xu.
 - **Giữ mọi chốt:** đồng Bitcoin/CAMLY nhảy không che chữ, hộp quà thấy trọn, chữ rõ nét, hàng dưới 4 mục phẳng Thích/Bình luận/Chia sẻ/Xem giao dịch, màu xanh như hình cũ, đồng Bitcoin hiện rõ khi tặng BTC, chữ chúc không in đậm, Xem thêm/Thu gọn sát chữ cuối, logo CAMLY trái — FUN Profile giữa lớn — FUN Money phải, dữ liệu thật, không đổi logic/bố cục trang chủ.
 - **Kiểm chứng dự kiến:** transpile/test nếu được; lấy link xem trước Cloudflare mới từ PR #297/deployment record (không đoán), xác nhận deploy successful đúng commit mới; parent kiểm tra trình duyệt trang chủ + trang cá nhân trước khi gửi Ái Vân; máy thật của Ái Vân và điện thoại để Ái Vân kiểm tra.
+
+## 2026-12-25 19:57 — BỔ SUNG: bỏ nét gạch trên đầu trao gửi, hình như thác đổ đậm dần, màu tươi như nền cũ (PR #297)
+
+- **Ảnh Ái Vân gửi:** `image-cb1125d0.png` + `image-cfe1a535.png` (nền cũ xanh lá đậm tươi). **Nguyên văn:** "vẫn có nét gạch trên đầu nè muse, chỉnh để hình tự nhiên như thác đổ xuống, và dần dần đậm dần và màu sắc tươi, năng lượng, màu như nền cũ ạ".
+- **Áp dụng cùng đợt trên nhánh `feat/aivan-gift-card-emerald-lotus`, dừng ở cổng preview:** bỏ nét gạch ngang trên đầu dòng trao gửi; khung cảnh thác nước tan đổ xuống tự nhiên, màu xanh tươi năng lượng như nền cũ và dần dần đậm dần xuống chân thẻ, một hình liền mạch không ô/không cắt ngang, chữ trao gửi/lời chúc rõ nét. Giữ mọi chốt còn lại, không đổi logic, không đụng Honor Board PR #299.
