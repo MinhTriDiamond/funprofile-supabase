@@ -161,7 +161,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // full-width pale band; clear white only as equal soft halos
   // behind each logo; action row spaced below logos, white words
   // on deep emerald wash for contrast.
-  expect(container.innerHTML).toContain('-inset-[24%]');
+  expect(container.innerHTML).toContain('-inset-[38%]');
   expect(container.innerHTML).toContain('rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.30)_45%');
   expect(container.innerHTML).toContain('mt-[clamp(5px,1cqw,12px)]');
   expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
@@ -172,8 +172,8 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // itself, so collapsed/short cards keep the same deep tone as
   // expanded ones; no height-scaled pale glows, no clipped wash
   // behind the action row.
-  expect(container.innerHTML).toContain('-top-[16cqw]');
-  expect(container.innerHTML).toContain('rgba(42,107,58,0.85)_58%,#2a6b3a_74%,#2a6b3a_100%');
+  expect(container.innerHTML).toContain('-top-[24cqw]');
+  expect(container.innerHTML).toContain('rgba(42,107,58,0.75)_70%,#2a6b3a_88%,#2a6b3a_100%');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
   expect(container.innerHTML).not.toContain('#dff3e6_84%');
@@ -263,4 +263,11 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('shadow-[0_0_16px_rgba(255,205,60,0.85)]');
   expect(container.innerHTML).toContain('top-[36%]');
   expect(container.innerHTML).toContain('top-[64%]');
+  // Preview 8a5b3fe6: mid-card coins half-clipped at outer edges
+  // so they never cover first/last blessing letters; logo halos
+  // dissolve earlier, no faint horizontal streak under logos.
+  expect(container.innerHTML).toContain('-left-[11px] top-[36%]');
+  expect(container.innerHTML).toContain('-right-[11px] top-[42%]');
+  expect(container.innerHTML).not.toContain('left-[0.8%] top-[36%]');
+  expect(container.innerHTML).toContain('transparent_68%)');
 });
