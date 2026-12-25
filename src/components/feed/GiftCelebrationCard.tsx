@@ -3,9 +3,7 @@ import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAbsolutePostShareUrl } from '@/lib/slug';
 import { getAvatarUrl } from '@/lib/imageTransform';
-import { formatDistanceToNow } from 'date-fns';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { useDateLocale } from '@/hooks/useDateLocale';
 import { CommentSection } from './CommentSection';
 import { PostCommentSpotlight } from './PostCommentSpotlight';
 import { RetainedPostContent } from './RetainedPostContent';
@@ -57,6 +55,24 @@ if (typeof window !== 'undefined') {
 // (and from fun.rich). The gift receipt/modal avatars already load this
 // way. If the transformed URL still fails, retry the original avatar_url
 // once before falling back to the letter.
+
+// Ai Van 26/12 00:32: thoi gian ngan gon (1 gio), chu trang ro net.
+const shortTimeAgo = (iso: string, language: string) => {
+  const diffMs = Math.max(0, Date.now() - new Date(iso).getTime());
+  const minutes = Math.floor(diffMs / 60000);
+  const vi = language === 'vi';
+  if (minutes < 1) return vi ? 'vừa xong' : 'now';
+  if (minutes < 60) return vi ? `${minutes} phút` : `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return vi ? `${hours} giờ` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return vi ? `${days} ngày` : `${days}d`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return vi ? `${months} tháng` : `${months}mo`;
+  const years = Math.floor(months / 12);
+  return vi ? `${years} năm` : `${years}y`;
+};
+
 const GiftAvatar = ({ src, fallback, onClick, glowDelay = '0s' }: { src: string; fallback: string; onClick: () => void; glowDelay?: string }) => {
   const transformedSrc = src ? getAvatarUrl(src, 'md') : '';
   const [attempt, setAttempt] = useState(0);
@@ -155,7 +171,6 @@ const GiftCelebrationCardComponent = ({
   }, [isNew, post.created_at]);
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const dateLocale = useDateLocale();
   const cardRef = useRef<HTMLDivElement>(null);
   const hasPlayedRef = useRef(false);
   const hasConfettiFiredRef = useRef(false);
@@ -453,9 +468,9 @@ const GiftCelebrationCardComponent = ({
           the blessing, fading out as the fresh old green deepens
           gradually; no horizontal line anywhere. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-25 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
-      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(10px,1.3cqw,16px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950">
+      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(10px,1.3cqw,16px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-white">
         <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
-        <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
+        <span className="truncate">{shortTimeAgo(post.created_at, language)}</span>
       </span>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.07)_38%,rgba(255,232,160,0.05)_47%,rgba(120,230,140,0.06)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_14cqw,black_24cqw,transparent_40cqw)]" />
 

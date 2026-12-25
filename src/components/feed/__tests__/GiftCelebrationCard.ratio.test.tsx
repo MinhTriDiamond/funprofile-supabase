@@ -333,6 +333,9 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('gift-person-name');
   expect(container.innerHTML).toContain('-webkit-text-fill-color:#ffffff!important');
   expect(container.innerHTML).toContain('color:#a7f3d0!important');
+  // Ai Van 26/12 00:32: thoi gian ngan gon chu trang
+  expect(container.textContent).not.toContain('khoảng');
+  expect(container.textContent).not.toContain('trước');
 });
 
 it('shows bright Bitcoin coins scattered on a Bitcoin gift', () => {
