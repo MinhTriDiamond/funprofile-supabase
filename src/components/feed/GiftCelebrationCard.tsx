@@ -457,7 +457,7 @@ const GiftCelebrationCardComponent = ({
           the blessing, fading out as the fresh old green deepens
           gradually; no horizontal line anywhere. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-25 [background:repeating-linear-gradient(90deg,transparent_0_14px,rgba(220,250,235,0.20)_18px,rgba(160,230,200,0.10)_24px,transparent_34px)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
-      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(6px,0.9cqw,12px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950 [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.38)_55%,transparent_80%)] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]">
+      <span className="absolute left-[clamp(8px,1.2cqw,16px)] top-[clamp(10px,1.3cqw,16px)] z-20 flex items-center gap-1 px-2 py-1 text-[clamp(12px,1.4cqw,15px)] font-extrabold leading-none text-emerald-950 [background:radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.38)_55%,transparent_80%)] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]">
         <Clock className="h-[clamp(12px,1.4cqw,16px)] w-[clamp(12px,1.4cqw,16px)] shrink-0" aria-hidden />
         <span className="truncate">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: dateLocale })}</span>
       </span>
@@ -595,8 +595,16 @@ const GiftCelebrationCardComponent = ({
           real avatar/name/banner content needs a taller zone than the
           plate, the extra height is a water-toned gradient continuing the
           scene below the plate, not a stretched image. */}
-      <div className="relative z-[2] h-[max(26cqw,148px)] overflow-hidden">
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-1.6cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
+      {/* Ai Van 25/12 21:03: "cho tat ca dich xuong duoi chut nua
+          de hinh tron hien thi user nhin dep hon, ko co nam sat
+          mep o tren qua" - the whole top scene shifts down a
+          little: plate, rainbow, arrow and both round avatars
+          (0.8cqw -> 2.4cqw from the top edge) sit lower with air
+          above the avatar circles, and the zone grows 26cqw ->
+          27.6cqw so the trao gui line and blessing keep their
+          room and the gift box stays whole. */}
+      <div className="relative z-[2] h-[max(27.6cqw,158px)] overflow-hidden">
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-[-0.2cqw] h-auto w-full select-none [filter:saturate(0.78)_brightness(1.05)_contrast(0.96)] [mask-image:linear-gradient(180deg,black_42%,rgba(0,0,0,0.55)_72%,transparent_96%)]" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
@@ -616,15 +624,15 @@ const GiftCelebrationCardComponent = ({
             bands at near-full opacity, so the rainbow reads
             clearly at a normal glance yet stays soft and never
             glaring on the pearl receipt tone. */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-16cqw] h-[29cqw] w-[72cqw] -translate-x-1/2 rounded-full opacity-95 [background:radial-gradient(closest-side,transparent_60%,rgba(255,150,175,0.82)_64%,rgba(255,190,120,0.82)_68%,rgba(250,240,140,0.78)_72%,rgba(150,230,160,0.78)_76%,rgba(120,215,245,0.78)_80%,rgba(130,175,250,0.72)_84%,transparent_90%)] [mask-image:linear-gradient(180deg,black_60%,transparent_90%)]" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-14.6cqw] h-[29cqw] w-[72cqw] -translate-x-1/2 rounded-full opacity-95 [background:radial-gradient(closest-side,transparent_60%,rgba(255,150,175,0.82)_64%,rgba(255,190,120,0.82)_68%,rgba(250,240,140,0.78)_72%,rgba(150,230,160,0.78)_76%,rgba(120,215,245,0.78)_80%,rgba(130,175,250,0.72)_84%,transparent_90%)] [mask-image:linear-gradient(180deg,black_60%,transparent_90%)]" />
         {isNew && (
           <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
             {t('gccNewBadge')}
           </div>
         )}
-        <ArrowRight aria-hidden className="absolute left-[38.5%] top-[9%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
+        <ArrowRight aria-hidden className="absolute left-[38.5%] top-[13%] z-20 h-[clamp(16px,2.6cqw,34px)] w-[clamp(16px,2.6cqw,34px)] text-amber-500 drop-shadow-[0_0_5px_rgba(255,255,255,0.98)]" strokeWidth={3.5} />
         <div className="absolute inset-0 z-10">
-          <div className="absolute left-[29%] top-[0.8cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[29%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={senderAvatarUrl}
               fallback={isExternalGift ? '🌐' : (senderDisplayName[0]?.toUpperCase() || '?')}
@@ -658,7 +666,7 @@ const GiftCelebrationCardComponent = ({
             </button>
           </div>
 
-          <div className="absolute left-[71%] top-[0.8cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
+          <div className="absolute left-[71%] top-[2.4cqw] flex w-[min(27cqw,260px)] -translate-x-1/2 flex-col items-center">
             <GiftAvatar
               src={recipientProfile?.avatar_url || ''}
               fallback={recipientDisplayName[0]?.toUpperCase() || '?'}
