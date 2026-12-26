@@ -302,3 +302,6 @@ verify_jwt = false
 
 [functions.cleanup-unpublished-recordings]
 verify_jwt = false
+
+[functions.lumo-new-members]
+verify_jwt = false
