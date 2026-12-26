@@ -74,6 +74,7 @@ const ERC20_BALANCE_ABI = [
 function getStepConfig(t: (key: any) => string): Record<string, { label: string; progress: number }> {
   return {
     idle: { label: '', progress: 0 },
+    preparing: { label: 'Đang chuẩn bị giao dịch, giữ màn hình này · Preparing your transaction, please stay on this screen', progress: 8 },
     signing: { label: t('walletSignPrompt'), progress: 15 },
     broadcasted: { label: t('txBroadcasted'), progress: 35 },
     confirming: { label: t('txConfirming'), progress: 60 },
@@ -138,7 +139,7 @@ export const UnifiedGiftSendDialog = ({
   const { openConnectModal } = useConnectModal();
   const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
-  const { sendToken, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
+  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
   const { disperseSend } = useDisperseSend();
   const publicClient = usePublicClient();
   const { userId: currentUserId } = useCurrentUser();
@@ -163,6 +164,11 @@ export const UnifiedGiftSendDialog = ({
   const [senderUserId, setSenderUserId] = useState<string | null>(null);
   const [multiSendProgress, setMultiSendProgress] = useState<{ current: number; total: number; results: MultiSendResult[] } | null>(null);
   const [isMultiSending, setIsMultiSending] = useState(false);
+  // Immediate confirm-tap feedback: set synchronously in handleSend before
+  // intent capture / block read, which used to leave a dead button ~11s.
+  const [isPreparingSend, setIsPreparingSend] = useState(false);
+  const preparingSendRef = useRef(false);
+  const latestBlockCacheRef = useRef<{ chainId: number; startBlock: string; at: number } | null>(null);
   const [currentSendingIndex, setCurrentSendingIndex] = useState(-1);
   const [btcTxStep, setBtcTxStep] = useState<string>('idle');
   const [btcPollingEnabled, setBtcPollingEnabled] = useState(false);
@@ -383,13 +389,13 @@ export const UnifiedGiftSendDialog = ({
   const needsGasWarning = !isBtcNetwork && !!resolvedTokenAddress && bnbBalanceNum < estimatedGasPerTx * recipientsWithWallet.length && parsedAmountNum > 0;
   const isLargeAmount = totalAmount > formattedBalance * 0.8 && totalAmount > 0;
   const effectiveTxStep = isBtcNetwork ? btcTxStep : txStep;
-  const isInProgress = ['signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep);
+  const isInProgress = ['preparing', 'signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep) || isPreparingSend;
   const STEP_CONFIG = useMemo(() => getStepConfig(t), [t]);
   const stepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
   const recipientsExceedLimit = recipientsWithWallet.length > MAX_RECIPIENTS_TOTAL;
   const canProceedToConfirm = (isBtcNetwork || isConnected) && recipientsWithWallet.length > 0 && isValidAmount && (isBtcNetwork || hasEnoughBalance) && !isWrongNetwork && !recipientsExceedLimit;
   const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
-  const isSendDisabled = (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit || (!!recoveryIntent && !isBtcNetwork);
+  const isSendDisabled = isPreparingSend || (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit || (!!recoveryIntent && !isBtcNetwork);
 
   // Vòng #31 trải nghiệm tức thì: ví đã phát sóng và trả TXID thật thì
   // hiện thiệp riêng cho người gửi ngay (mục tiêu dưới 0,5 giây), không
@@ -681,7 +687,7 @@ export const UnifiedGiftSendDialog = ({
     if (isMultiMode || isMultiSending) return;
 
     const effective = isBtcNetworkEarly ? btcTxStep : txStep;
-    if (effective === 'idle') return;
+    if (effective === 'idle' || effective === 'preparing') return;
 
     const recipient = recipientsWithWallet[0];
     const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
@@ -973,6 +979,40 @@ export const UnifiedGiftSendDialog = ({
     decimals: selectedToken.decimals, logo: selectedToken.logo, color: selectedToken.color,
   };
 
+  // Prepare at the review step: gas/fees + scan start block are fetched
+  // while the user reads the confirmation, so the confirm tap goes straight
+  // to session health + provider request. Preparation never signs.
+  useEffect(() => {
+    if (!isOpen || flowStep !== 'confirm' || isBtcNetwork) return;
+    if (recipientsWithWallet.length !== 1) return;
+    const recipient = recipientsWithWallet[0];
+    if (!recipient?.walletAddress || !amount) return;
+    const timer = setTimeout(() => {
+      void prepareTokenSend({
+        token: walletToken,
+        recipient: recipient.walletAddress!,
+        amount,
+        targetChainId: selectedChainId,
+      }).catch(() => null);
+      const client = selectedChainClient || publicClient;
+      if (client) {
+        void Promise.race([
+          client.getBlockNumber(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('block timeout')), 4_000)),
+        ]).then((latest) => {
+          latestBlockCacheRef.current = {
+            chainId: selectedChainId,
+            startBlock: (latest > 10n ? latest - 10n : 0n).toString(),
+            at: Date.now(),
+          };
+        }).catch(() => null);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+    // walletToken is rebuilt each render; identity fields below are the key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, flowStep, isBtcNetwork, recipientsWithWallet, amount, selectedChainId, selectedToken.symbol, resolvedTokenAddress]);
+
   /** Wait for blockchain receipt before recording donation */
   const waitForReceipt = useCallback(async (hash: string): Promise<boolean> => {
     const client = selectedChainClient || publicClient;
@@ -1004,18 +1044,23 @@ export const UnifiedGiftSendDialog = ({
     if (!recipient.id || recipient.isExternal) return {};
     let startBlock: string | undefined;
     const client = selectedChainClient || publicClient;
-    for (let attempt = 0; attempt < 3 && !startBlock; attempt++) {
+    // Review-step cache first: startBlock is latest-10, so a value captured
+    // seconds ago only widens the scan window slightly, never narrows it
+    // past this gift. On a miss, ONE bounded read: the old 3 attempts x 4s
+    // sat between the confirm tap and any feedback (up to ~13s dead UI).
+    // Missing startBlock is safe: the scan falls back to bounded lookback.
+    const cachedBlock = latestBlockCacheRef.current;
+    if (cachedBlock && cachedBlock.chainId === selectedChainId && Date.now() - cachedBlock.at < 60_000) {
+      startBlock = cachedBlock.startBlock;
+    } else if (client) {
       try {
-        if (client) {
-          const latest = await Promise.race([
-            client.getBlockNumber(),
-            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('block timeout')), 4000)),
-          ]);
-          startBlock = (latest > 10n ? latest - 10n : 0n).toString();
-        }
-      } catch {
-        if (attempt < 2) await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
-      }
+        const latest = await Promise.race([
+          client.getBlockNumber(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('block timeout')), 2_500)),
+        ]);
+        startBlock = (latest > 10n ? latest - 10n : 0n).toString();
+        latestBlockCacheRef.current = { chainId: selectedChainId, startBlock, at: Date.now() };
+      } catch { /* bounded lookback fallback in the scan */ }
     }
     const intentId = rememberGiftRecordIntent({
       recipientId: recipient.id, recipientWallet: recipient.walletAddress || undefined,
@@ -1209,6 +1254,20 @@ export const UnifiedGiftSendDialog = ({
   }, [isOpen, recoveryIntent?.intentId]);
 
   const handleSend = async () => {
+    // Synchronous guard + feedback before ANY await (intent capture, block
+    // read, duplicate query). Double taps cannot start a second flow.
+    if (preparingSendRef.current) return;
+    preparingSendRef.current = true;
+    setIsPreparingSend(true);
+    try {
+      await handleSendInner();
+    } finally {
+      preparingSendRef.current = false;
+      setIsPreparingSend(false);
+    }
+  };
+
+  const handleSendInner = async () => {
     if (isSendDisabled) return;
     if (!isBtcNetwork) clearPendingGiftIntent();
     setExternalTransferResults([]);
@@ -1283,10 +1342,16 @@ export const UnifiedGiftSendDialog = ({
           void waitForReceipt(hash).catch(() => false);
           await finalizeGiftHash(hash, frozenRecipient, intentId);
         } else if (intentId) {
-          // No hash from wallet or scan: keep the intent locked and surface
-          // recovery. Never invite a second send for this gift.
           const intent = readGiftRecordIntent(intentId);
-          if (intent) {
+          if (intent && (intent.state === 'failed' || intent.state === 'rejected')) {
+            // Provably undelivered (session unhealthy before invoking, or
+            // user rejected in-wallet): no transaction exists, clear the
+            // intent and let the user tap Send again safely.
+            clearGiftRecordIntent(intentId);
+            setFlowStep('confirm');
+          } else if (intent) {
+            // Outcome unknown: keep the intent locked and surface
+            // recovery. Never invite a second send for this gift.
             setRecoveryIntent(intent);
             setRecoveryRecipient(frozenRecipient);
             setFlowStep('confirm');
@@ -1296,7 +1361,10 @@ export const UnifiedGiftSendDialog = ({
       } catch (err) {
         logger.error('[GIFT] Single send error:', (err as Error)?.message);
         const intent = intentId ? readGiftRecordIntent(intentId) : null;
-        if (intent) {
+        if (intent && (intent.state === 'failed' || intent.state === 'rejected')) {
+          clearGiftRecordIntent(intent.intentId);
+          setFlowStep('confirm');
+        } else if (intent) {
           setRecoveryIntent(intent);
           setRecoveryRecipient(frozenRecipient);
           setFlowStep('confirm');
@@ -1745,7 +1813,7 @@ export const UnifiedGiftSendDialog = ({
                 txStep={effectiveTxStep}
                 stepInfo={stepInfo}
                 isInProgress={isInProgress}
-                isPending={isPending}
+                isPending={isPending || isPreparingSend}
                 txHash={txHash}
                 scanUrl={scanUrl}
                 isSendDisabled={isSendDisabled}

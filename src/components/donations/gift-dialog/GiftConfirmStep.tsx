@@ -362,9 +362,9 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
             {txStep === 'signing' && onReopenWallet && (
               <div className="space-y-2">
                 <p className="text-xs text-center text-muted-foreground">
-                  Xác nhận trong ví của bạn. Nếu đã vào ví nhưng chưa thấy hộp xác nhận, hãy quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
+                  Xác nhận trong ví của bạn. Nếu ví mở ở trang chủ mà chưa thấy hộp xác nhận, hãy chờ vài giây, rồi quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
                   <br />
-                  Confirm in your wallet. If the wallet opened without a confirmation prompt, come back here and tap Reopen wallet. Do not send another transaction.
+                  Confirm in your wallet. If the wallet opened on its home screen without a confirmation prompt, wait a few seconds, come back here and tap Reopen wallet. Do not send another transaction.
                 </p>
                 <Button
                   onClick={onReopenWallet}
@@ -402,7 +402,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                   </Button>
                   <Button onClick={onSend} disabled={isSendDisabled} className="flex-1 bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground">
                     {isPending || isInProgress || isMultiSending ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{txStep === 'signing' ? 'Đang xác nhận trong ví · Confirming in wallet' : t('processingLabel')}</>
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{txStep === 'signing' ? 'Đang xác nhận trong ví · Confirming in wallet' : txStep === 'preparing' || isPending ? 'Đang chuẩn bị, giữ màn hình này · Preparing, stay on this screen' : t('processingLabel')}</>
                     ) : (
                       <><CheckCircle2 className="w-4 h-4 mr-2" />
                         {isMultiMode ? t('confirmGiftMultiBtn').replace('{count}', String(recipientsWithWallet.length)) : t('confirmGiftBtn')}
