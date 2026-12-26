@@ -194,41 +194,34 @@ export function useSendToken() {
 
   /** Mobile only — cho user "Mở lại ví" nếu lỡ tay swipe */
   const reopenWalletApp = useCallback(() => {
-    // Navigation + session ping only: never a new signing request, intent
-    // or reconnect. The ping is a WalletConnect session ping, not an
-    // eth_chainId session request that could queue behind the prompt.
-    // Bounded so the user gesture still opens the wallet promptly; if the
-    // relay was asleep, ping/restart wakes it so a queued prompt can land.
+    // Navigation only, SYNCHRONOUS inside the tap gesture: iOS blocks a
+    // deep link deferred behind an async session ping, and after a page
+    // reload the last-send refs are empty, so fall back to the live
+    // connector and the wallet kind remembered on this device. Never a
+    // new signing request, intent or reconnect. No toast in the gift
+    // flow: the dialog itself carries the guidance.
     recordEvent('WALLET_REOPEN_CLICKED');
-    if (!isMobileDevice() || isInjectedMobileBrowser()) {
-      toast.info('Hãy mở app ví của bạn để xác nhận giao dịch.');
-      return;
-    }
-    const open = () => {
-      const opened = openWalletAppForSigning({
-        connectorId: lastDeepLinkRef.current?.connectorId,
-        connectorName: lastDeepLinkRef.current?.connectorName,
-      });
-      if (!opened) {
-        toast.info('Hãy mở app ví đã kết nối để xác nhận giao dịch. / Please open your connected wallet app to confirm.');
-      }
-    };
+    if (!isMobileDevice() || isInjectedMobileBrowser()) return;
+    openWalletAppForSigning({
+      connectorId: connector?.id ?? lastDeepLinkRef.current?.connectorId,
+      connectorName: connector?.name ?? lastDeepLinkRef.current?.connectorName,
+    });
+    // Best-effort wake of a sleeping relay after navigation has started,
+    // so a queued prompt can land when the wallet comes forward.
     const provider = lastProviderRef.current;
-    if (!provider) { open(); return; }
-    let opened = false;
-    const openOnce = () => { if (!opened) { opened = true; open(); } };
-    const timer = setTimeout(openOnce, 1_200);
-    void ensureWalletSessionHealthy(provider, {
-      pingTimeoutMs: 3_000,
-      restartTimeoutMs: 3_000,
-      onEvent: (e) => recordEvent(
-        e === 'ping_started' ? 'SESSION_PING_STARTED'
-        : e === 'ping_ok' ? 'SESSION_PING_OK'
-        : e === 'relayer_restarted' ? 'RELAYER_RESTARTED'
-        : 'SESSION_PING_FAILED',
-      ),
-    }).catch(() => null).finally(() => { clearTimeout(timer); openOnce(); });
-  }, [recordEvent]);
+    if (provider) {
+      void ensureWalletSessionHealthy(provider, {
+        pingTimeoutMs: 3_000,
+        restartTimeoutMs: 3_000,
+        onEvent: (e) => recordEvent(
+          e === 'ping_started' ? 'SESSION_PING_STARTED'
+          : e === 'ping_ok' ? 'SESSION_PING_OK'
+          : e === 'relayer_restarted' ? 'RELAYER_RESTARTED'
+          : 'SESSION_PING_FAILED',
+        ),
+      }).catch(() => null);
+    }
+  }, [recordEvent, connector?.id, connector?.name]);
 
   /**
    * Prepare gas/fees at the review step so the confirm tap does not wait on
@@ -680,7 +673,7 @@ export function useSendToken() {
         try {
           if (giftPoll) {
             const slowTimer = setTimeout(() => {
-              toast.info('Ví vẫn đang xử lý. Hãy mở lại ví để kiểm tra, không gửi thêm giao dịch.', { duration: 10000 });
+              /* Dialog guidance only, no bottom toast in the gift flow. */
             }, isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP);
             try {
               const raced = await raceWalletHashWithScan(signPromise, giftPoll, {
@@ -699,7 +692,7 @@ export function useSendToken() {
             const signTimeout = isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP;
             hash = isMobileDevice()
               ? await waitForWalletBroadcast(signPromise, signTimeout, () => {
-                  toast.info('Ví vẫn đang xử lý. Hãy mở lại ví để kiểm tra, không gửi thêm giao dịch.', { duration: 10000 });
+                  /* Dialog guidance only, no bottom toast in the gift flow. */
                 })
               : await withTimeout(signPromise, signTimeout, 'SIGN_REQUEST');
             trackedRequest.markProvenBroadcast();
@@ -875,16 +868,7 @@ export function useSendToken() {
         recordEvent('RESULT_UNKNOWN');
         moveState('pending_unknown');
         persistIntentState('pending_unknown');
-        toast.error('Ví không phản hồi. Hãy mở app ví và xác nhận, hoặc thử lại.', {
-          duration: 8000,
-          action: {
-            label: 'Mở lại ví',
-            onClick: () => openWalletAppForSigning({
-              connectorId: lastDeepLinkRef.current?.connectorId,
-              connectorName: lastDeepLinkRef.current?.connectorName,
-            }),
-          },
-        });
+        /* No bottom toast: the recovery panel in the dialog guides reopen/check. */
       } else if (msg.includes('rejected') || msg.includes('denied') || msg.includes('User rejected')) {
         recordEvent('USER_REJECTED');
         moveState('rejected');

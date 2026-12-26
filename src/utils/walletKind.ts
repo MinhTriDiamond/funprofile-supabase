@@ -34,3 +34,19 @@ export function detectWalletKind(
   return 'unknown';
 }
 
+
+/**
+ * Reopen-wallet kind resolution after a page reload: the live connector
+ * wins, then the wallet kind remembered from the earlier send on this
+ * device. A remembered kind is evidence from this device's own earlier
+ * connection, never a guess; with neither, stay unknown and do not
+ * fabricate a deep link.
+ */
+export function resolveReopenWalletKind(
+  detected: WalletKind,
+  remembered?: string | null,
+): WalletKind {
+  if (detected !== 'unknown') return detected;
+  const kind = kindFromLabel(normalizeWalletLabel(remembered));
+  return kind;
+}

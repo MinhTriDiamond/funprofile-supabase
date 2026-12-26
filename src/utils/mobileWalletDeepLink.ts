@@ -12,8 +12,22 @@
 
 import { isInjectedMobileBrowser, isMobileDevice } from './mobileWalletConnect';
 
-import { detectWalletKind, type WalletKind } from './walletKind';
+import { detectWalletKind, resolveReopenWalletKind, type WalletKind } from './walletKind';
 export { detectWalletKind, type WalletKind };
+
+const LAST_WALLET_KIND_KEY = 'fun-last-wallet-kind';
+
+/** Remember this device's wallet kind so Reopen wallet still works after
+ * a reload, when no send has happened in the new page session yet. */
+export function rememberWalletKind(kind: WalletKind): void {
+  if (kind === 'unknown' || typeof window === 'undefined') return;
+  try { window.localStorage.setItem(LAST_WALLET_KIND_KEY, kind); } catch {}
+}
+
+function readRememberedWalletKind(): string | null {
+  if (typeof window === 'undefined') return null;
+  try { return window.localStorage.getItem(LAST_WALLET_KIND_KEY); } catch { return null; }
+}
 
 /**
  * Mở app ví trên mobile để user xác nhận giao dịch.
@@ -32,7 +46,9 @@ export function openWalletAppForSigning(opts: {
   // In-app browser: provider tự bật, không cần deep-link
   if (isInjectedMobileBrowser()) return false;
 
-  const kind = detectWalletKind(opts.connectorId, opts.connectorName, opts.sessionWalletName);
+  const detected = detectWalletKind(opts.connectorId, opts.connectorName, opts.sessionWalletName);
+  rememberWalletKind(detected);
+  const kind = resolveReopenWalletKind(detected, readRememberedWalletKind());
   const isAndroid = /android/i.test(navigator.userAgent || '');
 
   // Android Chrome: ưu tiên intent:// vì scheme thuần đôi khi bị block.

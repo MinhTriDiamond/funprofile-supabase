@@ -123,7 +123,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
   }, [txStep]);
 
   return (
-    <div className="space-y-3 sm:space-y-4 py-2">
+    <div className="space-y-3 sm:space-y-4 py-2 min-w-0 max-w-full overflow-x-hidden">
       <div className="bg-muted/30 rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4 border">
         {/* Sender */}
         <div className="flex items-center gap-3">
@@ -321,19 +321,37 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
             <br />
             The earlier confirmation request for this gift is still unresolved, so Send stays locked to avoid a duplicate transfer.
           </p>
-          <div className="flex flex-col gap-2">
-            <Button variant="outline" className="w-full gap-2" onClick={props.onCheckRecovery} disabled={props.recoveryStatus === 'checking'}>
-              <RefreshCw className={`w-4 h-4 ${props.recoveryStatus === 'checking' ? 'animate-spin' : ''}`} />
-              Kiểm tra ngay · Check now
+          <p className="text-xs text-muted-foreground break-words">
+            Nếu ví hiện hộp xác nhận của một yêu cầu cũ, hãy kiểm tra kỹ token, số tiền và người nhận. Yêu cầu cũ không còn đúng món quà này thì bấm Huỷ trong ví, không xác nhận.
+            <br />
+            If your wallet shows a confirmation prompt from an earlier request, check the token, amount and recipient carefully. Cancel it in the wallet if it is not this gift; do not confirm a stale request.
+          </p>
+          <div className="flex flex-col gap-2 min-w-0">
+            <Button type="button" variant="outline" className="w-full min-h-[48px] gap-2 whitespace-normal" onClick={props.onCheckRecovery} disabled={props.recoveryStatus === 'checking'}>
+              <RefreshCw className={`w-4 h-4 shrink-0 ${props.recoveryStatus === 'checking' ? 'animate-spin' : ''}`} />
+              <span className="break-words">Kiểm tra ngay · Check now</span>
             </Button>
             {onReopenWallet && (
-              <Button variant="outline" className="w-full gap-2" onClick={onReopenWallet}>
-                <Smartphone className="w-4 h-4" />
-                Mở lại ví · Reopen wallet
+              <Button
+                type="button"
+                className="w-full min-h-[48px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
+                onClick={onReopenWallet}
+              >
+                <Smartphone className="w-4 h-4 shrink-0" />
+                <span className="break-words">Mở lại ví · Reopen wallet</span>
               </Button>
             )}
-            <Button variant="ghost" size="sm" className="w-full text-destructive" onClick={props.onClearCancelledRecovery} disabled={props.recoveryStatus === 'checking'}>
-              Tôi đã huỷ trong ví - kiểm tra rồi xoá yêu cầu này · I cancelled in my wallet - check, then clear this request
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-auto min-h-[48px] whitespace-normal break-words px-3 py-2 text-center leading-snug text-destructive border-destructive/40 hover:bg-destructive/10"
+              onClick={props.onClearCancelledRecovery}
+              disabled={props.recoveryStatus === 'checking'}
+            >
+              <span className="block w-full break-words">
+                Tôi đã huỷ trong ví - kiểm tra rồi xoá yêu cầu này
+                <span className="block">I cancelled in my wallet - check, then clear this request</span>
+              </span>
             </Button>
           </div>
         </div>
@@ -368,7 +386,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                 </p>
                 <Button
                   onClick={onReopenWallet}
-                  className="w-full gap-2 bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
+                  className="w-full min-h-[48px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
                 >
                   <Smartphone className="w-4 h-4" />
                   Mở lại ví · Reopen wallet

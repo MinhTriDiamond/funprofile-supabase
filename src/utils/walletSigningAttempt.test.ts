@@ -6,7 +6,7 @@ import {
   isPreparedTxValid,
   milestoneOrderOk,
 } from './walletSigningAttempt';
-import { detectWalletKind } from './walletKind';
+import { detectWalletKind, resolveReopenWalletKind } from './walletKind';
 
 // Hồi quy vòng sửa hộp xác nhận ví iOS 26/12/2026, thiết kế V1.1.
 
@@ -118,5 +118,19 @@ describe('milestone ordering', () => {
     const rec = a.record('PROVIDER_REQUEST_INVOKED', { walletKind: 'metamask', chainId: 56 });
     expect(rec.attemptId).toBe('m3');
     expect(Object.keys(rec).sort()).toEqual(['atIso', 'attemptId', 'chainId', 'event', 'perfMs', 'walletKind']);
+  });
+});
+
+
+describe('reopen wallet after reload', () => {
+  test('live connector wins over remembered kind', () => {
+    expect(resolveReopenWalletKind('trust', 'metamask')).toBe('trust');
+  });
+  test('remembered kind restores deep link when connector is generic', () => {
+    expect(resolveReopenWalletKind(detectWalletKind('walletConnect', 'WalletConnect'), 'metamask')).toBe('metamask');
+  });
+  test('no evidence stays unknown, never guessed', () => {
+    expect(resolveReopenWalletKind('unknown', null)).toBe('unknown');
+    expect(resolveReopenWalletKind('unknown', 'something-else')).toBe('unknown');
   });
 });
