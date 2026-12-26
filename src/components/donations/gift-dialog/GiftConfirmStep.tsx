@@ -314,15 +314,20 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           <>
             {/* Mobile: nút "Mở lại ví" — hiện ngay khi đang signing để user dễ quay lại app ví */}
             {txStep === 'signing' && onReopenWallet && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onReopenWallet}
-                className="w-full gap-2 border-primary/40 text-primary hover:bg-primary/10"
-              >
-                <Smartphone className="w-4 h-4" />
-                Mở lại app ví để xác nhận
-              </Button>
+              <div className="space-y-2">
+                <p className="text-xs text-center text-muted-foreground">
+                  Xác nhận trong ví của bạn. Nếu đã vào ví nhưng chưa thấy hộp xác nhận, hãy quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
+                  <br />
+                  Confirm in your wallet. If the wallet opened without a confirmation prompt, come back here and tap Reopen wallet. Do not send another transaction.
+                </p>
+                <Button
+                  onClick={onReopenWallet}
+                  className="w-full gap-2 bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  Mở lại ví · Reopen wallet
+                </Button>
+              </div>
             )}
 
             {/* Nút Huỷ giao dịch — hiện sau 8s nếu đang kẹt 'signing' (MetaMask không phản hồi) */}

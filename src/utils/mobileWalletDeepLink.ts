@@ -12,16 +12,8 @@
 
 import { isInjectedMobileBrowser, isMobileDevice } from './mobileWalletConnect';
 
-export type WalletKind = 'metamask' | 'trust' | 'rainbow' | 'unknown';
-
-/** Nhận diện loại ví dựa trên connector id / name (lowercase). */
-export function detectWalletKind(connectorIdOrName?: string | null): WalletKind {
-  const v = (connectorIdOrName || '').toLowerCase();
-  if (v.includes('metamask') || v === 'io.metamask') return 'metamask';
-  if (v.includes('trust')) return 'trust';
-  if (v.includes('rainbow')) return 'rainbow';
-  return 'unknown';
-}
+import { detectWalletKind, type WalletKind } from './walletKind';
+export { detectWalletKind, type WalletKind };
 
 /**
  * Mở app ví trên mobile để user xác nhận giao dịch.
@@ -33,13 +25,14 @@ export function detectWalletKind(connectorIdOrName?: string | null): WalletKind 
 export function openWalletAppForSigning(opts: {
   connectorId?: string | null;
   connectorName?: string | null;
+  sessionWalletName?: string | null;
 }): boolean {
   if (typeof window === 'undefined') return false;
   if (!isMobileDevice()) return false;
   // In-app browser: provider tự bật, không cần deep-link
   if (isInjectedMobileBrowser()) return false;
 
-  const kind = detectWalletKind(opts.connectorId || opts.connectorName);
+  const kind = detectWalletKind(opts.connectorId, opts.connectorName, opts.sessionWalletName);
   const isAndroid = /android/i.test(navigator.userAgent || '');
 
   // Android Chrome: ưu tiên intent:// vì scheme thuần đôi khi bị block.
@@ -56,6 +49,9 @@ export function openWalletAppForSigning(opts: {
     else if (kind === 'rainbow') target = 'rainbow://';
   }
 
+  // Bitget/Coinbase: nhận diện được nhưng deep-link chưa kiểm chứng tài liệu
+  // chính thức + máy thật, nên không đoán scheme, trả false để UI hướng dẫn
+  // mở thủ công. Chỉ kích hoạt sau khi kiểm chứng trong vòng riêng.
   if (!target) return false;
 
   try {

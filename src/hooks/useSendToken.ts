@@ -8,7 +8,16 @@ import { encodeERC20Transfer } from '@/lib/erc20';
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { validateEvmAddress } from '@/utils/walletValidation';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
-import { openWalletAppForSigning, getReturnToAppUrl, nudgeReturnToApp } from '@/utils/mobileWalletDeepLink';
+import { openWalletAppForSigning, getReturnToAppUrl, nudgeReturnToApp, detectWalletKind } from '@/utils/mobileWalletDeepLink';
+import {
+  SigningAttempt,
+  acquireSigningAttempt,
+  releaseSigningAttempt,
+  isPreparedTxValid,
+  type PreparedTxIdentity,
+  type SigningEvent,
+  type SigningState,
+} from '@/utils/walletSigningAttempt';
 import { isMobileDevice, isInjectedMobileBrowser } from '@/utils/mobileWalletConnect';
 import { useDisconnect, useConnect } from 'wagmi';
 import type { WalletToken } from '@/lib/tokens';
@@ -71,6 +80,24 @@ export function useSendToken() {
   const bgCancelRef = useRef(0);
   const sendInFlightRef = useRef(false);
   const signingRequestRef = useRef(false);
+  // V1.1: one gift intent - one active signing request, with telemetry.
+  const attemptRef = useRef<SigningAttempt | null>(null);
+  const attemptIntentKeyRef = useRef<string | null>(null);
+  const [signingState, setSigningState] = useState<SigningState | null>(null);
+  const recordEvent = useCallback((event: SigningEvent, chainIdForEvent?: number) => {
+    const attempt = attemptRef.current;
+    if (!attempt) return;
+    const rec = attempt.record(event, {
+      walletKind: detectWalletKind(connector?.id, connector?.name),
+      chainId: chainIdForEvent,
+    });
+    // Telemetry carries no secrets, URI, session topic, signature or payload.
+    logger.debug('[SIGN_TELEMETRY]', rec);
+  }, [connector?.id, connector?.name]);
+  const moveState = useCallback((next: SigningState) => {
+    const attempt = attemptRef.current;
+    if (attempt && attempt.transition(next)) setSigningState(next);
+  }, []);
   // ── Lưu lại request gần nhất để có thể "Mở lại ví" ──
   const lastDeepLinkRef = useRef<{ connectorId?: string; connectorName?: string } | null>(null);
 
@@ -122,6 +149,8 @@ export function useSendToken() {
 
   /** Mobile only — cho user "Mở lại ví" nếu lỡ tay swipe */
   const reopenWalletApp = useCallback(() => {
+    // Navigation only: never a new signing request, intent or reconnect.
+    recordEvent('WALLET_REOPEN_CLICKED');
     if (!isMobileDevice() || isInjectedMobileBrowser()) {
       toast.info('Hãy mở app ví của bạn để xác nhận giao dịch.');
       return;
@@ -131,9 +160,9 @@ export function useSendToken() {
       connectorName: lastDeepLinkRef.current?.connectorName,
     });
     if (!opened) {
-      toast.info('Hãy mở app ví đã kết nối để xác nhận giao dịch.');
+      toast.info('Hãy mở app ví đã kết nối để xác nhận giao dịch. / Please open your connected wallet app to confirm.');
     }
-  }, []);
+  }, [recordEvent]);
 
   const sendToken = async (params: SendTokenParams): Promise<string | null> => {
     const { token, recipient, amount, skipBackground = false, targetChainId } = params;
@@ -213,6 +242,15 @@ export function useSendToken() {
       return null;
     }
     if (sendInFlightRef.current) return null;
+    const attempt = acquireSigningAttempt(dKey);
+    if (!attempt) {
+      toast.info('Yêu cầu trước vẫn đang chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví, không gửi thêm. / The previous request is still waiting for your wallet. Please confirm or cancel in the wallet, do not send again.');
+      return null;
+    }
+    attemptRef.current = attempt;
+    attemptIntentKeyRef.current = dKey;
+    setSigningState(attempt.state);
+    recordEvent('SEND_CLICKED', targetChainId ?? currentChainId ?? undefined);
     sendInFlightRef.current = true;
 
     // --- Begin send flow ---
@@ -238,10 +276,12 @@ export function useSendToken() {
         setTxStep('signing'); // Ví bật prompt switch chain — coi như đã bắt đầu signing
         try {
           const switchPromise = switchChainAsync({ chainId: targetChainId });
-          // Mobile WalletConnect: mở ví SAU khi request đã phát đi, tránh mở
-          // MetaMask trống không có nút xác nhận (race deep-link).
+          recordEvent('PROVIDER_REQUEST_INVOKED', targetChainId);
+          // Mobile WalletConnect: request đã được gọi tại tầng provider rồi
+          // mới mở ví, không hẹn mốc cố định từ lúc bấm (race deep-link).
           if (isMobileDevice() && !isInjectedMobileBrowser()) {
-            setTimeout(() => openWalletAppForSigning({ connectorId: connector?.id, connectorName: connector?.name }), 700);
+            recordEvent('WALLET_OPEN_ATTEMPTED', targetChainId);
+            openWalletAppForSigning({ connectorId: connector?.id, connectorName: connector?.name });
           }
           await withTimeout(switchPromise, SWITCH_CHAIN_TIMEOUT_MS, 'SWITCH_CHAIN');
         } catch (switchErr: any) {
@@ -267,27 +307,127 @@ export function useSendToken() {
 
       signingRequestRef.current = true;
       try {
-        // Gửi request ký TRƯỚC, mở app ví SAU (~700ms) để WalletConnect kịp
-        // phát request — mở ví trước khiến MetaMask hiện trống, không nút xác nhận.
-        const signPromise = !token.address
-          ? sendTransactionAsync({
-              account: senderAddress as `0x${string}`,
-              chainId: desiredChain,
-              to: recipient as `0x${string}`,
-              value: parseEther(amount),
-            })
-          : sendTransactionAsync({
-              account: senderAddress as `0x${string}`,
-              chainId: desiredChain,
-              to: token.address,
-              data: encodeERC20Transfer(recipient as `0x${string}`, amount, token.decimals),
-            });
-        if (isMobileWC) {
+        // V1.1 prepare-before-send: estimate gas and fees through the public
+        // client BEFORE invoking the signing request, so no RPC preparation
+        // sits between the provider request and opening the wallet app.
+        // Nonce is never forced and fee fields stay editable in the wallet.
+        const identity: PreparedTxIdentity = {
+          sender: senderAddress,
+          recipient,
+          tokenAddress: token.address ?? null,
+          amount,
+          chainId: desiredChain ?? 0,
+        };
+        recordEvent('PREPARE_STARTED', desiredChain);
+        let preparedGas: bigint | undefined;
+        let preparedGasPrice: bigint | undefined;
+        const txData = token.address
+          ? encodeERC20Transfer(recipient as `0x${string}`, amount, token.decimals)
+          : undefined;
+        const txTo = (token.address ?? recipient) as `0x${string}`;
+        const txValue = token.address ? 0n : parseEther(amount);
+        if (publicClient) {
+          try {
+            const [gas, gasPrice] = await withTimeout(
+              Promise.all([
+                publicClient.estimateGas({
+                  account: senderAddress as `0x${string}`,
+                  to: txTo,
+                  value: txValue,
+                  data: txData,
+                }),
+                publicClient.getGasPrice(),
+              ]),
+              4_000,
+              'PREPARE_TX',
+            );
+            preparedGas = (gas * 120n) / 100n;
+            preparedGasPrice = gasPrice;
+          } catch {
+            // Preparation is an optimisation, never a blocker: the wallet
+            // can still fill gas and fees itself.
+            preparedGas = undefined;
+            preparedGasPrice = undefined;
+          }
+        }
+        // Recheck identity after async preparation: account or chain may
+        // have changed while estimating. Stale preparation is discarded.
+        const stillValid = isPreparedTxValid(identity, {
+          ...identity,
+          sender: activeAddress || providerAddress || senderAddress,
+          chainId: desiredChain ?? 0,
+        });
+        if (!stillValid) {
+          preparedGas = undefined;
+          preparedGasPrice = undefined;
+        }
+        if (preparedGas) recordEvent('TX_PREPARED', desiredChain);
+        moveState('ready');
+        moveState('signing_pending');
+        recordEvent('SIGN_CALL_STARTED', desiredChain);
+        try {
+          sessionStorage.setItem('fun-signing-attempt', JSON.stringify({
+            attemptId: attemptRef.current?.attemptId,
+            intentKey: attemptIntentKeyRef.current,
+            state: 'signing_pending',
+            at: Date.now(),
+          }));
+        } catch {}
+
+        const onVisibility = () => {
+          recordEvent(document.hidden ? 'PAGE_HIDDEN' : 'PAGE_VISIBLE', desiredChain);
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+
+        let signPromise: Promise<string>;
+        const provider = isMobileWC && connector?.getProvider
+          ? await connector.getProvider().catch(() => null)
+          : null;
+        if (provider && typeof (provider as any).request === 'function') {
+          // Official provider API: invoke eth_sendTransaction directly so
+          // PROVIDER_REQUEST_INVOKED is a real observable milestone and the
+          // WalletConnect publish starts before the wallet app opens.
+          const params: Record<string, string> = {
+            from: senderAddress,
+            to: txTo,
+            value: `0x${txValue.toString(16)}`,
+          };
+          if (txData) params.data = txData;
+          if (preparedGas) params.gas = `0x${preparedGas.toString(16)}`;
+          if (preparedGasPrice) params.gasPrice = `0x${preparedGasPrice.toString(16)}`;
+          signPromise = (provider as any).request({
+            method: 'eth_sendTransaction',
+            params: [params],
+          }) as Promise<string>;
+          recordEvent('PROVIDER_REQUEST_INVOKED', desiredChain);
+          recordEvent('WALLET_OPEN_ATTEMPTED', desiredChain);
+          // Short settle so the relay publish is underway, counted from the
+          // provider invocation, never from the click.
           setTimeout(() => openWalletAppForSigning({
             connectorId: connector?.id,
             connectorName: connector?.name,
-          }), 700);
+          }), 300);
+        } else {
+          signPromise = sendTransactionAsync({
+            account: senderAddress as `0x${string}`,
+            chainId: desiredChain,
+            to: txTo,
+            value: txValue,
+            data: txData,
+            ...(preparedGas ? { gas: preparedGas } : {}),
+          } as any) as Promise<string>;
+          recordEvent('PROVIDER_REQUEST_INVOKED', desiredChain);
+          if (isMobileWC) {
+            recordEvent('WALLET_OPEN_ATTEMPTED', desiredChain);
+            setTimeout(() => openWalletAppForSigning({
+              connectorId: connector?.id,
+              connectorName: connector?.name,
+            }), 300);
+          }
         }
+        signPromise = signPromise.finally(() => {
+          document.removeEventListener('visibilitychange', onVisibility);
+        });
 
         const signTimeout = isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP;
         hash = isMobileDevice()
@@ -301,6 +441,9 @@ export function useSendToken() {
 
       // Step 2: Broadcasted — return hash IMMEDIATELY
       logger.debug('[SEND] TX_HASH_RECEIVED:', hash);
+      recordEvent('TX_HASH_RECEIVED', desiredChain);
+      moveState('broadcasted');
+      try { sessionStorage.removeItem('fun-signing-attempt'); } catch {}
       setTxHash(hash);
       setTxStep('broadcasted');
 
@@ -340,7 +483,9 @@ export function useSendToken() {
               'WAIT_RECEIPT',
             );
             logger.debug('[SEND] RECEIPT_RECEIVED:', receipt.status);
+            moveState('verifying');
             if (receipt.status === 'reverted') {
+              moveState('failed');
               if (!isCancelled()) {
                 toast.error('Giao dịch chưa hoàn tất (reverted).');
                 setTxStep('idle');
@@ -348,6 +493,7 @@ export function useSendToken() {
               return;
             }
             receiptOk = true;
+            moveState('confirmed');
           }
         } catch (receiptErr: any) {
           logger.debug('[SEND] RECEIPT_TIMEOUT_OR_ERROR:', receiptErr?.message);
@@ -421,6 +567,10 @@ export function useSendToken() {
       logger.debug('[SEND] ERROR:', error?.message);
       const msg: string = error?.message || '';
       if (msg.includes('SIGN_REQUEST timeout')) {
+        // Timeout is not cancellation proof: keep the intent locked as
+        // pending_unknown so no second signing request can be created.
+        recordEvent('RESULT_UNKNOWN');
+        moveState('pending_unknown');
         toast.error('Ví không phản hồi. Hãy mở app ví và xác nhận, hoặc thử lại.', {
           duration: 8000,
           action: {
@@ -432,6 +582,9 @@ export function useSendToken() {
           },
         });
       } else if (msg.includes('rejected') || msg.includes('denied') || msg.includes('User rejected')) {
+        recordEvent('USER_REJECTED');
+        moveState('rejected');
+        try { sessionStorage.removeItem('fun-signing-attempt'); } catch {}
         toast.error('Bạn đã huỷ giao dịch');
       } else if (msg.toLowerCase().includes('insufficient')) {
         toast.error('Cần thêm BNB để trả phí gas');
@@ -464,6 +617,19 @@ export function useSendToken() {
       resetState();
       return null;
     } finally {
+      const finishedAttempt = attemptRef.current;
+      if (finishedAttempt) {
+        if (finishedAttempt.state === 'preparing' || finishedAttempt.state === 'ready') {
+          moveState('failed');
+        }
+        if (attemptIntentKeyRef.current) {
+          releaseSigningAttempt(attemptIntentKeyRef.current, finishedAttempt);
+        }
+        if (['rejected', 'failed', 'confirmed'].includes(finishedAttempt.state)) {
+          attemptRef.current = null;
+          attemptIntentKeyRef.current = null;
+        }
+      }
       sendInFlightRef.current = false;
       logger.debug('[SEND] FLOW_FINALLY');
       (window as any).__TX_IN_PROGRESS__ = false;
@@ -482,5 +648,6 @@ export function useSendToken() {
     recheckReceipt,
     resetState,
     reopenWalletApp,
+    signingState,
   };
 }
