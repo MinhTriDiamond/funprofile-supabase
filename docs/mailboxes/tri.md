@@ -373,3 +373,9 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Phản hồi cuối của Trí: panel có hai dòng trùng ý Gửi xong thiệp sẽ hiện ngay tại đây, Trí quyết bỏ hẳn dòng này không thay wording; đã gỡ cả dòng trạng thái awaiting, hộp polling vàng và khóa btcPanelWaiting, btcIntentAwaiting Việt Anh trước hợp nhất.
 - PR #317 đầu nhánh f06970e0, hợp nhất squash main d61958363f537d4cffbc99526e10b1aa2db28958. Kiểm chứng production fun.rich HTTP 200, gói mới index-eSY67y6F.js, quét 216 chunk: blockstream.info/tx có 6, mempool.space/tx và /address bằng 0, chữ thanh nổi bằng 0, dòng trùng thiệp bằng 0, Không hoàn tất có mặt, wording chờ lưu vòng #30 còn nguyên.
 - Không chạm btc-gift-monitor, record-donation, btcGiftEffects; giữ khóa chống trùng vòng #28, bảo vệ lịch sử cũ chuyển ví nội bộ tombstone vòng #29, nhiều tài khoản vòng #30. Giới hạn V3 còn lại: listener websocket máy chủ tập trung, rate limiter hoàn chỉnh, Verified Attribution.
+
+## 2026-12-26 - Vòng sửa hộp xác nhận ví iOS (fix/ios-mobile-wallet-confirmation)
+- Bước 1 báo team Coordinator: Trí đã gửi 26/12/2026. Bước 2: Angel GPT đồng thuận có điều kiện thiết kế V1.1 cùng ngày.
+- Hiện tượng: iPhone Chrome + MetaMask mạng BNB, món CAMLY đầu hiện hộp xác nhận, món USDT thứ hai ví mở sẵn tự chuyển sang MetaMask nhưng không hiện hộp xác nhận; Trí bấm nút Mở lại ví trong FUN Profile, bấm có ở câu hỏi mở ví, hộp xác nhận hiện. Yêu cầu ký còn trong hàng đợi, không mất, không trùng.
+- Phạm vi: chuẩn bị giao dịch trước khi phát yêu cầu ký, phân biệt mốc quan sát được, nút Mở lại ví nổi bật song ngữ kèm hướng dẫn không gửi thêm, một ý định một yêu cầu ký đang hoạt động, nhận diện connector theo id + tên + metadata phiên, telemetry attemptId không chứa bí mật, rà đường chuyển mạng 700ms.
+- Ngoài phạm vi: Bitcoin Gift Engine V3 và Security Patch 002B, migration cơ sở dữ liệu, chính sách ghi nhận quà. Chưa hợp nhất, chưa PR trước khi Trí nghiệm thu preview trên iPhone thật.
