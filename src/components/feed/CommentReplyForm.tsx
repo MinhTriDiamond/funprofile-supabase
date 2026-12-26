@@ -3,12 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Send, X, Smile } from 'lucide-react';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { CommentMediaUpload } from './CommentMediaUpload';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmojiPicker } from './EmojiPicker';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { getCommentLengthState, isCommentLengthConstraintError } from '@/utils/commentLength';
 
 interface CommentReplyFormProps {
   postId: string;
@@ -32,9 +32,7 @@ export const CommentReplyForm = ({
   const [currentUser, setCurrentUser] = useState<{ avatar_url: string | null; username: string } | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-  const replySchema = z.object({
-    content: z.string().max(10000, t('replyTooLong')),
-  });
+  const lengthState = getCommentLengthState(content);
 
   useEffect(() => {
     if (userId) fetchCurrentUserProfile();
@@ -57,9 +55,8 @@ export const CommentReplyForm = ({
     e.preventDefault();
     if (!content.trim() && !mediaUrl) return;
 
-    const validation = replySchema.safeParse({ content: content.trim() });
-    if (!validation.success) {
-      toast.error(validation.error.errors[0].message);
+    if (lengthState.overLimit) {
+      toast.error(t('commentTooLong8000'));
       return;
     }
 
@@ -91,7 +88,7 @@ export const CommentReplyForm = ({
       .insert(insertData as any);
 
     if (error) {
-      toast.error(t('cannotPostReply'));
+      toast.error(isCommentLengthConstraintError(error) ? t('commentTooLong8000') : t('cannotPostReply'));
     } else {
       setContent('');
       setMediaUrl(null);
@@ -136,6 +133,16 @@ export const CommentReplyForm = ({
             }}
           />
         </div>
+
+        {lengthState.showCounter && (
+          <p
+            aria-live="polite"
+            className={`text-xs text-right ${lengthState.overLimit ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
+          >
+            {lengthState.count.toLocaleString()} / {lengthState.limit.toLocaleString()}
+            {lengthState.overLimit ? ` - ${t('commentTooLong8000')}` : ''}
+          </p>
+        )}
 
         {/* Media Preview */}
         {mediaUrl && (
@@ -218,7 +225,7 @@ export const CommentReplyForm = ({
             <Button 
               type="submit" 
               size="sm" 
-              disabled={loading || (!content.trim() && !mediaUrl)}
+              disabled={loading || lengthState.overLimit || (!content.trim() && !mediaUrl)}
               className="bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-white font-semibold px-4 rounded-full shadow-md shadow-yellow-400/20 hover:shadow-yellow-500/30 transition-all duration-300 h-8"
             >
               <Send className="w-3.5 h-3.5 mr-1" />
