@@ -383,3 +383,10 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Giữ nguyên RLS, bảo mật, giới hạn tốc độ, thông báo và nghiệp vụ ngoài phạm vi. Vòng độc lập với sửa MetaMask iOS và Bitcoin Gift Engine V3. Chưa áp dụng migration production, chưa hợp nhất, chưa deploy production.
 - Cổng kiểm chứng: kiểm thử biên 7.499, 7.500, 7.999, 8.000, 8.001 ký tự, biểu tượng cảm xúc và ký tự ghép, dán dài, sửa rồi gửi, bản nháp không mất, thu gọn bình luận dài, trả lời cùng giới hạn, giới hạn tốc độ sau dọn trigger, quét TypeScript 0 lỗi TS2304 ở file đã sửa, preview Cloudflare để Trí nghiệm thu trước PR.
 - Trạng thái: đang thực hiện.
+## 2026-12-26 - Hoàn tất vòng nâng giới hạn bình luận lên 8.000 ký tự
+
+- Trí phê duyệt hợp nhất ngày 26/12/2026. Migration production áp dụng trước giao diện và xác minh: content_length CHECK char_length(content) <= 8000 (trước length(content) <= 1000), sổ migration ghi 20261226154000 comment_length_8000 và 20261226154100 comment_rate_limit_trigger_cleanup, còn một trigger enforce_comment_rate_limit, chống spam 50 bình luận mỗi giờ giữ nguyên, 126.891 bình luận nguyên vẹn, dài nhất 999 ký tự trước khi nâng.
+- PR #330 hợp nhất squash vào main, mã hợp nhất 12fedf749eda531a60957e5bf999c99b431f840f, nhánh fix/comment-length-8000 mã f63e11e7, preview 26d11230.
+- Kiểm chứng production: fun.rich HTTP 200, gói chính index-BtXBwYET.js chứa commentTooLong8000, bộ đếm hiện từ 7.500, dán vượt 8.000 khóa nút Gửi không cắt nội dung, lỗi cụ thể song ngữ, giữ bản nháp, thu gọn 5 dòng Xem thêm và Thu gọn.
+- Rollback NO CONTENT LOSS: không cắt, sửa hay xóa bình luận hợp lệ đã lưu; chỉ hạ lại 1.000 khi chưa có bình luận trên 1.000, nếu đã có thì giữ ràng buộc 8.000 và hoàn lại giao diện thôi.
+- Trạng thái: hoàn tất, chờ Bước 7 báo team.
