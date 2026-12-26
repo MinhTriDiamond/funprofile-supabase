@@ -188,7 +188,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   expect(container.innerHTML).toContain('mt-[clamp(3px,0.6cqw,8px)]');
     expect(container.innerHTML).not.toContain('-mt-[clamp(3px,0.7cqw,10px)]');
   expect(container.innerHTML).not.toContain('-mt-[clamp(2px,0.45cqw,6px)]');
-  expect(container.innerHTML).toContain('#276b36_20cqw,#1f6230_24cqw,#1f6230_100%');
+  expect(container.innerHTML).toContain('#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%');
   // Preview 8d8abec6: deep metallic emerald anchored to the foot
   // itself, so collapsed/short cards keep the same deep tone as
   // expanded ones; no height-scaled pale glows, no clipped wash
@@ -205,7 +205,13 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // Ai Van 19:57: waterfall streams pour down, green deepens
   // gradually, fresh energetic old-background colour.
   expect(container.innerHTML).toContain('repeating-linear-gradient(90deg');
-  expect(container.innerHTML).toContain('#57a85c_11cqw,#357a41_14cqw,#276b36_17cqw,#1f6230_20cqw');
+  expect(container.innerHTML).toContain('#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw');
+  expect(container.innerHTML).not.toContain('#cdeef7_0cqw'); // 07:10: khong nhat dai toan the
+  expect(container.innerHTML).toContain('rgba(0,0,0,0.82) 58%'); // 07:10: chi doan chuyen canh mo dan mem mai
+  // 07:31: collapsed keeps cqw gradient; expanded height-flow gradient (upper half lighter, lower half deepest) only appears when opened in full.
+  expect(container.innerHTML).not.toContain('#57b877_24%,#2f9e5f_38%,#1a7d45_55%,#166534_74%,#0d4a2a_92%');
+  // 07:38: phone-only height-flow gradient, upper half lighter, lower half deepest; desktop unchanged.
+  expect(container.innerHTML).toContain('@media (max-width:640px){.gift-card-root{background:linear-gradient(180deg,#b9e2f2 0%,#dff3e8 10%,#a8dcb0 22%,#57b877 36%,#2f9e5f 52%,#1a7d45 70%,#166534 86%,#0d4a2a 100%)!important}}');
   expect(container.innerHTML).not.toContain('#8fce7e_15cqw');
   expect(container.innerHTML).not.toContain('at_50%_88%');
   expect(container.innerHTML).not.toContain('ellipse_50%_50%_at_50%_50%');
@@ -251,7 +257,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // cream body sampled #fef5d3, emerald banner ribbon, dark
   // emerald blessing words normal weight, Xem them amber-700,
   // never glaring, one seamless picture.
-  expect(container.innerHTML).toContain('#357a41_29cqw');
+  expect(container.innerHTML).toContain('#0d4a2a_100%');
   expect(container.innerHTML).not.toContain('#0a5f3e');
   expect(container.innerHTML).not.toContain('#fdf0bc_18%');
   expect(container.innerHTML).toContain('text-[#fff3c4]');
@@ -291,7 +297,7 @@ it('resolves cqw against the card itself and never stretches the plates', () => 
   // green sampled ~#477a46/#669671) + dong bitcoin camly coin nhay
   // nhu cu: glowing coins scattered around the card, jumping via
   // gift-coin-float, Bitcoin always present.
-  expect(container.innerHTML).toContain('#357a41_16.5cqw');
+  expect(container.innerHTML).toContain('#166534_17cqw');
   expect(container.innerHTML).not.toContain('clamp(30px,4cqw,52px)'); // 22:36: bo dong to goc phai, chi dong nho
   expect(container.innerHTML).not.toContain('gift-logo-energy'); // 22:36: 3 logo khong sang khong nhay
   expect(container.innerHTML).toContain('linear-gradient(135deg,#fff3b0'); // vien avatar vang kim loai

@@ -1,3 +1,65 @@
+## 2026-12-26 07:55 — BỔ SUNG cùng đợt: nâng tông đậm chút xíu, Honor Board chữ trắng rõ nét
+
+- Ái Vân nguyên văn 07:55 ngày 26/12/2026 (Asia/Kuala_Lumpur): "dạ, cho màu nâng tông lên đậm chút xíu xiu nữa là được, chữ rõ, à cho cả bảng honor board chữ trắng rõ nét luôn nha".
+- Việc: màu thẻ gift điện thoại nâng tông đậm hơn một chút xíu, chữ rõ nét; bảng Honor Board trang chủ chữ nhãn trắng rõ nét. Máy tính gift giữ nguyên đã ok.
+- Phạm vi bổ sung: src/components/feed/GiftCelebrationCard.tsx, src/components/feed/AppHonorBoard.tsx + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 07:53 — BỔ SUNG cùng đợt: tên user điện thoại rõ nét, máy tính giữ nguyên
+
+- Ái Vân nguyên văn 07:53 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-83356830.png (bản xem trước c1d453c2 trên điện thoại): "giao diện máy tính ok rồi, còn điện thoại thì mở ra hơi mờ ạ, ko nhìn rõ tên user, muse chỉnh lại chút nữa nhé".
+- Chẩn đoán từ ảnh bé: trên điện thoại tên trắng/@ xanh bạc hà nhạt nằm trên nền xanh nhạt nửa trên nên mờ, khó đọc; máy tính đã ok.
+- Việc: chỉ khổ điện thoại/thẻ hẹp, tên và @username đậm rõ nét, hiện đầy đủ không cắt, không nền ô; máy tính giữ nguyên mọi màu/kích thước.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 07:38 — BỔ SUNG cùng đợt: giao diện điện thoại vẫn chưa đẹp, nửa trên nhạt nửa dưới đậm nhất
+
+- Ái Vân nguyên văn 07:38 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-3e74a3e5.png (bản xem trước 12f4d8f4 trên điện thoại): "giao diện điện thoại vẫn chưa đẹp ạ".
+- Chẩn đoán từ ảnh bé: thẻ điện thoại chưa sổ, dải màu neo theo chiều rộng thẻ đậm nhất từ 20cqw (thẻ khoảng 390px thì chỉ khoảng 78px từ trên xuống) nên gần như toàn bộ thân thẻ xanh đậm, nhìn cứng, nặng; nửa trên chưa nhạt như bé muốn.
+- Việc: chỉ khổ điện thoại, nền thẻ chuyển theo chiều cao thẻ, nửa trên nhạt, nửa dưới đậm nhất (xanh Honor Board đẹp ở đáy), hài hoà tự nhiên, không cứng, chữ trắng/số tiền vàng rõ nét, cả khi chưa sổ và khi sổ xem hết tin nhắn. Máy tính giữ nguyên màu đã ok.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 07:31 — BỔ SUNG cùng đợt: khi sổ xem hết tin nhắn, nửa dưới đậm nhất, nửa trên nhạt hài hoà
+
+- Ái Vân nguyên văn 07:31 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-b9aa19e6.png: "giao diện máy tính màu sắc như vậy là ok rồi, bé muốn khi sổ ra xem hết toàn bộ tin nhắn thì hình ảnh màu sắc hài hoà kiểu như chỉ có nửa dứoi là đậm nhất còn nửa trên nhìn nhạt , đại khái như tấm bé đang gửi, và trên giao diện điện thoại cũng vậy luôn ạ,"
+- Việc: màu máy tính khi chưa sổ giữ nguyên như hiện tại. Khi bấm Xem thêm sổ hết toàn bộ tin nhắn: nền chuyển dần theo chiều cao thẻ, nửa trên nhạt, chỉ nửa dưới đậm nhất (xanh Honor Board đẹp ở đáy), hài hoà tự nhiên như ảnh bé gửi, cả máy tính và điện thoại; chữ trắng/số tiền vàng vẫn rõ nét.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 07:10 — BỔ SUNG cùng đợt: chỉ đoạn chuyển cảnh mờ dần mềm mại, điện thoại không cứng
+
+- Ái Vân nguyên văn 07:10 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-a0d67cfb.png: "ko dc ạ, bé chỉ cần đoạn này mờ dần cho mềm mại để khi nhìn. trên giao diện điện thoại ko bị cuứng ạ".
+- Việc: bản nhạt dài toàn thẻ không đạt; trả nền xanh Honor Board đẹp như bản 3431ab80, chỉ đoạn chuyển cảnh phía trên xuống dòng trao gửi mờ dần mềm mại, nhất là điện thoại không cứng, không vệt cắt. Giữ xanh đẹp ở phần dưới, chữ trắng/số tiền vàng rõ nét.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 07:00 — BỔ SUNG cùng đợt: nhạt từ trên xuống, hình hài hoà tự nhiên
+
+- Ái Vân nguyên văn 07:00 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỉnh để hình nhìn hài hoà hơn, nhạt từ trên xuống để hình nhìn tự nhiên".
+- Việc: dải màu thẻ gift nhạt mềm từ trên xuống dài hơn, chuyển dần tự nhiên vào xanh Honor Board đẹp ở phần dưới, cả máy tính và điện thoại; chữ trắng/số tiền vàng vẫn rõ nét.
+- Cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 06:59 — BỔ SUNG cùng đợt: điện thoại cũng mờ phía trên xuống
+
+- Ái Vân nguyên văn 06:59 ngày 26/12/2026 (Asia/Kuala_Lumpur), kèm ảnh image-744a77ff.png: "giao diện điện thoại cũng vậy ạ".
+- Việc: giao diện điện thoại cũng chỉnh mờ phía trên xuống như máy tính, giữ xanh Honor Board đẹp ở phần dưới. Dải mờ dùng đơn vị theo chiều rộng thẻ nên áp dụng cả điện thoại và máy tính; tên/@ điện thoại đầy đủ rõ nét giữ nguyên.
+- Cùng nhánh feat/aivan-gift-honor-color, PR #328. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 06:56 — BỔ SUNG cùng đợt: giữ xanh đẹp, chỉ chỉnh mờ phía trên xuống
+
+- Ái Vân nguyên văn 06:56 ngày 26/12/2026 (Asia/Kuala_Lumpur): "bé thấy xanh đó đẹp rồi ạ, chỉ chỉnh mờ phí trên xuống là ok" (ảnh image-f2563999.png, bản xem trước 3431ab80).
+- Việc: giữ nguyên tông xanh Honor Board đã đẹp ở phần dưới; chỉ kéo dài phần mờ/chuyển màu phía trên xuống thấp hơn, mềm và hài hoà tự nhiên hơn khi thu nhỏ, không cứng, không vệt cắt.
+- Phạm vi: src/components/feed/GiftCelebrationCard.tsx + test tỉ lệ + hộp thư này, cùng nhánh feat/aivan-gift-honor-color, PR #328. Giữ mọi chốt khác, chỉ giao diện, dữ liệu thật, không đổi logic. Dừng ở cổng xem trước, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
+## 2026-12-26 06:13 — ĐANG LÀM: màu gift + nút trao quà giống màu ô Honor Board
+
+- Ai: bé Ái Vân (Muse làm giúp)
+- Telegram Coordinator: bé xác nhận đã gửi 06:16 ngày 26/12/2026 (Asia/Kuala_Lumpur), nguyên văn xác nhận: "Bé gửi Telegram rồi ạ".
+- Việc: bé đối chiếu 3 ô gift, Honor Board, nút trao quà yêu thương (ảnh image-43b15dd5.png) và nhắn nguyên văn 06:13: "bé muốn tất cả màu giống màu ô honor board ạ"; bổ sung nguyên văn 06:14: "dạ nhưng ô thẻ gift là từ xanh mờ đến đậm, thì muse cũng chỉnh tông màu cũng dạng như vậy luôn nha, cho hài hoa tự nhiên và màu ko đổi ạ".
+- Màu ô Honor Board trang chủ (AppHonorBoard.tsx trên main c1601f5): dải xanh lá đậm #1a7d45 → #166534 → #0d4a2a, viền vàng #D4AF37. Thẻ gift hiện dải #57a85c → #357a41 → #276b36 → #1f6230; nút trao quà cùng dải đó.
+- Phạm vi đúng các tệp sau, không mở rộng: (1) src/components/feed/GiftCelebrationCard.tsx — nền thẻ vẫn xanh mờ ở trên đến xanh đậm ở dưới, chuyển tông sang họ màu Honor Board (#1a7d45 → #166534 → #0d4a2a) hài hoà tự nhiên, không đổi hẳn một màu phẳng. (2) src/components/feed/ChristmasGreetingBanner.tsx — nút "Trao quà yêu thương đến gia đình và bạn bè" cùng tông Honor Board. (3) Test tỉ lệ Gift Card / test Christmas nếu mẫu test cho phép. (4) Hộp thư này.
+- Giữ mọi chốt đã duyệt: hoà quyện một hình không khung/ô, cảnh tràn sát 2 góc, ảnh user to phát sáng chuyển động, tên/@ rõ nét (điện thoại đầy đủ không cắt), hộp quà nhỏ, số tiền vàng sáng đậm, chữ trắng rõ nét, 3 logo đứng yên, đồng nhỏ nhảy theo loại quà, Thích số cạnh, hàng 4 mục phẳng, thời gian ngắn gọn trắng, dữ liệu thật, chỉ giao diện không đổi logic/ví/dữ liệu/bố cục. Không đụng Honor Board PR #299, Like PR #324.
+- Bề mặt kiểm tra: trang chủ Khoảnh Khắc Trao Quà + Honor Board + nút trao quà cạnh nhau, trang cá nhân /angelaivan, máy tính và điện thoại.
+- Nhánh: feat/aivan-gift-honor-color (tách từ main c1601f5).
+- Cổng xem trước: dừng ở bản xem trước Cloudflare, bé duyệt mới gộp; chưa gộp, chưa lên fun.rich thật.
+
 ## 2026-12-26 00:32 — BỔ SUNG cùng đợt: thời gian ngắn gọn, chữ trắng rõ nét
 
 - Ái Vân nguyên văn 00:32 ngày 26/12/2026 (Asia/Kuala_Lumpur): "chỗ câu khoảng 1 giờ trước, ghi ngắn gọn thôi ạ: 1 giờ, chữ màu trắng rõ nét".

@@ -426,12 +426,17 @@ const GiftCelebrationCardComponent = ({
   const bannerFontSize = `clamp(11.5px, min(calc(2.45cqw + 1px), calc(${(150 / bannerChars).toFixed(3)}cqw + 1px)), 32px)`;
 
 
+  // Ai Van 26/12 07:31: collapsed colour is already right; when the
+  // message is opened in full (Xem them), the background flows by card
+  // height instead - upper half lighter, only the lower half deepest
+  // (Honor Board green at the foot), harmonious like her image, on
+  // desktop and phone alike. Collapsed keeps the cqw-anchored gradient.
   return (
     <PostCommentSpotlight open={showComments} onOpenChange={setShowComments} author={senderDisplayName}>
       {(body, composer) => <RetainedPostContent target={body} fillTarget>
     <div
       ref={cardRef}
-      className={`overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#57a85c_11cqw,#357a41_14cqw,#276b36_17cqw,#1f6230_20cqw,#1f6230_100%)] ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
+      className={`gift-card-root overflow-hidden relative ${showFullMessage ? 'bg-[linear-gradient(180deg,#b9e2f2_0%,#dff3e8_6%,#a8dcb0_13%,#57b877_24%,#2f9e5f_38%,#1a7d45_55%,#166534_74%,#0d4a2a_92%,#0d4a2a_100%)]' : 'bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%)]'} ${showComments ? 'h-full rounded-none' : `mb-3 rounded-[18px] animate-fade-in ${isNew ? 'animate-pulse' : ''}`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -545,9 +550,12 @@ const GiftCelebrationCardComponent = ({
           cover text, avatars, banner, blessing pill or buttons, and
           stilled when the device prefers reduced motion. The main
           logo row stays CAMLY - FUN Profile - FUN Money. */}
+      {/* Ai Van 26/12 07:38: dien thoai van chua dep (image-3e74a3e5) - chi kho dien thoai nen theo chieu cao the, nua tren nhat nua duoi dam nhat hai hoa khong cung; may tinh giu nguyen. */}
+      {/* Ai Van 26/12 07:10: ban nhat dai toan the khong dat - tra xanh Honor Board dep nhu 3431ab80, chi doan chuyen canh tren xuong dong trao gui mo dan mem mai (mask nhieu nac), dien thoai khong cung. */}
+      {/* Ai Van 26/12 06:13: tat ca mau giong mau o Honor Board (#1a7d45 -> #166534 -> #0d4a2a), the gift van xanh mo o tren den xanh dam o duoi, hai hoa tu nhien khong doi mot mau phang. */}
       {/* Ai Van 26/12 00:26: dien thoai ten/@ bi cat va chim (image-db535b35) - kho the hep <=520px cot ten rong 44cqw, ten/@ xuong dong hien day du khong cat, ten trang @ xanh bac ha sang ro net tren nen xanh, khong nen o; may tinh giu nguyen xanh la dam. */}
       {/* Ai Van 25/12 23:24: hinh user phat sang chuyen dong - avatar glow breathes gold and floats gently, staggered sender/recipient, stilled on reduced motion. */}
-      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}@container (max-width:520px){.gift-person-col{width:44cqw!important}.gift-person-btn{padding-left:2px!important;padding-right:2px!important}.gift-person-name{font-size:12.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;background-image:none!important;-webkit-text-fill-color:#ffffff!important;color:#ffffff!important}.gift-person-handle{font-size:10.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;color:#a7f3d0!important}}`}</style>
+      <style>{`@keyframes gift-coin-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(9deg)}}@keyframes gift-avatar-glow{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 26px rgba(255,215,90,0.85),0 0 52px rgba(255,190,60,0.45)}50%{transform:translateY(-4px) scale(1.03);box-shadow:0 0 42px rgba(255,225,120,1),0 0 78px rgba(255,190,60,0.75)}}@media (prefers-reduced-motion:reduce){.gift-floating-coin,.gift-avatar-glow{animation:none!important}}@media (max-width:640px){.gift-card-root{background:linear-gradient(180deg,#a8d8ea 0%,#cdeeda 10%,#8fd09a 22%,#3da866 36%,#1f8a4c 52%,#166534 70%,#0d4a2a 86%,#083d22 100%)!important}}@container (max-width:520px){.gift-person-col{width:44cqw!important}.gift-person-btn{padding-left:2px!important;padding-right:2px!important}.gift-person-name{font-size:13.5px!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;background-image:none!important;-webkit-text-fill-color:#065f46!important;color:#065f46!important}.gift-person-handle{font-size:11.5px!important;font-weight:800!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;color:#047857!important}}`}</style>
       {/* Ai Van 25/12 20:39: chu trao gui trang, chi so tien + token vang, toan bo chu trang ro net; preview 09dc3461 coins sometimes covered name/line-end/Xem them and sat near avatar/time/logo, trao gui mint wash weak - both coin layers now sit BEHIND all words (z-[1], top zone/message/bottom z-[2]) so jumping coins never cover text, and the root green deepens earlier so the trao gui line sits on deep fresh green, white words sharp, only amount+token gold. */}
       {/* Ai Van 25/12 20:26: "giao dien cu btc va camly nhay nhu
           hinh 1, con hinh 2 muse lam ko co nhay nhu vay" - the old
@@ -625,7 +633,7 @@ const GiftCelebrationCardComponent = ({
             and keep their size, so the two users stand out
             first. */}
         {/* Ai Van 25/12 22:53: canh tren dau full tran sat vien ngoai, 2 goc trai phai - plate spans the full card width edge to edge (no side fade), gently compressed vertically so the baked gift box stays small and both glowing users stand out first. */}
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)] [transform:scaleY(0.84)]" style={{ maskImage: 'linear-gradient(180deg,black 42%,rgba(0,0,0,0.55) 72%,transparent 96%)' }} />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none [filter:saturate(1.06)_brightness(1.02)_contrast(1.04)] [transform:scaleY(0.84)]" style={{ maskImage: 'linear-gradient(180deg,black 38%,rgba(0,0,0,0.82) 58%,rgba(0,0,0,0.55) 74%,rgba(0,0,0,0.28) 88%,transparent 100%)' }} />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
