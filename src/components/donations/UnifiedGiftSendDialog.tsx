@@ -658,8 +658,7 @@ export const UnifiedGiftSendDialog = ({
           if (tk) setSelectedToken(tk);
         }
         logWalletEvent('gift.intent.restored', { recipient: pending.recipientUsername, token: pending.tokenSymbol, amount: pending.amount });
-        toast.info('Đã khôi phục bản nháp quà từ phiên trước. Bạn có thể tiếp tục gửi.');
-      }
+        }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -1125,7 +1124,7 @@ export const UnifiedGiftSendDialog = ({
       // recording while the intent still exists. Server 409 keeps it once.
       if (!intent || effectiveRecipient.isExternal) return true;
       const recorded = await recordDonationBackground(hash, effectiveRecipient, intentId, intent);
-      if (recorded) { setRecoveryStatus('recorded'); setRecoveryIntent(null); setRecoveryRecipient(null); }
+      if (recorded) { clearGiftRecordIntent(intentId); setRecoveryStatus('recorded'); setRecoveryIntent(null); setRecoveryRecipient(null); }
       return recorded;
     }
     finalizedGiftRef.current.add(guardKey);
@@ -1162,6 +1161,7 @@ export const UnifiedGiftSendDialog = ({
     setRecoveryStatus('found');
     const recorded = await recordDonationBackground(hash, effectiveRecipient, intentId, intent);
     if (recorded) {
+      clearGiftRecordIntent(intentId);
       setRecoveryStatus('recorded');
       setRecoveryIntent(null);
       setRecoveryRecipient(null);
@@ -1180,6 +1180,25 @@ export const UnifiedGiftSendDialog = ({
     setRecoveryStatus('checking');
     try {
       if (intent.txHash) {
+        // Already recorded by any path (this page, scanner, safety net):
+        // clear the intent and start fresh, never restore it again. The
+        // old path only cleared inside this page's record call, so a gift
+        // recorded elsewhere restored as unresolved forever.
+        try {
+          const { data: existing } = await Promise.race([
+            supabase.from('donations').select('id').eq('tx_hash', intent.txHash.toLowerCase()).limit(1),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('donation check timeout')), 5_000)),
+          ]);
+          if (existing && existing.length > 0) {
+            try { localStorage.removeItem(`pending_donation_${intent.txHash}`); } catch {}
+            clearGiftRecordIntent(intent.intentId);
+            setRecoveryStatus('recorded');
+            setRecoveryIntent(null);
+            setRecoveryRecipient(null);
+            setFlowStep('form');
+            return 'found';
+          }
+        } catch { /* fall through to finalize, server 409 keeps it once */ }
         await finalizeGiftHash(intent.txHash, recipientFromIntent(intent), intent.intentId);
         return 'found';
       }
@@ -1202,6 +1221,16 @@ export const UnifiedGiftSendDialog = ({
         { maxBlocks: 20_000 },
       );
       if (!hit) {
+        // Complete scan, nothing on-chain, and the attempt is no longer
+        // recent: expire the lock instead of restoring it forever.
+        if (Date.now() - (intent.timestamp || 0) > 24 * 60 * 60 * 1000) {
+          clearGiftRecordIntent(intent.intentId);
+          setRecoveryIntent(null);
+          setRecoveryRecipient(null);
+          setRecoveryStatus('idle');
+          setFlowStep('form');
+          return 'not_found';
+        }
         setRecoveryStatus('not_found');
         return 'not_found';
       }
@@ -1237,6 +1266,9 @@ export const UnifiedGiftSendDialog = ({
     setRecoveryRecipient(null);
     setRecoveryStatus('idle');
     clearPendingGiftIntent();
+    setAmount('');
+    setCustomMessage('');
+    setFlowStep('form');
     toast.success('Đã xoá yêu cầu cũ. Bạn có thể gửi món quà mới. / Cleared the old request. You can send a new gift.');
   }, [recoveryIntent, checkRecoveryIntent]);
 
@@ -1825,7 +1857,6 @@ export const UnifiedGiftSendDialog = ({
                 onForceCancel={() => {
                   if (!isBtcNetwork && txStep === 'signing') {
                     reopenWalletApp();
-                    toast.info('Hãy huỷ yêu cầu ngay trong app ví. FUN vẫn chờ kết quả để tránh gửi trùng.');
                     return;
                   }
                   // Mobile safety: MetaMask không phản hồi → reset toàn bộ trạng thái

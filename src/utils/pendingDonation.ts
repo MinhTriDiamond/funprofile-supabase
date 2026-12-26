@@ -68,6 +68,12 @@ export interface GiftRecordIntent {
 
 const INTENT_PREFIX = 'gift_record_intent_';
 export const GIFT_INTENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Prepared = signing request never invoked. A lingering prepared intent
+ * (crash before invoke) sent nothing, so it expires quickly. */
+export const GIFT_INTENT_PREPARED_MAX_AGE_MS = 15 * 60 * 1000;
+/** No-hash unresolved intents only restore while genuinely recent. After
+ * this, a complete chain scan that finds nothing expires the lock. */
+export const GIFT_INTENT_RESTORE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function rememberGiftRecordIntent(
   payload: Omit<GiftRecordIntent, 'intentId' | 'timestamp' | 'updatedAt'>,
@@ -176,15 +182,45 @@ export function removeGiftRecordIntentById(intentId: string) {
 }
 
 /**
- * An intent is unresolved until it is recorded or explicitly cleared after a
- * chain scan found nothing. Rejected / failed / unknown wallet outcomes are
- * NOT proof that nothing broadcast, so they stay unresolved.
+ * An intent is unresolved only while its outcome is genuinely unknown and
+ * recent. Recorded/cancelled are done. Rejected (user cancelled in wallet)
+ * and failed (provably undelivered before invoke) sent nothing, so they
+ * never lock a later gift. Prepared never invoked signing and expires in
+ * minutes. A known txHash stays recoverable until recorded (7 days); a
+ * no-hash signing attempt only restores within 24 hours, after which the
+ * expiry path (complete scan, nothing found) unlocks Send.
  */
 export function isUnresolvedGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
   if (!intent?.intentId) return false;
-  if (intent.state === 'recorded' || intent.state === 'cancelled') return false;
-  if (now - (intent.timestamp || 0) > GIFT_INTENT_MAX_AGE_MS) return false;
+  if (intent.state === 'recorded' || intent.state === 'cancelled'
+    || intent.state === 'rejected' || intent.state === 'failed') return false;
+  const age = now - (intent.timestamp || 0);
+  if (age > GIFT_INTENT_MAX_AGE_MS) return false;
+  if (intent.state === 'prepared' && !intent.txHash && age > GIFT_INTENT_PREPARED_MAX_AGE_MS) return false;
+  if (!intent.txHash && age > GIFT_INTENT_RESTORE_MAX_AGE_MS) return false;
   return true;
+}
+
+/** True when an intent can be deleted outright: terminal or expired. */
+export function isPrunableGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
+  if (!intent?.intentId) return true;
+  return !isUnresolvedGiftIntent(intent, now);
+}
+
+/**
+ * Delete terminal/expired intents from storage so a recorded gift can
+ * never restore on a later open, however it was recorded. Returns the
+ * number removed. Genuinely unresolved recent intents are untouched.
+ */
+export function pruneGiftRecordIntents(now = Date.now()): number {
+  let removed = 0;
+  for (const intent of listGiftRecordIntents()) {
+    if (isPrunableGiftIntent(intent, now)) {
+      clearGiftRecordIntent(intent.intentId);
+      removed += 1;
+    }
+  }
+  return removed;
 }
 
 export function findUnresolvedGiftRecordIntent(opts?: {
@@ -192,6 +228,7 @@ export function findUnresolvedGiftRecordIntent(opts?: {
   recipientId?: string | null;
 }): GiftRecordIntent | null {
   const now = Date.now();
+  pruneGiftRecordIntents(now);
   for (const intent of listGiftRecordIntents()) {
     if (!isUnresolvedGiftIntent(intent, now)) continue;
     if (intent.scanExcluded && !intent.txHash) continue;
