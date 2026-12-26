@@ -84,6 +84,16 @@ export interface GiftConfirmStepProps {
   btcIntentStatus?: BtcGiftIntentUiState | null;
   /** Số dư địa chỉ BTC trên hồ sơ không đủ cho món quà này. */
   btcSenderBalanceInsufficient?: boolean;
+  /**
+   * EVM gift recovery: an earlier signing request for this exact gift is
+   * still unresolved (wallet response may have been missed in background).
+   * Send stays disabled; the user checks the chain or reopens the wallet,
+   * never sends a second transaction for the same gift.
+   */
+  recoveryStatus?: 'idle' | 'checking' | 'found' | 'recorded' | 'not_found' | 'error';
+  isRecoveryUnresolved?: boolean;
+  onCheckRecovery?: () => void;
+  onClearCancelledRecovery?: () => void;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -293,6 +303,42 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         </Button>
       )}
 
+      {props.isRecoveryUnresolved && (
+        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <p className="text-sm font-medium">
+            {props.recoveryStatus === 'checking'
+              ? 'Đang kiểm tra giao dịch trên mạng... / Checking the transaction on-chain...'
+              : props.recoveryStatus === 'found'
+                ? 'Đã tìm thấy giao dịch trên mạng. Đang ghi nhận món quà. / Found the transaction on-chain. Recording your gift.'
+                : props.recoveryStatus === 'recorded'
+                  ? 'Món quà đã được ghi nhận. Cảm ơn bạn. / Your gift has been recorded. Thank you.'
+                  : props.recoveryStatus === 'error'
+                    ? 'Chưa kiểm tra được mạng lúc này. Hệ thống sẽ kiểm tra lại, không gửi lại giao dịch. / Could not check the network right now. We will check again, do not send the transaction again.'
+                    : 'Chưa thấy giao dịch trên mạng. Hệ thống vẫn đang kiểm tra, không gửi lại giao dịch. / No transaction seen on-chain yet. We are still checking, do not send the transaction again.'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Yêu cầu xác nhận trước đó cho món quà này vẫn chưa rõ kết quả, nên nút Gửi tạm khoá để tránh chuyển trùng.
+            <br />
+            The earlier confirmation request for this gift is still unresolved, so Send stays locked to avoid a duplicate transfer.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button variant="outline" className="w-full gap-2" onClick={props.onCheckRecovery} disabled={props.recoveryStatus === 'checking'}>
+              <RefreshCw className={`w-4 h-4 ${props.recoveryStatus === 'checking' ? 'animate-spin' : ''}`} />
+              Kiểm tra ngay · Check now
+            </Button>
+            {onReopenWallet && (
+              <Button variant="outline" className="w-full gap-2" onClick={onReopenWallet}>
+                <Smartphone className="w-4 h-4" />
+                Mở lại ví · Reopen wallet
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="w-full text-destructive" onClick={props.onClearCancelledRecovery} disabled={props.recoveryStatus === 'checking'}>
+              Tôi đã huỷ trong ví - kiểm tra rồi xoá yêu cầu này · I cancelled in my wallet - check, then clear this request
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Actions — sticky bottom để luôn hiển thị trên mobile dù nội dung dài */}
       <div className="sticky bottom-0 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t z-10 space-y-2">
         {props.isBtcSigning ? (
@@ -356,7 +402,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                   </Button>
                   <Button onClick={onSend} disabled={isSendDisabled} className="flex-1 bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground">
                     {isPending || isInProgress || isMultiSending ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('processingLabel')}</>
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{txStep === 'signing' ? 'Đang xác nhận trong ví · Confirming in wallet' : t('processingLabel')}</>
                     ) : (
                       <><CheckCircle2 className="w-4 h-4 mr-2" />
                         {isMultiMode ? t('confirmGiftMultiBtn').replace('{count}', String(recipientsWithWallet.length)) : t('confirmGiftBtn')}

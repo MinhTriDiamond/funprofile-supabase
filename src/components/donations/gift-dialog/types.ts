@@ -18,6 +18,7 @@ export interface MultiSendResult {
   success: boolean;
   txHash?: string;
   error?: string;
+  intentId?: string;
 }
 
 export interface GiftDialogFlowState {

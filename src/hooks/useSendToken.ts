@@ -23,6 +23,25 @@ import { useDisconnect, useConnect } from 'wagmi';
 import type { WalletToken } from '@/lib/tokens';
 import logger from '@/lib/logger';
 import { waitForWalletBroadcast } from '@/utils/waitForWalletBroadcast';
+import {
+  pollGiftTransfer,
+  raceWalletHashWithScan,
+  type GiftScanDescriptor,
+  type GiftScanPoll,
+} from '@/utils/giftChainScan';
+import {
+  readGiftRecordIntent,
+  updateGiftRecordIntent,
+  rememberPendingDonation,
+  type GiftIntentState,
+} from '@/utils/pendingDonation';
+
+/** ERC20 gift scan request: lets the chain itself prove broadcast when the
+ * wallet response is missed in the background (iOS). Native / disperse sends
+ * pass nothing and keep the wallet-only path. */
+export interface GiftScanRequest extends GiftScanDescriptor {
+  onLateDifferentHash?: (hash: string) => void;
+}
 
 export type TxStep = 'idle' | 'signing' | 'broadcasted' | 'confirming' | 'finalizing' | 'success' | 'timeout';
 
@@ -34,6 +53,7 @@ interface SendTokenParams {
   skipBackground?: boolean;
   /** Chain mong muốn để gửi. Nếu khác chainId hiện tại → tự switch trước khi gửi. */
   targetChainId?: number;
+  giftScan?: GiftScanRequest;
 }
 
 const DB_TIMEOUT_MS = 8_000;
@@ -94,10 +114,25 @@ export function useSendToken() {
     // Telemetry carries no secrets, URI, session topic, signature or payload.
     logger.debug('[SIGN_TELEMETRY]', rec);
   }, [connector?.id, connector?.name]);
+  const giftIntentIdRef = useRef<string | undefined>(undefined);
+  const persistIntentState = useCallback((state: GiftIntentState) => {
+    // The intent in localStorage is the durable record across reload / tab
+    // kill. The old sessionStorage marker was written but never read.
+    try { sessionStorage.removeItem('fun-signing-attempt'); } catch {}
+    if (giftIntentIdRef.current) {
+      updateGiftRecordIntent(giftIntentIdRef.current, {
+        state,
+        attemptId: attemptRef.current?.attemptId,
+      });
+    }
+  }, []);
   const moveState = useCallback((next: SigningState) => {
     const attempt = attemptRef.current;
-    if (attempt && attempt.transition(next)) setSigningState(next);
-  }, []);
+    if (attempt && attempt.transition(next)) {
+      setSigningState(next);
+      persistIntentState(next as GiftIntentState);
+    }
+  }, [persistIntentState]);
   // ── Lưu lại request gần nhất để có thể "Mở lại ví" ──
   const lastDeepLinkRef = useRef<{ connectorId?: string; connectorName?: string } | null>(null);
 
@@ -165,7 +200,7 @@ export function useSendToken() {
   }, [recordEvent]);
 
   const sendToken = async (params: SendTokenParams): Promise<string | null> => {
-    const { token, recipient, amount, skipBackground = false, targetChainId } = params;
+    const { token, recipient, amount, skipBackground = false, targetChainId, giftScan } = params;
     const senderAddress = activeAddress || providerAddress;
     if (sendInFlightRef.current) {
       toast.info('Yêu cầu trước vẫn đang chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví.');
@@ -249,6 +284,8 @@ export function useSendToken() {
     }
     attemptRef.current = attempt;
     attemptIntentKeyRef.current = dKey;
+    giftIntentIdRef.current = giftScan?.intentId;
+    persistIntentState('prepared');
     setSigningState(attempt.state);
     recordEvent('SEND_CLICKED', targetChainId ?? currentChainId ?? undefined);
     sendInFlightRef.current = true;
@@ -365,14 +402,7 @@ export function useSendToken() {
         moveState('ready');
         moveState('signing_pending');
         recordEvent('SIGN_CALL_STARTED', desiredChain);
-        try {
-          sessionStorage.setItem('fun-signing-attempt', JSON.stringify({
-            attemptId: attemptRef.current?.attemptId,
-            intentKey: attemptIntentKeyRef.current,
-            state: 'signing_pending',
-            at: Date.now(),
-          }));
-        } catch {}
+        persistIntentState('signing_pending');
 
         const onVisibility = () => {
           recordEvent(document.hidden ? 'PAGE_HIDDEN' : 'PAGE_VISIBLE', desiredChain);
@@ -425,16 +455,118 @@ export function useSendToken() {
             }), 300);
           }
         }
-        signPromise = signPromise.finally(() => {
-          document.removeEventListener('visibilitychange', onVisibility);
-        });
+        // Chain-scan fallback starts only after PROVIDER_REQUEST_INVOKED:
+        // the wallet request is already published, so scanning can only find
+        // a transfer this request broadcast, never create a second one.
+        let giftPoll: GiftScanPoll | null = null;
+        if (giftScan && token.address) {
+          giftPoll = pollGiftTransfer(giftScan, {
+            onError: (err) => logger.debug('[SEND] gift scan RPC error, backing off', err?.message),
+          });
+        }
 
-        const signTimeout = isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP;
-        hash = isMobileDevice()
-          ? await waitForWalletBroadcast(signPromise, signTimeout, () => {
+        // Returning to the tab: scan immediately and best-effort wake the
+        // WalletConnect relayer / ping the provider. Navigation and ping
+        // only - never disconnect, never resend the signing request.
+        let pingInFlight = false;
+        let lastPingAt = 0;
+        const onReturnToTab = () => {
+          if (document.visibilityState && document.visibilityState !== 'visible') return;
+          const state = attemptRef.current?.state;
+          if (state !== 'signing_pending' && state !== 'pending_unknown') return;
+          void giftPoll?.scanNow().catch(() => null);
+          const now = Date.now();
+          if (pingInFlight || now - lastPingAt < 5_000) return;
+          pingInFlight = true;
+          lastPingAt = now;
+          void (async () => {
+            try {
+              const wcProvider: any = provider
+                || (connector?.getProvider ? await connector.getProvider().catch(() => null) : null);
+              const relayer = wcProvider?.signer?.client?.core?.relayer
+                || wcProvider?.client?.core?.relayer
+                || wcProvider?.core?.relayer;
+              if (relayer?.restartTransport) {
+                await withTimeout(Promise.resolve(relayer.restartTransport()), 5_000, 'WC_RELAYER_RESTART').catch(() => null);
+              }
+              if (wcProvider && typeof wcProvider.request === 'function') {
+                await withTimeout(
+                  wcProvider.request({ method: 'eth_chainId', params: [] }),
+                  5_000,
+                  'WC_PING',
+                ).catch(() => null);
+              }
+            } catch { /* best-effort wake-up only */ } finally {
+              pingInFlight = false;
+            }
+          })();
+        };
+        document.addEventListener('visibilitychange', onReturnToTab);
+        window.addEventListener('pageshow', onReturnToTab);
+        window.addEventListener('focus', onReturnToTab);
+
+        const safetyNetLateHash = (lateHash: string) => {
+          // A real broadcast hash must never be dropped, even when another
+          // hash already won or the scan deadline passed. Attach it as its
+          // own pending donation from the frozen intent snapshot; the
+          // server duplicate guard (409 by tx_hash) keeps recording once.
+          logger.warn('[SEND] late wallet hash safety net', { lateHash });
+          const intent = readGiftRecordIntent(giftScan?.intentId);
+          if (intent && intent.txHash?.toLowerCase() !== lateHash.toLowerCase()) {
+            rememberPendingDonation({
+              txHash: lateHash,
+              recipientId: intent.recipientId,
+              senderId: intent.senderId,
+              amount: intent.amount,
+              tokenSymbol: intent.tokenSymbol,
+              tokenAddress: intent.tokenAddress,
+              chainId: intent.chainId,
+              message: intent.message,
+              messageTemplate: intent.messageTemplate,
+              postId: intent.postId,
+              timestamp: intent.timestamp,
+            });
+            toast.warning(
+              'Ví vừa báo thêm một giao dịch đã gửi. Hệ thống đang ghi nhận giao dịch đó, không gửi thêm. / Your wallet reported another sent transaction. It is being recorded, do not send again.',
+              { duration: 10000 },
+            );
+          }
+          giftScan?.onLateDifferentHash?.(lateHash);
+          try { window.dispatchEvent(new Event('gift-recovery-check')); } catch {}
+        };
+
+        try {
+          if (giftPoll) {
+            const slowTimer = setTimeout(() => {
               toast.info('Ví vẫn đang xử lý. Hãy mở lại ví để kiểm tra, không gửi thêm giao dịch.', { duration: 10000 });
-            })
-          : await withTimeout(signPromise, signTimeout, 'SIGN_REQUEST');
+            }, isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP);
+            try {
+              const raced = await raceWalletHashWithScan(signPromise, giftPoll, {
+                onLateDifferentHash: safetyNetLateHash,
+                onLateRejection: (err) => logger.debug('[SEND] late wallet rejection ignored after scan hit', (err as Error)?.message),
+              });
+              hash = raced.hash;
+              if (raced.source === 'scan') {
+                logger.debug('[SEND] TX_HASH_FROM_CHAIN_SCAN:', hash);
+              }
+            } finally {
+              clearTimeout(slowTimer);
+            }
+          } else {
+            const signTimeout = isMobileWC ? SIGN_TIMEOUT_MS_MOBILE : SIGN_TIMEOUT_MS_DESKTOP;
+            hash = isMobileDevice()
+              ? await waitForWalletBroadcast(signPromise, signTimeout, () => {
+                  toast.info('Ví vẫn đang xử lý. Hãy mở lại ví để kiểm tra, không gửi thêm giao dịch.', { duration: 10000 });
+                })
+              : await withTimeout(signPromise, signTimeout, 'SIGN_REQUEST');
+          }
+        } finally {
+          giftPoll?.stop();
+          document.removeEventListener('visibilitychange', onVisibility);
+          document.removeEventListener('visibilitychange', onReturnToTab);
+          window.removeEventListener('pageshow', onReturnToTab);
+          window.removeEventListener('focus', onReturnToTab);
+        }
       } finally {
         signingRequestRef.current = false;
       }
@@ -443,7 +575,6 @@ export function useSendToken() {
       logger.debug('[SEND] TX_HASH_RECEIVED:', hash);
       recordEvent('TX_HASH_RECEIVED', desiredChain);
       moveState('broadcasted');
-      try { sessionStorage.removeItem('fun-signing-attempt'); } catch {}
       setTxHash(hash);
       setTxStep('broadcasted');
 
@@ -571,6 +702,7 @@ export function useSendToken() {
         // pending_unknown so no second signing request can be created.
         recordEvent('RESULT_UNKNOWN');
         moveState('pending_unknown');
+        persistIntentState('pending_unknown');
         toast.error('Ví không phản hồi. Hãy mở app ví và xác nhận, hoặc thử lại.', {
           duration: 8000,
           action: {
@@ -584,8 +716,8 @@ export function useSendToken() {
       } else if (msg.includes('rejected') || msg.includes('denied') || msg.includes('User rejected')) {
         recordEvent('USER_REJECTED');
         moveState('rejected');
-        try { sessionStorage.removeItem('fun-signing-attempt'); } catch {}
-        toast.error('Bạn đã huỷ giao dịch');
+        persistIntentState('rejected');
+          toast.error('Bạn đã huỷ giao dịch');
       } else if (msg.toLowerCase().includes('insufficient')) {
         toast.error('Cần thêm BNB để trả phí gas');
       } else if (

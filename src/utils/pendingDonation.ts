@@ -14,22 +14,35 @@ export interface PendingDonationPayload {
   timestamp: number;
 }
 
-
 /** Persist as soon as a broadcast hash exists, before waiting for its receipt. */
 export function rememberPendingDonation(payload: PendingDonationPayload): boolean {
   try {
     window.localStorage.setItem(`pending_donation_${payload.txHash}`, JSON.stringify(payload));
     return true;
   } catch {
-    // Storage restrictions must never prevent presenting the transaction card.
     return false;
   }
 }
+
+export type GiftIntentState =
+  | 'prepared'
+  | 'signing_pending'
+  | 'pending_unknown'
+  | 'broadcasted'
+  | 'verifying'
+  | 'confirmed'
+  | 'rejected'
+  | 'failed'
+  | 'recorded'
+  | 'cancelled';
 
 export interface GiftRecordIntent {
   intentId: string;
   recipientId: string;
   recipientWallet?: string;
+  recipientUsername?: string;
+  recipientDisplayName?: string | null;
+  recipientAvatarUrl?: string | null;
   senderId?: string;
   senderWallet?: string;
   amount: string;
@@ -37,34 +50,165 @@ export interface GiftRecordIntent {
   tokenAddress?: string;
   tokenDecimals?: number;
   chainId?: number;
-  /** Nguyên văn lời nhắn quà tặng, gồm câu biết ơn + 8 câu thần chú của mẫu đã chọn. */
   message?: string;
   messageTemplate?: string;
   postId?: string;
   startBlock?: string;
   txHash?: string;
+  /** Hashes that must never satisfy this intent (claimed by other intents / late duplicates). */
+  excludedTxHashes?: string[];
+  /** Signing lifecycle persisted in the intent itself, surviving reload / tab kill. */
+  state?: GiftIntentState;
+  attemptId?: string;
+  /** Native / disperse sends have no ERC20 Transfer scan; never lock on them. */
+  scanExcluded?: boolean;
   timestamp: number;
+  updatedAt?: number;
 }
+
 const INTENT_PREFIX = 'gift_record_intent_';
-export function rememberGiftRecordIntent(payload: Omit<GiftRecordIntent,'intentId'|'timestamp'>): string {
-  const intentId = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
-  try { window.localStorage.setItem(INTENT_PREFIX+intentId, JSON.stringify({...payload,intentId,timestamp:Date.now()})); } catch {}
+export const GIFT_INTENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function rememberGiftRecordIntent(
+  payload: Omit<GiftRecordIntent, 'intentId' | 'timestamp' | 'updatedAt'>,
+): string {
+  const intentId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+  const now = Date.now();
+  try {
+    window.localStorage.setItem(
+      INTENT_PREFIX + intentId,
+      JSON.stringify({ state: 'prepared', ...payload, intentId, timestamp: now, updatedAt: now }),
+    );
+  } catch {}
   return intentId;
 }
-export function attachGiftRecordIntentHash(intentId: string|undefined, txHash: string) {
-  if (!intentId) return;
+
+export function readGiftRecordIntent(intentId?: string): GiftRecordIntent | null {
+  if (!intentId) return null;
   try {
-    const raw=window.localStorage.getItem(INTENT_PREFIX+intentId); if(!raw) return;
-    const intent=JSON.parse(raw); intent.txHash=txHash;
-    window.localStorage.setItem(INTENT_PREFIX+intentId, JSON.stringify(intent));
-    // Đồng thời tạo pending_donation để recovery ghi nhận kèm nguyên văn message biết ơn.
-    rememberPendingDonation({txHash,recipientId:intent.recipientId,senderId:intent.senderId,amount:intent.amount,tokenSymbol:intent.tokenSymbol,tokenAddress:intent.tokenAddress,chainId:intent.chainId,message:intent.message,messageTemplate:intent.messageTemplate,postId:intent.postId,timestamp:intent.timestamp});
+    const raw = window.localStorage.getItem(INTENT_PREFIX + intentId);
+    return raw ? (JSON.parse(raw) as GiftRecordIntent) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Merge a patch into a stored intent. Never resurrects a cleared intent. */
+export function updateGiftRecordIntent(
+  intentId: string | undefined,
+  patch: Partial<GiftRecordIntent>,
+): GiftRecordIntent | null {
+  if (!intentId) return null;
+  const current = readGiftRecordIntent(intentId);
+  if (!current) return null;
+  const next: GiftRecordIntent = { ...current, ...patch, intentId: current.intentId, updatedAt: Date.now() };
+  try {
+    window.localStorage.setItem(INTENT_PREFIX + intentId, JSON.stringify(next));
   } catch {}
+  return next;
 }
-export function clearGiftRecordIntent(intentId?: string) { if(intentId){try{window.localStorage.removeItem(INTENT_PREFIX+intentId)}catch{}} }
+
+export function excludeGiftRecordIntentHash(intentId: string | undefined, txHash: string): void {
+  const current = readGiftRecordIntent(intentId);
+  if (!current) return;
+  const excluded = new Set((current.excludedTxHashes || []).map((h) => h.toLowerCase()));
+  excluded.add(txHash.toLowerCase());
+  updateGiftRecordIntent(intentId, { excludedTxHashes: Array.from(excluded) });
+}
+
+/**
+ * Claim a hash for exactly this intent, synchronously, before any await.
+ * Returns false when the intent already claimed a different hash: that late
+ * hash is excluded here and must be safety-netted by the caller, never
+ * silently swapped in.
+ */
+export function claimGiftRecordIntentHash(intentId: string | undefined, txHash: string): boolean {
+  if (!intentId) return false;
+  const intent = readGiftRecordIntent(intentId);
+  if (!intent) return false;
+  if (intent.txHash && intent.txHash.toLowerCase() !== txHash.toLowerCase()) {
+    excludeGiftRecordIntentHash(intentId, txHash);
+    return false;
+  }
+  const next = updateGiftRecordIntent(intentId, { txHash, state: 'broadcasted' });
+  if (!next) return false;
+  rememberPendingDonation({
+    txHash,
+    recipientId: next.recipientId,
+    senderId: next.senderId,
+    amount: next.amount,
+    tokenSymbol: next.tokenSymbol,
+    tokenAddress: next.tokenAddress,
+    chainId: next.chainId,
+    message: next.message,
+    messageTemplate: next.messageTemplate,
+    postId: next.postId,
+    timestamp: next.timestamp,
+  });
+  return true;
+}
+
+export function attachGiftRecordIntentHash(intentId: string | undefined, txHash: string): boolean {
+  return claimGiftRecordIntentHash(intentId, txHash);
+}
+
+export function clearGiftRecordIntent(intentId?: string) {
+  if (intentId) {
+    try { window.localStorage.removeItem(INTENT_PREFIX + intentId); } catch {}
+  }
+}
+
 export function listGiftRecordIntents(): GiftRecordIntent[] {
-  const out:GiftRecordIntent[]=[];
-  try{for(let i=0;i<window.localStorage.length;i++){const k=window.localStorage.key(i);if(k?.startsWith(INTENT_PREFIX)){try{out.push(JSON.parse(window.localStorage.getItem(k)||''))}catch{}}}}catch{}
-  return out;
+  const out: GiftRecordIntent[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith(INTENT_PREFIX)) {
+        try { out.push(JSON.parse(window.localStorage.getItem(k) || '')); } catch {}
+      }
+    }
+  } catch {}
+  return out.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 }
-export function removeGiftRecordIntentById(intentId:string){clearGiftRecordIntent(intentId)}
+
+export function removeGiftRecordIntentById(intentId: string) {
+  clearGiftRecordIntent(intentId);
+}
+
+/**
+ * An intent is unresolved until it is recorded or explicitly cleared after a
+ * chain scan found nothing. Rejected / failed / unknown wallet outcomes are
+ * NOT proof that nothing broadcast, so they stay unresolved.
+ */
+export function isUnresolvedGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
+  if (!intent?.intentId) return false;
+  if (intent.state === 'recorded' || intent.state === 'cancelled') return false;
+  if (now - (intent.timestamp || 0) > GIFT_INTENT_MAX_AGE_MS) return false;
+  return true;
+}
+
+export function findUnresolvedGiftRecordIntent(opts?: {
+  senderId?: string | null;
+  recipientId?: string | null;
+}): GiftRecordIntent | null {
+  const now = Date.now();
+  for (const intent of listGiftRecordIntents()) {
+    if (!isUnresolvedGiftIntent(intent, now)) continue;
+    if (intent.scanExcluded && !intent.txHash) continue;
+    if (opts?.senderId && intent.senderId && intent.senderId !== opts.senderId) continue;
+    if (opts?.recipientId && intent.recipientId !== opts.recipientId) continue;
+    return intent;
+  }
+  return null;
+}
+
+/** Hashes already claimed by other intents must never satisfy a new intent. */
+export function claimedGiftTxHashes(exceptIntentId?: string): string[] {
+  const hashes = new Set<string>();
+  for (const intent of listGiftRecordIntents()) {
+    if (exceptIntentId && intent.intentId === exceptIntentId) continue;
+    if (intent.txHash) hashes.add(intent.txHash.toLowerCase());
+    for (const h of intent.excludedTxHashes || []) hashes.add(h.toLowerCase());
+  }
+  return Array.from(hashes);
+}
