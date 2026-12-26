@@ -318,7 +318,6 @@ const chunk = {
   wccConnectingToast: 'Đang mở yêu cầu kết nối trong ví. Nếu chưa thấy popup, hãy quay lại app ví để xác nhận.',
   wccConnectErrorToast: 'Không thể kết nối ví. Vui lòng mở lại app ví và thử lại.',
   wccResetDoneToast: 'Đã làm mới kết nối ví. Hãy chọn ví để thử lại.',
-  wccMobileBrowserToast: 'Bạn đang mở bằng trình duyệt thường. Hãy chọn Mở trong MetaMask, Trust Wallet hoặc Bitget.',
   wccMismatchToast: 'Ví MetaMask hiện tại chưa khớp với tài khoản FUN đang xem. Vui lòng chuyển đúng tài khoản rồi thử lại.',
   wccMobileHint: 'Đang dùng điện thoại? Hãy mở bằng MetaMask, Trust Wallet hoặc Bitget Wallet để kết nối ổn định hơn.',
   atbBtcBalanceZero: 'Số dư BTC hiện tại: 0',
