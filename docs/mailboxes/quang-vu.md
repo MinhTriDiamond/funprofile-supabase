@@ -1380,3 +1380,16 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Đã sửa endpoint upstream đã NXDOMAIN, xử lý lỗi proxy/timeout, đọc SSE và khôi phục câu hỏi khi thất bại; không thay secret, không đổi nhà cung cấp AI.
 - Đạt 12 kiểm thử client/widget + 7 proxy, scoped tsgo và Deno check. Chưa kiểm chứng câu trả lời thực bằng credential production.
 - Cloudflare đang build Preview. Edge Function chưa deploy; cần rollout riêng sau cổng Preview. Hồ sơ backup/rollback: `docs/angel-chat-error-2026-12-15/README.md`.
+
+### 27/12/2026 — TRƯỚC: API thành viên mới cho LUMO
+- Quang Vũ đã xác nhận gửi Telegram. Nhánh dự kiến `feat/quang-vu-lumo-welcome-api`.
+- Phạm vi: kiểm tra nguồn dữ liệu thành viên mới, đề xuất API chỉ đọc cho LUMO và điểm bàn giao sang luồng duyệt quà hiện có.
+
+### 27/12/2026 — Kết quả rà soát API thành viên mới cho LUMO
+- Feed Thành viên mới gọi RPC `get_signups_by_date_vn` hoặc `get_signups_by_range_vn`. Chưa tìm thấy endpoint dành riêng cho LUMO trong repo. Đề xuất Edge Function cấp riêng quyền đọc và chỉ trả các trường LUMO cần, với phân trang cho tác vụ định kỳ.
+- Giao diện gửi quà hiện có gọi `useSendToken`. Bản đầu của LUMO tạo đề xuất chờ người phụ trách duyệt và gửi.
+- Không tạo được nhánh do môi trường chỉ cấp quyền đọc thư mục `.git`. Chưa có PR, Preview, triển khai API hoặc thay đổi production.
+
+### 27/12/2026 — Kết quả triển khai nhánh LUMO
+- Tạo được nhánh riêng từ bản sao repo vì thư mục Git của workspace chỉ đọc. Thêm Edge Function `lumo-new-members` và tài liệu hợp đồng API. Deno typecheck và kiểm thử PostgREST giả lập đạt.
+- Chưa push, chưa có PR/Preview. Môi trường không phân giải được GitHub và phiên GitHub CLI báo token không còn hợp lệ. Chưa cấu hình secret hoặc triển khai Supabase.
