@@ -191,7 +191,7 @@ export const CommentItem = ({
                 <ExpandableContent
                   content={comment.content}
                   maxLength={300}
-                  maxLines={4}
+                  maxLines={5}
                   className="text-sm"
                   renderText={(text) => <TwemojiText text={text} emojiSize={18} />}
                 />

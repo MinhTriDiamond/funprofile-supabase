@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { MessageCircle, Send, Smile } from 'lucide-react';
-import { z } from 'zod';
 import { CommentItem } from './CommentItem';
 import { CommentMediaUpload } from './CommentMediaUpload';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,10 +12,7 @@ import { EmojiPicker } from './EmojiPicker';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { RetainedPostContent } from './RetainedPostContent';
 import { usePplpEvaluate } from '@/hooks/usePplpEvaluate';
-
-const commentSchema = z.object({
-  content: z.string().max(10000, 'Comment cannot exceed 10000 characters'),
-});
+import { getCommentLengthState, isCommentLengthConstraintError } from '@/utils/commentLength';
 
 interface Comment {
   id: string;
@@ -54,6 +50,7 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
   const [currentUser, setCurrentUser] = useState<{ avatar_url: string | null; username: string } | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [visibleComments, setVisibleComments] = useState(5);
+  const lengthState = getCommentLengthState(newComment);
 
   useEffect(() => {
     if (userId) fetchCurrentUserProfile();
@@ -161,9 +158,8 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
     e.preventDefault();
     if (!newComment.trim() && !mediaUrl) return;
 
-    const validation = commentSchema.safeParse({ content: newComment.trim() });
-    if (!validation.success) {
-      toast.error(validation.error.errors[0].message);
+    if (lengthState.overLimit) {
+      toast.error(t('commentTooLong8000'));
       return;
     }
 
@@ -201,7 +197,7 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
         .insert(insertData);
 
       if (error) {
-        toast.error(t('cannotPostComment'));
+        toast.error(isCommentLengthConstraintError(error) ? t('commentTooLong8000') : t('cannotPostComment'));
       } else {
         evaluateAsync({
           action_type: 'comment',
@@ -268,6 +264,16 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
                 }}
               />
             </div>
+
+            {lengthState.showCounter && (
+              <p
+                aria-live="polite"
+                className={`text-xs text-right ${lengthState.overLimit ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
+              >
+                {lengthState.count.toLocaleString()} / {lengthState.limit.toLocaleString()}
+                {lengthState.overLimit ? ` - ${t('commentTooLong8000')}` : ''}
+              </p>
+            )}
 
             {/* Media Preview */}
             {mediaUrl && (
@@ -336,7 +342,7 @@ export const CommentSection = ({ postId, onCommentAdded, disableRealtime = false
               <Button 
                 type="submit" 
                 size="sm" 
-                disabled={loading || (!newComment.trim() && !mediaUrl)}
+                disabled={loading || lengthState.overLimit || (!newComment.trim() && !mediaUrl)}
                 className="bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-white font-semibold px-6 rounded-full shadow-lg shadow-yellow-400/30 hover:shadow-yellow-500/40 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
               >
                 <Send className="w-4 h-4 mr-2" />
