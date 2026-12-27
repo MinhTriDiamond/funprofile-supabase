@@ -1,4 +1,5 @@
 import { CollapsibleGiftMessage, expandGiftMessagesForCapture } from './CollapsibleGiftMessage';
+import { ReceiptTopText, ReceiptCodePill } from './ReceiptTopText';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -93,7 +94,7 @@ export const GiftCelebrationModal = ({
 }: GiftCelebrationModalProps) => {
   const navigate = useNavigate();
   const dateLocale = useDateLocale();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -136,7 +137,7 @@ export const GiftCelebrationModal = ({
 
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
-    toast.success(`Đã copy ${label}`);
+    toast.success(t('giftCopiedToast', { label }));
   };
 
   const handleSaveImage = async () => {
@@ -162,10 +163,10 @@ export const GiftCelebrationModal = ({
       link.download = `gift-${data.id.slice(0, 8)}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-      toast.success('Đã lưu hình ảnh!');
+      toast.success(t('imageSaveSuccess'));
     } catch (err) {
       console.error('Save image error:', err);
-      toast.error('Không thể lưu hình ảnh');
+      toast.error(t('imageSaveFail'));
     } finally {
       setIsSaving(false);
     }
@@ -174,23 +175,23 @@ export const GiftCelebrationModal = ({
   const handleShareLink = () => {
     const url = `${window.location.origin}/donations?tx=${data.txHash}`;
     navigator.clipboard.writeText(url);
-    toast.success('Đã copy link card chúc mừng!');
+    toast.success(t('giftCardLinkCopiedToast'));
   };
 
   const handlePostToProfile = async () => {
     setIsPosting(true);
     try {
-      const content = `🎁 Đã tặng ${Number(data.amount).toLocaleString()} ${data.tokenSymbol} cho @${data.recipientUsername}!\n\n${data.message ? `"${data.message}"\n\n` : ''}#FUNProfile #ManhThuongQuan #TangThuong`;
+      const content = `${t('giftPostContent', { amount: Number(data.amount).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US'), token: data.tokenSymbol, recipient: data.recipientUsername })}\n\n${data.message ? `"${data.message}"\n\n` : ''}#FUNProfile #ManhThuongQuan #TangThuong`;
 
       const { error } = await supabase.functions.invoke('create-post', {
         body: { content, media_urls: [], visibility: 'public' },
       });
 
       if (error) throw error;
-      toast.success('Đã đăng lên trang cá nhân! 🎉');
+      toast.success(t('giftPostedProfileToast'));
     } catch (err) {
       console.error('Post error:', err);
-      toast.error('Không thể đăng bài. Vui lòng thử lại.');
+      toast.error(t('giftPostFailedToast'));
     } finally {
       setIsPosting(false);
     }
@@ -199,7 +200,7 @@ export const GiftCelebrationModal = ({
   const handleSendMessage = async () => {
     setIsSendingMsg(true);
     try {
-      toast.success('Tin nhắn đã được gửi tự động khi tặng quà! 💬');
+      toast.success(t('giftMessageAutoSentToast'));
     } finally {
       setIsSendingMsg(false);
     }
@@ -235,26 +236,11 @@ export const GiftCelebrationModal = ({
             <div className="relative">
               <img
                 src={RECEIPT_TOP_FULL}
-                alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
+                alt={t('giftBannerTitle')}
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
-                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
-                  FUN Profile – Biên Nhận Tặng
-                </div>
-                <div
-                  className="inline-flex items-center gap-2 mt-1 px-3 py-[2px] sm:px-4 sm:py-[3px] rounded-full border border-amber-400 text-[11px] sm:text-[13px] font-semibold"
-                  style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
-                >
-                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-                  #{data.id.slice(0, 16)}
-                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-                </div>
-              </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
-                ♡ Trao yêu thương – Nhận năng lượng ♡
-              </div>
+              <ReceiptTopText />
             </div>
 
             {/* Sender — crystal gift box — recipient */}
@@ -331,7 +317,7 @@ export const GiftCelebrationModal = ({
                 {/* Sender */}
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                  <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Người tặng:</span>
+                  <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>{t('giftSenderLabel')}:</span>
                   <div className="flex items-center gap-2 flex-1 min-w-0">
                     <Avatar className="w-6 h-6 ring-2" style={{ '--tw-ring-color': `${selectedTheme.accentColor}50` } as any}>
                       <AvatarImage src={data.senderAvatarUrl || undefined} />
@@ -347,7 +333,7 @@ export const GiftCelebrationModal = ({
                     <span className="text-xs text-muted-foreground font-mono truncate">
                       {data.senderWalletAddress.slice(0, 8)}...{data.senderWalletAddress.slice(-6)}
                     </span>
-                    <button type="button" onClick={() => handleCopy(data.senderWalletAddress!, 'ví người gửi')} className="p-0.5 hover:bg-muted rounded">
+                    <button type="button" onClick={() => handleCopy(data.senderWalletAddress!, t('giftSenderWalletLabel'))} className="p-0.5 hover:bg-muted rounded">
                       <Copy className="w-3 h-3 text-muted-foreground" />
                     </button>
                   </div>
@@ -358,7 +344,7 @@ export const GiftCelebrationModal = ({
                   <>
                     <div className="flex items-center gap-2">
                       <Target className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                      <span className={`${selectedTheme.textColor} text-sm font-medium`}>Người nhận ({data.multiRecipients.filter(r => r.success).length}/{data.multiRecipients.length}):</span>
+                      <span className={`${selectedTheme.textColor} text-sm font-medium`}>{t('giftRecipientLabel')} ({data.multiRecipients.filter(r => r.success).length}/{data.multiRecipients.length}):</span>
                     </div>
                     <div className="space-y-1.5 pl-6 max-h-40 overflow-y-auto">
                       {data.multiRecipients.map((r, idx) => (
@@ -377,7 +363,7 @@ export const GiftCelebrationModal = ({
                               ✅ <ExternalLink className="w-3 h-3" />
                             </a>
                           ) : (
-                            <span className="text-red-500 text-xs ml-auto">❌ {r.error || 'Thất bại'}</span>
+                            <span className="text-red-500 text-xs ml-auto">❌ {r.error || t('giftFailedLabel')}</span>
                           )}
                         </div>
                       ))}
@@ -387,7 +373,7 @@ export const GiftCelebrationModal = ({
                   <>
                     <div className="flex items-center gap-2">
                       <Target className="w-4 h-4 flex-shrink-0" style={{ color: selectedTheme.accentColor }} />
-                      <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Người nhận:</span>
+                      <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>{t('giftRecipientLabel')}:</span>
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <Avatar className="w-6 h-6 ring-2" style={{ '--tw-ring-color': `${selectedTheme.accentColor}50` } as any}>
                           <AvatarImage src={data.recipientAvatarUrl || undefined} />
@@ -403,7 +389,7 @@ export const GiftCelebrationModal = ({
                         <span className="text-xs text-muted-foreground font-mono truncate">
                           {data.recipientWalletAddress.slice(0, 8)}...{data.recipientWalletAddress.slice(-6)}
                         </span>
-                        <button type="button" onClick={() => handleCopy(data.recipientWalletAddress!, 'ví người nhận')} className="p-0.5 hover:bg-muted rounded">
+                        <button type="button" onClick={() => handleCopy(data.recipientWalletAddress!, t('giftRecipientWalletLabel'))} className="p-0.5 hover:bg-muted rounded">
                           <Copy className="w-3 h-3 text-muted-foreground" />
                         </button>
                       </div>
@@ -415,7 +401,7 @@ export const GiftCelebrationModal = ({
                 {data.message && (
                   <div className="flex items-start gap-2">
                     <MessageCircle className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                    <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>Lời nhắn:</span>
+                    <span className={`${selectedTheme.textColor} w-20 text-sm font-medium`}>{t('giftMessageLabel')}:</span>
                     <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} className={`${selectedTheme.textColor} flex-1 min-w-0 text-sm`} />
                   </div>
                 )}
@@ -483,7 +469,7 @@ export const GiftCelebrationModal = ({
                 className="mx-5 mt-3 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
                 style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
               >
-                <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
+                <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>{t('abundanceHappiness')}</div>
               </div>
 
               {/* Action Buttons over the lotus scenery */}
@@ -498,33 +484,34 @@ export const GiftCelebrationModal = ({
                     onClick={handleClose}
                   >
                     <ArrowLeft className="w-5 h-5" />
-                    Quay về
+                    {t('goBackBtn')}
                   </Button>
                   <div className="flex flex-wrap items-center justify-center gap-2 -mx-6">
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleSaveImage} disabled={isSaving}>
                       <Camera className="w-3.5 h-3.5" />
-                      {isSaving ? 'Đang lưu...' : 'Lưu hình'}
+                      {isSaving ? t('giftSavingBtn') : t('giftSaveImageBtn')}
                     </Button>
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleShareLink}>
                       <Share2 className="w-3.5 h-3.5" />
-                      Chia sẻ
+                      {t('giftShareBtn')}
                     </Button>
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={() => handleCopy(data.txHash, 'TX Hash')}>
                       <Copy className="w-3.5 h-3.5" />
-                      Copy TX
+                      {t('copyTxLabel')}
                     </Button>
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handlePostToProfile} disabled={isPosting}>
                       <Megaphone className="w-3.5 h-3.5" />
-                      {isPosting ? 'Đang đăng...' : 'Đăng Profile'}
+                      {isPosting ? t('giftPostingBtn') : t('giftPostProfileBtn')}
                     </Button>
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-white/95 text-emerald-900 font-bold rounded-full border border-amber-400 hover:bg-amber-50" onClick={handleSendMessage} disabled={isSendingMsg}>
                       <MessageSquare className="w-3.5 h-3.5" />
-                      Gửi tin nhắn
+                      {t('giftSendMessageBtn')}
                     </Button>
                   </div>
                   <div className="text-center text-xs font-medium pt-1" style={{ color: '#065f46' }}>
-                    🌟 FUN Profile • Mạnh Thường Quân 🌟
+                    {t('giftPatronFooter')}
                   </div>
+                  <div className="flex justify-center pt-1"><ReceiptCodePill code={data.id} /></div>
                 </div>
               </div>
             </div>

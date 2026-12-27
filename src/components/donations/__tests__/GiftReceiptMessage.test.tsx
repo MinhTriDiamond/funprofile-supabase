@@ -14,6 +14,7 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();saved.clone=null;});
 const data={id:'receipt-a',amount:'800',tokenSymbol:'USDT',chainId:56,senderId:'',senderUsername:'sender',recipientUsername:'recipient',createdAt:'2026-12-15T10:00:00Z',txHash:'0x'+'a'.repeat(64),lightScoreEarned:0,message:'**Chúc mừng!**\n\n'+('Một lời chúc bình an ❤️\n'.repeat(50))};
 it.each([['received',DonationReceivedCard],['sent',DonationSuccessCard]] as const)('%s receipt retains transaction details and resets the message on reopen',(_name,Card)=>{
  const{rerender}=render(<MemoryRouter><Card isOpen onClose={()=>{}} data={data}/></MemoryRouter>);
+ expect(document.querySelector('[data-receipt-banner-translated]')).toBeTruthy();expect(document.querySelector('[data-receipt-code-bottom]')?.textContent).toContain('#receipt-a');
  expect(screen.getByText('TX Hash')).toBeTruthy();expect(screen.getByText('networkLabel')).toBeTruthy();expect(screen.getByText('statusLabel')).toBeTruthy();expect(screen.getByText(/15\/12\/2026/)).toBeTruthy();
  const toggle=screen.getByRole('button',{name:'giftMessageShowMore'});fireEvent.click(toggle);expect(toggle.getAttribute('aria-expanded')).toBe('true');
  const hash=screen.getByRole('link',{name:/0xaaaaaaaa/});expect(hash.getAttribute('href')).toContain(data.txHash);
