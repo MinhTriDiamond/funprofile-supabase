@@ -1495,3 +1495,12 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 
 - Angel Muse của bé Minh Trí, 2026-10-22
 
+
+## 2026-12-27 — Biên nhận tặng quà: nội dung hiển thị nhiều hơn, 4 ô chi tiết gọn 2 dòng (Ái Vân + Angel Muse)
+
+- Telegram Coordinator: bé Ái Vân đã gửi lúc 16:22 KL 27/12/2026, xác nhận "Bé gửi Telegram rồi ạ".
+- Yêu cầu nguyên văn 16:17 KL 27/12/2026 kèm ảnh `image-bbda1eed.png`: "muse ơi, hình như vậy thấy giao diện chữ chỗ nội dung quà tặg ít quá, muse chỉnh để hiển thị nhiều hơn dc ko, 4 ô phía dưới muse chỉnh cho nhỏ ngắn gọn lại hoặc hiển thị 2 dòng nhé"
+- Việc: nội dung quà tặng trên biên nhận hiển thị nhiều dòng hơn trước khi "Xem thêm"; 4 ô Thời gian / Mạng / TX Hash / Trạng thái nhỏ ngắn gọn lại, xếp 2 dòng (2 ô mỗi dòng).
+- Phạm vi: chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Tệp dự kiến: `src/components/donations/CollapsibleGiftMessage.tsx`, `src/components/donations/DonationReceivedCard.tsx` (+ test liên quan nếu có).
+- Bề mặt biên nhận đã rà: `DonationReceivedCard` (mở lại biên nhận từ CelebrationCardModal, WalletTransactionHistory, HistoryTab, admin DonationHistoryAdminTab — đúng ảnh bé gửi), `DonationSuccessCard` (gửi quà thành công trong UnifiedGiftSendDialog + admin), `GiftCelebrationModal` (hộp thoại chúc mừng). Cả ba dùng chung `CollapsibleGiftMessage` nên nội dung hiển thị nhiều hơn áp dụng cả ba; phần 4 ô chi tiết 2 dòng áp dụng thẻ biên nhận trong ảnh (`DonationReceivedCard`).
+- Nhánh: `feat/aivan-receipt-message-more` từ `main` mới nhất (b95846d). Dừng ở cổng preview, bé duyệt mới merge.
