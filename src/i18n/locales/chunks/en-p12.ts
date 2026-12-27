@@ -318,7 +318,6 @@ const chunk = {
   wccConnectingToast: 'Opening the connection request in your wallet. If you don\'t see a popup, go back to the wallet app to confirm.',
   wccConnectErrorToast: 'Could not connect the wallet. Please reopen the wallet app and try again.',
   wccResetDoneToast: 'Wallet connection refreshed. Please choose a wallet to try again.',
-  wccMobileBrowserToast: 'You\'re using a regular browser. Please choose Open in MetaMask, Trust Wallet or Bitget.',
   wccMismatchToast: 'The current MetaMask wallet doesn\'t match the FUN account you\'re viewing. Please switch to the correct account and try again.',
   wccMobileHint: 'On a phone? Open with MetaMask, Trust Wallet or Bitget Wallet for a more stable connection.',
   atbBtcBalanceZero: 'Current BTC balance: 0',

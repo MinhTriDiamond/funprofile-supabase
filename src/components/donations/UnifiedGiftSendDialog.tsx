@@ -17,7 +17,14 @@ import { SUPPORTED_TOKENS, TokenOption } from './TokenSelector';
 import { MessageTemplate, MESSAGE_TEMPLATES } from './QuickGiftPicker';
 import { GiftCardData } from './GiftCelebrationModal';
 import { DonationSuccessCard, DonationCardData } from './DonationSuccessCard';
-import { rememberPendingDonation, rememberGiftRecordIntent, attachGiftRecordIntentHash, clearGiftRecordIntent } from '@/utils/pendingDonation';
+import {
+  rememberPendingDonation, rememberGiftRecordIntent, attachGiftRecordIntentHash,
+  clearGiftRecordIntent, readGiftRecordIntent, updateGiftRecordIntent,
+  claimGiftRecordIntentHash, findUnresolvedGiftRecordIntent, claimedGiftTxHashes,
+  markGiftIntentReconciliation,
+  type GiftRecordIntent,
+} from '@/utils/pendingDonation';
+import { scanGiftTransferDetailed, decideGiftCandidate, verifyGiftTransferOnChain, type GiftScanDescriptor } from '@/utils/giftChainScan';
 import { useSendToken } from '@/hooks/useSendToken';
 import { walletBalanceQuery, useWalletBalanceRefresh } from '@/hooks/useWalletBalanceRefresh';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
@@ -68,6 +75,7 @@ const ERC20_BALANCE_ABI = [
 function getStepConfig(t: (key: any) => string): Record<string, { label: string; progress: number }> {
   return {
     idle: { label: '', progress: 0 },
+    preparing: { label: 'Đang chuẩn bị giao dịch, giữ màn hình này · Preparing your transaction, please stay on this screen', progress: 8 },
     signing: { label: t('walletSignPrompt'), progress: 15 },
     broadcasted: { label: t('txBroadcasted'), progress: 35 },
     confirming: { label: t('txConfirming'), progress: 60 },
@@ -132,7 +140,7 @@ export const UnifiedGiftSendDialog = ({
   const { openConnectModal } = useConnectModal();
   const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
-  const { sendToken, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
+  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp, reconnectWalletSession, openInMetaMaskBrowser, sendStage, walletSessionIssue, awaitingWalletOpen } = useSendToken();
   const { disperseSend } = useDisperseSend();
   const publicClient = usePublicClient();
   const { userId: currentUserId } = useCurrentUser();
@@ -157,6 +165,11 @@ export const UnifiedGiftSendDialog = ({
   const [senderUserId, setSenderUserId] = useState<string | null>(null);
   const [multiSendProgress, setMultiSendProgress] = useState<{ current: number; total: number; results: MultiSendResult[] } | null>(null);
   const [isMultiSending, setIsMultiSending] = useState(false);
+  // Immediate confirm-tap feedback: set synchronously in handleSend before
+  // intent capture / block read, which used to leave a dead button ~11s.
+  const [isPreparingSend, setIsPreparingSend] = useState(false);
+  const preparingSendRef = useRef(false);
+  const latestBlockCacheRef = useRef<{ chainId: number; startBlock: string; at: number } | null>(null);
   const [currentSendingIndex, setCurrentSendingIndex] = useState(-1);
   const [btcTxStep, setBtcTxStep] = useState<string>('idle');
   const [btcPollingEnabled, setBtcPollingEnabled] = useState(false);
@@ -169,6 +182,13 @@ export const UnifiedGiftSendDialog = ({
   // Lỗi ghi nhận thật (không thành công giả): giữ txid để thử ghi lại.
   const [btcRecordErrorTxid, setBtcRecordErrorTxid] = useState<string | null>(null);
   const [showMobileConnectGuide, setShowMobileConnectGuide] = useState(false);
+  // EVM gift recovery: an unresolved signing intent from an earlier attempt
+  // (wallet response missed in background / reload) restores this dialog to
+  // the confirm step and locks Send until the chain scan resolves it.
+  const [recoveryIntent, setRecoveryIntent] = useState<GiftRecordIntent | null>(null);
+  const [recoveryStatus, setRecoveryStatus] = useState<'idle' | 'checking' | 'found' | 'recorded' | 'not_found' | 'error'>('idle');
+  const [recoveryRecipient, setRecoveryRecipient] = useState<ResolvedRecipient | null>(null);
+  const finalizedGiftRef = useRef<Set<string>>(new Set());
   // Vòng #27: phiếu Bitcoin đang mở tra được khi mở lại hộp thoại.
 
   // ── Linked wallet (cross-browser fallback) ──
@@ -182,6 +202,7 @@ export const UnifiedGiftSendDialog = ({
   // ── Network selection ──
   const defaultChainId = (chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET;
   const [selectedChainId, setSelectedChainId] = useState(defaultChainId);
+  const selectedChainClient = usePublicClient({ chainId: selectedChainId });
   const { tokens: tokenBalanceList, prices } = useTokenBalances({ customAddress: effectiveAddress as `0x${string}` | undefined, enabled: isOpen });
   const disabledTokens = useMemo(() => getDisabledTokens(selectedChainId), [selectedChainId]);
   const walletCustomTokenOptions = useMemo<TokenOption[]>(() => {
@@ -230,6 +251,8 @@ export const UnifiedGiftSendDialog = ({
 
   // ── Effective recipients (preset + extras merged, dedupe theo id và walletAddress) ──
   const effectiveRecipients = useMemo(() => {
+    // Recovery locks the dialog to the unresolved gift's recipient only.
+    if (recoveryRecipient) return [recoveryRecipient];
     const preset = presetRecipient?.id && presetRecipient?.username ? {
       id: presetRecipient.id,
       username: presetRecipient.username,
@@ -253,7 +276,7 @@ export const UnifiedGiftSendDialog = ({
       if (wl) seenWallets.add(wl);
     }
     return list;
-  }, [presetRecipient, search.resolvedRecipients, freshWallet]);
+  }, [presetRecipient, search.resolvedRecipients, freshWallet, recoveryRecipient]);
 
   const isBtcNetworkEarly = selectedChainId === BTC_MAINNET;
   const recipientsWithWallet = effectiveRecipients.filter(r => isBtcNetworkEarly ? !!r.btcAddress : !!r.walletAddress);
@@ -367,13 +390,27 @@ export const UnifiedGiftSendDialog = ({
   const needsGasWarning = !isBtcNetwork && !!resolvedTokenAddress && bnbBalanceNum < estimatedGasPerTx * recipientsWithWallet.length && parsedAmountNum > 0;
   const isLargeAmount = totalAmount > formattedBalance * 0.8 && totalAmount > 0;
   const effectiveTxStep = isBtcNetwork ? btcTxStep : txStep;
-  const isInProgress = ['signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep);
+  const isInProgress = ['preparing', 'signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep) || isPreparingSend;
   const STEP_CONFIG = useMemo(() => getStepConfig(t), [t]);
-  const stepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
+  const baseStepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
+  const stageLabel = sendStage === 'checking_duplicate'
+    ? 'Đang kiểm tra món quà, giữ màn hình này · Checking your gift, stay on this screen'
+    : sendStage === 'preparing_tx'
+      ? 'Đang chuẩn bị giao dịch, giữ màn hình này · Preparing your transaction, stay on this screen'
+      : sendStage === 'checking_wallet_session'
+        ? 'Đang kiểm tra kết nối ví, giữ màn hình này · Checking the wallet connection, stay on this screen'
+        : sendStage === 'publishing_request'
+          ? 'Đang gửi yêu cầu tới ví, giữ màn hình này · Sending the request to your wallet, stay on this screen'
+          : sendStage === 'awaiting_wallet_open'
+            ? 'Yêu cầu đã sẵn sàng, bấm nút mở ví bên dưới · Request ready, tap the open-wallet button below'
+            : null;
+  const stepInfo = stageLabel && isInProgress
+    ? { label: stageLabel, progress: Math.max(baseStepInfo.progress, 12) }
+    : baseStepInfo;
   const recipientsExceedLimit = recipientsWithWallet.length > MAX_RECIPIENTS_TOTAL;
   const canProceedToConfirm = (isBtcNetwork || isConnected) && recipientsWithWallet.length > 0 && isValidAmount && (isBtcNetwork || hasEnoughBalance) && !isWrongNetwork && !recipientsExceedLimit;
   const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
-  const isSendDisabled = (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit;
+  const isSendDisabled = isPreparingSend || (!isBtcNetwork && !isConnected) || recipientsWithWallet.length === 0 || !isValidAmount || (!isBtcNetwork && !hasEnoughBalance) || isPending || isInProgress || isWrongNetwork || isMultiSending || recipientsExceedLimit || (!!recoveryIntent && !isBtcNetwork);
 
   // Vòng #31 trải nghiệm tức thì: ví đã phát sóng và trả TXID thật thì
   // hiện thiệp riêng cho người gửi ngay (mục tiêu dưới 0,5 giây), không
@@ -567,6 +604,44 @@ export const UnifiedGiftSendDialog = ({
     return () => clearInterval(interval);
   }, [isOpen, publicClient, selectedToken.address]);
 
+  /**
+   * Restore an unresolved EVM gift intent into the confirm step. Checked
+   * BEFORE any stale fun.pendingGift draft: the draft must never override a
+   * gift that may already have broadcast.
+   */
+  const restoreUnresolvedIntent = useCallback((): boolean => {
+    const intent = findUnresolvedGiftRecordIntent({ senderId: currentUserId || senderUserId });
+    if (!intent) return false;
+    clearPendingGiftIntent();
+    setRecoveryIntent(intent);
+    setRecoveryStatus('checking');
+    setRecoveryRecipient({
+      id: intent.recipientId,
+      username: intent.recipientUsername || '',
+      displayName: intent.recipientDisplayName ?? null,
+      avatarUrl: intent.recipientAvatarUrl ?? null,
+      walletAddress: intent.recipientWallet || null,
+    });
+    setAmount(intent.amount);
+    setCustomMessage(intent.message || '');
+    setSelectedTemplate(null);
+    if (intent.chainId) setSelectedChainId(intent.chainId);
+    const known = SUPPORTED_TOKENS.find(tk => tk.symbol === intent.tokenSymbol
+      && (!intent.tokenAddress || tk.address?.toLowerCase() === intent.tokenAddress.toLowerCase()));
+    if (known) {
+      setSelectedToken(known);
+    } else if (intent.tokenAddress) {
+      setSelectedToken({
+        symbol: intent.tokenSymbol, name: intent.tokenSymbol,
+        address: intent.tokenAddress, decimals: intent.tokenDecimals ?? 18,
+        logo: '', color: 'from-primary to-primary/80', isCustom: true,
+      });
+    }
+    setFlowStep('confirm');
+    logWalletEvent('gift.recovery.restored', { token: intent.tokenSymbol, amount: intent.amount });
+    return true;
+  }, [currentUserId, senderUserId]);
+
   useEffect(() => {
     if (isOpen) {
       setAmount(''); setSelectedTemplate(null); setCustomMessage('');
@@ -575,27 +650,47 @@ export const UnifiedGiftSendDialog = ({
       setBtcTxStep('idle'); setBtcPollingEnabled(false); setBtcBip21Url('');
       btcFinalizedTxidRef.current = null;
       setBtcLocked(null); setBtcRecordErrorTxid(null);
-      // Vòng #31: xóa trạng thái phiếu cũ mỗi lần mở hộp thoại, phiếu
-      // confirmed của món quà trước không hiện thiệp cho món mới.
-      // Phiếu đang chờ thật vẫn nối tiếp qua createIntent ở bước gửi.
+      setRecoveryIntent(null); setRecoveryRecipient(null); setRecoveryStatus('idle');
       btcIntent.reset();
       setSelectedChainId(initialAsset?.chainId ?? ((chainId === BSC_TESTNET) ? BSC_TESTNET : BSC_MAINNET));
       search.resetSearch(); resetState();
 
-      // Khôi phục pending intent nếu user vừa quay lại từ MetaMask
+      // Unresolved signing intent first: restore confirm step, lock Send,
+      // scan the chain. A stale draft never overrides it.
+      if (restoreUnresolvedIntent()) return;
+
       const pending = readPendingGiftIntent();
       if (pending && !initialAsset) {
+        if (pending.recipientId && presetRecipient?.id && pending.recipientId !== presetRecipient.id) {
+          clearPendingGiftIntent();
+          return;
+        }
         if (pending.amount) setAmount(pending.amount);
         if (pending.message) setCustomMessage(pending.message);
+        if (pending.chainId) setSelectedChainId(pending.chainId);
         if (pending.tokenSymbol) {
           const tk = SUPPORTED_TOKENS.find(t => t.symbol === pending.tokenSymbol);
           if (tk) setSelectedToken(tk);
         }
         logWalletEvent('gift.intent.restored', { recipient: pending.recipientUsername, token: pending.tokenSymbol, amount: pending.amount });
-        toast.info('Đã khôi phục bản nháp quà từ phiên trước. Bạn có thể tiếp tục gửi.');
-      }
+        }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  // Sender id may arrive after the dialog opens: re-check for an unresolved
+  // intent belonging to this account, and drop one belonging to another.
+  useEffect(() => {
+    if (!isOpen || !currentUserId) return;
+    if (recoveryIntent) {
+      if (recoveryIntent.senderId && recoveryIntent.senderId !== currentUserId) {
+        setRecoveryIntent(null); setRecoveryRecipient(null); setRecoveryStatus('idle'); setFlowStep('form');
+      }
+      return;
+    }
+    restoreUnresolvedIntent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, currentUserId]);
 
   // ── Emit txStep → GiftTransactionContext để FloatingBar hiển thị ──
   // QUAN TRỌNG: KHÔNG được early-return khi dialog đóng. GiftTransactionProvider
@@ -606,7 +701,7 @@ export const UnifiedGiftSendDialog = ({
     if (isMultiMode || isMultiSending) return;
 
     const effective = isBtcNetworkEarly ? btcTxStep : txStep;
-    if (effective === 'idle') return;
+    if (effective === 'idle' || effective === 'preparing') return;
 
     const recipient = recipientsWithWallet[0];
     const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
@@ -780,47 +875,68 @@ export const UnifiedGiftSendDialog = ({
     window.dispatchEvent(new Event('wallet-transactions-updated'));
   }, []);
 
-  const recordDonationWithRetry = useCallback(async (hash: string, recipient: ResolvedRecipient, session: { user: { id: string } }, intentId?: string): Promise<boolean> => {
-    if (recipient.isExternal) return true; // External transfers never create FUN.Rich gifts or pending donations.
-    // GUARD: kiểm tra recipient snapshot có đầy đủ thông tin trước khi ghi DB
-    if (!recipient?.id || (!recipient.walletAddress && !recipient.btcAddress)) {
-      logger.error('[GIFT] Invalid recipient snapshot — abort record', { recipient });
+  const recordDonationWithRetry = useCallback(async (
+    hash: string,
+    recipient: ResolvedRecipient,
+    session: { user: { id: string } },
+    intentId?: string,
+    snapshot?: GiftRecordIntent | null,
+  ): Promise<boolean> => {
+    if (recipient.isExternal && !snapshot) return true;
+    // Record from the frozen intent snapshot whenever one exists: dialog
+    // state may have reset (reload) or changed since signing, and the chain
+    // transfer was made for the snapshot amount/token/recipient/message.
+    const snap = snapshot || (intentId ? readGiftRecordIntent(intentId) : null);
+    const recordRecipientId = snap?.recipientId || recipient.id;
+    const recordWallet = snap?.recipientWallet || recipient.walletAddress || recipient.btcAddress;
+    if (!recordRecipientId || !recordWallet) {
+      logger.error('[GIFT] Invalid recipient snapshot - abort record', { recipient });
       toast.error('Lỗi: thông tin người nhận không hợp lệ, không ghi giao dịch');
       return false;
     }
-    const recordAmount = selectedChainId === BTC_MAINNET && btcLocked ? btcLocked.amount : amount;
+    if (snap?.senderId && snap.senderId !== session.user.id) {
+      // Never record another account's gift under this session; recovery
+      // retries when the matching sender is signed in.
+      logger.warn('[GIFT] session does not match intent sender, keep for recovery');
+      return false;
+    }
+    const recordAmount = snap ? snap.amount : (selectedChainId === BTC_MAINNET && btcLocked ? btcLocked.amount : amount);
+    const recordTokenSymbol = snap?.tokenSymbol || selectedToken.symbol;
+    const recordTokenAddress = snap ? (snap.tokenAddress || null) : (resolvedTokenAddress || null);
+    const recordChainId = snap?.chainId ?? selectedChainId;
+    const recordMessage = snap ? snap.message : effectiveGiftMessage;
+    const recordTemplate = snap ? snap.messageTemplate : selectedTemplate?.id;
+    const recordPostId = snap ? snap.postId : postId;
     const body = {
-      sender_id: session.user.id, recipient_id: recipient.id, amount: recordAmount,
-      token_symbol: selectedToken.symbol, token_address: resolvedTokenAddress || null,
-      chain_id: selectedChainId, tx_hash: hash, message: effectiveGiftMessage,
-      message_template: selectedTemplate?.id, post_id: postId,
+      sender_id: session.user.id, recipient_id: recordRecipientId, amount: recordAmount,
+      token_symbol: recordTokenSymbol, token_address: recordTokenAddress,
+      chain_id: recordChainId, tx_hash: hash, message: recordMessage,
+      message_template: recordTemplate, post_id: recordPostId,
       card_theme: 'celebration', card_sound: 'rich-1',
     };
-    // SAFETY NET: lưu pending NGAY khi có hash để usePendingDonationRecovery
-    // bắt được nếu mobile in-app browser bị unmount giữa chừng (user back/close).
-    // Sẽ remove khi record-donation thành công.
-    try {
-      localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
-        txHash: hash, recipientId: recipient.id, senderId: session.user.id,
-        amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
-        chainId: selectedChainId, message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id,
-        postId, timestamp: Date.now(),
-      }));
-    } catch (e) { logger.warn('[GIFT] Could not write pending_donation safety net', (e as Error)?.message); }
+    // Safety net pending record BEFORE the network call, from the snapshot.
+    rememberPendingDonation({
+      txHash: hash, recipientId: recordRecipientId, senderId: session.user.id,
+      amount: recordAmount, tokenSymbol: recordTokenSymbol,
+      tokenAddress: recordTokenAddress || undefined,
+      chainId: recordChainId, message: recordMessage,
+      messageTemplate: recordTemplate, postId: recordPostId,
+      timestamp: snap?.timestamp || Date.now(),
+    });
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const { data: donationData, error } = await supabase.functions.invoke('record-donation', { body });
-        // Vòng #23 lớp 1: 409 kèm bản ghi có sẵn nghĩa là giao dịch ĐÃ được
-        // ghi (bộ quét máy chủ thắng đường hộp thoại) - coi là thành công.
         const httpStatus = (error as { context?: { status?: number } } | null)?.context?.status;
         if (httpStatus === 409 || donationData?.duplicate === true) {
           logger.debug('[GIFT] record-donation duplicate - already recorded');
           localStorage.removeItem(`pending_donation_${hash}`); clearGiftRecordIntent(intentId);
+          clearPendingGiftIntent();
           return true;
         }
         if (!error && donationData?.donation?.id) {
           logger.debug(`[GIFT] record-donation OK (attempt ${attempt + 1}):`, donationData.donation.id);
           localStorage.removeItem(`pending_donation_${hash}`); clearGiftRecordIntent(intentId);
+          clearPendingGiftIntent();
           return true;
         }
         throw new Error(error?.message || 'Record failed');
@@ -829,21 +945,15 @@ export const UnifiedGiftSendDialog = ({
         if (attempt < 4) await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
       }
     }
-    localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({
-      txHash: hash, recipientId: recipient.id, senderId: session.user.id,
-      amount: recordAmount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || null,
-      chainId: selectedChainId, message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id,
-      postId, timestamp: Date.now(),
-    }));
     return false;
   }, [amount, btcLocked, selectedChainId, resolvedTokenAddress, effectiveGiftMessage, postId, selectedTemplate?.id, selectedToken]);
 
-  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient, intentId?: string): Promise<boolean> => {
+  const recordDonationBackground = useCallback(async (hash: string, recipient: ResolvedRecipient, intentId?: string, snapshot?: GiftRecordIntent | null): Promise<boolean> => {
     if (recipient.isExternal) { invalidateDonationCache(); return true; }
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return false;
-      const ok = await recordDonationWithRetry(hash, recipient, session, intentId);
+      const ok = await recordDonationWithRetry(hash, recipient, session, intentId, snapshot);
       if (ok) invalidateDonationCache();
       return ok;
     } catch (err) { logger.error('[GIFT] recordDonationBackground error:', err); return false; }
@@ -859,7 +969,7 @@ export const UnifiedGiftSendDialog = ({
       for (let i = 0; i < successResults.length; i++) {
         const result = successResults[i];
         if (result.txHash) {
-          const ok = await recordDonationWithRetry(result.txHash, result.recipient, session);
+          const ok = await recordDonationWithRetry(result.txHash, result.recipient, session, result.intentId, result.intentId ? readGiftRecordIntent(result.intentId) : null);
           if (ok) {
             recorded++;
             invalidateDonationCache();
@@ -883,12 +993,46 @@ export const UnifiedGiftSendDialog = ({
     decimals: selectedToken.decimals, logo: selectedToken.logo, color: selectedToken.color,
   };
 
+  // Prepare at the review step: gas/fees + scan start block are fetched
+  // while the user reads the confirmation, so the confirm tap goes straight
+  // to session health + provider request. Preparation never signs.
+  useEffect(() => {
+    if (!isOpen || flowStep !== 'confirm' || isBtcNetwork) return;
+    if (recipientsWithWallet.length !== 1) return;
+    const recipient = recipientsWithWallet[0];
+    if (!recipient?.walletAddress || !amount) return;
+    const timer = setTimeout(() => {
+      void prepareTokenSend({
+        token: walletToken,
+        recipient: recipient.walletAddress!,
+        amount,
+        targetChainId: selectedChainId,
+      }).catch(() => null);
+      const client = selectedChainClient || publicClient;
+      if (client) {
+        void Promise.race([
+          client.getBlockNumber(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('block timeout')), 4_000)),
+        ]).then((latest) => {
+          latestBlockCacheRef.current = {
+            chainId: selectedChainId,
+            startBlock: (latest > 10n ? latest - 10n : 0n).toString(),
+            at: Date.now(),
+          };
+        }).catch(() => null);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+    // walletToken is rebuilt each render; identity fields below are the key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, flowStep, isBtcNetwork, recipientsWithWallet, amount, selectedChainId, selectedToken.symbol, resolvedTokenAddress]);
+
   /** Wait for blockchain receipt before recording donation */
   const waitForReceipt = useCallback(async (hash: string): Promise<boolean> => {
-    if (!publicClient) return false;
+    const client = selectedChainClient || publicClient;
+    if (!client) return false;
     try {
-      // txStep is managed by useSendToken, no override needed
-      const receipt = await publicClient.waitForTransactionReceipt({
+      const receipt = await client.waitForTransactionReceipt({
         hash: hash as `0x${string}`,
         confirmations: 1,
         timeout: 60_000,
@@ -898,24 +1042,312 @@ export const UnifiedGiftSendDialog = ({
       logger.error('[GIFT] waitForReceipt failed:', (err as Error)?.message);
       return false;
     }
-  }, [publicClient]);
+  }, [selectedChainClient, publicClient]);
 
 
-  const saveGiftIntentBeforeSigning = useCallback(async (recipient: ResolvedRecipient): Promise<string|undefined> => {
-    if (!recipient.id || recipient.isExternal) return undefined;
-    let startBlock: string|undefined;
-    try { if (publicClient) startBlock = (await publicClient.getBlockNumber()).toString(); } catch {}
-    return rememberGiftRecordIntent({
+  /**
+   * Capture the frozen intent BEFORE signing, on the selected chain client,
+   * with startBlock = latest - 10 (retrying the block read). Returns the
+   * ERC20 scan descriptor for useSendToken; native and disperse sends get
+   * no descriptor and keep the wallet-only path.
+   */
+  const saveGiftIntentBeforeSigning = useCallback(async (
+    recipient: ResolvedRecipient,
+    opts?: { scanExcluded?: boolean },
+  ): Promise<{ intentId?: string; giftScan?: GiftScanDescriptor }> => {
+    if (!recipient.id || recipient.isExternal) return {};
+    let startBlock: string | undefined;
+    const client = selectedChainClient || publicClient;
+    // Review-step cache first: startBlock is latest-10, so a value captured
+    // seconds ago only widens the scan window slightly, never narrows it
+    // past this gift. On a miss, ONE bounded read: the old 3 attempts x 4s
+    // sat between the confirm tap and any feedback (up to ~13s dead UI).
+    // Missing startBlock is safe: the scan falls back to bounded lookback.
+    const cachedBlock = latestBlockCacheRef.current;
+    if (cachedBlock && cachedBlock.chainId === selectedChainId && Date.now() - cachedBlock.at < 60_000) {
+      startBlock = cachedBlock.startBlock;
+    } else if (client) {
+      try {
+        const latest = await Promise.race([
+          client.getBlockNumber(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('block timeout')), 2_500)),
+        ]);
+        startBlock = (latest > 10n ? latest - 10n : 0n).toString();
+        latestBlockCacheRef.current = { chainId: selectedChainId, startBlock, at: Date.now() };
+      } catch { /* bounded lookback fallback in the scan */ }
+    }
+    const intentId = rememberGiftRecordIntent({
       recipientId: recipient.id, recipientWallet: recipient.walletAddress || undefined,
+      recipientUsername: recipient.username,
+      recipientDisplayName: recipient.displayName,
+      recipientAvatarUrl: recipient.avatarUrl,
       senderId: senderUserId || currentUserId || undefined, senderWallet: effectiveAddress || undefined,
       amount, tokenSymbol: selectedToken.symbol, tokenAddress: resolvedTokenAddress || undefined,
       tokenDecimals: selectedToken.decimals, chainId: selectedChainId,
       message: effectiveGiftMessage, messageTemplate: selectedTemplate?.id, postId, startBlock,
+      state: 'prepared',
     });
-  }, [publicClient, senderUserId, currentUserId, effectiveAddress, amount, selectedToken, resolvedTokenAddress, selectedChainId, effectiveGiftMessage, selectedTemplate?.id, postId]);
+    const excluded = claimedGiftTxHashes(intentId);
+    if (excluded.length) updateGiftRecordIntent(intentId, { excludedTxHashes: excluded });
+    const giftScan: GiftScanDescriptor | undefined =
+      !opts?.scanExcluded && resolvedTokenAddress && effectiveAddress && recipient.walletAddress
+        ? {
+            intentId,
+            chainId: selectedChainId,
+            tokenAddress: resolvedTokenAddress,
+            tokenDecimals: selectedToken.decimals,
+            amount,
+            from: effectiveAddress,
+            to: recipient.walletAddress,
+            startBlock,
+            excludeTxHashes: excluded,
+          }
+        : undefined;
+    if (!giftScan) updateGiftRecordIntent(intentId, { scanExcluded: true });
+    return { intentId, giftScan };
+  }, [selectedChainClient, publicClient, senderUserId, currentUserId, effectiveAddress, amount, selectedToken, resolvedTokenAddress, selectedChainId, effectiveGiftMessage, selectedTemplate?.id, postId]);
+
+  const recipientFromIntent = useCallback((intent: GiftRecordIntent): ResolvedRecipient => ({
+    id: intent.recipientId,
+    username: intent.recipientUsername || '',
+    displayName: intent.recipientDisplayName ?? null,
+    avatarUrl: intent.recipientAvatarUrl ?? null,
+    walletAddress: intent.recipientWallet || null,
+  }), []);
+
+  /**
+   * One finalize path for wallet hash, chain-scan hash and recovery hash.
+   * Synchronous claim + pending record BEFORE any await, guarded so the same
+   * hash finalizes once, recording from the frozen intent snapshot even if
+   * dialog state has reset or moved on. Card only ever follows a real hash.
+   */
+  const finalizeGiftHash = useCallback(async (
+    hash: string,
+    recipient: ResolvedRecipient,
+    intentId?: string,
+    opts?: { verifyRecovery?: boolean },
+  ): Promise<boolean> => {
+    const intent = intentId ? readGiftRecordIntent(intentId) : null;
+    const effectiveRecipient = intent
+      && (intent.recipientId !== recipient.id
+        || (intent.recipientWallet && recipient.walletAddress
+          && intent.recipientWallet.toLowerCase() !== recipient.walletAddress.toLowerCase()))
+      ? recipientFromIntent(intent)
+      : recipient;
+    const guardKey = `${intentId || effectiveRecipient.id}|${hash.toLowerCase()}`;
+    if (finalizedGiftRef.current.has(guardKey)) {
+      // Card already shown for this hash; a repeat check only retries the
+      // recording while the intent still exists. Server 409 keeps it once.
+      if (!intent || effectiveRecipient.isExternal) return true;
+      const recorded = await recordDonationBackground(hash, effectiveRecipient, intentId, intent);
+      if (recorded) { clearGiftRecordIntent(intentId); setRecoveryStatus('recorded'); setRecoveryIntent(null); setRecoveryRecipient(null); }
+      return recorded;
+    }
+    // Recovery/scan hashes verify on-chain BEFORE any celebration or
+    // recording effect (P0-05). Wallet-returned hash in this attempt
+    // keeps the instant-card rule; receipt verification runs behind it.
+    if (opts?.verifyRecovery && intent?.tokenAddress && intent.senderWallet && intent.recipientWallet) {
+      let verified = false;
+      try {
+        verified = await verifyGiftTransferOnChain({
+          intentId: intent.intentId, chainId: intent.chainId || BSC_MAINNET,
+          tokenAddress: intent.tokenAddress, tokenDecimals: intent.tokenDecimals ?? 18,
+          amount: intent.amount, from: intent.senderWallet, to: intent.recipientWallet,
+          startBlock: intent.startBlock,
+        }, hash);
+      } catch { verified = false; }
+      if (!verified) {
+        markGiftIntentReconciliation(intent.intentId, 'recovery_hash_unverified', [hash]);
+        setRecoveryStatus('not_found');
+        return false;
+      }
+    }
+    finalizedGiftRef.current.add(guardKey);
+
+    // Synchronous attach before any await: reload from here still recovers.
+    if (intentId) claimGiftRecordIntentHash(intentId, hash);
+    if (effectiveRecipient.id && !effectiveRecipient.isExternal) {
+      rememberPendingDonation({
+        txHash: hash, recipientId: effectiveRecipient.id,
+        senderId: intent?.senderId || senderUserId || currentUserId || undefined,
+        amount: intent?.amount || amount,
+        tokenSymbol: intent?.tokenSymbol || selectedToken.symbol,
+        tokenAddress: intent?.tokenAddress || resolvedTokenAddress || undefined,
+        chainId: intent?.chainId ?? selectedChainId,
+        message: intent?.message ?? effectiveGiftMessage,
+        messageTemplate: intent?.messageTemplate ?? selectedTemplate?.id,
+        postId: intent?.postId ?? postId,
+        timestamp: intent?.timestamp || Date.now(),
+      });
+    }
+    clearPendingGiftIntent();
+
+    const cardAmount = intent ? parseFloat(intent.amount) : parsedAmountNum;
+    const cardData = buildCardData(hash, effectiveRecipient, cardAmount, intent?.amount);
+    if (intent) {
+      cardData.tokenSymbol = getGiftTokenLabel(intent.tokenSymbol, intent.chainId ?? selectedChainId);
+      cardData.chainId = intent.chainId ?? selectedChainId;
+      cardData.message = intent.message || cardData.message;
+    }
+    setCelebrationData(cardData); setShowCelebration(true); setFlowStep('celebration');
+    onSuccess?.();
+
+    if (!effectiveRecipient.id || effectiveRecipient.isExternal) return true;
+    setRecoveryStatus('found');
+    const recorded = await recordDonationBackground(hash, effectiveRecipient, intentId, intent);
+    if (recorded) {
+      clearGiftRecordIntent(intentId);
+      setRecoveryStatus('recorded');
+      setRecoveryIntent(null);
+      setRecoveryRecipient(null);
+    }
+    return recorded;
+  }, [recipientFromIntent, senderUserId, currentUserId, amount, selectedToken.symbol, resolvedTokenAddress, selectedChainId, effectiveGiftMessage, selectedTemplate?.id, postId, parsedAmountNum, onSuccess, recordDonationBackground]);
+
+  /**
+   * Check one unresolved intent against the chain now. Returns 'found' when
+   * a matching transfer was claimed and finalized, 'not_found' when a
+   * complete scan saw nothing, 'error' when the scan was incomplete.
+   */
+  const checkRecoveryIntent = useCallback(async (
+    intent: GiftRecordIntent,
+  ): Promise<'found' | 'not_found' | 'error'> => {
+    setRecoveryStatus('checking');
+    try {
+      if (intent.txHash) {
+        // Already recorded by any path (this page, scanner, safety net):
+        // clear the intent and start fresh, never restore it again. The
+        // old path only cleared inside this page's record call, so a gift
+        // recorded elsewhere restored as unresolved forever.
+        try {
+          const { data: existing } = await Promise.race([
+            supabase.from('donations').select('id').eq('tx_hash', intent.txHash.toLowerCase()).limit(1),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('donation check timeout')), 5_000)),
+          ]);
+          if (existing && existing.length > 0) {
+            try { localStorage.removeItem(`pending_donation_${intent.txHash}`); } catch {}
+            clearGiftRecordIntent(intent.intentId);
+            setRecoveryStatus('recorded');
+            setRecoveryIntent(null);
+            setRecoveryRecipient(null);
+            setFlowStep('form');
+            return 'found';
+          }
+        } catch { /* fall through to finalize, server 409 keeps it once */ }
+        await finalizeGiftHash(intent.txHash, recipientFromIntent(intent), intent.intentId, { verifyRecovery: true });
+        return 'found';
+      }
+      if (!intent.tokenAddress || !intent.senderWallet || !intent.recipientWallet) {
+        setRecoveryStatus('not_found');
+        return 'not_found';
+      }
+      const descriptor = {
+        intentId: intent.intentId,
+        chainId: intent.chainId || BSC_MAINNET,
+        tokenAddress: intent.tokenAddress,
+        tokenDecimals: intent.tokenDecimals ?? 18,
+        amount: intent.amount,
+        from: intent.senderWallet,
+        to: intent.recipientWallet,
+        startBlock: intent.startBlock,
+        excludeTxHashes: [...(intent.excludedTxHashes || []), ...claimedGiftTxHashes(intent.intentId)],
+      };
+      const { candidates, coverage } = await scanGiftTransferDetailed(descriptor, { maxBlocks: 20_000 });
+      // Server-recorded hashes can never satisfy a new intent (P0-03):
+      // a same-amount gift recorded earlier inside the window is excluded
+      // by the donations table, not only by localStorage claims.
+      let recordedHashes: string[] = [];
+      if (candidates.length > 0) {
+        const { data: recordedRows } = await supabase
+          .from('donations').select('tx_hash')
+          .in('tx_hash', candidates.map((c) => c.txHash.toLowerCase()));
+        recordedHashes = (recordedRows || []).map((r: { tx_hash: string }) => r.tx_hash);
+      }
+      const decision = decideGiftCandidate(candidates, {
+        recordedTxHashes: recordedHashes,
+        hasStartBlock: coverage.hasStartBlock,
+      });
+      if (decision.kind === 'ambiguous') {
+        // Several matching transfers or no linkage window: reconciliation,
+        // never auto-pick the earliest and never celebrate (P0-03).
+        markGiftIntentReconciliation(intent.intentId, 'ambiguous_candidates', decision.candidates.map((c) => c.txHash));
+        setRecoveryStatus('not_found');
+        return 'not_found';
+      }
+      if (decision.kind !== 'unique') {
+        // Not observed in the covered window. That is not cancellation
+        // proof (P0-02): evidence stays, background recovery continues,
+        // the send lock releases only via reconciliation transition.
+        setRecoveryStatus('not_found');
+        return 'not_found';
+      }
+      await finalizeGiftHash(decision.hit.txHash, recipientFromIntent(intent), intent.intentId, { verifyRecovery: true });
+      return 'found';
+    } catch (err) {
+      logger.warn('[GIFT] recovery check incomplete', (err as Error)?.message);
+      setRecoveryStatus('error');
+      return 'error';
+    }
+  }, [finalizeGiftHash, recipientFromIntent]);
+
+  /**
+   * "I cancelled in my wallet" clears the lock ONLY after a complete chain
+   * scan finds nothing AND the user explicitly confirms. A found transfer
+   * finalizes instead; an incomplete scan clears nothing.
+   */
+  const handleClearCancelledRecovery = useCallback(async () => {
+    if (!recoveryIntent) return;
+    const result = await checkRecoveryIntent(recoveryIntent);
+    if (result === 'found') return;
+    if (result === 'error') {
+      toast.error('Chưa kiểm tra được mạng nên chưa xoá yêu cầu này. Hệ thống sẽ kiểm tra lại. / Could not check the network, so this request stays. We will check again.');
+      return;
+    }
+    // User says cancelled / no prompt seen. A scan finding nothing is
+    // not cancellation proof (P0-02), so evidence is NOT deleted: the
+    // intent moves to reconciliation, background recovery keeps
+    // checking, and the send lock releases for a new gift.
+    markGiftIntentReconciliation(recoveryIntent.intentId, 'user_reported_cancelled_unproven');
+    setRecoveryIntent(null);
+    setRecoveryRecipient(null);
+    setRecoveryStatus('idle');
+    clearPendingGiftIntent();
+    setAmount('');
+    setCustomMessage('');
+    setFlowStep('form');
+    toast.success('Đã chuyển yêu cầu cũ sang đối soát, hệ thống vẫn kiểm tra trên mạng. Bạn có thể gửi món quà mới, nếu yêu cầu cũ hiện trong ví hãy huỷ, không xác nhận. / The old request moved to reconciliation and keeps being checked on-chain. You can send a new gift; if the old request appears in your wallet, cancel it, do not confirm.');
+  }, [recoveryIntent, checkRecoveryIntent]);
+
+  const recoveryCheckInFlightRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen || !recoveryIntent) return;
+    if (recoveryCheckInFlightRef.current === recoveryIntent.intentId) return;
+    recoveryCheckInFlightRef.current = recoveryIntent.intentId;
+    void checkRecoveryIntent(recoveryIntent).finally(() => {
+      if (recoveryCheckInFlightRef.current === recoveryIntent.intentId) {
+        recoveryCheckInFlightRef.current = null;
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, recoveryIntent?.intentId]);
 
   const handleSend = async () => {
+    // Synchronous guard + feedback before ANY await (intent capture, block
+    // read, duplicate query). Double taps cannot start a second flow.
+    if (preparingSendRef.current) return;
+    preparingSendRef.current = true;
+    setIsPreparingSend(true);
+    try {
+      await handleSendInner();
+    } finally {
+      preparingSendRef.current = false;
+      setIsPreparingSend(false);
+    }
+  };
+
+  const handleSendInner = async () => {
     if (isSendDisabled) return;
+    if (!isBtcNetwork) clearPendingGiftIntent();
     setExternalTransferResults([]);
     setExternalTransferRecipients(recipientsWithWallet.some(r => r.isExternal) ? recipientsWithWallet.map(r => ({ ...r })) : []);
     // BTC send via BIP21 deep link with full confirm flow
@@ -973,62 +1405,52 @@ export const UnifiedGiftSendDialog = ({
     }
 
     if (recipientsWithWallet.length === 1) {
-      // Single send — FREEZE recipient snapshot để tránh prop đổi giữa async flow
+      // Single send - freeze recipient snapshot; intent captured before signing.
       const frozenRecipient: ResolvedRecipient = { ...recipientsWithWallet[0] };
       if (!frozenRecipient?.walletAddress) { toast.error(t('recipientNoWalletToast')); return; }
-      const intentId = await saveGiftIntentBeforeSigning(frozenRecipient);
+      clearPendingGiftIntent();
+      const { intentId, giftScan } = await saveGiftIntentBeforeSigning(frozenRecipient);
       try {
-        const hash = await sendToken({ token: walletToken, recipient: frozenRecipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
+        const hash = await sendToken({
+          token: walletToken, recipient: frozenRecipient.walletAddress, amount,
+          skipBackground: true, targetChainId: selectedChainId, giftScan,
+        });
         if (hash) {
-          attachGiftRecordIntentHash(intentId, hash);
           if (frozenRecipient.isExternal) setExternalTransferResults([{ recipient: frozenRecipient, success: true, txHash: hash }]);
-          // Android may suspend/unmount this dialog while the receipt is pending.
-          // Save recovery data before presenting the card or awaiting the network.
-          if (frozenRecipient.id && !frozenRecipient.isExternal) {
-            rememberPendingDonation({
-              txHash: hash, recipientId: frozenRecipient.id,
-              senderId: senderUserId || currentUserId || undefined,
-              amount, tokenSymbol: selectedToken.symbol,
-              tokenAddress: resolvedTokenAddress || undefined,
-              chainId: selectedChainId, message: effectiveGiftMessage,
-              messageTemplate: selectedTemplate?.id, postId,
-              timestamp: Date.now(),
-            });
+          void waitForReceipt(hash).catch(() => false);
+          await finalizeGiftHash(hash, frozenRecipient, intentId);
+        } else if (intentId) {
+          const intent = readGiftRecordIntent(intentId);
+          if (intent && (intent.state === 'failed' || intent.state === 'rejected' || intent.state === 'prepared')) {
+            // Provably undelivered (session unhealthy before invoking, or
+            // user rejected in-wallet): no transaction exists, clear the
+            // intent and let the user tap Send again safely.
+            clearGiftRecordIntent(intentId);
+            setFlowStep('confirm');
+          } else if (intent) {
+            // Outcome unknown: keep the intent locked and surface
+            // recovery. Never invite a second send for this gift.
+            setRecoveryIntent(intent);
+            setRecoveryRecipient(frozenRecipient);
+            setFlowStep('confirm');
+            // Recovery check effect scans the chain for this intent.
           }
-          // VERIFY: recipient hiện tại (sau await) phải khớp với snapshot lúc bấm Gửi
-          const currentRecipient = recipientsWithWallet[0];
-          if (currentRecipient?.id !== frozenRecipient.id || currentRecipient?.walletAddress !== frozenRecipient.walletAddress) {
-            logger.warn('[GIFT] Recipient changed during send — using FROZEN snapshot', {
-              frozen: { id: frozenRecipient.id, wallet: frozenRecipient.walletAddress },
-              current: { id: currentRecipient?.id, wallet: currentRecipient?.walletAddress },
-            });
-          }
-          // Optimistic: show celebration immediately after hash received (dùng snapshot)
-          const cardData = buildCardData(hash, frozenRecipient, parsedAmountNum);
-          setCelebrationData(cardData); setShowCelebration(true); setFlowStep('celebration');
-          onSuccess?.();
-
-          // Background: receipt check + record donation (non-blocking) — dùng snapshot
-          (async () => {
-            try {
-              const confirmed = await waitForReceipt(hash);
-              if (!confirmed) {
-                logger.warn('[GIFT] Receipt not confirmed, tx may have reverted:', hash);
-              }
-            } catch (e) {
-              logger.error('[GIFT] Background receipt check failed:', (e as Error)?.message);
-            }
-            try {
-              if (frozenRecipient.id) recordDonationBackground(hash, frozenRecipient, intentId);
-            } catch (recordErr) {
-              logger.error('[GIFT] recordDonation failed:', (recordErr as Error)?.message);
-            }
-          })();
         }
       } catch (err) {
         logger.error('[GIFT] Single send error:', (err as Error)?.message);
-        toast.error(t('sendGiftError'));
-        resetState();
+        const intent = intentId ? readGiftRecordIntent(intentId) : null;
+        if (intent && (intent.state === 'failed' || intent.state === 'rejected' || intent.state === 'prepared')) {
+          clearGiftRecordIntent(intent.intentId);
+          setFlowStep('confirm');
+        } else if (intent) {
+          setRecoveryIntent(intent);
+          setRecoveryRecipient(frozenRecipient);
+          setFlowStep('confirm');
+          // Recovery check effect scans the chain for this intent.
+        } else {
+          toast.error(t('sendGiftError'));
+          resetState();
+        }
       }
     } else {
       // ──────────────────────────────────────────────────────────────
@@ -1046,7 +1468,7 @@ export const UnifiedGiftSendDialog = ({
           }));
         if (payload.length === 0) { toast.error('Không có người nhận có ví hợp lệ'); return; }
         const disperseIntentIds = new Map<string,string|undefined>();
-        for (const r of frozenRecipients) if (r.id) disperseIntentIds.set(r.id, await saveGiftIntentBeforeSigning(r));
+        for (const r of frozenRecipients) if (r.id) disperseIntentIds.set(r.id, (await saveGiftIntentBeforeSigning(r, { scanExcluded: true })).intentId);
         giftTx.dismiss(); // Xoá state single-send cũ để FloatingBar không bật sai
         setIsMultiSending(true); setCurrentSendingIndex(-1);
         setMultiSendProgress({ current: 0, total: payload.length, results: [] });
@@ -1117,13 +1539,15 @@ export const UnifiedGiftSendDialog = ({
         setCurrentSendingIndex(i);
         setMultiSendProgress(prev => prev ? { ...prev, current: i + 1 } : prev);
         // Bỏ sleep 500ms giữa các tx — wagmi v2 đã tự xếp hàng nonce.
-        const intentId = await saveGiftIntentBeforeSigning(recipient);
+        const { intentId, giftScan } = await saveGiftIntentBeforeSigning(recipient);
         try {
-          const hash = await sendToken({ token: walletToken, recipient: recipient.walletAddress, amount, skipBackground: true, targetChainId: selectedChainId });
+          const hash = await sendToken({
+            token: walletToken, recipient: recipient.walletAddress, amount,
+            skipBackground: true, targetChainId: selectedChainId, giftScan,
+          });
           if (hash) {
             attachGiftRecordIntentHash(intentId, hash);
-            // Optimistic: treat hash as success
-            results.push({ recipient, success: true, txHash: hash });
+            results.push({ recipient, success: true, txHash: hash, intentId });
             backgroundTasks.push({ hash, recipient });
             // SAFETY NET: lưu pending NGAY khi có hash (đề phòng unmount giữa chừng)
             try {
@@ -1321,7 +1745,7 @@ export const UnifiedGiftSendDialog = ({
               </DialogTitle>
             </DialogHeader>
           </div>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-6 sm:px-6 sm:pb-6 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" style={{ WebkitOverflowScrolling: 'touch' as any }}>
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" style={{ WebkitOverflowScrolling: 'touch' as any }}>
 
           {IS_MAINTENANCE && (
             <div className="py-4 space-y-4">
@@ -1467,19 +1891,18 @@ export const UnifiedGiftSendDialog = ({
                 txStep={effectiveTxStep}
                 stepInfo={stepInfo}
                 isInProgress={isInProgress}
-                isPending={isPending}
+                isPending={isPending || isPreparingSend}
                 txHash={txHash}
                 scanUrl={scanUrl}
                 isSendDisabled={isSendDisabled}
                 onSend={handleSend}
-                onGoBack={() => !isInProgress && !isMultiSending && !isBtcSigning && setFlowStep('form')}
+                onGoBack={() => !isInProgress && !isMultiSending && !isBtcSigning && !recoveryIntent && setFlowStep('form')}
                 onClose={handleDialogClose}
                 onRecheckReceipt={recheckReceipt}
                 onCopyAddress={handleCopyAddress}
                 onForceCancel={() => {
                   if (!isBtcNetwork && txStep === 'signing') {
                     reopenWalletApp();
-                    toast.info('Hãy huỷ yêu cầu ngay trong app ví. FUN vẫn chờ kết quả để tránh gửi trùng.');
                     return;
                   }
                   // Mobile safety: MetaMask không phản hồi → reset toàn bộ trạng thái
@@ -1489,6 +1912,10 @@ export const UnifiedGiftSendDialog = ({
                   toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
                 }}
                 onReopenWallet={reopenWalletApp}
+                awaitingWalletOpen={awaitingWalletOpen}
+                walletSessionIssue={walletSessionIssue}
+                onReconnectWallet={() => void reconnectWalletSession()}
+                onOpenInMetaMaskBrowser={openInMetaMaskBrowser}
                 isBtcSigning={isBtcSigning}
                 btcBip21Url={btcBip21Url}
                 btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}
@@ -1516,6 +1943,10 @@ export const UnifiedGiftSendDialog = ({
                 }}
                 onBtcMetaMaskTxid={handleBtcMetaMaskTxid}
                 onBtcRescan={() => { setBtcPollingEnabled(true); btcPolling.retry(); }}
+                recoveryStatus={recoveryStatus}
+                isRecoveryUnresolved={!!recoveryIntent && !isBtcNetwork}
+                onCheckRecovery={() => { if (recoveryIntent) void checkRecoveryIntent(recoveryIntent); }}
+                onClearCancelledRecovery={() => void handleClearCancelledRecovery()}
                 btcRecordErrorTxid={btcRecordErrorTxid}
                 onBtcRecordRetry={() => {
                   if (!btcRecordErrorTxid) return;

@@ -12,15 +12,21 @@
 
 import { isInjectedMobileBrowser, isMobileDevice } from './mobileWalletConnect';
 
-export type WalletKind = 'metamask' | 'trust' | 'rainbow' | 'unknown';
+import { detectWalletKind, resolveReopenWalletKind, type WalletKind } from './walletKind';
+export { detectWalletKind, type WalletKind };
 
-/** Nhận diện loại ví dựa trên connector id / name (lowercase). */
-export function detectWalletKind(connectorIdOrName?: string | null): WalletKind {
-  const v = (connectorIdOrName || '').toLowerCase();
-  if (v.includes('metamask') || v === 'io.metamask') return 'metamask';
-  if (v.includes('trust')) return 'trust';
-  if (v.includes('rainbow')) return 'rainbow';
-  return 'unknown';
+const LAST_WALLET_KIND_KEY = 'fun-last-wallet-kind';
+
+/** Remember this device's wallet kind so Reopen wallet still works after
+ * a reload, when no send has happened in the new page session yet. */
+export function rememberWalletKind(kind: WalletKind): void {
+  if (kind === 'unknown' || typeof window === 'undefined') return;
+  try { window.localStorage.setItem(LAST_WALLET_KIND_KEY, kind); } catch {}
+}
+
+function readRememberedWalletKind(): string | null {
+  if (typeof window === 'undefined') return null;
+  try { return window.localStorage.getItem(LAST_WALLET_KIND_KEY); } catch { return null; }
 }
 
 /**
@@ -33,13 +39,16 @@ export function detectWalletKind(connectorIdOrName?: string | null): WalletKind 
 export function openWalletAppForSigning(opts: {
   connectorId?: string | null;
   connectorName?: string | null;
+  sessionWalletName?: string | null;
 }): boolean {
   if (typeof window === 'undefined') return false;
   if (!isMobileDevice()) return false;
   // In-app browser: provider tự bật, không cần deep-link
   if (isInjectedMobileBrowser()) return false;
 
-  const kind = detectWalletKind(opts.connectorId || opts.connectorName);
+  const detected = detectWalletKind(opts.connectorId, opts.connectorName, opts.sessionWalletName);
+  rememberWalletKind(detected);
+  const kind = resolveReopenWalletKind(detected, readRememberedWalletKind());
   const isAndroid = /android/i.test(navigator.userAgent || '');
 
   // Android Chrome: ưu tiên intent:// vì scheme thuần đôi khi bị block.
@@ -56,6 +65,9 @@ export function openWalletAppForSigning(opts: {
     else if (kind === 'rainbow') target = 'rainbow://';
   }
 
+  // Bitget/Coinbase: nhận diện được nhưng deep-link chưa kiểm chứng tài liệu
+  // chính thức + máy thật, nên không đoán scheme, trả false để UI hướng dẫn
+  // mở thủ công. Chỉ kích hoạt sau khi kiểm chứng trong vòng riêng.
   if (!target) return false;
 
   try {

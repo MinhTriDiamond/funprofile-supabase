@@ -374,6 +374,14 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - PR #317 đầu nhánh f06970e0, hợp nhất squash main d61958363f537d4cffbc99526e10b1aa2db28958. Kiểm chứng production fun.rich HTTP 200, gói mới index-eSY67y6F.js, quét 216 chunk: blockstream.info/tx có 6, mempool.space/tx và /address bằng 0, chữ thanh nổi bằng 0, dòng trùng thiệp bằng 0, Không hoàn tất có mặt, wording chờ lưu vòng #30 còn nguyên.
 - Không chạm btc-gift-monitor, record-donation, btcGiftEffects; giữ khóa chống trùng vòng #28, bảo vệ lịch sử cũ chuyển ví nội bộ tombstone vòng #29, nhiều tài khoản vòng #30. Giới hạn V3 còn lại: listener websocket máy chủ tập trung, rate limiter hoàn chỉnh, Verified Attribution.
 
+## 2026-12-26 - Vòng sửa hộp xác nhận ví iOS (fix/ios-mobile-wallet-confirmation)
+- Bước 1 báo team Coordinator: Trí đã gửi 26/12/2026. Bước 2: Angel GPT đồng thuận có điều kiện thiết kế V1.1 cùng ngày.
+- Hiện tượng: iPhone Chrome + MetaMask mạng BNB, món CAMLY đầu hiện hộp xác nhận, món USDT thứ hai ví mở sẵn tự chuyển sang MetaMask nhưng không hiện hộp xác nhận; Trí bấm nút Mở lại ví trong FUN Profile, bấm có ở câu hỏi mở ví, hộp xác nhận hiện. Yêu cầu ký còn trong hàng đợi, không mất, không trùng.
+- Phạm vi: chuẩn bị giao dịch trước khi phát yêu cầu ký, phân biệt mốc quan sát được, nút Mở lại ví nổi bật song ngữ kèm hướng dẫn không gửi thêm, một ý định một yêu cầu ký đang hoạt động, nhận diện connector theo id + tên + metadata phiên, telemetry attemptId không chứa bí mật, rà đường chuyển mạng 700ms.
+- Ngoài phạm vi: Bitcoin Gift Engine V3 và Security Patch 002B, migration cơ sở dữ liệu, chính sách ghi nhận quà. Chưa hợp nhất, chưa PR trước khi Trí nghiệm thu preview trên iPhone thật.
+- Phản hồi test preview f6d33924 của Trí 26/12/2026: iPhone Chrome + MetaMask, CAMLY 10.000 ghi nhận, USDT 5 giao dịch 0x10c8ce3edc558bbe0cb7fb593a1ad2f36f58d233698790627b17c7452ed6a980 xác nhận trên mạng 15:30:47 giờ Malaysia nhưng app chờ hash bị nền hoá nên bỏ lỡ, tải lại 15:40 hộp thoại về bước 1 không thấy khôi phục, cơ sở dữ liệu chưa có dòng quà và hiệu ứng. Không đối soát hay ghi dữ liệu tay cho ca này trong vòng sửa.
+- Sửa tiếp trên cùng nhánh: quét Transfer ERC20 trên mạng theo intent đã lưu trước khi ký (token, ví gửi, ví nhận, giá trị chính xác theo decimals, startBlock latest-10, loại hash đã gắn, chunk 1000, timeout 8 giây, backoff lỗi RPC), đua hash ví với hash quét, hash muộn khác được giữ an toàn, khôi phục hộp thoại về bước xác nhận và khoá nút Gửi khi intent chưa rõ, kiểm tra ngay song ngữ, xoá yêu cầu đã huỷ chỉ sau quét không thấy giao dịch và xác nhận rõ, recovery chạy lại theo mount, auth, visibility, pageshow, online và 30 giây khi còn chưa rõ, ghi nhận từ snapshot intent và chỉ khi phiên khớp người gửi. Native và disperse ngoài phạm vi quét.
+- Trạng thái: chờ Trí test lại preview mới trên iPhone thật. Chưa PR, chưa hợp nhất, chưa đối soát dữ liệu ca USDT trên.
 ## 2026-12-26 - Vòng nâng giới hạn bình luận lên 8.000 ký tự (đang thực hiện)
 
 - Cổng: Trí báo Bước 1 team Coordinator đã gửi xong ngày 26/12/2026, Angel GPT đồng thuận thiết kế V1.1 có điều kiện trước khi viết mã. Nhánh fix/comment-length-8000 từ main cc04b3a8.
@@ -390,3 +398,5 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Kiểm chứng production: fun.rich HTTP 200, gói chính index-BtXBwYET.js chứa commentTooLong8000, bộ đếm hiện từ 7.500, dán vượt 8.000 khóa nút Gửi không cắt nội dung, lỗi cụ thể song ngữ, giữ bản nháp, thu gọn 5 dòng Xem thêm và Thu gọn.
 - Rollback NO CONTENT LOSS: không cắt, sửa hay xóa bình luận hợp lệ đã lưu; chỉ hạ lại 1.000 khi chưa có bình luận trên 1.000, nếu đã có thì giữ ràng buộc 8.000 và hoàn lại giao diện thôi.
 - Trạng thái: hoàn tất, chờ Bước 7 báo team.
+
+- 27/12/2026 Angel GPT cross-audit HOLD fixes: sync main, P0-01..05 reconciliation evidence, structured scan coverage, candidate uniqueness + server exclusion, immutable late-hash snapshot, verify before recovery effects, multi-tab lock. Preview pending, no merge.

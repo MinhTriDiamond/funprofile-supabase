@@ -59,6 +59,12 @@ export interface GiftConfirmStepProps {
   onForceCancel?: () => void;
   /** Mobile: mở lại app ví (deep-link) khi user lỡ tay swipe khỏi ví. Optional. */
   onReopenWallet?: () => void;
+  /** Two-tap mobile: request published, waiting for user tap to open wallet. */
+  awaitingWalletOpen?: boolean;
+  /** Stale/dead wallet session guidance with guided recovery actions. */
+  walletSessionIssue?: { kind: string; message: string } | null;
+  onReconnectWallet?: () => void;
+  onOpenInMetaMaskBrowser?: () => void;
   // BTC panel props
   isBtcSigning?: boolean;
   btcBip21Url?: string;
@@ -84,6 +90,16 @@ export interface GiftConfirmStepProps {
   btcIntentStatus?: BtcGiftIntentUiState | null;
   /** Số dư địa chỉ BTC trên hồ sơ không đủ cho món quà này. */
   btcSenderBalanceInsufficient?: boolean;
+  /**
+   * EVM gift recovery: an earlier signing request for this exact gift is
+   * still unresolved (wallet response may have been missed in background).
+   * Send stays disabled; the user checks the chain or reopens the wallet,
+   * never sends a second transaction for the same gift.
+   */
+  recoveryStatus?: 'idle' | 'checking' | 'found' | 'recorded' | 'not_found' | 'error';
+  isRecoveryUnresolved?: boolean;
+  onCheckRecovery?: () => void;
+  onClearCancelledRecovery?: () => void;
 }
 
 export function GiftConfirmStep(props: GiftConfirmStepProps) {
@@ -113,7 +129,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
   }, [txStep]);
 
   return (
-    <div className="space-y-3 sm:space-y-4 py-2">
+    <div className="space-y-3 sm:space-y-4 py-2 min-w-0 max-w-full overflow-x-hidden">
       <div className="bg-muted/30 rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4 border">
         {/* Sender */}
         <div className="flex items-center gap-3">
@@ -293,6 +309,78 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         </Button>
       )}
 
+      {props.walletSessionIssue && !props.isRecoveryUnresolved && (
+        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <p className="text-sm font-medium break-words">{props.walletSessionIssue.message}</p>
+          <div className="flex flex-col gap-2">
+            {props.onReconnectWallet && (
+              <Button type="button" className="w-full min-h-[48px] whitespace-normal" onClick={props.onReconnectWallet}>
+                Kết nối lại ví tại trang này · Reconnect wallet on this page
+              </Button>
+            )}
+            {props.onOpenInMetaMaskBrowser && (
+              <Button type="button" variant="outline" className="w-full min-h-[48px] whitespace-normal" onClick={props.onOpenInMetaMaskBrowser}>
+                Mở trong trình duyệt MetaMask · Open in MetaMask browser
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {props.isRecoveryUnresolved && (
+        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <p className="text-sm font-medium">
+            {props.recoveryStatus === 'checking'
+              ? 'Đang kiểm tra giao dịch trên mạng... / Checking the transaction on-chain...'
+              : props.recoveryStatus === 'found'
+                ? 'Đã tìm thấy giao dịch trên mạng. Đang ghi nhận món quà. / Found the transaction on-chain. Recording your gift.'
+                : props.recoveryStatus === 'recorded'
+                  ? 'Món quà đã được ghi nhận. Cảm ơn bạn. / Your gift has been recorded. Thank you.'
+                  : props.recoveryStatus === 'error'
+                    ? 'Chưa kiểm tra được mạng lúc này. Hệ thống sẽ kiểm tra lại, không gửi lại giao dịch. / Could not check the network right now. We will check again, do not send the transaction again.'
+                    : 'Chưa thấy giao dịch trên mạng. Hệ thống vẫn đang kiểm tra, không gửi lại giao dịch. / No transaction seen on-chain yet. We are still checking, do not send the transaction again.'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Yêu cầu xác nhận trước đó cho món quà này vẫn chưa rõ kết quả, nên nút Gửi tạm khoá để tránh chuyển trùng.
+            <br />
+            The earlier confirmation request for this gift is still unresolved, so Send stays locked to avoid a duplicate transfer.
+          </p>
+          <p className="text-xs text-muted-foreground break-words">
+            Nếu ví hiện hộp xác nhận của một yêu cầu cũ, hãy kiểm tra kỹ token, số tiền và người nhận. Yêu cầu cũ không còn đúng món quà này thì bấm Huỷ trong ví, không xác nhận.
+            <br />
+            If your wallet shows a confirmation prompt from an earlier request, check the token, amount and recipient carefully. Cancel it in the wallet if it is not this gift; do not confirm a stale request.
+          </p>
+          <div className="flex flex-col gap-2 min-w-0">
+            <Button type="button" variant="outline" className="w-full min-h-[48px] gap-2 whitespace-normal" onClick={props.onCheckRecovery} disabled={props.recoveryStatus === 'checking'}>
+              <RefreshCw className={`w-4 h-4 shrink-0 ${props.recoveryStatus === 'checking' ? 'animate-spin' : ''}`} />
+              <span className="break-words">Kiểm tra ngay · Check now</span>
+            </Button>
+            {onReopenWallet && (
+              <Button
+                type="button"
+                className="w-full min-h-[48px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
+                onClick={onReopenWallet}
+              >
+                <Smartphone className="w-4 h-4 shrink-0" />
+                <span className="break-words">Mở lại ví · Reopen wallet</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-auto min-h-[48px] whitespace-normal break-words px-3 py-2 text-center leading-snug text-destructive border-destructive/40 hover:bg-destructive/10"
+              onClick={props.onClearCancelledRecovery}
+              disabled={props.recoveryStatus === 'checking'}
+            >
+              <span className="block w-full break-words">
+                Tôi không thấy hộp xác nhận trong ví - kiểm tra và xoá yêu cầu cũ
+                <span className="block">No confirmation prompt in my wallet - check and clear this old request</span>
+              </span>
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Actions — sticky bottom để luôn hiển thị trên mobile dù nội dung dài */}
       <div className="sticky bottom-0 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t z-10 space-y-2">
         {props.isBtcSigning ? (
@@ -314,15 +402,32 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
           <>
             {/* Mobile: nút "Mở lại ví" — hiện ngay khi đang signing để user dễ quay lại app ví */}
             {txStep === 'signing' && onReopenWallet && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onReopenWallet}
-                className="w-full gap-2 border-primary/40 text-primary hover:bg-primary/10"
-              >
-                <Smartphone className="w-4 h-4" />
-                Mở lại app ví để xác nhận
-              </Button>
+              <div className="space-y-2">
+                <p className="text-xs text-center text-muted-foreground">
+                  {props.awaitingWalletOpen ? (
+                    <>
+                      Yêu cầu xác nhận đã sẵn sàng. Bấm nút dưới để mở ví và xác nhận món quà này. Chỉ bấm một lần, không gửi thêm giao dịch.
+                      <br />
+                      Your confirmation request is ready. Tap the button below to open your wallet and confirm this gift. Tap once only, do not send another transaction.
+                    </>
+                  ) : (
+                    <>
+                      Xác nhận trong ví của bạn. Nếu ví mở ở trang chủ mà chưa thấy hộp xác nhận, hãy chờ vài giây, rồi quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
+                      <br />
+                      Confirm in your wallet. If the wallet opened on its home screen without a confirmation prompt, wait a few seconds, come back here and tap Reopen wallet. Do not send another transaction.
+                    </>
+                  )}
+                </p>
+                <Button
+                  onClick={onReopenWallet}
+                  className="w-full min-h-[56px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-bold text-base"
+                >
+                  <Smartphone className="w-5 h-5" />
+                  {props.awaitingWalletOpen
+                    ? 'Mở MetaMask để xác nhận · Open MetaMask to confirm'
+                    : 'Mở lại ví · Reopen wallet'}
+                </Button>
+              </div>
             )}
 
             {/* Nút Huỷ giao dịch — hiện sau 8s nếu đang kẹt 'signing' (MetaMask không phản hồi) */}
@@ -351,7 +456,7 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
                   </Button>
                   <Button onClick={onSend} disabled={isSendDisabled} className="flex-1 bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground">
                     {isPending || isInProgress || isMultiSending ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('processingLabel')}</>
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{txStep === 'signing' ? 'Đang xác nhận trong ví · Confirming in wallet' : txStep === 'preparing' || isPending ? 'Đang chuẩn bị, giữ màn hình này · Preparing, stay on this screen' : t('processingLabel')}</>
                     ) : (
                       <><CheckCircle2 className="w-4 h-4 mr-2" />
                         {isMultiMode ? t('confirmGiftMultiBtn').replace('{count}', String(recipientsWithWallet.length)) : t('confirmGiftBtn')}

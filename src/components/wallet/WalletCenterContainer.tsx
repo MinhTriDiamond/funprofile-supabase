@@ -445,7 +445,6 @@ const WalletCenterContainer = () => {
         handleInjectedMobileConnect();
         return;
       }
-      toast.info(t('wccMobileBrowserToast'));
       setShowMobileConnectGuide(true);
       return;
     }

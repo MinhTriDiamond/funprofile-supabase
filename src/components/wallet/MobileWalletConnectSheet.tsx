@@ -62,7 +62,7 @@ export const MobileWalletConnectSheet = ({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[88vh]">
+      <DrawerContent className="max-h-[88dvh]">
         <DrawerHeader className="text-left">
           <DrawerTitle className="flex items-center gap-2">
             <Smartphone className="h-5 w-5 text-primary" />
@@ -73,7 +73,7 @@ export const MobileWalletConnectSheet = ({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="space-y-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="min-h-0 space-y-3 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {t('mwcStepsHint')}
           </div>
@@ -162,7 +162,7 @@ export const MobileWalletConnectSheet = ({
 
           {onOpenWalletConnect && (
             <div className="grid grid-cols-1 gap-2 pt-1">
-              <Button onClick={onOpenWalletConnect} variant="outline" className="h-11 rounded-xl">
+              <Button onClick={onOpenWalletConnect} variant="outline" className="min-h-12 w-full rounded-xl">
                 <Wallet className="mr-2 h-4 w-4" />
                 {t('mwcConnectWalletConnect')}
               </Button>
