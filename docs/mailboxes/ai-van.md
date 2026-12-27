@@ -1536,3 +1536,16 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Đã làm: nội dung lời chúc trên biên nhận hiển thị tối đa (13 dòng hiện sẵn, "… Xem thêm ▼" ngay cuối dòng, "Thu gọn ▲"); giao diện cố định như ảnh bé duyệt, chiều ngang rộng thêm 0,6cm (577px, điện thoại giới hạn 96vw); chi tiết Thời gian/Mạng/TX Hash/Trạng thái đúng 2 hàng nhỏ gọn; toàn bộ biên nhận vừa màn hình khi mở, không cắt dưới (khóa 96dvh, lời chúc rất dài cuộn trong khung của nó, nút Quay về/Sao chép link/Gửi Cảm Ơn luôn thấy). Chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu.
 - Kiểm chứng live: fun.rich chuyển bản dựng `index-BtXBwYET.js` → `index-D3bNJt9h.js`; https://fun.rich/ và https://fun.rich/angelaivan đều trả 200; bản dựng live chứa `data-receipt-fit-card`, `34dvh`, `96dvh`, `min(577px,96vw)`. Chưa kiểm tra nhìn thật biên nhận trên máy tính/điện thoại của Ái Vân sau merge — bé kiểm tra là xác nhận cuối.
 - Nhánh còn sót nhờ bé Trí xóa: `feat/aivan-receipt-message-more`, `docs/aivan-receipt-result`.
+
+### Đang làm 17:21 KL 27/12/2026 — hàng nút dưới biên nhận vào 1 hàng
+- Người làm: bé Ái Vân (Muse làm giúp). Telegram Coordinator: bé xác nhận đã gửi 17:24 KL 27/12/2026.
+- Nguyên văn Ái Vân 17:21: "muse ơi, phần dưới cùng sao chép link, quay về, cảm ơn, muse chỉnh vào 1 hàng giúp bé nhé, phần sao chép link cho nhỏ gọn thôi ạ, gửi cảm ơn cũng vậy, cho 2 nút đó sát 2 bên góc, và nút quay về nằm chính giữa, chỉnh phần duwois ngắn gọn để hiển thị lời chúc đuwojc nhiều hơn"
+- Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx` (+ test nếu cần), dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Sao chép link + Gửi Cảm Ơn nhỏ gọn sát 2 bên góc, Quay về chính giữa, tất cả 1 hàng; phần dưới ngắn gọn để lời chúc hiển thị nhiều hơn. Giữ mọi chốt biên nhận đã lên thật PR #334 (cố định, ngang +0,6cm, lời chúc tối đa/Xem thêm cuối dòng, chi tiết 2 hàng, vừa màn hình không cắt dưới).
+- Bề mặt đã rà: `DonationReceivedCard` dùng ở CelebrationCardModal, WalletTransactionHistory, HistoryTab, DonationHistoryAdminTab, DonationReceivedNotification — sửa một chỗ áp dụng mọi nơi mở biên nhận này. `DonationSuccessCard`/`GiftCelebrationModal` có hàng nút khác (không phải Sao chép link/Quay về/Gửi Cảm Ơn như yêu cầu) nên ngoài phạm vi đợt này.
+- Nhánh: `feat/aivan-receipt-bottom-row` từ main mới nhất `cc326b1`. Cổng preview: bé duyệt mới merge, chưa lên fun.rich thật.
+
+### Bổ sung 21:11 KL 27/12/2026 — giữ giao diện như ảnh, rút ngắn nút Quay về đến 2 gạch
+- Yêu cầu nguyên văn kèm ảnh `telegram-cloud-photo-size-5-6163329412259058699-y.jpg`: "để giao diện như này đi muse, mà muse rút ngắn nút quay về bên duưới lại dc ko, đến chỗ bé gạch 2 bên đó ạ"
+- Việc: giao diện biên nhận giữ như ảnh bé gửi (nút Quay về một hàng phía trên, Sao chép link + Gửi Cảm Ơn hàng phía dưới), chỉ rút ngắn nút Quay về đến đúng 2 vạch cam bé gạch hai bên (khoảng 60% chiều ngang thẻ, nằm chính giữa). Giữ mọi chốt khác của PR #336/#334: phần dưới ngắn gọn, lời chúc hiển thị nhiều hơn/tối đa, chi tiết 2 hàng, vừa màn hình không cắt dưới, ngang +0,6cm.
+- Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx`, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: mọi nơi mở `DonationReceivedCard`.
+- Cùng nhánh `feat/aivan-receipt-bottom-row`, PR #336, dừng cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
