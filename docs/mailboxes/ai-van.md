@@ -1504,3 +1504,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Phạm vi: chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Tệp dự kiến: `src/components/donations/CollapsibleGiftMessage.tsx`, `src/components/donations/DonationReceivedCard.tsx` (+ test liên quan nếu có).
 - Bề mặt biên nhận đã rà: `DonationReceivedCard` (mở lại biên nhận từ CelebrationCardModal, WalletTransactionHistory, HistoryTab, admin DonationHistoryAdminTab — đúng ảnh bé gửi), `DonationSuccessCard` (gửi quà thành công trong UnifiedGiftSendDialog + admin), `GiftCelebrationModal` (hộp thoại chúc mừng). Cả ba dùng chung `CollapsibleGiftMessage` nên nội dung hiển thị nhiều hơn áp dụng cả ba; phần 4 ô chi tiết 2 dòng áp dụng thẻ biên nhận trong ảnh (`DonationReceivedCard`).
 - Nhánh: `feat/aivan-receipt-message-more` từ `main` mới nhất (b95846d). Dừng ở cổng preview, bé duyệt mới merge.
+
+### Bổ sung 16:46 KL 27/12/2026 — biên nhận cố định như ảnh, rộng thêm 0,6cm
+- Yêu cầu nguyên văn kèm ảnh `image-4f8828e7.png`: "con muốn giao diện cố định khi mở ra là như vậy luôn, và muse chỉnh lại giúp con bên dưới hiển thị 2 hàng thôi ạ, chỗ dòng chúc mừng cho thụt ngắn gọn lại để thấy chữ nhiều hơn, và chỉnh cho choeeuf ngang rộng ra  0,6cm nữa"
+- Việc: giữ giao diện biên nhận cố định như ảnh khi mở; phần chi tiết phía dưới hiển thị đúng 2 hàng; khung lời chúc mừng thụt/gọn lại (ít đệm, dòng sát hơn) để thấy nhiều chữ hơn; chiều ngang thẻ rộng thêm 0,6cm (554px → 577px, điện thoại vẫn giới hạn theo bề ngang màn hình).
+- Phạm vi: chỉ giao diện `DonationReceivedCard.tsx`, dữ liệu thật, không đổi logic. Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview.
