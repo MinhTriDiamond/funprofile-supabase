@@ -1,5 +1,5 @@
 import { CollapsibleGiftMessage } from './CollapsibleGiftMessage';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -125,6 +125,54 @@ export const DonationReceivedCard = ({
   const [fetchedAvatars, setFetchedAvatars] = useState<{ sender?: string | null; recipient?: string | null }>({});
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Fit the whole receipt on screen when it opens (Ái Vân 27/12 16:59):
+  // the card keeps its fixed layout and 577px width, and only scales down
+  // proportionally when the screen is shorter than the card, so the details
+  // and buttons at the bottom are never cut off.
+  // Callback ref + node state: the receipt can open straight from history /
+  // a notification, and the dialog portal node may mount after the first
+  // layout effect, so measuring must (re)run when the node actually appears
+  // (Ái Vân 27/12 17:08: the card stayed 577px wide and cut off below).
+  const [cardNode, setCardNode] = useState<HTMLDivElement | null>(null);
+  const [cardFit, setCardFit] = useState<{ width: number; height: number; scale: number } | null>(null);
+  const measureCardRef = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (!isOpen || !cardNode) return;
+    const content = cardNode;
+    const measure = () => {
+      const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const naturalWidth = Math.min(577, Math.floor(viewportWidth * 0.96));
+      const naturalHeight = Math.max(content.offsetHeight, content.scrollHeight);
+      if (!naturalWidth || !naturalHeight) return;
+      const availableHeight = Math.floor(viewportHeight * 0.96);
+      const scale = Math.min(1, availableHeight / naturalHeight);
+      setCardFit((prev) => (
+        prev && Math.abs(prev.width - naturalWidth) < 1 && Math.abs(prev.height - naturalHeight) < 1 && Math.abs(prev.scale - scale) < 0.001
+          ? prev
+          : { width: naturalWidth, height: naturalHeight, scale }
+      ));
+    };
+    measureCardRef.current = measure;
+    measure();
+    const raf = requestAnimationFrame(measure);
+    const timers = [window.setTimeout(measure, 120), window.setTimeout(measure, 600)];
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(content);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      if (measureCardRef.current === measure) measureCardRef.current = null;
+    };
+  }, [isOpen, data.id, cardNode]);
+  const cardScaled = Boolean(cardFit && cardFit.scale < 1);
   const playedForRef = useRef<string | null>(null);
   const dateLocale = language === 'vi' ? vi : enUS;
   const numLocale = language === 'vi' ? 'vi-VN' : 'en-US';
@@ -260,17 +308,34 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[96dvh] sm:max-h-[96dvh] rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
           style={{
-            maxHeight: '98dvh',
+            maxHeight: '96dvh',
             display: 'flex',
             flexDirection: 'column',
+            width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : undefined,
           }}
         >
           <div
-            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+            className="relative overflow-hidden rounded-[24px]"
             style={{
+              width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : 'min(577px, 96vw)',
+              height: cardFit ? `${Math.ceil(cardFit.height * cardFit.scale)}px` : undefined,
+              maxHeight: '96dvh',
+            }}
+          >
+          <div
+            ref={setCardNode}
+            data-receipt-fit-card
+            className="relative flex flex-col origin-top-left"
+            style={{
+              width: cardFit ? `${cardFit.width}px` : 'min(577px, 96vw)',
+              // Safety cap: even if measuring/scaling has not run yet, the
+              // card never exceeds the screen — the greeting area shrinks
+              // (min-h-0 below) and the details/buttons stay visible.
+              maxHeight: cardScaled ? undefined : '96dvh',
+              transform: cardScaled && cardFit ? `scale(${cardFit.scale})` : undefined,
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
@@ -279,8 +344,9 @@ export const DonationReceivedCard = ({
           >
             {/* One seamless top background: kingdom, logo, banner with full gold bows.
                 Real title + receipt code overlay the clean centre. */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <img
+                onLoad={() => measureCardRef.current?.()}
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
@@ -305,15 +371,15 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Sender — crystal gift box — recipient */}
-            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+            <div className="mx-2 -mt-2 grid shrink-0 grid-cols-[1fr_auto_1fr] items-start">
               <button
                 type="button"
                 disabled={!data.senderId}
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[76px] h-[76px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[68px] h-[68px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.sender || data.senderAvatarUrl) ? (
                       <img src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -329,9 +395,10 @@ export const DonationReceivedCard = ({
 
               <div className="shrink-0 flex flex-col items-center">
                 <img
+                  onLoad={() => measureCardRef.current?.()}
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[136px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
+                  className="w-[124px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
                   />
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
@@ -347,8 +414,8 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[76px] h-[76px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[68px] h-[68px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.recipient || data.recipientAvatarUrl) ? (
                       <img src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -364,7 +431,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Amount — real amount + token, emerald 3D style like the mẫu */}
-            <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-nowrap">
+            <div className="mx-3 mt-1 flex shrink-0 items-center justify-center gap-2 flex-nowrap">
               {baseTokenSymbol === 'CAMLY' ? (
                 <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 sm:w-[44px] sm:h-[44px] object-contain shrink-0" />
               ) : (
@@ -388,8 +455,8 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-2 mb-3 px-4 py-2.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
-                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
+              <div className="relative mx-2 mt-1.5 mb-2.5 flex min-h-0 flex-1 flex-col px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
+                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" previewLines={13} inlineToggle className="min-h-0 flex-1" />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"
@@ -400,64 +467,56 @@ export const DonationReceivedCard = ({
               </div>
             )}
 
-            {/* Transaction details */}
-            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
-              <div className="flex justify-between items-center gap-3 py-1.5">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Calendar className="w-[18px] h-[18px] text-emerald-700" />
-                  {t('timeLabel')}
-                </span>
-                <span className="text-sm font-bold text-right" style={{ color: '#064e3b' }}>
+            {/* Transaction details — exactly two rows, label and value on one line */}
+            <div className="mx-2 mt-1.5 shrink-0 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-3 py-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('timeLabel')}</span>
+                <span className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
                 </span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Tag className="w-[18px] h-[18px] text-emerald-700" />
-                  {t('networkLabel')}
-                </span>
-                <span className="text-sm font-bold" style={{ color: '#064e3b' }}>{networkLabel}</span>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('networkLabel')}</span>
+                <span className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>{networkLabel}</span>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Network className="w-[18px] h-[18px] text-emerald-700" />
-                  TX Hash
-                </span>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Network className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>TX Hash</span>
                 <a
                   href={txUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-mono font-bold flex items-center gap-1"
+                  className="text-[13px] font-mono font-bold flex items-center gap-1 truncate min-w-0"
                   style={{ color: '#047857' }}
                 >
-                  {shortTxHash}
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span className="truncate">{shortTxHash}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <CheckCircle2 className="w-[18px] h-[18px] text-emerald-700" />
-                  {t('statusLabel')}
-                </span>
-                <span className={`text-sm font-bold flex items-center gap-1 ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('statusLabel')}</span>
+                <span className={`text-[13px] font-bold flex items-center gap-1 truncate ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
                   {isSuccess
-                    ? <CheckCircle2 className="w-4 h-4" />
-                    : <Clock className="w-4 h-4" />}
-                  {statusLabel}
+                    ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    : <Clock className="w-3.5 h-3.5 shrink-0" />}
+                  <span className="truncate">{statusLabel}</span>
                 </span>
               </div>
             </div>
 
             {/* Footer pill */}
             <div
-              className="mx-8 mt-2.5 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2.5 shrink-0 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
               <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-2.5 pb-4">
+            <div className="relative mt-2 shrink-0 pb-3">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
@@ -479,7 +538,7 @@ export const DonationReceivedCard = ({
               />
               <div className="relative z-10 mx-12 space-y-2">
                 <Button
-                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-10 border border-amber-300"
                   style={{ background: 'linear-gradient(180deg, #0a7a4b 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
                   onClick={handleClose}
                 >
@@ -489,7 +548,7 @@ export const DonationReceivedCard = ({
                 <div className="flex gap-2 -mx-4">
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleCopyLink}
                   >
                     {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -497,7 +556,7 @@ export const DonationReceivedCard = ({
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleSendThanks}
                   >
                     <Heart className="w-4 h-4" />
@@ -506,6 +565,7 @@ export const DonationReceivedCard = ({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </DialogContent>
       </Dialog>

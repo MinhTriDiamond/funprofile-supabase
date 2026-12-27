@@ -63,7 +63,7 @@ describe('gift chain scan matching', () => {
     expect(hit?.txHash).toBe('0xright');
   });
 
-  test('chunks of 1000 blocks, excluded hashes skipped, earliest wins', async () => {
+  test('chunks of 1000 blocks, excluded skipped, two candidates ambiguous never earliest-picked (P0-03)', async () => {
     const calls: Array<{ from: bigint; to: bigint }> = [];
     const client = fakeClient({
       latest: 3500n,
@@ -85,7 +85,7 @@ describe('gift chain scan matching', () => {
       { from: 2000n, to: 2999n },
       { from: 3000n, to: 3500n },
     ]);
-    expect(hit?.txHash).toBe('0xearliest');
+    expect(hit).toBeNull();
   });
 
   test('missing startBlock uses bounded lookback latest-2000', async () => {

@@ -21,10 +21,10 @@ import {
   rememberPendingDonation, rememberGiftRecordIntent, attachGiftRecordIntentHash,
   clearGiftRecordIntent, readGiftRecordIntent, updateGiftRecordIntent,
   claimGiftRecordIntentHash, findUnresolvedGiftRecordIntent, claimedGiftTxHashes,
-  shouldAutoExpireUnresolvedIntent,
+  markGiftIntentReconciliation,
   type GiftRecordIntent,
 } from '@/utils/pendingDonation';
-import { scanGiftTransferOnce, type GiftScanDescriptor } from '@/utils/giftChainScan';
+import { scanGiftTransferDetailed, decideGiftCandidate, verifyGiftTransferOnChain, type GiftScanDescriptor } from '@/utils/giftChainScan';
 import { useSendToken } from '@/hooks/useSendToken';
 import { walletBalanceQuery, useWalletBalanceRefresh } from '@/hooks/useWalletBalanceRefresh';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
@@ -1125,6 +1125,7 @@ export const UnifiedGiftSendDialog = ({
     hash: string,
     recipient: ResolvedRecipient,
     intentId?: string,
+    opts?: { verifyRecovery?: boolean },
   ): Promise<boolean> => {
     const intent = intentId ? readGiftRecordIntent(intentId) : null;
     const effectiveRecipient = intent
@@ -1141,6 +1142,25 @@ export const UnifiedGiftSendDialog = ({
       const recorded = await recordDonationBackground(hash, effectiveRecipient, intentId, intent);
       if (recorded) { clearGiftRecordIntent(intentId); setRecoveryStatus('recorded'); setRecoveryIntent(null); setRecoveryRecipient(null); }
       return recorded;
+    }
+    // Recovery/scan hashes verify on-chain BEFORE any celebration or
+    // recording effect (P0-05). Wallet-returned hash in this attempt
+    // keeps the instant-card rule; receipt verification runs behind it.
+    if (opts?.verifyRecovery && intent?.tokenAddress && intent.senderWallet && intent.recipientWallet) {
+      let verified = false;
+      try {
+        verified = await verifyGiftTransferOnChain({
+          intentId: intent.intentId, chainId: intent.chainId || BSC_MAINNET,
+          tokenAddress: intent.tokenAddress, tokenDecimals: intent.tokenDecimals ?? 18,
+          amount: intent.amount, from: intent.senderWallet, to: intent.recipientWallet,
+          startBlock: intent.startBlock,
+        }, hash);
+      } catch { verified = false; }
+      if (!verified) {
+        markGiftIntentReconciliation(intent.intentId, 'recovery_hash_unverified', [hash]);
+        setRecoveryStatus('not_found');
+        return false;
+      }
     }
     finalizedGiftRef.current.add(guardKey);
 
@@ -1214,46 +1234,54 @@ export const UnifiedGiftSendDialog = ({
             return 'found';
           }
         } catch { /* fall through to finalize, server 409 keeps it once */ }
-        await finalizeGiftHash(intent.txHash, recipientFromIntent(intent), intent.intentId);
+        await finalizeGiftHash(intent.txHash, recipientFromIntent(intent), intent.intentId, { verifyRecovery: true });
         return 'found';
       }
       if (!intent.tokenAddress || !intent.senderWallet || !intent.recipientWallet) {
         setRecoveryStatus('not_found');
         return 'not_found';
       }
-      const hit = await scanGiftTransferOnce(
-        {
-          intentId: intent.intentId,
-          chainId: intent.chainId || BSC_MAINNET,
-          tokenAddress: intent.tokenAddress,
-          tokenDecimals: intent.tokenDecimals ?? 18,
-          amount: intent.amount,
-          from: intent.senderWallet,
-          to: intent.recipientWallet,
-          startBlock: intent.startBlock,
-          excludeTxHashes: [...(intent.excludedTxHashes || []), ...claimedGiftTxHashes(intent.intentId)],
-        },
-        { maxBlocks: 20_000 },
-      );
-      if (!hit) {
-        // Complete scan, nothing on-chain, past the bounded window:
-        // auto-expire the lock and start fresh instead of restoring it.
-        if (shouldAutoExpireUnresolvedIntent(intent, { scanComplete: true, scanFoundTx: false })) {
-          clearGiftRecordIntent(intent.intentId);
-          setRecoveryIntent(null);
-          setRecoveryRecipient(null);
-          setRecoveryStatus('idle');
-          clearPendingGiftIntent();
-          setAmount('');
-          setCustomMessage('');
-          setFlowStep('form');
-          toast.success('Yêu cầu cũ đã hết hạn và được xoá. Bạn có thể gửi món quà mới. / The old request expired and was cleared. You can send a new gift.');
-          return 'not_found';
-        }
+      const descriptor = {
+        intentId: intent.intentId,
+        chainId: intent.chainId || BSC_MAINNET,
+        tokenAddress: intent.tokenAddress,
+        tokenDecimals: intent.tokenDecimals ?? 18,
+        amount: intent.amount,
+        from: intent.senderWallet,
+        to: intent.recipientWallet,
+        startBlock: intent.startBlock,
+        excludeTxHashes: [...(intent.excludedTxHashes || []), ...claimedGiftTxHashes(intent.intentId)],
+      };
+      const { candidates, coverage } = await scanGiftTransferDetailed(descriptor, { maxBlocks: 20_000 });
+      // Server-recorded hashes can never satisfy a new intent (P0-03):
+      // a same-amount gift recorded earlier inside the window is excluded
+      // by the donations table, not only by localStorage claims.
+      let recordedHashes: string[] = [];
+      if (candidates.length > 0) {
+        const { data: recordedRows } = await supabase
+          .from('donations').select('tx_hash')
+          .in('tx_hash', candidates.map((c) => c.txHash.toLowerCase()));
+        recordedHashes = (recordedRows || []).map((r: { tx_hash: string }) => r.tx_hash);
+      }
+      const decision = decideGiftCandidate(candidates, {
+        recordedTxHashes: recordedHashes,
+        hasStartBlock: coverage.hasStartBlock,
+      });
+      if (decision.kind === 'ambiguous') {
+        // Several matching transfers or no linkage window: reconciliation,
+        // never auto-pick the earliest and never celebrate (P0-03).
+        markGiftIntentReconciliation(intent.intentId, 'ambiguous_candidates', decision.candidates.map((c) => c.txHash));
         setRecoveryStatus('not_found');
         return 'not_found';
       }
-      await finalizeGiftHash(hit.txHash, recipientFromIntent(intent), intent.intentId);
+      if (decision.kind !== 'unique') {
+        // Not observed in the covered window. That is not cancellation
+        // proof (P0-02): evidence stays, background recovery continues,
+        // the send lock releases only via reconciliation transition.
+        setRecoveryStatus('not_found');
+        return 'not_found';
+      }
+      await finalizeGiftHash(decision.hit.txHash, recipientFromIntent(intent), intent.intentId, { verifyRecovery: true });
       return 'found';
     } catch (err) {
       logger.warn('[GIFT] recovery check incomplete', (err as Error)?.message);
@@ -1275,10 +1303,11 @@ export const UnifiedGiftSendDialog = ({
       toast.error('Chưa kiểm tra được mạng nên chưa xoá yêu cầu này. Hệ thống sẽ kiểm tra lại. / Could not check the network, so this request stays. We will check again.');
       return;
     }
-    // One tap total: the button label itself is the user confirmation
-    // (no prompt seen / cancelled in wallet), and the complete scan
-    // above proved no transaction. No second confirm dialog.
-    clearGiftRecordIntent(recoveryIntent.intentId);
+    // User says cancelled / no prompt seen. A scan finding nothing is
+    // not cancellation proof (P0-02), so evidence is NOT deleted: the
+    // intent moves to reconciliation, background recovery keeps
+    // checking, and the send lock releases for a new gift.
+    markGiftIntentReconciliation(recoveryIntent.intentId, 'user_reported_cancelled_unproven');
     setRecoveryIntent(null);
     setRecoveryRecipient(null);
     setRecoveryStatus('idle');
@@ -1286,7 +1315,7 @@ export const UnifiedGiftSendDialog = ({
     setAmount('');
     setCustomMessage('');
     setFlowStep('form');
-    toast.success('Đã xoá yêu cầu cũ. Bạn có thể gửi món quà mới. / Cleared the old request. You can send a new gift.');
+    toast.success('Đã chuyển yêu cầu cũ sang đối soát, hệ thống vẫn kiểm tra trên mạng. Bạn có thể gửi món quà mới, nếu yêu cầu cũ hiện trong ví hãy huỷ, không xác nhận. / The old request moved to reconciliation and keeps being checked on-chain. You can send a new gift; if the old request appears in your wallet, cancel it, do not confirm.');
   }, [recoveryIntent, checkRecoveryIntent]);
 
   const recoveryCheckInFlightRef = useRef<string | null>(null);

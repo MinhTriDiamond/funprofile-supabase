@@ -30,7 +30,9 @@ const CHAINS: Record<number, typeof bsc> = {
 };
 
 export function createGiftPublicClient(chainId: number) {
-  const chain = CHAINS[chainId] || bsc;
+  const chain = CHAINS[chainId];
+  // Unknown chain: refuse, never guess BSC (Angel GPT P1-05).
+  if (!chain) throw new Error(`UNSUPPORTED_CHAIN_${chainId}`);
   const url = GIFT_CHAIN_RPC_URLS[chain.id];
   return createPublicClient({
     chain,
@@ -85,10 +87,28 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
+export interface GiftScanCoverage {
+  fromBlock: bigint;
+  toBlock: bigint;
+  latestBlock: bigint;
+  /** True only when the whole required window was scanned without RPC error. */
+  complete: boolean;
+  capApplied: boolean;
+  hasStartBlock: boolean;
+  rpcErrors: string[];
+}
+
+export interface GiftScanDetailedResult {
+  candidates: GiftScanHit[];
+  coverage: GiftScanCoverage;
+}
+
 interface ScanWindowResult {
   hit: GiftScanHit | null;
+  candidates: GiftScanHit[];
   latest: bigint;
   windowFrom: bigint;
+  coverage: GiftScanCoverage;
 }
 
 async function scanWindow(
@@ -100,14 +120,19 @@ async function scanWindow(
   const chunkSize = BigInt(opts.chunkSize ?? 1000);
   const lookback = BigInt(opts.lookbackBlocks ?? 2000);
 
+  if (!CHAINS[descriptor.chainId]) throw new Error(`UNSUPPORTED_CHAIN_${descriptor.chainId}`);
+  const emptyCoverage: GiftScanCoverage = {
+    fromBlock: 0n, toBlock: 0n, latestBlock: 0n, complete: false,
+    capApplied: false, hasStartBlock: false, rpcErrors: ['invalid descriptor'],
+  };
   let expected: bigint;
   try {
     expected = parseUnits(descriptor.amount, descriptor.tokenDecimals);
   } catch {
-    return { hit: null, latest: 0n, windowFrom: 0n };
+    return { hit: null, candidates: [], latest: 0n, windowFrom: 0n, coverage: emptyCoverage };
   }
   if (expected <= 0n || !descriptor.tokenAddress || !descriptor.from || !descriptor.to) {
-    return { hit: null, latest: 0n, windowFrom: 0n };
+    return { hit: null, candidates: [], latest: 0n, windowFrom: 0n, coverage: emptyCoverage };
   }
 
   const latest = await withTimeout(client.getBlockNumber(), timeoutMs, 'GIFT_SCAN_BLOCK');
@@ -165,15 +190,31 @@ async function scanWindow(
       // error, never proof that nothing broadcast.
       if (!firstError) firstError = err as Error;
     }
-    if (hits.length > 0) break; // earliest hit is in this or an earlier chunk
+    // No early break: uniqueness needs every candidate in the window.
   }
 
   hits.sort((a, b) =>
     a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1,
   );
-  if (hits.length > 0) return { hit: hits[0], latest, windowFrom };
+  const deduped = hits.filter((h, i) => hits.findIndex((x) => x.txHash.toLowerCase() === h.txHash.toLowerCase()) === i);
+  const hasStartBlock = descriptor.startBlock !== undefined && descriptor.startBlock !== null && descriptor.startBlock !== '';
+  const coverage: GiftScanCoverage = {
+    fromBlock: windowFrom,
+    toBlock: windowTo,
+    latestBlock: latest,
+    // A capped window (e.g. 20,000 blocks) that stops before latest is
+    // incomplete coverage, never proof of absence (P0-02).
+    complete: !firstError && windowTo >= latest && hasStartBlock,
+    capApplied: windowTo < latest,
+    hasStartBlock,
+    rpcErrors: firstError ? [firstError.message] : [],
+  };
+  // Exactly one candidate is a hit; several candidates are ambiguous and
+  // must go to reconciliation, never auto-pick the earliest (P0-03).
+  if (deduped.length === 1) return { hit: deduped[0], candidates: deduped, latest, windowFrom, coverage };
+  if (deduped.length > 1) return { hit: null, candidates: deduped, latest, windowFrom, coverage };
   if (firstError) throw firstError;
-  return { hit: null, latest, windowFrom };
+  return { hit: null, candidates: [], latest, windowFrom, coverage };
 }
 
 /**
@@ -187,6 +228,71 @@ export async function scanGiftTransferOnce(
 ): Promise<GiftScanHit | null> {
   const { hit } = await scanWindow(descriptor, opts);
   return hit;
+}
+
+/**
+ * Structured scan (P0-02/P0-03): candidates plus coverage. A null/empty
+ * candidate list is only "not observed in the covered window", never
+ * proof the signing request was cancelled.
+ */
+export async function scanGiftTransferDetailed(
+  descriptor: GiftScanDescriptor,
+  opts: GiftScanOptions = {},
+): Promise<GiftScanDetailedResult> {
+  const { candidates, coverage } = await scanWindow(descriptor, opts);
+  return { candidates, coverage };
+}
+
+export type GiftCandidateDecision =
+  | { kind: 'unique'; hit: GiftScanHit }
+  | { kind: 'none' }
+  | { kind: 'ambiguous'; candidates: GiftScanHit[] }
+  | { kind: 'already_recorded'; candidates: GiftScanHit[] };
+
+/**
+ * Decide whether scan candidates may be assigned to this intent.
+ * Server-recorded hashes are excluded first; assignment needs a captured
+ * startBlock (exact linkage window) and exactly one remaining candidate.
+ */
+export function decideGiftCandidate(
+  candidates: GiftScanHit[],
+  opts: { recordedTxHashes?: string[]; hasStartBlock: boolean },
+): GiftCandidateDecision {
+  const recorded = new Set((opts.recordedTxHashes || []).map((h) => h.toLowerCase()));
+  const fresh = candidates.filter((c) => !recorded.has(c.txHash.toLowerCase()));
+  if (candidates.length > 0 && fresh.length === 0) return { kind: 'already_recorded', candidates };
+  if (fresh.length === 0) return { kind: 'none' };
+  if (!opts.hasStartBlock || fresh.length > 1) return { kind: 'ambiguous', candidates: fresh };
+  return { kind: 'unique', hit: fresh[0] };
+}
+
+/**
+ * Verify a candidate hash on-chain before any gift effect (P0-05):
+ * receipt success plus an ERC20 Transfer log matching token contract,
+ * sender, recipient and exact minor-unit amount.
+ */
+export async function verifyGiftTransferOnChain(
+  descriptor: GiftScanDescriptor,
+  txHash: string,
+  client?: GiftScanClient & { getTransactionReceipt: (args: { hash: `0x${string}` }) => Promise<any> },
+): Promise<boolean> {
+  const c = client || (createGiftPublicClient(descriptor.chainId) as unknown as GiftScanClient & { getTransactionReceipt: (args: { hash: `0x${string}` }) => Promise<any> });
+  const receipt = await c.getTransactionReceipt({ hash: txHash as `0x${string}` });
+  if (!receipt || receipt.status !== 'success') return false;
+  let expected: bigint;
+  try { expected = parseUnits(descriptor.amount, descriptor.tokenDecimals); } catch { return false; }
+  const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  for (const log of (receipt as { logs?: Array<Record<string, any>> }).logs || []) {
+    if (String(log.address || '').toLowerCase() !== descriptor.tokenAddress.toLowerCase()) continue;
+    const topics: string[] = log.topics || [];
+    if (!topics[0] || topics[0].toLowerCase() !== transferTopic) continue;
+    const fromTopic = topics[1] ? `0x${topics[1].slice(-40)}` : '';
+    const toTopic = topics[2] ? `0x${topics[2].slice(-40)}` : '';
+    if (fromTopic.toLowerCase() !== descriptor.from.toLowerCase()) continue;
+    if (toTopic.toLowerCase() !== descriptor.to.toLowerCase()) continue;
+    try { if (BigInt(log.data) === expected) return true; } catch { /* keep looking */ }
+  }
+  return false;
 }
 
 export interface GiftScanPoll {

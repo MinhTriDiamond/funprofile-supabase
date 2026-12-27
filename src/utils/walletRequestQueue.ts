@@ -329,9 +329,16 @@ export function createRequestSentWaiter(
 
   let resolveEvent: ((seen: boolean) => void) | null = null;
   let cancelled = false;
+  let earlyEventAt = 0;
+  const registeredAt = Date.now();
   const listener = (payload: AnyRecord) => {
+    // Correlate by method when the payload carries one; an event for a
+    // different method (e.g. chain switch) must not settle this waiter.
+    // Events arriving before wait() are timestamped, not lost (P1-02).
     const sentMethod = payload?.request?.method;
-    if (!sentMethod || sentMethod === method) resolveEvent?.(true);
+    if (sentMethod && sentMethod !== method) return;
+    if (resolveEvent) resolveEvent(true);
+    else earlyEventAt = Date.now();
   };
   if (emitter) {
     try { emitter.on('session_request_sent', listener); } catch { /* unavailable */ }
@@ -353,10 +360,12 @@ export function createRequestSentWaiter(
           await doSleep(fallbackWindowMs);
           return 'unavailable';
         }
-        const seen = await Promise.race([
-          new Promise<boolean>((resolve) => { resolveEvent = resolve; }),
-          doSleep(eventTimeoutMs).then(() => false),
-        ]);
+        const seen = earlyEventAt >= registeredAt && earlyEventAt > 0
+          ? true
+          : await Promise.race([
+              new Promise<boolean>((resolve) => { resolveEvent = resolve; }),
+              doSleep(eventTimeoutMs).then(() => false),
+            ]);
         if (cancelled) return seen ? 'event' : 'timeout';
         if (seen) {
           await doSleep(settleAfterEventMs);
@@ -379,6 +388,15 @@ export function createRequestSentWaiter(
  * user-tapped retry cannot duplicate a transfer. Generic timeouts and
  * unknown errors are deliberately NOT in this list.
  */
+/** State evidence beats error-string matching (P1-03). */
+export function classifyUndelivered(
+  error: unknown,
+  state: { providerInvoked: boolean; sessionHealthyBeforeInvoke?: boolean },
+): 'provably_undelivered' | 'unknown' {
+  if (!state.providerInvoked) return 'provably_undelivered';
+  return isProvablyUndeliveredError(error) ? 'provably_undelivered' : 'unknown';
+}
+
 export function isProvablyUndeliveredError(error: unknown): boolean {
   const msg = String((error as { message?: string })?.message ?? error ?? '').toLowerCase();
   return (

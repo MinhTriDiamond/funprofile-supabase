@@ -45,8 +45,10 @@ import {
   readGiftRecordIntent,
   updateGiftRecordIntent,
   rememberPendingDonation,
+  snapshotGiftIntent,
   type GiftIntentState,
 } from '@/utils/pendingDonation';
+import { acquireGiftSendLock, heartbeatGiftSendLock, releaseGiftSendLock } from '@/utils/giftSendLock';
 
 /** ERC20 gift scan request: lets the chain itself prove broadcast when the
  * wallet response is missed in the background (iOS). Native / disperse sends
@@ -311,6 +313,16 @@ export function useSendToken() {
       toast.info('Yêu cầu trước vẫn đang chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví.');
       return null;
     }
+    // Cross-tab lock (P1-04): another tab holding an active signing flow
+    // blocks a second signing request here.
+    const tabLockOwner = `${Date.now()}-${Math.random()}`;
+    if (!acquireGiftSendLock(tabLockOwner)) {
+      sendGuardRef.current.release();
+      toast.info('Một tab khác đang gửi quà và chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví, không gửi thêm. / Another tab is sending a gift and waiting for the wallet. Please confirm or cancel in the wallet, do not send again.');
+      return null;
+    }
+    const tabLockHeartbeat = setInterval(() => heartbeatGiftSendLock(tabLockOwner), 20_000);
+    const releaseTabLock = () => { clearInterval(tabLockHeartbeat); releaseGiftSendLock(tabLockOwner); };
     // Immediate feedback + synchronous double-tap guard, BEFORE any await:
     // validation, the duplicate DB query and gas preparation used to run
     // with a dead-looking button for up to ~11s on iOS (Tri video
@@ -323,6 +335,7 @@ export function useSendToken() {
     setTxStep('preparing');
     setTxHash(null);
     const bail = (): null => {
+      releaseTabLock();
       sendGuardRef.current.release();
       setSendStage('idle');
       setIsProcessing(false);
@@ -605,6 +618,12 @@ export function useSendToken() {
           recordEvent('SAFE_RETRY_AVAILABLE', desiredChain);
           throw new Error('WALLET_PREPARE_TIMEOUT_BEFORE_REQUEST');
         }
+        // Immutable intent snapshot BEFORE provider invocation (P0-04):
+        // a late hash must be safety-netted from this snapshot even if
+        // localStorage intent was cleared meanwhile.
+        const intentSnapshot = snapshotGiftIntent(
+          giftScan?.intentId ? readGiftRecordIntent(giftScan.intentId) : null,
+        );
         setSendStage('publishing_request');
         // Register the publish-settle waiter BEFORE invoking so the
         // session_request_sent event cannot be missed.
@@ -724,20 +743,25 @@ export function useSendToken() {
           // own pending donation from the frozen intent snapshot; the
           // server duplicate guard (409 by tx_hash) keeps recording once.
           logger.warn('[SEND] late wallet hash safety net', { lateHash });
-          const intent = readGiftRecordIntent(giftScan?.intentId);
+          const intent = intentSnapshot;
           if (intent && intent.txHash?.toLowerCase() !== lateHash.toLowerCase()) {
+            // Independent verification before effects: recovery checks
+            // receipt + exact Transfer for reconciliationNeeded records.
             rememberPendingDonation({
               txHash: lateHash,
               recipientId: intent.recipientId,
               senderId: intent.senderId,
+              senderWallet: intent.senderWallet,
               amount: intent.amount,
               tokenSymbol: intent.tokenSymbol,
               tokenAddress: intent.tokenAddress,
+              tokenDecimals: intent.tokenDecimals,
               chainId: intent.chainId,
               message: intent.message,
               messageTemplate: intent.messageTemplate,
               postId: intent.postId,
               timestamp: intent.timestamp,
+              reconciliationNeeded: true,
             });
             toast.warning(
               'Ví vừa báo thêm một giao dịch đã gửi. Hệ thống đang ghi nhận giao dịch đó, không gửi thêm. / Your wallet reported another sent transaction. It is being recorded, do not send again.',
@@ -1007,6 +1031,7 @@ export function useSendToken() {
         attemptRef.current = null;
         attemptIntentKeyRef.current = null;
       }
+      releaseTabLock();
       sendGuardRef.current.release();
       logger.debug('[SEND] FLOW_FINALLY');
       (window as any).__TX_IN_PROGRESS__ = false;

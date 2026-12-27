@@ -9,11 +9,13 @@ import {
   clearGiftRecordIntent,
   isUnresolvedGiftIntent,
   claimedGiftTxHashes,
-  GIFT_INTENT_MAX_AGE_MS,
+  markGiftIntentReconciliation,
   type PendingDonationPayload,
 } from '@/utils/pendingDonation';
 import {
-  scanGiftTransferOnce,
+  scanGiftTransferDetailed,
+  decideGiftCandidate,
+  verifyGiftTransferOnChain,
   createGiftPublicClient,
   type GiftScanClient,
 } from '@/utils/giftChainScan';
@@ -147,10 +149,8 @@ async function resolveGiftIntentsWithoutHash(): Promise<boolean> {
     .slice(0, MAX_ITEMS_PER_RUN);
 
   for (const intent of intents) {
-    if (Date.now() - intent.timestamp > GIFT_INTENT_MAX_AGE_MS) {
-      clearGiftRecordIntent(intent.intentId);
-      continue;
-    }
+    // Evidence never expires by age (P0-01): old unknown-outcome intents
+    // stay in reconciliation and keep being checked.
     if (intent.txHash) {
       attachGiftRecordIntentHash(intent.intentId, intent.txHash);
       continue;
@@ -158,27 +158,41 @@ async function resolveGiftIntentsWithoutHash(): Promise<boolean> {
     if (intent.scanExcluded) continue;
     if (!intent.tokenAddress || !intent.senderWallet || !intent.recipientWallet) continue;
     try {
-      const hit = await scanGiftTransferOnce(
-        {
-          intentId: intent.intentId,
-          chainId: intent.chainId || 56,
-          tokenAddress: intent.tokenAddress,
-          tokenDecimals: intent.tokenDecimals ?? 18,
-          amount: intent.amount,
-          from: intent.senderWallet,
-          to: intent.recipientWallet,
-          startBlock: intent.startBlock,
-          excludeTxHashes: [
-            ...(intent.excludedTxHashes || []),
-            ...claimedGiftTxHashes(intent.intentId),
-          ],
-        },
-        { maxBlocks: RECOVERY_MAX_BLOCKS, timeoutMs: REQUEST_TIMEOUT_MS },
+      const descriptor = {
+        intentId: intent.intentId,
+        chainId: intent.chainId || 56,
+        tokenAddress: intent.tokenAddress,
+        tokenDecimals: intent.tokenDecimals ?? 18,
+        amount: intent.amount,
+        from: intent.senderWallet,
+        to: intent.recipientWallet,
+        startBlock: intent.startBlock,
+        excludeTxHashes: [
+          ...(intent.excludedTxHashes || []),
+          ...claimedGiftTxHashes(intent.intentId),
+        ],
+      };
+      const { candidates, coverage } = await scanGiftTransferDetailed(
+        descriptor, { maxBlocks: RECOVERY_MAX_BLOCKS, timeoutMs: REQUEST_TIMEOUT_MS },
       );
-      if (hit) {
-        // Attach even with no session: the hash is chain truth, recording
-        // waits for the matching signed-in sender.
-        if (attachGiftRecordIntentHash(intent.intentId, hit.txHash)) {
+      let recordedHashes: string[] = [];
+      if (candidates.length > 0) {
+        const { data: recordedRows } = await supabase
+          .from('donations').select('tx_hash')
+          .in('tx_hash', candidates.map((c) => c.txHash.toLowerCase()));
+        recordedHashes = (recordedRows || []).map((r: { tx_hash: string }) => r.tx_hash);
+      }
+      const decision = decideGiftCandidate(candidates, {
+        recordedTxHashes: recordedHashes, hasStartBlock: coverage.hasStartBlock,
+      });
+      if (decision.kind === 'ambiguous') {
+        markGiftIntentReconciliation(intent.intentId, 'ambiguous_candidates', decision.candidates.map((c) => c.txHash));
+      } else if (decision.kind === 'unique') {
+        // Verify receipt + exact Transfer before attaching (P0-05).
+        const verified = await verifyGiftTransferOnChain(descriptor, decision.hit.txHash).catch(() => false);
+        if (!verified) {
+          markGiftIntentReconciliation(intent.intentId, 'recovery_hash_unverified', [decision.hit.txHash]);
+        } else if (attachGiftRecordIntentHash(intent.intentId, decision.hit.txHash)) {
           foundAny = true;
           toast.success(
             'Đã tìm thấy giao dịch quà trên mạng. Đang ghi nhận món quà. / Found your gift transaction on-chain. Recording your gift.',
@@ -186,6 +200,8 @@ async function resolveGiftIntentsWithoutHash(): Promise<boolean> {
           );
         }
       }
+      // none / already_recorded: not observed is not cancellation (P0-02);
+      // evidence stays for the next reconciliation run.
     } catch (e) {
       // Incomplete scan is not "not sent": keep the intent and retry.
       logger.warn('[DonationRecovery] intent scan incomplete, keep intent', e);
@@ -216,10 +232,7 @@ async function recoverPendingDonations(reason: string) {
 
   for (const { key, payload } of pending) {
     try {
-      if (Date.now() - payload.timestamp > GIFT_INTENT_MAX_AGE_MS) {
-        localStorage.removeItem(key);
-        continue;
-      }
+      // Pending evidence never expires by age (P0-01).
       if (!session) continue; // attach already done; record waits for sign-in
       if (payload.senderId && payload.senderId !== session.user.id) continue;
 
@@ -232,6 +245,17 @@ async function recoverPendingDonations(reason: string) {
             REQUEST_TIMEOUT_MS,
             'RECEIPT',
           );
+          if (payload.reconciliationNeeded && payload.tokenAddress && payload.senderWallet) {
+            const recipientWallet = listGiftRecordIntents().find((i) => i.recipientId === payload.recipientId)?.recipientWallet;
+            if (recipientWallet) {
+              const okTransfer = await verifyGiftTransferOnChain({
+                chainId: payload.chainId || 56, tokenAddress: payload.tokenAddress,
+                tokenDecimals: payload.tokenDecimals ?? 18, amount: payload.amount,
+                from: payload.senderWallet, to: recipientWallet,
+              }, payload.txHash).catch(() => false);
+              if (!okTransfer) continue; // stays in reconciliation, no effects
+            }
+          }
           if (receipt.status !== 'success') {
             localStorage.removeItem(key);
             listGiftRecordIntents()

@@ -202,6 +202,7 @@ const chunk = {
   cannotLoadComments: 'Không thể tải bình luận',
   pleaseLoginToComment: 'Vui lòng đăng nhập để bình luận',
   cannotPostComment: 'Không thể đăng bình luận',
+  commentTooLong8000: 'Bình luận tối đa 8.000 ký tự, vui lòng rút ngắn hoặc chia thành hai bình luận',
   commentPosted: 'Đã đăng bình luận!',
   commentLinkCopied: 'Đã sao chép link bình luận!',
   confirmDeleteComment: 'Xóa bình luận này?',
@@ -214,7 +215,7 @@ const chunk = {
   pleaseLoginToReply: 'Vui lòng đăng nhập để trả lời',
   cannotPostReply: 'Không thể đăng trả lời',
   replyPosted: 'Đã đăng trả lời!',
-  replyTooLong: 'Trả lời không được quá 1000 ký tự',
+  replyTooLong: 'Trả lời không được quá 8.000 ký tự',
   
   // Post actions
   postDeleted: 'Đã xóa bài viết',

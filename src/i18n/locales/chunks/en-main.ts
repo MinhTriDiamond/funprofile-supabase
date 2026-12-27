@@ -208,6 +208,7 @@ const chunk = {
   cannotLoadComments: 'Cannot load comments',
   pleaseLoginToComment: 'Please login to comment',
   cannotPostComment: 'Cannot post comment',
+  commentTooLong8000: 'Comments are limited to 8,000 characters, please shorten or split into two comments',
   commentPosted: 'Comment posted!',
   commentLinkCopied: 'Comment link copied!',
   confirmDeleteComment: 'Delete this comment?',
@@ -220,7 +221,7 @@ const chunk = {
   pleaseLoginToReply: 'Please login to reply',
   cannotPostReply: 'Cannot post reply',
   replyPosted: 'Reply posted!',
-  replyTooLong: 'Reply cannot exceed 1000 characters',
+  replyTooLong: 'Reply cannot exceed 8,000 characters',
   
   // Post actions
   postDeleted: 'Post deleted',

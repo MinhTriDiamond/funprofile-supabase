@@ -12,6 +12,10 @@ export interface PendingDonationPayload {
   cardTheme?: string;
   cardSound?: string;
   timestamp: number;
+  senderWallet?: string;
+  tokenDecimals?: number;
+  /** Late/ambiguous hash: verify independently before any gift effect. */
+  reconciliationNeeded?: boolean;
 }
 
 /** Persist as soon as a broadcast hash exists, before waiting for its receipt. */
@@ -34,7 +38,8 @@ export type GiftIntentState =
   | 'rejected'
   | 'failed'
   | 'recorded'
-  | 'cancelled';
+  | 'cancelled'
+  | 'reconciliation_needed';
 
 export interface GiftRecordIntent {
   intentId: string;
@@ -64,6 +69,8 @@ export interface GiftRecordIntent {
   scanExcluded?: boolean;
   timestamp: number;
   updatedAt?: number;
+  reconciliationReason?: string;
+  candidateTxHashes?: string[];
 }
 
 const INTENT_PREFIX = 'gift_record_intent_';
@@ -184,49 +191,82 @@ export function removeGiftRecordIntentById(intentId: string) {
 }
 
 /**
- * An intent is unresolved only while its outcome is genuinely unknown and
- * recent. Recorded/cancelled are done. Rejected (user cancelled in wallet)
- * and failed (provably undelivered before invoke) sent nothing, so they
- * never lock a later gift. Prepared never invoked signing and expires in
- * minutes. A known txHash stays recoverable until recorded (7 days); a
- * no-hash signing attempt only restores within 24 hours, after which the
- * expiry path (complete scan, nothing found) unlocks Send.
+ * Evidence lifecycle (Angel GPT P0-01/P0-02, 2026-12-27): an invoked
+ * signing request whose outcome is unknown is NEVER deleted by age and
+ * NEVER treated as cancelled by a chain scan that found nothing.
+ * Display, send-lock, evidence retention and reconciliation are separate:
+ * - evidence: unresolved until recorded / wallet-rejected / provably
+ *   undelivered, however old;
+ * - send-lock: only while recent (or while a known hash is unrecorded);
+ * - after the lock window the intent moves to reconciliation_needed and
+ *   background recovery keeps checking it, without blocking a new gift.
  */
 export function isUnresolvedGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
+  void now;
   if (!intent?.intentId) return false;
-  // 'prepared' is persisted before any provider request exists and
-  // signing_pending before invocation, so prepared proves nothing was
-  // sent and must never lock a new gift (2026-12-27 self-blocking guard).
   if (intent.state === 'recorded' || intent.state === 'cancelled'
     || intent.state === 'rejected' || intent.state === 'failed'
     || intent.state === 'prepared') return false;
-  const age = now - (intent.timestamp || 0);
-  if (age > GIFT_INTENT_MAX_AGE_MS) return false;
-  if (intent.state === 'prepared' && !intent.txHash && age > GIFT_INTENT_PREPARED_MAX_AGE_MS) return false;
-  if (!intent.txHash && age > GIFT_INTENT_RESTORE_MAX_AGE_MS) return false;
   return true;
 }
 
-/** Auto-expire only on evidence: complete scan, no tx, past the window. */
+/** Send-lock only: recent unknown outcome, or known hash not yet recorded. */
+export function isLockingGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
+  if (!isUnresolvedGiftIntent(intent, now)) return false;
+  if (intent.state === 'reconciliation_needed') return false;
+  const age = now - (intent.timestamp || 0);
+  if (intent.txHash) return age <= GIFT_INTENT_MAX_AGE_MS;
+  return age <= GIFT_INTENT_RESTORE_MAX_AGE_MS;
+}
+
+/**
+ * A chain scan that finds nothing proves only "not observed yet":
+ * the WalletConnect request may still sit in the wallet, the tx may be
+ * in mempool, the user may sign later. Timeout is not cancellation, so
+ * this never auto-expires an invoked intent. Kept for call-site clarity.
+ */
 export function shouldAutoExpireUnresolvedIntent(
   intent: GiftRecordIntent,
   opts: { now?: number; scanComplete: boolean; scanFoundTx: boolean },
 ): boolean {
-  if (!opts.scanComplete || opts.scanFoundTx || intent.txHash) return false;
-  const now = opts.now ?? Date.now();
-  return now - (intent.timestamp || 0) > GIFT_INTENT_UNRESOLVED_NO_TX_MS;
+  void intent; void opts;
+  return false;
 }
 
-/** True when an intent can be deleted outright: terminal or expired. */
+/** Move an unknown-outcome intent to reconciliation, keeping all evidence. */
+export function markGiftIntentReconciliation(
+  intentId: string | undefined,
+  reason: string,
+  candidateTxHashes?: string[],
+): GiftRecordIntent | null {
+  if (!intentId) return null;
+  return updateGiftRecordIntent(intentId, {
+    state: 'reconciliation_needed',
+    reconciliationReason: reason,
+    ...(candidateTxHashes?.length ? { candidateTxHashes } : {}),
+  });
+}
+
+/** Immutable snapshot captured before provider invocation (P0-04). */
+export function snapshotGiftIntent(intent: GiftRecordIntent | null): Readonly<GiftRecordIntent> | null {
+  if (!intent) return null;
+  return Object.freeze(JSON.parse(JSON.stringify(intent)) as GiftRecordIntent);
+}
+
+/** Deletable only when terminal, or prepared (never invoked) and expired. */
 export function isPrunableGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
   if (!intent?.intentId) return true;
-  return !isUnresolvedGiftIntent(intent, now);
+  if (intent.state === 'recorded' || intent.state === 'cancelled'
+    || intent.state === 'rejected' || intent.state === 'failed') return true;
+  if (intent.state === 'prepared' && !intent.txHash) {
+    return now - (intent.timestamp || 0) > GIFT_INTENT_PREPARED_MAX_AGE_MS;
+  }
+  return false;
 }
 
 /**
- * Delete terminal/expired intents from storage so a recorded gift can
- * never restore on a later open, however it was recorded. Returns the
- * number removed. Genuinely unresolved recent intents are untouched.
+ * Delete only terminal / never-invoked-expired intents. Unknown-outcome
+ * evidence is retained for reconciliation however old it is.
  */
 export function pruneGiftRecordIntents(now = Date.now()): number {
   let removed = 0;
@@ -246,7 +286,7 @@ export function findUnresolvedGiftRecordIntent(opts?: {
   const now = Date.now();
   pruneGiftRecordIntents(now);
   for (const intent of listGiftRecordIntents()) {
-    if (!isUnresolvedGiftIntent(intent, now)) continue;
+    if (!isLockingGiftIntent(intent, now)) continue;
     if (intent.scanExcluded && !intent.txHash) continue;
     if (opts?.senderId && intent.senderId && intent.senderId !== opts.senderId) continue;
     if (opts?.recipientId && intent.recipientId !== opts.recipientId) continue;

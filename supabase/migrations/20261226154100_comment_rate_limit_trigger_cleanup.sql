@@ -1,0 +1,22 @@
+-- Remove the duplicate comment rate-limit trigger.
+-- Round 2026-12-26, Angel GPT consensus V1.1, separate from the
+-- content-length migration so each change can be reviewed and applied
+-- on its own.
+--
+-- Proven redundant on production (read-only check 2026-12-26):
+--   enforce_comment_rate_limit BEFORE INSERT ... check_comment_rate_limit()
+--   trg_comment_rate_limit     BEFORE INSERT ... check_comment_rate_limit()
+-- Both fire at the same time, on the same event, calling the same
+-- function, which counts the author's comments in the last hour and
+-- raises at 50. The count does not change between the two firings
+-- because the row is not inserted yet, so the second trigger can never
+-- change the outcome. Dropping it preserves the anti-spam policy
+-- exactly: 50 comments per hour per user, enforced by the remaining
+-- enforce_comment_rate_limit trigger.
+--
+-- Rollback (restores the duplicate, harmless):
+--   CREATE TRIGGER trg_comment_rate_limit
+--     BEFORE INSERT ON public.comments
+--     FOR EACH ROW EXECUTE FUNCTION public.check_comment_rate_limit();
+
+DROP TRIGGER IF EXISTS trg_comment_rate_limit ON public.comments;
