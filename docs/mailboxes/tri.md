@@ -400,3 +400,9 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Trạng thái: hoàn tất, chờ Bước 7 báo team.
 
 - 27/12/2026 Angel GPT cross-audit HOLD fixes: sync main, P0-01..05 reconciliation evidence, structured scan coverage, candidate uniqueness + server exclusion, immutable late-hash snapshot, verify before recovery effects, multi-tab lock. Preview pending, no merge.
+
+## 2026-12-27 - Hoàn tất vòng sửa hộp xác nhận ví iOS
+- Trí test thật iPhone Chrome + MetaMask preview cd20fac1: CAMLY tự mở ví kèm hộp xác nhận, USDT iOS hỏi Cho phép mở ứng dụng khác rồi hộp xác nhận hiện, cả hai món tặng được và ghi nhận đúng một lần. Trí phê duyệt hợp nhất và đóng vòng 27/12/2026 19:05, ghi nhận Angel GPT kiểm toán vòng hai chưa về và phê duyệt cuối của Trí vượt HOLD vòng một sau khi P0-01..05 đã xử lý, kiểm thử 63 ca đạt.
+- PR #337 đóng vì xung đột lịch sử nhánh, PR #338 nhánh sạch fix/ios-wallet-merge-clean cây mã khớp hoàn toàn a27d66b, hợp nhất squash main be1ea41ba04cd7c5a65830f11b7d71c6d45db63d, 25 tệp.
+- Kiểm chứng production: fun.rich HTTP 200 khoảng 0,62 giây, gói chính index-B2kBHfbG.js, quét 210 chunk thấy reconciliation_needed, ambiguous_candidates, gift_send_lock_v1, user_reported_cancelled_unproven và nút Mở MetaMask để xác nhận trong UnifiedGiftSendDialog. Giới hạn: chưa render đăng nhập thật trên iPhone từ phía Muse, nghiệm thu máy thật là của Trí.
+- Trạng thái: hoàn tất, chờ Bước 7 báo team. Ca USDT 5 ngày 26/12 chưa ghi nhận vẫn chờ Trí phê duyệt đối soát và xác nhận lời nhắn, không tự ghi.
