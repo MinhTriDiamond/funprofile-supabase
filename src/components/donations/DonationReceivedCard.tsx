@@ -1,4 +1,5 @@
 import { CollapsibleGiftMessage } from './CollapsibleGiftMessage';
+import { ReceiptTopText, ReceiptCodePill } from './ReceiptTopText';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Dialog,
@@ -348,26 +349,11 @@ export const DonationReceivedCard = ({
               <img
                 onLoad={() => measureCardRef.current?.()}
                 src={RECEIPT_TOP_FULL}
-                alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
+                alt={t('giftBannerTitle')}
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
               />
-              <div className="absolute inset-x-0 top-[33.5%] sm:top-[35%] text-center px-3">
-                <div className="font-extrabold leading-tight" style={{ color: '#065f46', fontSize: 'clamp(13px, 4.4vw, 23px)' }}>
-                  FUN Profile – Biên Nhận Tặng
-                </div>
-                <div
-                  className="inline-flex items-center gap-2 mt-1 px-3 py-[2px] sm:px-4 sm:py-[3px] rounded-full border border-amber-400 text-[11px] sm:text-[13px] font-semibold"
-                  style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#7c5a12' }}
-                >
-                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-                  #{data.id.slice(0, 16)}
-                  <span aria-hidden="true" className="text-amber-500 text-[11px]">✦</span>
-                </div>
-              </div>
-              <div className="absolute left-1/2 -translate-x-1/2 top-[87.5%] whitespace-nowrap rounded-full border border-amber-400 px-4 py-[2px] font-semibold" style={{ background: 'linear-gradient(180deg,#fffef6,#fdf3d7)', color: '#b45309', fontSize: 'clamp(10px, 2.8vw, 14px)', boxShadow: '0 1px 4px rgba(180,130,40,0.25)' }}>
-                ♡ Trao yêu thương – Nhận năng lượng ♡
-              </div>
+              <ReceiptTopText />
             </div>
 
             {/* Sender — crystal gift box — recipient */}
@@ -512,7 +498,7 @@ export const DonationReceivedCard = ({
               className="mx-8 mt-2 shrink-0 rounded-full px-3 py-1 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
-              <div className="text-[13px] font-extrabold leading-tight" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
+              <div className="text-[13px] font-extrabold leading-tight" style={{ color: '#9a3412' }}>{t('abundanceHappiness')}</div>
             </div>
 
             {/* Actions over the lotus scenery */}
@@ -548,7 +534,7 @@ export const DonationReceivedCard = ({
                   <ArrowLeft className="h-4 w-4 shrink-0" />
                   {t('goBackBtn')}
                 </Button>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
                     className="h-8 flex-1 gap-1 whitespace-nowrap rounded-full border border-amber-400 bg-white/95 px-2.5 text-xs font-bold text-emerald-900 hover:bg-amber-50"
@@ -557,6 +543,7 @@ export const DonationReceivedCard = ({
                     {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                     {copied ? t('copiedLinkLabel') : t('copyLinkLabel')}
                   </Button>
+                  <ReceiptCodePill code={data.id} className="shrink-0" />
                   <Button
                     variant="outline"
                     className="h-8 flex-1 gap-1 whitespace-nowrap rounded-full border border-amber-400 bg-white/95 px-2.5 text-xs font-bold text-emerald-900 hover:bg-amber-50"
