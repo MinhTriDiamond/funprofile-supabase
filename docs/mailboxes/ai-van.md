@@ -1529,3 +1529,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Việc: sửa thật để toàn bộ biên nhận vừa màn hình khi mở, không cắt dưới, kể cả khi mở thẳng từ lịch sử/thông báo và khi ảnh trang trí tải xong muộn; giữ nguyên mọi chốt trước: giao diện cố định như ảnh 16:46, chiều ngang +0,6cm, lời chúc gọn hiển thị tối đa, "… Xem thêm ▼" ngay cuối dòng, chi tiết đúng 2 hàng. Lời chúc rất dài bấm "Xem thêm" vẫn sổ trong khung cuộn của nó, nút phía dưới luôn thấy.
 - Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx` + `src/components/donations/CollapsibleGiftMessage.tsx` (+ test liên quan), dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: `DonationReceivedCard` đúng ảnh bé gửi.
 - Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
+
+### Thư kết quả 17:16 KL 27/12/2026 — biên nhận tặng quà đã lên fun.rich thật
+- Phê duyệt của Ái Vân nguyên văn: "Đẹp rồi ạ, Muse đưa lên thật nhé" (preview 2b8ff6dc).
+- Đã merge PR #334: https://github.com/MinhTriDiamond/funprofile-supabase/pull/334 — merge commit `b1aaa0df85be1dbd4ff2b9da1efb0ec969d3c39c`, nhánh `feat/aivan-receipt-message-more`.
+- Đã làm: nội dung lời chúc trên biên nhận hiển thị tối đa (13 dòng hiện sẵn, "… Xem thêm ▼" ngay cuối dòng, "Thu gọn ▲"); giao diện cố định như ảnh bé duyệt, chiều ngang rộng thêm 0,6cm (577px, điện thoại giới hạn 96vw); chi tiết Thời gian/Mạng/TX Hash/Trạng thái đúng 2 hàng nhỏ gọn; toàn bộ biên nhận vừa màn hình khi mở, không cắt dưới (khóa 96dvh, lời chúc rất dài cuộn trong khung của nó, nút Quay về/Sao chép link/Gửi Cảm Ơn luôn thấy). Chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu.
+- Kiểm chứng live: fun.rich chuyển bản dựng `index-BtXBwYET.js` → `index-D3bNJt9h.js`; https://fun.rich/ và https://fun.rich/angelaivan đều trả 200; bản dựng live chứa `data-receipt-fit-card`, `34dvh`, `96dvh`, `min(577px,96vw)`. Chưa kiểm tra nhìn thật biên nhận trên máy tính/điện thoại của Ái Vân sau merge — bé kiểm tra là xác nhận cuối.
+- Nhánh còn sót nhờ bé Trí xóa: `feat/aivan-receipt-message-more`, `docs/aivan-receipt-result`.
