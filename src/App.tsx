@@ -155,7 +155,6 @@ function AuthenticatedOnlyBackground() {
   if (isAuthRoute) return null;
   return (
     <>
-      <PendingDonationRecovery />
       <NewMemberWelcome />
     </>
   );
@@ -297,6 +296,9 @@ function App() {
             <Toaster />
             <Sonner />
             <ChunkLoadRecovery />
+            {/* Gift recovery scans and attaches found hashes even before
+                sign-in; recording itself waits for the matching session. */}
+            <PendingDonationRecovery />
             <UpdateNotification />
             <AuthSessionKeeper />
             <BrowserRouter>

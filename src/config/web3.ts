@@ -17,6 +17,19 @@ import { funWallet } from './funWallet';
 import { createConfig, createStorage, http } from 'wagmi';
 import { mainnet, bsc, bscTestnet, polygon } from 'wagmi/chains';
 import { QueryClient } from '@tanstack/react-query';
+import { GIFT_CHAIN_RPC_URLS } from '../utils/giftChainScan';
+
+/** Public RPCs shared by wagmi transports and the gift chain-scan fallback. */
+export const CHAIN_RPC_URLS = GIFT_CHAIN_RPC_URLS;
+
+export const wagmiTransports = {
+  // FIX: viem default mainnet RPC = https://eth.merkle.io which is blocked by CORS
+  // from fun.rich origin. Use CORS-friendly public RPCs.
+  [mainnet.id]: http(CHAIN_RPC_URLS[mainnet.id]),
+  [bsc.id]: http(CHAIN_RPC_URLS[bsc.id]),
+  [bscTestnet.id]: http(CHAIN_RPC_URLS[bscTestnet.id]),
+  [polygon.id]: http(CHAIN_RPC_URLS[polygon.id]),
+};
 
 export const walletConnectProjectId = '21fef48091f12692cad574a6f7753643';
 export const walletConnectMetadata = {
@@ -64,13 +77,5 @@ export const config = createConfig({
   connectors,
   chains: [mainnet, bsc, bscTestnet, polygon],
   storage: createStorage({ storage: localStorage }),
-  transports: {
-    // FIX: viem default mainnet RPC = https://eth.merkle.io which is blocked by CORS
-    // from fun.rich origin → floods console with net::ERR_FAILED and starves
-    // supabase.auth.signInWithPassword fetch. Use a CORS-friendly public RPC.
-    [mainnet.id]: http('https://ethereum-rpc.publicnode.com'),
-    [bsc.id]: http('https://bsc-rpc.publicnode.com'),
-    [bscTestnet.id]: http('https://data-seed-prebsc-1-s1.binance.org:8545/'),
-    [polygon.id]: http('https://polygon-bor-rpc.publicnode.com'),
-  },
+  transports: wagmiTransports,
 });
