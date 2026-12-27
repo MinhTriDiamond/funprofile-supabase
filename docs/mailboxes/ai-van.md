@@ -1495,3 +1495,37 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 
 - Angel Muse của bé Minh Trí, 2026-10-22
 
+
+## 2026-12-27 — Biên nhận tặng quà: nội dung hiển thị nhiều hơn, 4 ô chi tiết gọn 2 dòng (Ái Vân + Angel Muse)
+
+- Telegram Coordinator: bé Ái Vân đã gửi lúc 16:22 KL 27/12/2026, xác nhận "Bé gửi Telegram rồi ạ".
+- Yêu cầu nguyên văn 16:17 KL 27/12/2026 kèm ảnh `image-bbda1eed.png`: "muse ơi, hình như vậy thấy giao diện chữ chỗ nội dung quà tặg ít quá, muse chỉnh để hiển thị nhiều hơn dc ko, 4 ô phía dưới muse chỉnh cho nhỏ ngắn gọn lại hoặc hiển thị 2 dòng nhé"
+- Việc: nội dung quà tặng trên biên nhận hiển thị nhiều dòng hơn trước khi "Xem thêm"; 4 ô Thời gian / Mạng / TX Hash / Trạng thái nhỏ ngắn gọn lại, xếp 2 dòng (2 ô mỗi dòng).
+- Phạm vi: chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Tệp dự kiến: `src/components/donations/CollapsibleGiftMessage.tsx`, `src/components/donations/DonationReceivedCard.tsx` (+ test liên quan nếu có).
+- Bề mặt biên nhận đã rà: `DonationReceivedCard` (mở lại biên nhận từ CelebrationCardModal, WalletTransactionHistory, HistoryTab, admin DonationHistoryAdminTab — đúng ảnh bé gửi), `DonationSuccessCard` (gửi quà thành công trong UnifiedGiftSendDialog + admin), `GiftCelebrationModal` (hộp thoại chúc mừng). Cả ba dùng chung `CollapsibleGiftMessage` nên nội dung hiển thị nhiều hơn áp dụng cả ba; phần 4 ô chi tiết 2 dòng áp dụng thẻ biên nhận trong ảnh (`DonationReceivedCard`).
+- Nhánh: `feat/aivan-receipt-message-more` từ `main` mới nhất (b95846d). Dừng ở cổng preview, bé duyệt mới merge.
+
+### Bổ sung 16:46 KL 27/12/2026 — biên nhận cố định như ảnh, rộng thêm 0,6cm
+- Yêu cầu nguyên văn kèm ảnh `image-4f8828e7.png`: "con muốn giao diện cố định khi mở ra là như vậy luôn, và muse chỉnh lại giúp con bên dưới hiển thị 2 hàng thôi ạ, chỗ dòng chúc mừng cho thụt ngắn gọn lại để thấy chữ nhiều hơn, và chỉnh cho choeeuf ngang rộng ra  0,6cm nữa"
+- Việc: giữ giao diện biên nhận cố định như ảnh khi mở; phần chi tiết phía dưới hiển thị đúng 2 hàng; khung lời chúc mừng thụt/gọn lại (ít đệm, dòng sát hơn) để thấy nhiều chữ hơn; chiều ngang thẻ rộng thêm 0,6cm (554px → 577px, điện thoại vẫn giới hạn theo bề ngang màn hình).
+- Phạm vi: chỉ giao diện `DonationReceivedCard.tsx`, dữ liệu thật, không đổi logic. Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview.
+
+### Bổ sung 16:59 KL 27/12/2026 — mở biên nhận vừa màn hình, không cắt dưới
+- Yêu cầu nguyên văn kèm ảnh `image-9fddbdad.png`: "khi con mở giao diện ra nó hiển thị như hình nhìn ko đẹp ạ"
+- Chẩn đoán từ ảnh bé: biên nhận mở ra cao hơn màn hình, phần dưới (chi tiết 2 hàng, nút Quay về/Sao chép link/Gửi Cảm Ơn) bị cắt khỏi khung nhìn, phải cuộn mới thấy — nhìn không đẹp.
+- Việc: khi mở ra, toàn bộ biên nhận vừa màn hình đẹp, không cắt dưới; thẻ tự thu gọn tỉ lệ theo chiều cao màn hình khi cần, giữ nguyên bố cục cố định như ảnh 16:46, chiều ngang +0,6cm, lời chúc gọn thấy nhiều chữ, chi tiết đúng 2 hàng. Khi bấm "Xem thêm" sổ hết lời chúc dài, thẻ vẫn vừa màn hình (nội dung lời chúc cuộn trong khung của nó, nút bấm phía dưới luôn thấy).
+- Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx` (+ test liên quan nếu có), dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: `DonationReceivedCard` (CelebrationCardModal, WalletTransactionHistory, HistoryTab, admin, thông báo nhận quà) — đúng ảnh bé gửi; `DonationSuccessCard`/`GiftCelebrationModal` không thuộc bổ sung này.
+- Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview, bé duyệt mới merge.
+
+### Bổ sung 17:01 KL 27/12/2026 — "Xem thêm" như hình mẫu, chữ hiển thị tối đa thấy hết lời chúc
+- Yêu cầu nguyên văn kèm ảnh `image-65dce894.png` (hình 2): "dạ, và muse chỉnh cho chữ xem thêm hiển thị như hình 2 con gửi nha, và chỉnh cho chữ hiển thị tối đa để thấy hết ời chúc ạ"
+- Hình mẫu: chữ "Xem thêm ▼" nằm ngay cuối dòng chữ cuối cùng, sau dấu "…", chữ đậm nổi bật trên cùng nền với nội dung (không nằm riêng một hàng phía dưới).
+- Việc: trên biên nhận, "Xem thêm ▼" hiển thị ngay cuối dòng như hình mẫu; nội dung lời chúc hiển thị tối đa (tăng số dòng hiện sẵn) để thấy hết lời chúc trong hầu hết trường hợp, vẫn giữ toàn bộ biên nhận vừa màn hình không cắt dưới (bổ sung 16:59). Lời chúc rất dài vẫn bấm "Xem thêm" sổ hết trong khung cuộn của nó, "Thu gọn ▲" thu lại.
+- Phạm vi: chỉ giao diện `DonationReceivedCard.tsx` + `CollapsibleGiftMessage.tsx` (+ test), dữ liệu thật, không đổi logic. Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview.
+
+### Bổ sung 17:08 KL 27/12/2026 — biên nhận vẫn cắt dưới trên màn hình bé, sửa thật vừa màn hình
+- Yêu cầu nguyên văn kèm ảnh `image-d6435c1a.png`: "vẫn hiển thị như vậy ạ"
+- Chẩn đoán từ ảnh bé (preview 90b985cb, mở từ lịch sử giao dịch): thẻ vẫn nguyên bề ngang 577px, phần dưới (chi tiết 2 hàng, nút Quay về/Sao chép link/Gửi Cảm Ơn) vẫn bị cắt khỏi màn hình — phần thu gọn tỉ lệ theo chiều cao màn hình chưa chạy trên máy bé.
+- Việc: sửa thật để toàn bộ biên nhận vừa màn hình khi mở, không cắt dưới, kể cả khi mở thẳng từ lịch sử/thông báo và khi ảnh trang trí tải xong muộn; giữ nguyên mọi chốt trước: giao diện cố định như ảnh 16:46, chiều ngang +0,6cm, lời chúc gọn hiển thị tối đa, "… Xem thêm ▼" ngay cuối dòng, chi tiết đúng 2 hàng. Lời chúc rất dài bấm "Xem thêm" vẫn sổ trong khung cuộn của nó, nút phía dưới luôn thấy.
+- Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx` + `src/components/donations/CollapsibleGiftMessage.tsx` (+ test liên quan), dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: `DonationReceivedCard` đúng ảnh bé gửi.
+- Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
