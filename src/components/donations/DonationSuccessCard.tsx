@@ -31,12 +31,16 @@ import { playCelebrationMusic } from '@/lib/celebrationSounds';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import receiptTopFullB64 from '@/assets/donations/receipt2-topfull.b64.txt?raw';
+import receiptTopFullCleanB64 from '@/assets/donations/receipt2-topfull-clean.b64.txt?raw';
 import receiptGiftB64 from '@/assets/donations/receipt2-gift.b64.txt?raw';
 import receiptLotusLeftB64 from '@/assets/donations/receipt2-lotus-left.b64.txt?raw';
 import receiptLotusRightB64 from '@/assets/donations/receipt2-lotus-right.b64.txt?raw';
 import receiptWaterB64 from '@/assets/donations/receipt2-water.b64.txt?raw';
 // New receipt design art (same as DonationReceivedCard), base64 text assets.
 const RECEIPT_TOP_FULL = `data:image/webp;base64,${receiptTopFullB64}`;
+// Same art with the baked Vietnamese banner words removed, so a translated
+// banner sits inside the ribbon itself — no overlay box (Ái Vân 27/12 21:42).
+const RECEIPT_TOP_FULL_CLEAN = `data:image/webp;base64,${receiptTopFullCleanB64}`;
 const RECEIPT_GIFT = `data:image/webp;base64,${receiptGiftB64}`;
 const RECEIPT_LOTUS_LEFT = `data:image/webp;base64,${receiptLotusLeftB64}`;
 const RECEIPT_LOTUS_RIGHT = `data:image/webp;base64,${receiptLotusRightB64}`;
@@ -202,7 +206,7 @@ export const DonationSuccessCard = ({
                 Real title + receipt code overlay the clean centre. */}
             <div className="relative">
               <img
-                src={RECEIPT_TOP_FULL}
+                src={language === 'vi' ? RECEIPT_TOP_FULL : RECEIPT_TOP_FULL_CLEAN}
                 alt={t('giftBannerTitle')}
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
                 style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
