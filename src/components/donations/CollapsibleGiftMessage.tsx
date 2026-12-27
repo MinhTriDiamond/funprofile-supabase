@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { GiftMessageContent } from './GiftMessageContent';
 
-const PREVIEW_LINES = 4;
+const PREVIEW_LINES = 8;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
 export function CollapsibleGiftMessage({ message, className = '' }: { message: string; className?: string }) {
@@ -13,7 +13,7 @@ export function CollapsibleGiftMessage({ message, className = '' }: { message: s
   const [measurement, setMeasurement] = useState<{ message: string; height: number; overflow: boolean } | null>(null);
   const expanded = expandedMessage === message;
   const measured = measurement?.message === message ? measurement : null;
-  const overflow = measured?.overflow ?? (message.length > 240 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > PREVIEW_LINES);
+  const overflow = measured?.overflow ?? (message.length > 480 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > PREVIEW_LINES);
 
   useLayoutEffect(() => {
     const content = contentRef.current?.firstElementChild as HTMLElement | null;
@@ -21,7 +21,7 @@ export function CollapsibleGiftMessage({ message, className = '' }: { message: s
     const measure = () => {
       if (!content.clientWidth || !content.scrollHeight) return;
       const lineHeight = parseFloat(getComputedStyle(content).lineHeight) || 22.75;
-      const lines = window.innerHeight < 720 ? 3 : PREVIEW_LINES;
+      const lines = window.innerHeight < 720 ? 6 : PREVIEW_LINES;
       const height = lineHeight * lines;
       const overflow = content.scrollHeight > height + 1;
       setMeasurement(previous => previous?.message === message && previous.height === height && previous.overflow === overflow
@@ -36,7 +36,7 @@ export function CollapsibleGiftMessage({ message, className = '' }: { message: s
 
   return <div className={`min-w-0 ${className}`}>
     <div id={id} ref={contentRef} data-gift-message-preview className="overflow-hidden"
-      style={expanded ? undefined : { maxHeight: measured ? `${measured.height}px` : '6.5em' }}>
+      style={expanded ? undefined : { maxHeight: measured ? `${measured.height}px` : '12.5em' }}>
       <GiftMessageContent message={message} />
     </div>
     {overflow && <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}

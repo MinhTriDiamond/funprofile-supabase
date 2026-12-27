@@ -400,51 +400,51 @@ export const DonationReceivedCard = ({
               </div>
             )}
 
-            {/* Transaction details */}
-            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-1">
-              <div className="flex justify-between items-center gap-3 py-1.5">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Calendar className="w-[18px] h-[18px] text-emerald-700" />
+            {/* Transaction details — compact, two rows of two */}
+            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-2 grid grid-cols-2 gap-x-4 gap-y-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
+                  <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   {t('timeLabel')}
-                </span>
-                <span className="text-sm font-bold text-right" style={{ color: '#064e3b' }}>
+                </div>
+                <div className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
-                </span>
+                </div>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Tag className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
+                  <Tag className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   {t('networkLabel')}
-                </span>
-                <span className="text-sm font-bold" style={{ color: '#064e3b' }}>{networkLabel}</span>
+                </div>
+                <div className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>{networkLabel}</div>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <Network className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
+                  <Network className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   TX Hash
-                </span>
+                </div>
                 <a
                   href={txUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-mono font-bold flex items-center gap-1"
+                  className="text-[13px] font-mono font-bold flex items-center gap-1 truncate"
                   style={{ color: '#047857' }}
                 >
                   {shortTxHash}
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
               </div>
-              <div className="flex justify-between items-center gap-3 py-1.5 border-t border-amber-100">
-                <span className="flex items-center gap-2 text-sm font-medium" style={{ color: '#065f46' }}>
-                  <CheckCircle2 className="w-[18px] h-[18px] text-emerald-700" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   {t('statusLabel')}
-                </span>
-                <span className={`text-sm font-bold flex items-center gap-1 ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
+                </div>
+                <div className={`text-[13px] font-bold flex items-center gap-1 truncate ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
                   {isSuccess
-                    ? <CheckCircle2 className="w-4 h-4" />
-                    : <Clock className="w-4 h-4" />}
+                    ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    : <Clock className="w-3.5 h-3.5 shrink-0" />}
                   {statusLabel}
-                </span>
+                </div>
               </div>
             </div>
 
