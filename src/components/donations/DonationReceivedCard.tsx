@@ -509,14 +509,14 @@ export const DonationReceivedCard = ({
 
             {/* Footer pill */}
             <div
-              className="mx-8 mt-2.5 shrink-0 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2 shrink-0 rounded-full px-3 py-1 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
-              <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
+              <div className="text-[13px] font-extrabold leading-tight" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-2 shrink-0 pb-3">
+            <div className="relative mt-1.5 shrink-0 pb-2">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
@@ -536,33 +536,33 @@ export const DonationReceivedCard = ({
                 className="absolute left-0 right-0 bottom-0 w-full h-[38px] object-cover pointer-events-none"
                 style={{ filter: 'saturate(1.15)' }}
               />
-              <div className="relative z-10 mx-12 space-y-2">
+              {/* One compact row: copy/thanks small at the two corners, back centred.
+                  Shorter footer leaves more height for the gift message. */}
+              <div data-receipt-bottom-row="one-row" className="relative z-10 mx-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                 <Button
-                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-10 border border-amber-300"
+                  variant="outline"
+                  className="h-8 shrink-0 gap-1 whitespace-nowrap rounded-full border border-amber-400 bg-white/95 px-2.5 text-xs font-bold text-emerald-900 hover:bg-amber-50"
+                  onClick={handleCopyLink}
+                >
+                  {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? t('copiedLinkLabel') : t('copyLinkLabel')}
+                </Button>
+                <Button
+                  className="mx-auto h-9 w-full min-w-0 max-w-[230px] gap-1.5 whitespace-nowrap rounded-full border border-amber-300 px-3 text-sm font-bold text-white"
                   style={{ background: 'linear-gradient(180deg, #0a7a4b 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
                   onClick={handleClose}
                 >
-                  <ArrowLeft className="w-5 h-5" />
+                  <ArrowLeft className="h-4 w-4 shrink-0" />
                   {t('goBackBtn')}
                 </Button>
-                <div className="flex gap-2 -mx-4">
-                  <Button
-                    variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
-                    onClick={handleCopyLink}
-                  >
-                    {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                    {copied ? t('copiedLinkLabel') : t('copyLinkLabel')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
-                    onClick={handleSendThanks}
-                  >
-                    <Heart className="w-4 h-4" />
-                    {t('sendThanksBtn')}
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  className="h-8 shrink-0 gap-1 whitespace-nowrap rounded-full border border-amber-400 bg-white/95 px-2.5 text-xs font-bold text-emerald-900 hover:bg-amber-50"
+                  onClick={handleSendThanks}
+                >
+                  <Heart className="h-3.5 w-3.5" />
+                  {t('sendThanksBtn')}
+                </Button>
               </div>
             </div>
           </div>
