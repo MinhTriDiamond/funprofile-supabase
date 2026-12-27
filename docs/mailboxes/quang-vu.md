@@ -1419,3 +1419,7 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 ### 27/12/2026 — TRƯỚC: giới hạn tốc độ API LUMO production
 - Quang Vũ đã xác nhận Telegram cho phạm vi triển khai, gồm khóa riêng và giới hạn tốc độ. Nhánh `fix/quang-vu-lumo-api-rate-limit`.
 - Sử dụng RPC giới hạn tốc độ hiện có cho Edge Function `lumo-new-members`, cập nhật hướng dẫn và kiểm thử hành vi 429/503. Không thêm migration.
+
+### 27/12/2026 — FUN Welcome: thiết kế quyền chi
+- TRƯỚC: Quang Vũ xác nhận Telegram, nhánh docs/quang-vu-fun-welcome-gift-design, rà soát đường gửi và thiết kế sandbox.
+- SAU: luồng gửi BNB/token hiện tại yêu cầu ví kết nối ký từng giao dịch. Ghi thiết kế và tiêu chí nghiệm thu tại docs/fun-welcome/uy-quyen-chi.md. Chưa thử on-chain.
