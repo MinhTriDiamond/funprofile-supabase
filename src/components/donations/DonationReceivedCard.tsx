@@ -260,7 +260,7 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[554px] sm:max-w-[554px] w-[min(554px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: '98dvh',
@@ -388,7 +388,7 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-3 mt-2 mb-3 px-4 py-2.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-relaxed text-emerald-950">
+              <div className="relative mx-2 mt-1.5 mb-2.5 px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
                 <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
                 <div
                   aria-hidden="true"
@@ -400,51 +400,43 @@ export const DonationReceivedCard = ({
               </div>
             )}
 
-            {/* Transaction details — compact, two rows of two */}
-            <div className="mx-3 mt-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-4 py-2 grid grid-cols-2 gap-x-4 gap-y-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
-                  <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  {t('timeLabel')}
-                </div>
-                <div className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>
+            {/* Transaction details — exactly two rows, label and value on one line */}
+            <div className="mx-2 mt-1.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-3 py-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('timeLabel')}</span>
+                <span className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>
                   {format(new Date(data.createdAt), 'HH:mm dd/MM/yyyy', { locale: dateLocale })}
-                </div>
+                </span>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
-                  <Tag className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  {t('networkLabel')}
-                </div>
-                <div className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>{networkLabel}</div>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('networkLabel')}</span>
+                <span className="text-[13px] font-bold truncate" style={{ color: '#064e3b' }}>{networkLabel}</span>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
-                  <Network className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  TX Hash
-                </div>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <Network className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>TX Hash</span>
                 <a
                   href={txUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[13px] font-mono font-bold flex items-center gap-1 truncate"
+                  className="text-[13px] font-mono font-bold flex items-center gap-1 truncate min-w-0"
                   style={{ color: '#047857' }}
                 >
-                  {shortTxHash}
+                  <span className="truncate">{shortTxHash}</span>
                   <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#065f46' }}>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  {t('statusLabel')}
-                </div>
-                <div className={`text-[13px] font-bold flex items-center gap-1 truncate ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
+              <div className="min-w-0 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('statusLabel')}</span>
+                <span className={`text-[13px] font-bold flex items-center gap-1 truncate ${isSuccess ? 'text-emerald-700' : 'text-orange-600'}`}>
                   {isSuccess
                     ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     : <Clock className="w-3.5 h-3.5 shrink-0" />}
-                  {statusLabel}
-                </div>
+                  <span className="truncate">{statusLabel}</span>
+                </span>
               </div>
             </div>
 
