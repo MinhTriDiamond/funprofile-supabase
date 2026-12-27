@@ -21,6 +21,7 @@ import {
   rememberPendingDonation, rememberGiftRecordIntent, attachGiftRecordIntentHash,
   clearGiftRecordIntent, readGiftRecordIntent, updateGiftRecordIntent,
   claimGiftRecordIntentHash, findUnresolvedGiftRecordIntent, claimedGiftTxHashes,
+  shouldAutoExpireUnresolvedIntent,
   type GiftRecordIntent,
 } from '@/utils/pendingDonation';
 import { scanGiftTransferOnce, type GiftScanDescriptor } from '@/utils/giftChainScan';
@@ -139,7 +140,7 @@ export const UnifiedGiftSendDialog = ({
   const { openConnectModal } = useConnectModal();
   const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
-  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp, awaitingWalletOpen } = useSendToken();
+  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp, reconnectWalletSession, openInMetaMaskBrowser, sendStage, walletSessionIssue, awaitingWalletOpen } = useSendToken();
   const { disperseSend } = useDisperseSend();
   const publicClient = usePublicClient();
   const { userId: currentUserId } = useCurrentUser();
@@ -391,7 +392,21 @@ export const UnifiedGiftSendDialog = ({
   const effectiveTxStep = isBtcNetwork ? btcTxStep : txStep;
   const isInProgress = ['preparing', 'signing', 'broadcasted', 'confirming', 'finalizing'].includes(effectiveTxStep) || isPreparingSend;
   const STEP_CONFIG = useMemo(() => getStepConfig(t), [t]);
-  const stepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
+  const baseStepInfo = STEP_CONFIG[effectiveTxStep] || STEP_CONFIG.idle;
+  const stageLabel = sendStage === 'checking_duplicate'
+    ? 'Đang kiểm tra món quà, giữ màn hình này · Checking your gift, stay on this screen'
+    : sendStage === 'preparing_tx'
+      ? 'Đang chuẩn bị giao dịch, giữ màn hình này · Preparing your transaction, stay on this screen'
+      : sendStage === 'checking_wallet_session'
+        ? 'Đang kiểm tra kết nối ví, giữ màn hình này · Checking the wallet connection, stay on this screen'
+        : sendStage === 'publishing_request'
+          ? 'Đang gửi yêu cầu tới ví, giữ màn hình này · Sending the request to your wallet, stay on this screen'
+          : sendStage === 'awaiting_wallet_open'
+            ? 'Yêu cầu đã sẵn sàng, bấm nút mở ví bên dưới · Request ready, tap the open-wallet button below'
+            : null;
+  const stepInfo = stageLabel && isInProgress
+    ? { label: stageLabel, progress: Math.max(baseStepInfo.progress, 12) }
+    : baseStepInfo;
   const recipientsExceedLimit = recipientsWithWallet.length > MAX_RECIPIENTS_TOTAL;
   const canProceedToConfirm = (isBtcNetwork || isConnected) && recipientsWithWallet.length > 0 && isValidAmount && (isBtcNetwork || hasEnoughBalance) && !isWrongNetwork && !recipientsExceedLimit;
   const scanUrl = txHash ? getBscScanTxUrlByChain(txHash, selectedChainId) : null;
@@ -1221,14 +1236,18 @@ export const UnifiedGiftSendDialog = ({
         { maxBlocks: 20_000 },
       );
       if (!hit) {
-        // Complete scan, nothing on-chain, and the attempt is no longer
-        // recent: expire the lock instead of restoring it forever.
-        if (Date.now() - (intent.timestamp || 0) > 24 * 60 * 60 * 1000) {
+        // Complete scan, nothing on-chain, past the bounded window:
+        // auto-expire the lock and start fresh instead of restoring it.
+        if (shouldAutoExpireUnresolvedIntent(intent, { scanComplete: true, scanFoundTx: false })) {
           clearGiftRecordIntent(intent.intentId);
           setRecoveryIntent(null);
           setRecoveryRecipient(null);
           setRecoveryStatus('idle');
+          clearPendingGiftIntent();
+          setAmount('');
+          setCustomMessage('');
           setFlowStep('form');
+          toast.success('Yêu cầu cũ đã hết hạn và được xoá. Bạn có thể gửi món quà mới. / The old request expired and was cleared. You can send a new gift.');
           return 'not_found';
         }
         setRecoveryStatus('not_found');
@@ -1256,11 +1275,9 @@ export const UnifiedGiftSendDialog = ({
       toast.error('Chưa kiểm tra được mạng nên chưa xoá yêu cầu này. Hệ thống sẽ kiểm tra lại. / Could not check the network, so this request stays. We will check again.');
       return;
     }
-    const confirmed = window.confirm(
-      'Không thấy giao dịch trên mạng. Bạn xác nhận đã huỷ trong ví và muốn xoá yêu cầu này để gửi món quà mới?\n'
-      + 'No transaction was found on-chain. Confirm you cancelled in your wallet and want to clear this request to send a new gift?',
-    );
-    if (!confirmed) return;
+    // One tap total: the button label itself is the user confirmation
+    // (no prompt seen / cancelled in wallet), and the complete scan
+    // above proved no transaction. No second confirm dialog.
     clearGiftRecordIntent(recoveryIntent.intentId);
     setRecoveryIntent(null);
     setRecoveryRecipient(null);
@@ -1375,7 +1392,7 @@ export const UnifiedGiftSendDialog = ({
           await finalizeGiftHash(hash, frozenRecipient, intentId);
         } else if (intentId) {
           const intent = readGiftRecordIntent(intentId);
-          if (intent && (intent.state === 'failed' || intent.state === 'rejected')) {
+          if (intent && (intent.state === 'failed' || intent.state === 'rejected' || intent.state === 'prepared')) {
             // Provably undelivered (session unhealthy before invoking, or
             // user rejected in-wallet): no transaction exists, clear the
             // intent and let the user tap Send again safely.
@@ -1393,7 +1410,7 @@ export const UnifiedGiftSendDialog = ({
       } catch (err) {
         logger.error('[GIFT] Single send error:', (err as Error)?.message);
         const intent = intentId ? readGiftRecordIntent(intentId) : null;
-        if (intent && (intent.state === 'failed' || intent.state === 'rejected')) {
+        if (intent && (intent.state === 'failed' || intent.state === 'rejected' || intent.state === 'prepared')) {
           clearGiftRecordIntent(intent.intentId);
           setFlowStep('confirm');
         } else if (intent) {
@@ -1867,6 +1884,9 @@ export const UnifiedGiftSendDialog = ({
                 }}
                 onReopenWallet={reopenWalletApp}
                 awaitingWalletOpen={awaitingWalletOpen}
+                walletSessionIssue={walletSessionIssue}
+                onReconnectWallet={() => void reconnectWalletSession()}
+                onOpenInMetaMaskBrowser={openInMetaMaskBrowser}
                 isBtcSigning={isBtcSigning}
                 btcBip21Url={btcBip21Url}
                 btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}

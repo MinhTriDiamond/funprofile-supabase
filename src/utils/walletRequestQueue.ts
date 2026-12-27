@@ -52,6 +52,31 @@ interface TrackedRequest {
   settledPromise: Promise<void>;
 }
 
+/**
+ * Send-in-flight guard. Regression 2026-12-27: the hook set a boolean true
+ * at confirm tap, then later re-checked that same boolean after the
+ * duplicate query and bailed out of its OWN send before any attempt,
+ * provider request or two-tap button existed. A guard must distinguish
+ * "another send is running" from "this send holds the guard".
+ */
+export interface SendGuard {
+  tryAcquire: () => boolean;
+  release: () => void;
+  readonly active: boolean;
+}
+export function createSendGuard(): SendGuard {
+  let held = false;
+  return {
+    tryAcquire: () => {
+      if (held) return false;
+      held = true;
+      return true;
+    },
+    release: () => { held = false; },
+    get active() { return held; },
+  };
+}
+
 let nextId = 1;
 let current: TrackedRequest | null = null;
 
@@ -145,6 +170,52 @@ export function extractSessionTopic(provider: unknown): string | null {
   if (!p) return null;
   const topic = p.session?.topic ?? p.signer?.session?.topic ?? p.signer?.client?.session?.topic;
   return typeof topic === 'string' && topic.length > 0 ? topic : null;
+}
+
+export function extractWalletSession(provider: unknown): AnyRecord | null {
+  const p = provider as AnyRecord | null;
+  if (!p) return null;
+  const session = p.session ?? p.signer?.session ?? p.signer?.client?.session;
+  return session && typeof session === 'object' ? session : null;
+}
+
+export interface WalletSessionAssessment {
+  status: 'ok' | 'stale' | 'missing_topic' | 'unavailable';
+  /** Seconds until session expiry, when exposed. Never logged with topic. */
+  expiresInSec?: number;
+  peerName?: string;
+}
+
+/**
+ * Detect a dead WalletConnect session BEFORE invoking a signing request:
+ * expired/near-expiry session or a session object without a topic means
+ * the request would publish into a queue MetaMask will never present.
+ * Across preview origins each origin owns separate WC storage, so a
+ * session paired on an old preview/fun.rich is invisible here and the
+ * connector can report connected while its session is stale. Failing
+ * here is provably undelivered: guided reconnect, then user taps again.
+ */
+export function assessWalletSession(
+  provider: unknown,
+  opts?: { nowSec?: number; minTtlSec?: number },
+): WalletSessionAssessment {
+  const session = extractWalletSession(provider);
+  if (!session) return { status: 'unavailable' };
+  const peerName = typeof session.peer?.metadata?.name === 'string'
+    ? session.peer.metadata.name : undefined;
+  if (!session.topic || typeof session.topic !== 'string') {
+    return { status: 'missing_topic', peerName };
+  }
+  const expiry = typeof session.expiry === 'number' ? session.expiry : null;
+  if (expiry !== null) {
+    const nowSec = opts?.nowSec ?? Math.floor(Date.now() / 1000);
+    const expiresInSec = expiry - nowSec;
+    if (expiresInSec <= (opts?.minTtlSec ?? 60)) {
+      return { status: 'stale', expiresInSec, peerName };
+    }
+    return { status: 'ok', expiresInSec, peerName };
+  }
+  return { status: 'ok', peerName };
 }
 
 export function extractRelayer(provider: unknown): AnyRecord | null {
@@ -312,6 +383,8 @@ export function isProvablyUndeliveredError(error: unknown): boolean {
   const msg = String((error as { message?: string })?.message ?? error ?? '').toLowerCase();
   return (
     msg.includes('wallet_session_unhealthy_before_request') ||
+    msg.includes('wallet_session_stale_before_request') ||
+    msg.includes('wallet_prepare_timeout_before_request') ||
     msg.includes('failed to publish') ||
     msg.includes('publish failed') ||
     msg.includes('no matching key') ||

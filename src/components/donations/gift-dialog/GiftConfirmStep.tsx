@@ -61,6 +61,10 @@ export interface GiftConfirmStepProps {
   onReopenWallet?: () => void;
   /** Two-tap mobile: request published, waiting for user tap to open wallet. */
   awaitingWalletOpen?: boolean;
+  /** Stale/dead wallet session guidance with guided recovery actions. */
+  walletSessionIssue?: { kind: string; message: string } | null;
+  onReconnectWallet?: () => void;
+  onOpenInMetaMaskBrowser?: () => void;
   // BTC panel props
   isBtcSigning?: boolean;
   btcBip21Url?: string;
@@ -305,6 +309,24 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
         </Button>
       )}
 
+      {props.walletSessionIssue && !props.isRecoveryUnresolved && (
+        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <p className="text-sm font-medium break-words">{props.walletSessionIssue.message}</p>
+          <div className="flex flex-col gap-2">
+            {props.onReconnectWallet && (
+              <Button type="button" className="w-full min-h-[48px] whitespace-normal" onClick={props.onReconnectWallet}>
+                Kết nối lại ví tại trang này · Reconnect wallet on this page
+              </Button>
+            )}
+            {props.onOpenInMetaMaskBrowser && (
+              <Button type="button" variant="outline" className="w-full min-h-[48px] whitespace-normal" onClick={props.onOpenInMetaMaskBrowser}>
+                Mở trong trình duyệt MetaMask · Open in MetaMask browser
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       {props.isRecoveryUnresolved && (
         <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
           <p className="text-sm font-medium">
@@ -351,8 +373,8 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
               disabled={props.recoveryStatus === 'checking'}
             >
               <span className="block w-full break-words">
-                Tôi đã huỷ trong ví - kiểm tra rồi xoá yêu cầu này
-                <span className="block">I cancelled in my wallet - check, then clear this request</span>
+                Tôi không thấy hộp xác nhận trong ví - kiểm tra và xoá yêu cầu cũ
+                <span className="block">No confirmation prompt in my wallet - check and clear this old request</span>
               </span>
             </Button>
           </div>

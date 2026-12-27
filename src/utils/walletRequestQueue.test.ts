@@ -226,3 +226,40 @@ describe('prepared transaction cache (slow preparation)', () => {
     expect(recovered.gas).toBe(3n);
   });
 });
+
+import { assessWalletSession, createSendGuard } from './walletRequestQueue';
+
+describe('send guard regression 2026-12-27 (confirm tap bailed itself)', () => {
+  test('holder proceeds; second tap blocked; release allows next send', () => {
+    const guard = createSendGuard();
+    expect(guard.tryAcquire()).toBe(true);
+    // The holder itself must never be treated as a competing send.
+    expect(guard.active).toBe(true);
+    expect(guard.tryAcquire()).toBe(false);
+    guard.release();
+    expect(guard.tryAcquire()).toBe(true);
+    guard.release();
+  });
+});
+
+describe('wallet session assessment across preview origins', () => {
+  const nowSec = 1_800_000_000;
+  test('healthy session with ttl ok', () => {
+    const r = assessWalletSession(
+      { session: { topic: 't', expiry: nowSec + 3600, peer: { metadata: { name: 'MetaMask' } } } },
+      { nowSec },
+    );
+    expect(r.status).toBe('ok');
+    expect(r.peerName).toBe('MetaMask');
+  });
+  test('expired or near-expiry session stale before request', () => {
+    expect(assessWalletSession({ session: { topic: 't', expiry: nowSec - 5 } }, { nowSec }).status).toBe('stale');
+    expect(assessWalletSession({ session: { topic: 't', expiry: nowSec + 30 } }, { nowSec }).status).toBe('stale');
+    expect(isProvablyUndeliveredError(new Error('WALLET_SESSION_STALE_BEFORE_REQUEST'))).toBe(true);
+    expect(isProvablyUndeliveredError(new Error('WALLET_PREPARE_TIMEOUT_BEFORE_REQUEST'))).toBe(true);
+  });
+  test('session without topic missing; no session unavailable', () => {
+    expect(assessWalletSession({ session: { expiry: nowSec + 3600 } }, { nowSec }).status).toBe('missing_topic');
+    expect(assessWalletSession({ request: async () => null }, { nowSec }).status).toBe('unavailable');
+  });
+});

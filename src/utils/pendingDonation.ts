@@ -73,7 +73,9 @@ export const GIFT_INTENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const GIFT_INTENT_PREPARED_MAX_AGE_MS = 15 * 60 * 1000;
 /** No-hash unresolved intents only restore while genuinely recent. After
  * this, a complete chain scan that finds nothing expires the lock. */
-export const GIFT_INTENT_RESTORE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const GIFT_INTENT_RESTORE_MAX_AGE_MS = 60 * 60 * 1000;
+/** Past this age, a complete chain scan finding no tx auto-expires the lock. */
+export const GIFT_INTENT_UNRESOLVED_NO_TX_MS = 15 * 60 * 1000;
 
 export function rememberGiftRecordIntent(
   payload: Omit<GiftRecordIntent, 'intentId' | 'timestamp' | 'updatedAt'>,
@@ -192,13 +194,27 @@ export function removeGiftRecordIntentById(intentId: string) {
  */
 export function isUnresolvedGiftIntent(intent: GiftRecordIntent, now = Date.now()): boolean {
   if (!intent?.intentId) return false;
+  // 'prepared' is persisted before any provider request exists and
+  // signing_pending before invocation, so prepared proves nothing was
+  // sent and must never lock a new gift (2026-12-27 self-blocking guard).
   if (intent.state === 'recorded' || intent.state === 'cancelled'
-    || intent.state === 'rejected' || intent.state === 'failed') return false;
+    || intent.state === 'rejected' || intent.state === 'failed'
+    || intent.state === 'prepared') return false;
   const age = now - (intent.timestamp || 0);
   if (age > GIFT_INTENT_MAX_AGE_MS) return false;
   if (intent.state === 'prepared' && !intent.txHash && age > GIFT_INTENT_PREPARED_MAX_AGE_MS) return false;
   if (!intent.txHash && age > GIFT_INTENT_RESTORE_MAX_AGE_MS) return false;
   return true;
+}
+
+/** Auto-expire only on evidence: complete scan, no tx, past the window. */
+export function shouldAutoExpireUnresolvedIntent(
+  intent: GiftRecordIntent,
+  opts: { now?: number; scanComplete: boolean; scanFoundTx: boolean },
+): boolean {
+  if (!opts.scanComplete || opts.scanFoundTx || intent.txHash) return false;
+  const now = opts.now ?? Date.now();
+  return now - (intent.timestamp || 0) > GIFT_INTENT_UNRESOLVED_NO_TX_MS;
 }
 
 /** True when an intent can be deleted outright: terminal or expired. */

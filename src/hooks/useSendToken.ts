@@ -18,9 +18,12 @@ import {
   type SigningEvent,
   type SigningState,
 } from '@/utils/walletSigningAttempt';
-import { isMobileDevice, isInjectedMobileBrowser } from '@/utils/mobileWalletConnect';
+import { getMetaMaskDeepLink, isMobileDevice, isInjectedMobileBrowser } from '@/utils/mobileWalletConnect';
+import { clearWalletLocalStorage } from '@/utils/walletSessionReset';
 import {
+  assessWalletSession,
   createRequestSentWaiter,
+  createSendGuard,
   ensureWalletSessionHealthy,
   getOrPrepareSend,
   isProvablyUndeliveredError,
@@ -53,6 +56,15 @@ export interface GiftScanRequest extends GiftScanDescriptor {
 }
 
 export type TxStep = 'idle' | 'preparing' | 'signing' | 'broadcasted' | 'confirming' | 'finalizing' | 'success' | 'timeout';
+/** Visible confirm-tap stage: the user always sees where the flow is. */
+export type SendStage =
+  | 'idle' | 'checking_duplicate' | 'preparing_tx' | 'checking_wallet_session'
+  | 'publishing_request' | 'awaiting_wallet_open' | 'signing_in_wallet'
+  | 'broadcasted' | 'error';
+export interface WalletSessionIssue {
+  kind: 'stale_session' | 'unhealthy_session' | 'prepare_timeout' | 'previous_unresolved';
+  message: string;
+}
 
 interface SendTokenParams {
   token: WalletToken;
@@ -107,7 +119,7 @@ export function useSendToken() {
 
   // ── Cancellation flag for background tasks ──
   const bgCancelRef = useRef(0);
-  const sendInFlightRef = useRef(false);
+  const sendGuardRef = useRef(createSendGuard());
   const signingRequestRef = useRef(false);
   // V1.1: one gift intent - one active signing request, with telemetry.
   const attemptRef = useRef<SigningAttempt | null>(null);
@@ -115,6 +127,8 @@ export function useSendToken() {
   const [signingState, setSigningState] = useState<SigningState | null>(null);
   // Two-tap mobile flow: request published foreground, user tap opens wallet.
   const [awaitingWalletOpen, setAwaitingWalletOpen] = useState(false);
+  const [sendStage, setSendStage] = useState<SendStage>('idle');
+  const [walletSessionIssue, setWalletSessionIssue] = useState<WalletSessionIssue | null>(null);
   const recordEvent = useCallback((event: SigningEvent, chainIdForEvent?: number) => {
     const attempt = attemptRef.current;
     if (!attempt) return;
@@ -226,6 +240,35 @@ export function useSendToken() {
     }
   }, [recordEvent, connector?.id, connector?.name, awaitingWalletOpen]);
 
+  /** Guided fresh pairing on THIS origin when the WC session is stale.
+   * Each preview origin owns separate WalletConnect storage, so a session
+   * paired on fun.rich or an older preview cannot present prompts here. */
+  const reconnectWalletSession = useCallback(async (): Promise<boolean> => {
+    if (!connector) return false;
+    setSendStage('checking_wallet_session');
+    try {
+      await disconnectAsync().catch(() => {});
+      clearWalletLocalStorage();
+      const fresh = connectors.find((c) => c.id === connector.id) || connector;
+      await connectAsync({ connector: fresh });
+      setWalletSessionIssue(null);
+      setSendStage('idle');
+      toast.success('Đã kết nối lại ví. Bấm Xác nhận và Tặng lại nhé. / Wallet reconnected. Tap Confirm and Gift again.');
+      return true;
+    } catch {
+      setSendStage('error');
+      toast.error('Chưa kết nối lại được ví. Hãy mở trong trình duyệt MetaMask hoặc kết nối ví thủ công. / Could not reconnect the wallet. Open in the MetaMask browser or reconnect manually.', { duration: 10000 });
+      return false;
+    }
+  }, [connector, connectors, disconnectAsync, connectAsync]);
+
+  /** Primary reliable mobile path when WalletConnect keeps failing:
+   * open this exact page inside MetaMask dApp browser (injected provider,
+   * no relay queue). Synchronous inside the tap gesture. */
+  const openInMetaMaskBrowser = useCallback(() => {
+    try { window.location.href = getMetaMaskDeepLink(); } catch {}
+  }, []);
+
   /**
    * Prepare gas/fees at the review step so the confirm tap does not wait on
    * RPC. Cached by exact gift identity (60s, coalesced); sendToken reuses
@@ -264,7 +307,7 @@ export function useSendToken() {
   const sendToken = async (params: SendTokenParams): Promise<string | null> => {
     const { token, recipient, amount, skipBackground = false, targetChainId, giftScan } = params;
     const senderAddress = activeAddress || providerAddress;
-    if (sendInFlightRef.current) {
+    if (!sendGuardRef.current.tryAcquire()) {
       toast.info('Yêu cầu trước vẫn đang chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví.');
       return null;
     }
@@ -273,12 +316,15 @@ export function useSendToken() {
     // with a dead-looking button for up to ~11s on iOS (Tri video
     // 2026-12-26), inviting repeat taps. The guard is released on every
     // early exit below via bail(); the main flow releases it in finally.
-    sendInFlightRef.current = true;
+    const sendStartedAt = Date.now();
+    setWalletSessionIssue(null);
+    setSendStage('checking_duplicate');
     setIsProcessing(true);
     setTxStep('preparing');
     setTxHash(null);
     const bail = (): null => {
-      sendInFlightRef.current = false;
+      sendGuardRef.current.release();
+      setSendStage('idle');
       setIsProcessing(false);
       setTxStep('idle');
       return null;
@@ -357,7 +403,9 @@ export function useSendToken() {
       toast.error('Giao dịch này vừa được gửi. Vui lòng đợi 30 giây để tránh chuyển trùng.');
       return bail();
     }
-    if (sendInFlightRef.current) return bail();
+    // Never re-check our own guard here: this send holds it. The old
+    // re-check bailed every confirm tap before attempt/provider/publish,
+    // so no request and no two-tap button ever existed (2026-12-27).
     const attempt = acquireSigningAttempt(dKey);
     if (!attempt) {
       toast.info('Yêu cầu trước vẫn đang chờ ví phản hồi. Vui lòng xác nhận hoặc huỷ ngay trong ví, không gửi thêm. / The previous request is still waiting for your wallet. Please confirm or cancel in the wallet, do not send again.');
@@ -369,6 +417,7 @@ export function useSendToken() {
     persistIntentState('prepared');
     setSigningState(attempt.state);
     recordEvent('SEND_CLICKED', targetChainId ?? currentChainId ?? undefined);
+    setSendStage('preparing_tx');
 
     // --- Begin send flow ---
     let hash: string | null = null;
@@ -514,8 +563,15 @@ export function useSendToken() {
         // Failing here is provably undelivered, so a user-tapped retry is
         // safe and cannot duplicate a transfer.
         if (isMobileWC && provider && typeof (provider as any).request === 'function') {
+          setSendStage('checking_wallet_session');
+          const assessment = assessWalletSession(provider);
+          if (assessment.status === 'stale' || assessment.status === 'missing_topic') {
+            recordEvent('SESSION_UNHEALTHY_BEFORE_REQUEST', desiredChain);
+            recordEvent('SAFE_RETRY_AVAILABLE', desiredChain);
+            throw new Error('WALLET_SESSION_STALE_BEFORE_REQUEST');
+          }
           recordEvent('PREVIOUS_REQUEST_WAIT', desiredChain);
-          const previous = await waitForPreviousWalletRequest();
+          const previous = await waitForPreviousWalletRequest({ unresolvedWaitMs: 5_000 });
           if (previous === 'settled' || previous === 'none') {
             recordEvent('PREVIOUS_REQUEST_SETTLED', desiredChain);
           } else if (previous === 'proven_broadcast_timeout') {
@@ -525,6 +581,8 @@ export function useSendToken() {
             throw new Error('PREVIOUS_WALLET_REQUEST_UNRESOLVED');
           }
           const health = await ensureWalletSessionHealthy(provider, {
+            pingTimeoutMs: 3_500,
+            restartTimeoutMs: 3_000,
             onEvent: (e) => recordEvent(
               e === 'ping_started' ? 'SESSION_PING_STARTED'
               : e === 'ping_ok' ? 'SESSION_PING_OK'
@@ -540,6 +598,14 @@ export function useSendToken() {
           }
         }
 
+        // Bounded pre-publish window: preparation/ping/queue must never
+        // sit silent. Past the deadline nothing has been invoked yet, so
+        // aborting is provably undelivered and a guided retry is safe.
+        if (Date.now() - sendStartedAt > 25_000) {
+          recordEvent('SAFE_RETRY_AVAILABLE', desiredChain);
+          throw new Error('WALLET_PREPARE_TIMEOUT_BEFORE_REQUEST');
+        }
+        setSendStage('publishing_request');
         // Register the publish-settle waiter BEFORE invoking so the
         // session_request_sent event cannot be missed.
         const sentWaiter = isMobileWC && provider
@@ -576,6 +642,7 @@ export function useSendToken() {
         }
         recordEvent('PROVIDER_REQUEST_INVOKED', desiredChain);
         setTxStep('signing');
+        if (!isMobileWC) setSendStage('signing_in_wallet');
         // Track real settlement: if the chain scan wins or the response is
         // missed in background, the next send still sees this request.
         const trackedRequest = trackWalletRequest(signPromise);
@@ -613,7 +680,10 @@ export function useSendToken() {
           // single signing request.
           if (!document.hidden) {
             recordEvent('REQUEST_PUBLISHED_AWAITING_USER_OPEN', desiredChain);
+            setSendStage('awaiting_wallet_open');
             setAwaitingWalletOpen(true);
+          } else {
+            setSendStage('signing_in_wallet');
           }
         }
 
@@ -853,7 +923,16 @@ export function useSendToken() {
     } catch (error: any) {
       logger.debug('[SEND] ERROR:', error?.message);
       const msg: string = error?.message || '';
-      if (msg.includes('WALLET_SESSION_UNHEALTHY_BEFORE_REQUEST') || msg.includes('PREVIOUS_WALLET_REQUEST_UNRESOLVED')) {
+      if (msg.includes('WALLET_SESSION_UNHEALTHY_BEFORE_REQUEST') || msg.includes('WALLET_SESSION_STALE_BEFORE_REQUEST') || msg.includes('WALLET_PREPARE_TIMEOUT_BEFORE_REQUEST') || msg.includes('PREVIOUS_WALLET_REQUEST_UNRESOLVED')) {
+        setSendStage('error');
+        setWalletSessionIssue({
+          kind: msg.includes('PREVIOUS') ? 'previous_unresolved'
+            : msg.includes('PREPARE_TIMEOUT') ? 'prepare_timeout'
+            : msg.includes('STALE') ? 'stale_session' : 'unhealthy_session',
+          message: msg.includes('PREVIOUS')
+            ? 'Yêu cầu trước vẫn đang chờ trong ví. Mở ví xác nhận hoặc huỷ yêu cầu đó trước. / The previous request is still waiting in your wallet. Confirm or cancel it there first.'
+            : 'Phiên kết nối ví trên trang này đã cũ nên chưa gửi yêu cầu nào, không mất tiền. Kết nối lại ví ngay tại trang này, hoặc mở trong trình duyệt MetaMask, rồi bấm Xác nhận lại. / The wallet session on this page is stale, so no request was sent and no money moved. Reconnect the wallet on this page, or open in the MetaMask browser, then confirm again.',
+        });
         // Provably undelivered / never invoked: this attempt failed before
         // any signing request existed, so the user may safely tap again
         // after reconnecting or resolving the previous request in-wallet.
@@ -928,7 +1007,7 @@ export function useSendToken() {
         attemptRef.current = null;
         attemptIntentKeyRef.current = null;
       }
-      sendInFlightRef.current = false;
+      sendGuardRef.current.release();
       logger.debug('[SEND] FLOW_FINALLY');
       (window as any).__TX_IN_PROGRESS__ = false;
       setIsProcessing(false);
@@ -947,6 +1026,10 @@ export function useSendToken() {
     recheckReceipt,
     resetState,
     reopenWalletApp,
+    reconnectWalletSession,
+    openInMetaMaskBrowser,
+    sendStage,
+    walletSessionIssue,
     awaitingWalletOpen,
     signingState,
   };
