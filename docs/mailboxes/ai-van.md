@@ -1509,3 +1509,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Yêu cầu nguyên văn kèm ảnh `image-4f8828e7.png`: "con muốn giao diện cố định khi mở ra là như vậy luôn, và muse chỉnh lại giúp con bên dưới hiển thị 2 hàng thôi ạ, chỗ dòng chúc mừng cho thụt ngắn gọn lại để thấy chữ nhiều hơn, và chỉnh cho choeeuf ngang rộng ra  0,6cm nữa"
 - Việc: giữ giao diện biên nhận cố định như ảnh khi mở; phần chi tiết phía dưới hiển thị đúng 2 hàng; khung lời chúc mừng thụt/gọn lại (ít đệm, dòng sát hơn) để thấy nhiều chữ hơn; chiều ngang thẻ rộng thêm 0,6cm (554px → 577px, điện thoại vẫn giới hạn theo bề ngang màn hình).
 - Phạm vi: chỉ giao diện `DonationReceivedCard.tsx`, dữ liệu thật, không đổi logic. Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview.
+
+### Bổ sung 16:59 KL 27/12/2026 — mở biên nhận vừa màn hình, không cắt dưới
+- Yêu cầu nguyên văn kèm ảnh `image-9fddbdad.png`: "khi con mở giao diện ra nó hiển thị như hình nhìn ko đẹp ạ"
+- Chẩn đoán từ ảnh bé: biên nhận mở ra cao hơn màn hình, phần dưới (chi tiết 2 hàng, nút Quay về/Sao chép link/Gửi Cảm Ơn) bị cắt khỏi khung nhìn, phải cuộn mới thấy — nhìn không đẹp.
+- Việc: khi mở ra, toàn bộ biên nhận vừa màn hình đẹp, không cắt dưới; thẻ tự thu gọn tỉ lệ theo chiều cao màn hình khi cần, giữ nguyên bố cục cố định như ảnh 16:46, chiều ngang +0,6cm, lời chúc gọn thấy nhiều chữ, chi tiết đúng 2 hàng. Khi bấm "Xem thêm" sổ hết lời chúc dài, thẻ vẫn vừa màn hình (nội dung lời chúc cuộn trong khung của nó, nút bấm phía dưới luôn thấy).
+- Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx` (+ test liên quan nếu có), dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: `DonationReceivedCard` (CelebrationCardModal, WalletTransactionHistory, HistoryTab, admin, thông báo nhận quà) — đúng ảnh bé gửi; `DonationSuccessCard`/`GiftCelebrationModal` không thuộc bổ sung này.
+- Cùng nhánh `feat/aivan-receipt-message-more`, PR #334, dừng cổng preview, bé duyệt mới merge.
