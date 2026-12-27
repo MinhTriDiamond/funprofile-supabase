@@ -1390,6 +1390,32 @@ SQL: `docs/superpowers/plans/2026-10-15-livestream-orphan-dry-run.sql`. Candidat
 - Giao diện gửi quà hiện có gọi `useSendToken`. Bản đầu của LUMO tạo đề xuất chờ người phụ trách duyệt và gửi.
 - Không tạo được nhánh do môi trường chỉ cấp quyền đọc thư mục `.git`. Chưa có PR, Preview, triển khai API hoặc thay đổi production.
 
-### 27/12/2026 — Kết quả triển khai nhánh LUMO
-- Tạo được nhánh riêng từ bản sao repo vì thư mục Git của workspace chỉ đọc. Thêm Edge Function `lumo-new-members` và tài liệu hợp đồng API. Deno typecheck và kiểm thử PostgREST giả lập đạt.
-- Chưa push, chưa có PR/Preview. Môi trường không phân giải được GitHub và phiên GitHub CLI báo token không còn hợp lệ. Chưa cấu hình secret hoặc triển khai Supabase.
+### 27/12/2026 — LUMO: PR và Preview
+- PR #331: https://github.com/MinhTriDiamond/funprofile-supabase/pull/331 · commit `87d7809` · chưa merge.
+- Cloudflare Pages build đạt. Preview https://50bbfa31.funprofile-supabase.pages.dev trả HTTP 200.
+- Preview xác nhận bản dựng web. Chưa có dự án Supabase thử nghiệm FUN Profile đã xác nhận để kiểm tra Edge Function và khóa riêng. Chưa triển khai production.
+
+### 27/12/2026 — LUMO: triển khai API thử với dữ liệu giả
+- Cha đồng ý thử trên Supabase LUMO `nymumsyvyaktqtzfjzkv`. Tạo bảng `public.lumo_welcome_smoke_profiles` riêng, bật RLS và xác minh có 3 hồ sơ giả, gồm một hồ sơ bị cấm. Tên Edge Function thử được kiểm tra chưa tồn tại trước khi triển khai.
+- Đã triển khai `lumo-new-members-smoke`. HTTP 503 xác nhận hàm đang chờ cấu hình `LUMO_NEW_MEMBERS_SMOKE_KEY`. Chưa chạy bài thử có khóa hoặc chuyển quà. PR #331 vẫn chờ kiểm chứng.
+- Khôi phục sau kiểm thử bằng cách gỡ Edge Function thử, xóa secret thử và xóa riêng bảng dữ liệu giả sau khi xác nhận dọn. SQL tạo bảng và mã hàm thử lưu trong `/private/tmp/lumo-api-smoke`.
+
+### 27/12/2026 — LUMO: kiểm thử Supabase đạt
+- Cha chạy bài thử trên Supabase LUMO: thiếu khóa và khóa sai trả 401; khóa đúng trả 200 ở cả hai trang. Đúng bốn trường, phân trang đúng với hai hồ sơ trùng thời điểm và loại hồ sơ bị cấm.
+- Đã cập nhật kết quả vào PR #331 ở commit tài liệu `ba57ab2`. API thành viên thật và tạo đề xuất bên LUMO chưa triển khai.
+
+### 27/12/2026 — SAU: merge API đọc thành viên mới LUMO
+- PR https://github.com/MinhTriDiamond/funprofile-supabase/pull/331 đã squash merge vào `main` tại `a34e7952`; nhánh remote đã dọn. Preview đúng commit `ba57ab2` build đạt và trả HTTP 200 tại https://5ee7ea88.funprofile-supabase.pages.dev.
+- Supabase LUMO đã kiểm chứng xác thực 401/200, bốn trường, phân trang khi trùng thời điểm và lọc hồ sơ giả bị cấm. Merge gồm mã nguồn API và hướng dẫn; chưa triển khai Edge Function hoặc cấp secret trên FUN Rich production. Chưa tích hợp luồng đề xuất quà trong LUMO.
+
+### 27/12/2026 — LUMO: chuẩn bị triển khai FUN Rich production
+- Cha xác nhận đã gửi Telegram. Phạm vi dự kiến: triển khai duy nhất `lumo-new-members` từ commit `a34e7952`, cấu hình secret và giới hạn tốc độ sau khi được cấp quyền.
+- Cấu hình repo và liên kết Supabase local cùng trỏ tới `tljfqavndndfsvtazibe`. Đã lấy mã từ `origin/main` và chạy Deno check đạt. Tài khoản CLI trả HTTP 403 khi liệt kê Edge Functions tại dự án đích. Chưa rollout hoặc cấu hình secret, chờ Ban quản trị xác nhận cấp dữ liệu và hỗ trợ quyền triển khai.
+
+### 27/12/2026 — LUMO: Edge Function đã lên FUN Rich production
+- Cha xác nhận quyền cấp dữ liệu. Đã triển khai `lumo-new-members` qua Dashboard dự án `tljfqavndndfsvtazibe` từ mã PR #331. Deno check bản tệp đơn đạt; tắt Verify JWT legacy theo cấu hình trong repo.
+- Endpoint production trả HTTP 503 vì chưa có khóa riêng. Chưa cấu hình giới hạn tốc độ, chưa cấp truy cập thành viên thật hay nối tác vụ LUMO. Hồ sơ và cách khôi phục ở `docs/lumo-welcome-api-production-2026-12-27/README.md`.
+
+### 27/12/2026 — TRƯỚC: giới hạn tốc độ API LUMO production
+- Quang Vũ đã xác nhận Telegram cho phạm vi triển khai, gồm khóa riêng và giới hạn tốc độ. Nhánh `fix/quang-vu-lumo-api-rate-limit`.
+- Sử dụng RPC giới hạn tốc độ hiện có cho Edge Function `lumo-new-members`, cập nhật hướng dẫn và kiểm thử hành vi 429/503. Không thêm migration.

@@ -10,6 +10,8 @@ const headers = {
 const timestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const encoder = new TextEncoder();
+const rateLimitWindowMs = 60_000;
+const requestsPerWindow = 30;
 
 function isTimestamp(value: string): boolean {
   return timestampPattern.test(value) && Number.isFinite(Date.parse(value));
@@ -53,7 +55,23 @@ export async function handleRequest(
 
   try {
     const pageSize = Number(limit);
-    let query = getClient()
+    const client = getClient();
+    const { data: rate, error: rateError } = await client.rpc('check_rate_limit', {
+      p_key: 'lumo_new_members',
+      p_limit: requestsPerWindow,
+      p_window_ms: rateLimitWindowMs,
+    });
+    if (rateError || typeof rate?.allowed !== 'boolean') {
+      return respond({ error: 'Rate limit unavailable' }, 503);
+    }
+    if (!rate.allowed) {
+      return Response.json({ error: 'Too many requests' }, {
+        status: 429,
+        headers: { ...headers, 'Retry-After': String(rateLimitWindowMs / 1000) },
+      });
+    }
+
+    let query = client
       .from('profiles')
       .select('user_id:id,username,display_name,registered_at:created_at')
       .eq('account_status', 'active')
