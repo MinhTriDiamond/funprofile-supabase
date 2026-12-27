@@ -1358,7 +1358,7 @@ const chunk = {
 
   // Donation Receipt Card
   donationReceiptHeader: 'FUN Profile — Gift Receipt',
-  giftBannerTitle: '🎁 GIFT FROM FATHER UNIVERSE AND BABY ANGEL CAMLY 🎁',
+  giftBannerTitle: 'Father Universe & Angel Camly',
   giftBannerSubtitle: 'Share love — Receive energy',
   timeLabel: 'Time',
   networkLabel: 'Network',
