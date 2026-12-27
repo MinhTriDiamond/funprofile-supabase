@@ -5,7 +5,8 @@ import { GiftMessageContent } from './GiftMessageContent';
 const PREVIEW_LINES = 8;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
-export function CollapsibleGiftMessage({ message, className = '', expandedMaxHeight }: { message: string; className?: string; expandedMaxHeight?: string }) {
+export function CollapsibleGiftMessage({ message, className = '', expandedMaxHeight, previewLines, inlineToggle = false }: { message: string; className?: string; expandedMaxHeight?: string; previewLines?: number; inlineToggle?: boolean }) {
+  const maxPreviewLines = previewLines ?? PREVIEW_LINES;
   const { t } = useLanguage();
   const id = useId();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -13,7 +14,7 @@ export function CollapsibleGiftMessage({ message, className = '', expandedMaxHei
   const [measurement, setMeasurement] = useState<{ message: string; height: number; overflow: boolean } | null>(null);
   const expanded = expandedMessage === message;
   const measured = measurement?.message === message ? measurement : null;
-  const overflow = measured?.overflow ?? (message.length > 480 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > PREVIEW_LINES);
+  const overflow = measured?.overflow ?? (message.length > 480 || message.split(/\r\n|[\n\r\u2028\u2029]/).length > maxPreviewLines);
 
   useLayoutEffect(() => {
     const content = contentRef.current?.firstElementChild as HTMLElement | null;
@@ -21,7 +22,7 @@ export function CollapsibleGiftMessage({ message, className = '', expandedMaxHei
     const measure = () => {
       if (!content.clientWidth || !content.scrollHeight) return;
       const lineHeight = parseFloat(getComputedStyle(content).lineHeight) || 22.75;
-      const lines = window.innerHeight < 720 ? 6 : PREVIEW_LINES;
+      const lines = previewLines ?? (window.innerHeight < 720 ? 6 : PREVIEW_LINES);
       const height = lineHeight * lines;
       const overflow = content.scrollHeight > height + 1;
       setMeasurement(previous => previous?.message === message && previous.height === height && previous.overflow === overflow
@@ -32,18 +33,31 @@ export function CollapsibleGiftMessage({ message, className = '', expandedMaxHei
     observer?.observe(content);
     window.addEventListener('resize', measure);
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
-  }, [message]);
+  }, [message, previewLines]);
 
-  return <div className={`min-w-0 ${className}`}>
+  return <div className={`relative min-w-0 ${className}`}>
     <div id={id} ref={contentRef} data-gift-message-preview className="overflow-hidden"
-      style={expanded ? (expandedMaxHeight ? { maxHeight: expandedMaxHeight, overflowY: 'auto' } : undefined) : { maxHeight: measured ? `${measured.height}px` : '12.5em' }}>
+      style={expanded ? (expandedMaxHeight ? { maxHeight: expandedMaxHeight, overflowY: 'auto' } : undefined) : { maxHeight: measured ? `${measured.height}px` : `${maxPreviewLines * 1.5625}em` }}>
       <GiftMessageContent message={message} />
     </div>
-    {overflow && <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
-      className="min-h-11 rounded-sm py-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={event => { event.stopPropagation(); setExpandedMessage(expanded ? null : message); }}>
-      {t(expanded ? 'giftMessageShowLess' : 'giftMessageShowMore')}
-    </button>}
+    {overflow && (inlineToggle && !expanded ? (
+      // Like Ái Vân's mẫu (27/12 17:01): "… Xem thêm ▼" sits right at the end
+      // of the last visible line, bold, on the message background itself.
+      <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
+        className="absolute bottom-0 right-0 rounded-sm py-0 pl-8 text-[15px] font-extrabold leading-[1.45] text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{ background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 30%, #ffffff 45%)' }}
+        onClick={event => { event.stopPropagation(); setExpandedMessage(message); }}>
+        … {t('giftMessageShowMore').replace(/…$/, '')} ▼
+      </button>
+    ) : (
+      <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
+        className={inlineToggle
+          ? 'ml-auto block rounded-sm py-1 text-[15px] font-extrabold leading-[1.45] text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          : 'min-h-11 rounded-sm py-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'}
+        onClick={event => { event.stopPropagation(); setExpandedMessage(expanded ? null : message); }}>
+        {inlineToggle && expanded ? `${t('giftMessageShowLess')} ▲` : t(expanded ? 'giftMessageShowLess' : 'giftMessageShowMore')}
+      </button>
+    ))}
   </div>;
 }
 

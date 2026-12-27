@@ -51,3 +51,12 @@ it('caps expanded height with internal scroll when the receipt must fit the scre
  fireEvent.click(screen.getByRole('button',{name:'giftMessageShowLess'}));
  expect(text.style.maxHeight).toBe('12.5em');
 });
+it('shows maximum greeting lines with inline Xem them at the end of the last line',()=>{
+ const{container}=render(<CollapsibleGiftMessage message={message} previewLines={13} inlineToggle/>);
+ const text=container.querySelector('[data-gift-message-preview]') as HTMLElement;
+ expect(text.style.maxHeight).toBe('20.3125em');
+ const button=screen.getByRole('button',{name:/giftMessageShowMore/});
+ expect(button.textContent).toContain('▼');expect(button.className).toContain('absolute');
+ fireEvent.click(button);
+ expect(screen.getByRole('button',{name:/giftMessageShowLess/}).textContent).toContain('▲');
+});

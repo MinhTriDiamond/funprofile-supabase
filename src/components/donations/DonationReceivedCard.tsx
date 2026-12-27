@@ -351,7 +351,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Sender — crystal gift box — recipient */}
-            <div className="mx-2 mt-1 grid grid-cols-[1fr_auto_1fr] items-start">
+            <div className="mx-2 -mt-2 grid grid-cols-[1fr_auto_1fr] items-start">
               <button
                 type="button"
                 disabled={!data.senderId}
@@ -435,7 +435,7 @@ export const DonationReceivedCard = ({
             {/* Sender message, verbatim */}
             {data.message && (
               <div className="relative mx-2 mt-1.5 mb-2.5 px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
-                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" />
+                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" previewLines={13} inlineToggle />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"
