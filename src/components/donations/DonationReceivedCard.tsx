@@ -1,5 +1,5 @@
 import { CollapsibleGiftMessage } from './CollapsibleGiftMessage';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -125,6 +125,39 @@ export const DonationReceivedCard = ({
   const [fetchedAvatars, setFetchedAvatars] = useState<{ sender?: string | null; recipient?: string | null }>({});
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Fit the whole receipt on screen when it opens (Ái Vân 27/12 16:59):
+  // the card keeps its fixed layout and 577px width, and only scales down
+  // proportionally when the screen is shorter than the card, so the details
+  // and buttons at the bottom are never cut off.
+  const cardContentRef = useRef<HTMLDivElement | null>(null);
+  const [cardFit, setCardFit] = useState<{ width: number; height: number; scale: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const content = cardContentRef.current;
+    if (!content) return;
+    const measure = () => {
+      const naturalWidth = Math.min(577, Math.floor(window.innerWidth * 0.96));
+      const naturalHeight = content.offsetHeight;
+      if (!naturalWidth || !naturalHeight) return;
+      const availableHeight = Math.floor(window.innerHeight * 0.95);
+      const scale = Math.min(1, availableHeight / naturalHeight);
+      setCardFit((prev) => (
+        prev && Math.abs(prev.width - naturalWidth) < 1 && Math.abs(prev.height - naturalHeight) < 1 && Math.abs(prev.scale - scale) < 0.001
+          ? prev
+          : { width: naturalWidth, height: naturalHeight, scale }
+      ));
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(content);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, [isOpen, data.id]);
   const playedForRef = useRef<string | null>(null);
   const dateLocale = language === 'vi' ? vi : enUS;
   const numLocale = language === 'vi' ? 'vi-VN' : 'en-US';
@@ -260,17 +293,30 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] sm:w-[94vw] inset-x-0 mx-auto rounded-[24px]"
+          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] inset-x-0 mx-auto rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
           style={{
             maxHeight: '98dvh',
             display: 'flex',
             flexDirection: 'column',
+            width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : undefined,
           }}
         >
           <div
-            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+            className="relative overflow-hidden rounded-[24px]"
             style={{
+              width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : 'min(577px, 96vw)',
+              height: cardFit ? `${Math.ceil(cardFit.height * cardFit.scale)}px` : undefined,
+              maxHeight: '95dvh',
+            }}
+          >
+          <div
+            ref={cardContentRef}
+            data-receipt-fit-card
+            className="relative origin-top-left"
+            style={{
+              width: cardFit ? `${cardFit.width}px` : 'min(577px, 96vw)',
+              transform: cardFit && cardFit.scale < 1 ? `scale(${cardFit.scale})` : undefined,
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
@@ -312,8 +358,8 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.senderId) return; handleClose(); navigate(`/profile/${data.senderId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[76px] h-[76px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[68px] h-[68px] rounded-full overflow-hidden bg-rose-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.sender || data.senderAvatarUrl) ? (
                       <img src={fetchedAvatars.sender || data.senderAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -331,7 +377,7 @@ export const DonationReceivedCard = ({
                 <img
                   src={RECEIPT_GIFT}
                   alt=""
-                  className="w-[136px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
+                  className="w-[124px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
                   />
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-amber-200 shadow-md z-10 -mt-2"
@@ -347,8 +393,8 @@ export const DonationReceivedCard = ({
                 onClick={(event) => { event.stopPropagation(); if (!data.recipientId) return; handleClose(); navigate(`/profile/${data.recipientId}`); }}
                 className="flex flex-col items-center gap-1 min-w-0 enabled:cursor-pointer enabled:hover:opacity-80 disabled:cursor-default transition-opacity pt-1"
               >
-                <span className="relative block w-[82px] h-[82px] shrink-0">
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[74px] h-[74px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
+                <span className="relative block w-[76px] h-[76px] shrink-0">
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[68px] h-[68px] rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center" style={avatarRing}>
                     {(fetchedAvatars.recipient || data.recipientAvatarUrl) ? (
                       <img src={fetchedAvatars.recipient || data.recipientAvatarUrl || undefined} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -389,7 +435,7 @@ export const DonationReceivedCard = ({
             {/* Sender message, verbatim */}
             {data.message && (
               <div className="relative mx-2 mt-1.5 mb-2.5 px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
-                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} />
+                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"
@@ -449,7 +495,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-2.5 pb-4">
+            <div className="relative mt-2 pb-3">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""
@@ -471,7 +517,7 @@ export const DonationReceivedCard = ({
               />
               <div className="relative z-10 mx-12 space-y-2">
                 <Button
-                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-11 border border-amber-300"
+                  className="w-full gap-2 rounded-full text-white font-bold text-[15px] h-10 border border-amber-300"
                   style={{ background: 'linear-gradient(180deg, #0a7a4b 0%, #065f46 60%, #064e3b 100%)', boxShadow: '0 4px 14px rgba(4,78,59,0.40)' }}
                   onClick={handleClose}
                 >
@@ -481,7 +527,7 @@ export const DonationReceivedCard = ({
                 <div className="flex gap-2 -mx-4">
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleCopyLink}
                   >
                     {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -489,7 +535,7 @@ export const DonationReceivedCard = ({
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-10 border border-amber-400 hover:bg-amber-50"
+                    className="flex-1 gap-1.5 bg-white/95 text-emerald-900 font-bold text-sm rounded-full h-9 border border-amber-400 hover:bg-amber-50"
                     onClick={handleSendThanks}
                   >
                     <Heart className="w-4 h-4" />
@@ -498,6 +544,7 @@ export const DonationReceivedCard = ({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </DialogContent>
       </Dialog>

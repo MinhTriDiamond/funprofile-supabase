@@ -43,3 +43,11 @@ it('expands screenshot clone only and hides toggle without mutating the live rec
  expect((clone.querySelector('[data-gift-message-preview]') as HTMLElement).style.maxHeight).toBe('none');expect((clone.querySelector('button') as HTMLElement).style.display).toBe('none');
  expect((container.querySelector('[data-gift-message-preview]') as HTMLElement).style.maxHeight).toBe('12.5em');expect(screen.getByRole('button').getAttribute('aria-expanded')).toBe('false');expect(clone.textContent).toBe(container.textContent);
 });
+it('caps expanded height with internal scroll when the receipt must fit the screen',()=>{
+ const{container}=render(<CollapsibleGiftMessage message={message} expandedMaxHeight="34dvh"/>);
+ const text=container.querySelector('[data-gift-message-preview]') as HTMLElement;
+ fireEvent.click(screen.getByRole('button',{name:'giftMessageShowMore'}));
+ expect(text.style.maxHeight).toBe('34dvh');expect(text.style.overflowY).toBe('auto');
+ fireEvent.click(screen.getByRole('button',{name:'giftMessageShowLess'}));
+ expect(text.style.maxHeight).toBe('12.5em');
+});

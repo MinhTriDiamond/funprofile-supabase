@@ -5,7 +5,7 @@ import { GiftMessageContent } from './GiftMessageContent';
 const PREVIEW_LINES = 8;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
-export function CollapsibleGiftMessage({ message, className = '' }: { message: string; className?: string }) {
+export function CollapsibleGiftMessage({ message, className = '', expandedMaxHeight }: { message: string; className?: string; expandedMaxHeight?: string }) {
   const { t } = useLanguage();
   const id = useId();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -36,7 +36,7 @@ export function CollapsibleGiftMessage({ message, className = '' }: { message: s
 
   return <div className={`min-w-0 ${className}`}>
     <div id={id} ref={contentRef} data-gift-message-preview className="overflow-hidden"
-      style={expanded ? undefined : { maxHeight: measured ? `${measured.height}px` : '12.5em' }}>
+      style={expanded ? (expandedMaxHeight ? { maxHeight: expandedMaxHeight, overflowY: 'auto' } : undefined) : { maxHeight: measured ? `${measured.height}px` : '12.5em' }}>
       <GiftMessageContent message={message} />
     </div>
     {overflow && <button type="button" data-gift-message-toggle aria-expanded={expanded} aria-controls={id}
