@@ -24,20 +24,25 @@ export function CollapsibleGiftMessage({ message, className = '', expandedMaxHei
       const lineHeight = parseFloat(getComputedStyle(content).lineHeight) || 22.75;
       const lines = previewLines ?? (window.innerHeight < 720 ? 6 : PREVIEW_LINES);
       const height = lineHeight * lines;
-      const overflow = content.scrollHeight > height + 1;
+      // On a short screen the receipt caps the greeting area below the
+      // preview lines; "Xem thêm" must still appear for the clipped text.
+      const visibleHeight = contentRef.current?.clientHeight ?? 0;
+      const effectiveHeight = visibleHeight > 0 ? Math.min(height, visibleHeight) : height;
+      const overflow = content.scrollHeight > effectiveHeight + 1;
       setMeasurement(previous => previous?.message === message && previous.height === height && previous.overflow === overflow
         ? previous : { message, height, overflow });
     };
     measure();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     observer?.observe(content);
+    if (contentRef.current) observer?.observe(contentRef.current);
     window.addEventListener('resize', measure);
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
   }, [message, previewLines]);
 
-  return <div className={`relative min-w-0 ${className}`}>
-    <div id={id} ref={contentRef} data-gift-message-preview className="overflow-hidden"
-      style={expanded ? (expandedMaxHeight ? { maxHeight: expandedMaxHeight, overflowY: 'auto' } : undefined) : { maxHeight: measured ? `${measured.height}px` : `${maxPreviewLines * 1.5625}em` }}>
+  return <div className={`relative flex min-h-0 min-w-0 flex-col ${className}`}>
+    <div id={id} ref={contentRef} data-gift-message-preview className="min-h-0 overflow-hidden"
+      style={{ flex: '1 1 auto', ...(expanded ? (expandedMaxHeight ? { maxHeight: expandedMaxHeight, overflowY: 'auto' as const } : {}) : { maxHeight: measured ? `${measured.height}px` : `${maxPreviewLines * 1.5625}em` }) }}>
       <GiftMessageContent message={message} />
     </div>
     {overflow && (inlineToggle && !expanded ? (

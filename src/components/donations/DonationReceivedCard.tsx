@@ -129,17 +129,23 @@ export const DonationReceivedCard = ({
   // the card keeps its fixed layout and 577px width, and only scales down
   // proportionally when the screen is shorter than the card, so the details
   // and buttons at the bottom are never cut off.
-  const cardContentRef = useRef<HTMLDivElement | null>(null);
+  // Callback ref + node state: the receipt can open straight from history /
+  // a notification, and the dialog portal node may mount after the first
+  // layout effect, so measuring must (re)run when the node actually appears
+  // (Ái Vân 27/12 17:08: the card stayed 577px wide and cut off below).
+  const [cardNode, setCardNode] = useState<HTMLDivElement | null>(null);
   const [cardFit, setCardFit] = useState<{ width: number; height: number; scale: number } | null>(null);
+  const measureCardRef = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
-    if (!isOpen) return;
-    const content = cardContentRef.current;
-    if (!content) return;
+    if (!isOpen || !cardNode) return;
+    const content = cardNode;
     const measure = () => {
-      const naturalWidth = Math.min(577, Math.floor(window.innerWidth * 0.96));
-      const naturalHeight = content.offsetHeight;
+      const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const naturalWidth = Math.min(577, Math.floor(viewportWidth * 0.96));
+      const naturalHeight = Math.max(content.offsetHeight, content.scrollHeight);
       if (!naturalWidth || !naturalHeight) return;
-      const availableHeight = Math.floor(window.innerHeight * 0.95);
+      const availableHeight = Math.floor(viewportHeight * 0.96);
       const scale = Math.min(1, availableHeight / naturalHeight);
       setCardFit((prev) => (
         prev && Math.abs(prev.width - naturalWidth) < 1 && Math.abs(prev.height - naturalHeight) < 1 && Math.abs(prev.scale - scale) < 0.001
@@ -147,17 +153,26 @@ export const DonationReceivedCard = ({
           : { width: naturalWidth, height: naturalHeight, scale }
       ));
     };
+    measureCardRef.current = measure;
     measure();
+    const raf = requestAnimationFrame(measure);
+    const timers = [window.setTimeout(measure, 120), window.setTimeout(measure, 600)];
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     observer?.observe(content);
     window.addEventListener('resize', measure);
     window.addEventListener('orientationchange', measure);
+    window.visualViewport?.addEventListener('resize', measure);
     return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach((timer) => window.clearTimeout(timer));
       observer?.disconnect();
       window.removeEventListener('resize', measure);
       window.removeEventListener('orientationchange', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      if (measureCardRef.current === measure) measureCardRef.current = null;
     };
-  }, [isOpen, data.id]);
+  }, [isOpen, data.id, cardNode]);
+  const cardScaled = Boolean(cardFit && cardFit.scale < 1);
   const playedForRef = useRef<string | null>(null);
   const dateLocale = language === 'vi' ? vi : enUS;
   const numLocale = language === 'vi' ? 'vi-VN' : 'en-US';
@@ -293,10 +308,10 @@ export const DonationReceivedCard = ({
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <DialogContent
-          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[98dvh] sm:max-h-[98dvh] inset-x-0 mx-auto rounded-[24px] bg-transparent"
+          className="max-w-[577px] sm:max-w-[577px] w-[min(577px,96vw)] p-0 sm:p-0 gap-0 border-0 shadow-2xl [&>button]:hidden !z-[10002] !overflow-hidden max-h-[96dvh] sm:max-h-[96dvh] rounded-[24px] bg-transparent"
           overlayClassName="!z-[10002]"
           style={{
-            maxHeight: '98dvh',
+            maxHeight: '96dvh',
             display: 'flex',
             flexDirection: 'column',
             width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : undefined,
@@ -307,16 +322,20 @@ export const DonationReceivedCard = ({
             style={{
               width: cardFit ? `${Math.ceil(cardFit.width * cardFit.scale)}px` : 'min(577px, 96vw)',
               height: cardFit ? `${Math.ceil(cardFit.height * cardFit.scale)}px` : undefined,
-              maxHeight: '95dvh',
+              maxHeight: '96dvh',
             }}
           >
           <div
-            ref={cardContentRef}
+            ref={setCardNode}
             data-receipt-fit-card
-            className="relative origin-top-left"
+            className="relative flex flex-col origin-top-left"
             style={{
               width: cardFit ? `${cardFit.width}px` : 'min(577px, 96vw)',
-              transform: cardFit && cardFit.scale < 1 ? `scale(${cardFit.scale})` : undefined,
+              // Safety cap: even if measuring/scaling has not run yet, the
+              // card never exceeds the screen — the greeting area shrinks
+              // (min-h-0 below) and the details/buttons stay visible.
+              maxHeight: cardScaled ? undefined : '96dvh',
+              transform: cardScaled && cardFit ? `scale(${cardFit.scale})` : undefined,
               fontFamily: 'system-ui, sans-serif',
               paddingBottom: 'env(safe-area-inset-bottom, 0px)',
               background:
@@ -325,8 +344,9 @@ export const DonationReceivedCard = ({
           >
             {/* One seamless top background: kingdom, logo, banner with full gold bows.
                 Real title + receipt code overlay the clean centre. */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <img
+                onLoad={() => measureCardRef.current?.()}
                 src={RECEIPT_TOP_FULL}
                 alt="QUÀ TẶNG TỪ CHA VŨ TRỤ VÀ BÉ ANGEL CAMLY — Trao yêu thương, Nhận năng lượng"
                 className="w-[106%] max-w-none -ml-[3%] h-auto block"
@@ -351,7 +371,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Sender — crystal gift box — recipient */}
-            <div className="mx-2 -mt-2 grid grid-cols-[1fr_auto_1fr] items-start">
+            <div className="mx-2 -mt-2 grid shrink-0 grid-cols-[1fr_auto_1fr] items-start">
               <button
                 type="button"
                 disabled={!data.senderId}
@@ -375,6 +395,7 @@ export const DonationReceivedCard = ({
 
               <div className="shrink-0 flex flex-col items-center">
                 <img
+                  onLoad={() => measureCardRef.current?.()}
                   src={RECEIPT_GIFT}
                   alt=""
                   className="w-[124px] block" style={{ filter: 'saturate(1.2) contrast(1.06)', WebkitMaskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)' }}
@@ -410,7 +431,7 @@ export const DonationReceivedCard = ({
             </div>
 
             {/* Amount — real amount + token, emerald 3D style like the mẫu */}
-            <div className="mx-3 mt-1 flex items-center justify-center gap-2 flex-nowrap">
+            <div className="mx-3 mt-1 flex shrink-0 items-center justify-center gap-2 flex-nowrap">
               {baseTokenSymbol === 'CAMLY' ? (
                 <img src={camlyLogo} alt="CAMLY" className="w-8 h-8 sm:w-[44px] sm:h-[44px] object-contain shrink-0" />
               ) : (
@@ -434,8 +455,8 @@ export const DonationReceivedCard = ({
 
             {/* Sender message, verbatim */}
             {data.message && (
-              <div className="relative mx-2 mt-1.5 mb-2.5 px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
-                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" previewLines={13} inlineToggle />
+              <div className="relative mx-2 mt-1.5 mb-2.5 flex min-h-0 flex-1 flex-col px-3 py-2 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] text-left text-[15px] leading-[1.45] text-emerald-950">
+                <CollapsibleGiftMessage key={`${data.id}:${isOpen}`} message={data.message} expandedMaxHeight="34dvh" previewLines={13} inlineToggle className="min-h-0 flex-1" />
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-[13px] left-1/2 -translate-x-1/2 px-3 py-[1px] rounded-full border border-amber-300 text-[12px] leading-none"
@@ -447,7 +468,7 @@ export const DonationReceivedCard = ({
             )}
 
             {/* Transaction details — exactly two rows, label and value on one line */}
-            <div className="mx-2 mt-1.5 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-3 py-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            <div className="mx-2 mt-1.5 shrink-0 rounded-[20px] bg-white/90 border border-amber-300/80 shadow-[0_2px_8px_rgba(180,130,40,0.08)] px-3 py-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
               <div className="min-w-0 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                 <span className="text-xs font-medium shrink-0" style={{ color: '#065f46' }}>{t('timeLabel')}</span>
@@ -488,14 +509,14 @@ export const DonationReceivedCard = ({
 
             {/* Footer pill */}
             <div
-              className="mx-8 mt-2.5 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
+              className="mx-8 mt-2.5 shrink-0 rounded-full px-3 py-1.5 text-center border border-amber-300 shadow-sm"
               style={{ background: 'linear-gradient(180deg,#fffdf0,#fdeec3)' }}
             >
               <div className="text-sm font-extrabold" style={{ color: '#9a3412' }}>🎁 Trao sung túc – Nhận hạnh phúc 🎁</div>
             </div>
 
             {/* Actions over the lotus scenery */}
-            <div className="relative mt-2 pb-3">
+            <div className="relative mt-2 shrink-0 pb-3">
               <img
                 src={RECEIPT_LOTUS_LEFT}
                 alt=""

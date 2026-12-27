@@ -60,3 +60,11 @@ it('shows maximum greeting lines with inline Xem them at the end of the last lin
  fireEvent.click(button);
  expect(screen.getByRole('button',{name:/giftMessageShowLess/}).textContent).toContain('▲');
 });
+it('still shows Xem them when a short screen caps the greeting below the preview lines',()=>{
+ vi.spyOn(HTMLElement.prototype,'clientWidth','get').mockReturnValue(500);
+ vi.spyOn(HTMLElement.prototype,'scrollHeight','get').mockReturnValue(200);
+ vi.spyOn(HTMLElement.prototype,'clientHeight','get').mockReturnValue(80);
+ vi.spyOn(window,'getComputedStyle').mockReturnValue({lineHeight:'20px'} as CSSStyleDeclaration);
+ render(<CollapsibleGiftMessage message="Lời chúc mười dòng bị màn hình thấp cắt còn bốn dòng" previewLines={13} inlineToggle/>);
+ expect(screen.getByRole('button',{name:/giftMessageShowMore/})).toBeTruthy();
+});
