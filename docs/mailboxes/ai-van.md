@@ -1549,3 +1549,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Việc: giao diện biên nhận giữ như ảnh bé gửi (nút Quay về một hàng phía trên, Sao chép link + Gửi Cảm Ơn hàng phía dưới), chỉ rút ngắn nút Quay về đến đúng 2 vạch cam bé gạch hai bên (khoảng 60% chiều ngang thẻ, nằm chính giữa). Giữ mọi chốt khác của PR #336/#334: phần dưới ngắn gọn, lời chúc hiển thị nhiều hơn/tối đa, chi tiết 2 hàng, vừa màn hình không cắt dưới, ngang +0,6cm.
 - Phạm vi: chỉ giao diện `src/components/donations/DonationReceivedCard.tsx`, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu. Bề mặt: mọi nơi mở `DonationReceivedCard`.
 - Cùng nhánh `feat/aivan-receipt-bottom-row`, PR #336, dừng cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
+
+### Kết quả 21:22 KL 27/12/2026 — PR #336 đã merge, đã lên fun.rich thật
+- Ái Vân phê duyệt nguyên văn: "Đẹp rồi ạ, Muse đưa lên thật nhé" (preview aa320bd3).
+- Đã làm: giao diện biên nhận như ảnh bé gửi, nút Quay về rút ngắn đến 2 vạch bé gạch (khoảng 60% chiều ngang thẻ, chính giữa), Sao chép link + Gửi Cảm Ơn hàng phía dưới, phần dưới ngắn gọn, lời chúc hiển thị nhiều hơn. Chỉ giao diện, dữ liệu thật, không đổi logic tặng quà/ví/dữ liệu.
+- PR #336 đã merge: https://github.com/MinhTriDiamond/funprofile-supabase/pull/336 — merge commit fee7be443052c4249239ca21c4f08e0b3dea97e2, head 124466b02e56f07eea46f92944696fb46ee60431, nhánh feat/aivan-receipt-bottom-row.
+- Kiểm chứng live: fun.rich chuyển bản dựng index-B2kBHfbG.js → index-DX13IPBV.js; https://fun.rich/ và https://fun.rich/angelaivan đều 200; bản dựng live chứa "Biên Nhận Tặng", data-receipt-fit-card, min(577px,96vw). Chưa kiểm tra nhìn thật biên nhận trên máy tính/điện thoại của Ái Vân sau merge — bé kiểm tra là xác nhận cuối.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-receipt-bottom-row, docs/aivan-receipt-bottom-result.
