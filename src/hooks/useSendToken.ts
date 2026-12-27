@@ -113,6 +113,8 @@ export function useSendToken() {
   const attemptRef = useRef<SigningAttempt | null>(null);
   const attemptIntentKeyRef = useRef<string | null>(null);
   const [signingState, setSigningState] = useState<SigningState | null>(null);
+  // Two-tap mobile flow: request published foreground, user tap opens wallet.
+  const [awaitingWalletOpen, setAwaitingWalletOpen] = useState(false);
   const recordEvent = useCallback((event: SigningEvent, chainIdForEvent?: number) => {
     const attempt = attemptRef.current;
     if (!attempt) return;
@@ -200,7 +202,8 @@ export function useSendToken() {
     // connector and the wallet kind remembered on this device. Never a
     // new signing request, intent or reconnect. No toast in the gift
     // flow: the dialog itself carries the guidance.
-    recordEvent('WALLET_REOPEN_CLICKED');
+    recordEvent(awaitingWalletOpen ? 'WALLET_OPEN_TAPPED' : 'WALLET_REOPEN_CLICKED');
+    if (awaitingWalletOpen) setAwaitingWalletOpen(false);
     if (!isMobileDevice() || isInjectedMobileBrowser()) return;
     openWalletAppForSigning({
       connectorId: connector?.id ?? lastDeepLinkRef.current?.connectorId,
@@ -221,7 +224,7 @@ export function useSendToken() {
         ),
       }).catch(() => null);
     }
-  }, [recordEvent, connector?.id, connector?.name]);
+  }, [recordEvent, connector?.id, connector?.name, awaitingWalletOpen]);
 
   /**
    * Prepare gas/fees at the review step so the confirm tap does not wait on
@@ -600,12 +603,17 @@ export function useSendToken() {
             ? await sentWaiter.wait()
             : await new Promise<'unavailable'>((resolve) => setTimeout(() => resolve('unavailable'), 1_200));
           recordEvent(sentOutcome === 'event' ? 'REQUEST_SENT_EVENT' : 'REQUEST_SENT_TIMEOUT', desiredChain);
+          // Two-tap flow: do NOT deep-link from this async continuation.
+          // iOS drops the user-gesture after the settle window, so the
+          // wallet either never opened or opened before the request
+          // landed (home screen, no prompt, unresolved lock). The
+          // request is already published/queued foreground; surface a
+          // prominent button and let the user's own tap open the wallet
+          // synchronously inside the gesture. Navigation only, the same
+          // single signing request.
           if (!document.hidden) {
-            recordEvent('WALLET_OPEN_ATTEMPTED', desiredChain);
-            openWalletAppForSigning({
-              connectorId: connector?.id,
-              connectorName: connector?.name,
-            });
+            recordEvent('REQUEST_PUBLISHED_AWAITING_USER_OPEN', desiredChain);
+            setAwaitingWalletOpen(true);
           }
         }
 
@@ -706,6 +714,7 @@ export function useSendToken() {
         }
       } finally {
         signingRequestRef.current = false;
+        setAwaitingWalletOpen(false);
       }
 
       // Step 2: Broadcasted — return hash IMMEDIATELY
@@ -938,6 +947,7 @@ export function useSendToken() {
     recheckReceipt,
     resetState,
     reopenWalletApp,
+    awaitingWalletOpen,
     signingState,
   };
 }

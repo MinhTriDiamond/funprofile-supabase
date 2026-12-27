@@ -139,7 +139,7 @@ export const UnifiedGiftSendDialog = ({
   const { openConnectModal } = useConnectModal();
   const { connectAsync } = useConnect();
   useAutoChainSwitch(); // Auto-switch to BSC on connect
-  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp } = useSendToken();
+  const { sendToken, prepareTokenSend, isPending, txStep, txHash, recheckReceipt, resetState, reopenWalletApp, awaitingWalletOpen } = useSendToken();
   const { disperseSend } = useDisperseSend();
   const publicClient = usePublicClient();
   const { userId: currentUserId } = useCurrentUser();
@@ -1866,6 +1866,7 @@ export const UnifiedGiftSendDialog = ({
                   toast.info('Đã huỷ giao dịch. Bạn có thể thử lại.');
                 }}
                 onReopenWallet={reopenWalletApp}
+                awaitingWalletOpen={awaitingWalletOpen}
                 isBtcSigning={isBtcSigning}
                 btcBip21Url={btcBip21Url}
                 btcRecipientAddress={btcLocked?.recipient.btcAddress || btcRecipientAddr || ''}

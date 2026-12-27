@@ -59,6 +59,8 @@ export interface GiftConfirmStepProps {
   onForceCancel?: () => void;
   /** Mobile: mở lại app ví (deep-link) khi user lỡ tay swipe khỏi ví. Optional. */
   onReopenWallet?: () => void;
+  /** Two-tap mobile: request published, waiting for user tap to open wallet. */
+  awaitingWalletOpen?: boolean;
   // BTC panel props
   isBtcSigning?: boolean;
   btcBip21Url?: string;
@@ -380,16 +382,28 @@ export function GiftConfirmStep(props: GiftConfirmStepProps) {
             {txStep === 'signing' && onReopenWallet && (
               <div className="space-y-2">
                 <p className="text-xs text-center text-muted-foreground">
-                  Xác nhận trong ví của bạn. Nếu ví mở ở trang chủ mà chưa thấy hộp xác nhận, hãy chờ vài giây, rồi quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
-                  <br />
-                  Confirm in your wallet. If the wallet opened on its home screen without a confirmation prompt, wait a few seconds, come back here and tap Reopen wallet. Do not send another transaction.
+                  {props.awaitingWalletOpen ? (
+                    <>
+                      Yêu cầu xác nhận đã sẵn sàng. Bấm nút dưới để mở ví và xác nhận món quà này. Chỉ bấm một lần, không gửi thêm giao dịch.
+                      <br />
+                      Your confirmation request is ready. Tap the button below to open your wallet and confirm this gift. Tap once only, do not send another transaction.
+                    </>
+                  ) : (
+                    <>
+                      Xác nhận trong ví của bạn. Nếu ví mở ở trang chủ mà chưa thấy hộp xác nhận, hãy chờ vài giây, rồi quay lại đây và bấm Mở lại ví. Không bấm Gửi thêm giao dịch.
+                      <br />
+                      Confirm in your wallet. If the wallet opened on its home screen without a confirmation prompt, wait a few seconds, come back here and tap Reopen wallet. Do not send another transaction.
+                    </>
+                  )}
                 </p>
                 <Button
                   onClick={onReopenWallet}
-                  className="w-full min-h-[48px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-semibold"
+                  className="w-full min-h-[56px] gap-2 whitespace-normal bg-gradient-to-r from-gold to-amber-500 hover:from-gold/90 hover:to-amber-500/90 text-primary-foreground font-bold text-base"
                 >
-                  <Smartphone className="w-4 h-4" />
-                  Mở lại ví · Reopen wallet
+                  <Smartphone className="w-5 h-5" />
+                  {props.awaitingWalletOpen
+                    ? 'Mở MetaMask để xác nhận · Open MetaMask to confirm'
+                    : 'Mở lại ví · Reopen wallet'}
                 </Button>
               </div>
             )}

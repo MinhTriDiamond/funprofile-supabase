@@ -50,7 +50,9 @@ export type SigningEvent =
   | 'REQUEST_SENT_EVENT'
   | 'REQUEST_SENT_TIMEOUT'
   | 'PROVIDER_REQUEST_SETTLED'
-  | 'SAFE_RETRY_AVAILABLE';
+  | 'SAFE_RETRY_AVAILABLE'
+  | 'REQUEST_PUBLISHED_AWAITING_USER_OPEN'
+  | 'WALLET_OPEN_TAPPED';
 
 export interface SigningTelemetryRecord {
   attemptId: string;

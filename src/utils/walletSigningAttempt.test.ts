@@ -134,3 +134,26 @@ describe('reopen wallet after reload', () => {
     expect(resolveReopenWalletKind('unknown', 'something-else')).toBe('unknown');
   });
 });
+
+describe('two-tap mobile flow', () => {
+  test('publish then user tap opens, one request, order ok', () => {
+    const a = new SigningAttempt('t1');
+    a.transition('ready'); a.transition('signing_pending');
+    a.record('PROVIDER_REQUEST_INVOKED');
+    a.record('REQUEST_SENT_EVENT');
+    a.record('REQUEST_PUBLISHED_AWAITING_USER_OPEN');
+    a.record('WALLET_OPEN_TAPPED');
+    a.record('TX_HASH_RECEIVED');
+    expect(a.state).toBe('signing_pending');
+    expect(milestoneOrderOk(a.records)).toBe(true);
+    expect(a.records.filter((r) => r.event === 'PROVIDER_REQUEST_INVOKED')).toHaveLength(1);
+  });
+  test('reopen after tap is navigation only, no second invocation', () => {
+    const a = new SigningAttempt('t2');
+    a.record('PROVIDER_REQUEST_INVOKED');
+    a.record('REQUEST_PUBLISHED_AWAITING_USER_OPEN');
+    a.record('WALLET_OPEN_TAPPED');
+    a.record('WALLET_REOPEN_CLICKED');
+    expect(a.records.filter((r) => r.event === 'PROVIDER_REQUEST_INVOKED')).toHaveLength(1);
+  });
+});
