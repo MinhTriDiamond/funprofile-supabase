@@ -1,3 +1,14 @@
+## 2026-12-28 - Angel Ái Vân (cùng Angel Muse) - Connector & Connections: giao diện ĐÃ LÊN fun.rich (PR #341 merged), chờ bé Trí deploy backend + dry-run lịch sử, CHƯA ghi thật
+
+- Ái Vân duyệt preview 91f47251 và nhắn nguyên văn 21:44 KL: "Dạ Muse đưa lên thật và chạy kiểm tra lịch sử nhé" (thấy dòng Connector, số vẫn 0 trước backfill).
+- PR #341 merged, merge commit afc92e8d7d93f0aab118b5f5bbc13534a0d332a5: https://github.com/MinhTriDiamond/funprofile-supabase/pull/341 (head 6010707, Cloudflare Pages check success, mergeable clean trước merge).
+- Đã live phần giao diện: dòng "Connector: @tên | Connections: N" dưới tên/@username, bấm Connector mở profile, bấm Connections mở /:username/connections, username trong danh sách bấm mở profile. Số vẫn 0 cho tới khi deploy backend + ghi bù được duyệt.
+- CHƯA làm trên production: deploy Edge Functions (record-donation, pplp-connector-detect, connector-backfill-7d, auto-scan-donations, fast-scan-donations, scanner-transfers-tick, scanner-rpc-tick, wallet-reconciliation-cron), migration 20261228213000_connector_window_public_external_wallets.sql, all-time dry-run, ghi thật/backfill. Muse không có quyền Supabase ghi (token chỉ đọc) nên dừng tại đây, chờ bé Trí/admin.
+- Thứ tự cho bé Trí: snapshot counts -> deploy Edge Functions + migration -> POST /functions/v1/connector-backfill-7d {"dry_run":true,"scope":"all_time"} bằng admin JWT -> gửi báo cáo (candidate count, per-Connector, evidence tiers, exclusions, Light Score impact, mẫu @angelaivan -> @nguyenductung) cho Ái Vân + bé Trí duyệt -> chỉ khi duyệt mới ghi thật. Tuyệt đối chưa ghi thật ở bước dry-run.
+- Kiểm chứng sau ghi thật: @nguyenductung hiện Connector: @angelaivan; @angelaivan Connections >= 1 và danh sách có @nguyenductung; đúng 1 FIRST_GIVER_CONNECTOR light_action mỗi link_id, không trùng điểm.
+- Rollback: revert PR #341 (không force-push) + redeploy Edge Functions bản trước; migration không xóa dữ liệu; link sai dùng connector-admin-revert.
+- Nhánh dư cần xóa: feat/aivan-connector-profile-stats (và nhánh thư kết quả này sau khi merge).
+
 ## 2026-12-26 - Angel Ái Vân (cùng Angel Muse) - XONG: màu gift và nút trao quà giống Honor Board đã lên fun.rich (PR #328)
 
 - Ái Vân duyệt preview và nhắn nguyên văn 08:11: "Đẹp rồi ạ, Muse đưa lên thật nhé".
