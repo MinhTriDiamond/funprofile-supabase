@@ -1,7 +1,7 @@
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useUsersIConnect } from "@/hooks/useConnector";
+import { useConnectorOwnerByUsername, useUsersIConnect } from "@/hooks/useConnector";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,9 +20,37 @@ const milestoneKey: Record<string, string> = {
 export default function ConnectorGivenPage() {
   const { t } = useLanguage();
   const { userId } = useCurrentUser();
-  const { data: items = [], isLoading } = useUsersIConnect(userId ?? undefined);
+  // /:username/connections shows that user's official Connections;
+  // /connector/given (no username) keeps showing the signed-in user's own.
+  const { username } = useParams<{ username?: string }>();
+  const { data: owner, isLoading: ownerLoading } =
+    useConnectorOwnerByUsername(username);
+  const targetUserId = username ? owner?.id : userId ?? undefined;
+  const { data: items = [], isLoading: itemsLoading } = useUsersIConnect(
+    targetUserId,
+    { confirmedOnly: !!username }
+  );
+  const isLoading = (!!username && ownerLoading) || itemsLoading;
 
-  if (!userId) {
+  if (username && !ownerLoading && !owner) {
+    return (
+      <div className="min-h-screen overflow-hidden">
+        <FacebookNavbar />
+        <main data-app-scroll className="app-main app-pb-nav">
+          <div className="container max-w-2xl py-6 px-4 space-y-4 pb-32">
+            <BackToHomeBar />
+            <p className="text-muted-foreground text-center py-10">
+              Không tìm thấy người dùng @{username}
+            </p>
+            <BackToHomeCTA />
+          </div>
+        </main>
+        <MobileBottomNav />
+      </div>
+    );
+  }
+
+  if (!username && !userId) {
     return (
       <div className="min-h-screen overflow-hidden">
         <FacebookNavbar />
@@ -57,6 +85,9 @@ export default function ConnectorGivenPage() {
             </div>
             <h1 className="text-2xl font-bold">{t('cgpTitle')}</h1>
             <p className="text-sm text-muted-foreground">
+          {username && (
+            <span className="font-semibold text-foreground">@{owner?.username ?? username} · </span>
+          )}
           {t('cgpTotalPrefix')}<span className="font-semibold text-foreground">{items.length}</span>{t('cgpLsReceived')}{" "}
           <span className="font-semibold text-primary">+{totalBase + totalGrowth}</span>
         </p>
@@ -67,9 +98,11 @@ export default function ConnectorGivenPage() {
       {!isLoading && items.length === 0 && (
         <Card className="p-6 text-center space-y-2">
           <p className="text-muted-foreground">
-            {t('cgpEmpty')}
+            {username ? "Chưa có Connections nào." : t('cgpEmpty')}
           </p>
-          <Link to="/donations" className="text-primary text-sm underline">{t('cgpGoDonations')}</Link>
+          {!username && (
+            <Link to="/donations" className="text-primary text-sm underline">{t('cgpGoDonations')}</Link>
+          )}
         </Card>
       )}
 
@@ -77,19 +110,41 @@ export default function ConnectorGivenPage() {
         {items.map((it: any) => (
           <Card key={it.id} className="p-4 space-y-3">
             <div className="flex items-center gap-3">
-              <Avatar className="w-12 h-12">
-                <AvatarImage src={it.new_user?.avatar_url ?? undefined} />
-                <AvatarFallback>{(it.new_user?.display_name ?? it.new_user?.username ?? "?").slice(0, 1)}</AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate">
-                  {it.new_user?.display_name || it.new_user?.full_name || it.new_user?.username || "User"}
-                </div>
-                <div className="text-xs text-muted-foreground truncate">
-                  @{it.new_user?.username} · {new Date(it.matched_at).toLocaleDateString("vi-VN")}
-                </div>
-              </div>
-              <Badge variant="secondary">+10 base</Badge>
+              {it.new_user?.username ? (
+                <Link
+                  to={`/${it.new_user.username}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 touch-manipulation"
+                >
+                  <Avatar className="w-12 h-12 shrink-0">
+                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" />
+                    <AvatarFallback>{(it.new_user?.display_name ?? it.new_user?.username ?? "?").slice(0, 1)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold truncate hover:underline">
+                      {it.new_user?.display_name || it.new_user?.full_name || it.new_user?.username || "User"}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      @{it.new_user?.username} · {new Date(it.matched_at).toLocaleDateString("vi-VN")}
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <>
+                  <Avatar className="w-12 h-12 shrink-0">
+                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" />
+                    <AvatarFallback>{(it.new_user?.display_name ?? it.new_user?.username ?? "?").slice(0, 1)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold truncate">
+                      {it.new_user?.display_name || it.new_user?.full_name || it.new_user?.username || "User"}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {new Date(it.matched_at).toLocaleDateString("vi-VN")}
+                    </div>
+                  </div>
+                </>
+              )}
+              <Badge variant="secondary" className="shrink-0">+10 base</Badge>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
