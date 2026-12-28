@@ -61,9 +61,12 @@ export function useUsersIConnect(
       if (!links || links.length === 0) return [];
 
       const ids = links.map((l) => l.new_user_id);
+      // This list is also shown publicly at /:username/connections, where
+      // anon viewers cannot SELECT the profiles table. public_profiles
+      // exposes exactly the identity fields the list renders.
       const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id,username,display_name,full_name,avatar_url,fun_id,soul_level")
+        .from("public_profiles")
+        .select("id,username,display_name,full_name,avatar_url")
         .in("id", ids);
       const pmap = new Map((profiles ?? []).map((p) => [p.id, p]));
 
@@ -142,8 +145,10 @@ export function useProfileConnectorStats(userId?: string) {
         avatar_url: string | null;
       } | null;
       if (link?.connector_user_id) {
+        // Public profile pages are viewable without login; anon cannot
+        // SELECT profiles, so resolve the Connector via public_profiles.
         const { data } = await supabase
-          .from("profiles")
+          .from("public_profiles")
           .select("id,username,display_name,avatar_url")
           .eq("id", link.connector_user_id)
           .maybeSingle();
@@ -156,7 +161,11 @@ export function useProfileConnectorStats(userId?: string) {
   });
 }
 
-/** Resolve a profile owner by username for /:username/connections. */
+/**
+ * Resolve a profile owner by username for the public
+ * /:username/connections page. Uses public_profiles (the view public
+ * profile pages read) because anon viewers cannot SELECT profiles.
+ */
 export function useConnectorOwnerByUsername(username?: string) {
   return useQuery({
     queryKey: ["connector-owner", username],
@@ -164,14 +173,14 @@ export function useConnectorOwnerByUsername(username?: string) {
     queryFn: async () => {
       if (!username) return null;
       const { data } = await supabase
-        .from("profiles")
+        .from("public_profiles")
         .select("id,username,display_name,full_name,avatar_url")
         .eq("username", username)
         .maybeSingle();
       if (data) return data;
       const escaped = username.replace(/[%_\\]/g, "\\$&");
       const { data: ciData } = await supabase
-        .from("profiles")
+        .from("public_profiles")
         .select("id,username,display_name,full_name,avatar_url")
         .ilike("username", escaped)
         .maybeSingle();
