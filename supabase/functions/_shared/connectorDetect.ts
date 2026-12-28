@@ -131,18 +131,31 @@ async function awardBaseScoreOnce(
     .from("light_actions")
     .select("id")
     .eq("action_type", "FIRST_GIVER_CONNECTOR")
-    .filter("metadata->>link_id", "eq", linkId)
+    .eq("reference_id", linkId)
     .limit(1);
   if (checkError) {
     console.error("[connector] score check error", checkError.message);
     return false;
   }
   if (existing && existing.length > 0) return false;
+  // Schema thật production (kiểm chứng 28/12/2026): light_actions không có
+  // cột points/metadata; điểm nằm ở base_reward/light_score, chi tiết ở
+  // angel_evaluation, chống trùng bằng reference_id = linkId.
   const { error } = await admin.from("light_actions").insert({
     user_id: connectorUser,
     action_type: "FIRST_GIVER_CONNECTOR",
-    points: baseScore,
-    metadata: {
+    reference_id: linkId,
+    reference_type: "connector_link",
+    content_preview: "First Giver Connector",
+    base_reward: baseScore,
+    quality_score: 1,
+    impact_score: 1,
+    integrity_score: 1,
+    unity_score: 1,
+    unity_multiplier: 1,
+    light_score: baseScore,
+    tx_hash: input.tx_hash,
+    angel_evaluation: {
       link_id: linkId,
       new_user_id: newUser,
       tx_hash: input.tx_hash,
@@ -150,6 +163,7 @@ async function awardBaseScoreOnce(
       amount: amt,
       source: input.source ?? "connector-detect",
     },
+    actor_id: newUser,
   });
   if (error) {
     console.error("[connector] score insert error", error.message);
