@@ -38,25 +38,35 @@ export function useMyConnector(userId?: string) {
   });
 }
 
-export function useUsersIConnect(userId?: string) {
+export function useUsersIConnect(
+  userId?: string,
+  options?: { confirmedOnly?: boolean }
+) {
+  const confirmedOnly = options?.confirmedOnly ?? false;
   return useQuery({
-    queryKey: ["users-i-connect", userId],
+    queryKey: ["users-i-connect", userId, confirmedOnly],
     enabled: !!userId,
     queryFn: async () => {
       if (!userId) return [];
-      const { data: links } = await supabase
+      let query = supabase
         .from("connector_links")
         .select(
           "id,new_user_id,tx_hash,token_symbol,amount,matched_at,status"
         )
-        .eq("connector_user_id", userId)
-        .order("matched_at", { ascending: false });
+        .eq("connector_user_id", userId);
+      if (confirmedOnly) query = query.eq("status", "confirmed");
+      const { data: links } = await query.order("matched_at", {
+        ascending: false,
+      });
       if (!links || links.length === 0) return [];
 
       const ids = links.map((l) => l.new_user_id);
+      // This list is also shown publicly at /:username/connections, where
+      // anon viewers cannot SELECT the profiles table. public_profiles
+      // exposes exactly the identity fields the list renders.
       const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id,username,display_name,full_name,avatar_url,fun_id,soul_level")
+        .from("public_profiles")
+        .select("id,username,display_name,full_name,avatar_url")
         .in("id", ids);
       const pmap = new Map((profiles ?? []).map((p) => [p.id, p]));
 
@@ -93,6 +103,88 @@ export function useConnectorStats(userId?: string) {
         .eq("connector_user_id", userId)
         .eq("status", "confirmed");
       return { count: count ?? 0 };
+    },
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Public Connector & Connections statistics for any profile page:
+ * the profile owner's one official Connector (confirmed connector_links
+ * row where they are the new user) and how many users they officially
+ * connected (confirmed rows where they are the connector). Read-only;
+ * assignment, eligibility and Light & Love Score rules stay untouched.
+ */
+export function useProfileConnectorStats(userId?: string) {
+  return useQuery({
+    queryKey: ["profile-connector-stats", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      if (!userId) return { connectorProfile: null, connectionsCount: 0 };
+      const [{ data: link, error: linkError }, { count, error: countError }] =
+        await Promise.all([
+          supabase
+            .from("connector_links")
+            .select("id,connector_user_id,status")
+            .eq("new_user_id", userId)
+            .eq("status", "confirmed")
+            .maybeSingle(),
+          supabase
+            .from("connector_links")
+            .select("id", { count: "exact", head: true })
+            .eq("connector_user_id", userId)
+            .eq("status", "confirmed"),
+        ]);
+      if (linkError) throw linkError;
+      if (countError) throw countError;
+
+      let connectorProfile = null as {
+        id: string;
+        username: string | null;
+        display_name: string | null;
+        avatar_url: string | null;
+      } | null;
+      if (link?.connector_user_id) {
+        // Public profile pages are viewable without login; anon cannot
+        // SELECT profiles, so resolve the Connector via public_profiles.
+        const { data } = await supabase
+          .from("public_profiles")
+          .select("id,username,display_name,avatar_url")
+          .eq("id", link.connector_user_id)
+          .maybeSingle();
+        connectorProfile = data;
+      }
+
+      return { connectorProfile, connectionsCount: count ?? 0 };
+    },
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Resolve a profile owner by username for the public
+ * /:username/connections page. Uses public_profiles (the view public
+ * profile pages read) because anon viewers cannot SELECT profiles.
+ */
+export function useConnectorOwnerByUsername(username?: string) {
+  return useQuery({
+    queryKey: ["connector-owner", username],
+    enabled: !!username,
+    queryFn: async () => {
+      if (!username) return null;
+      const { data } = await supabase
+        .from("public_profiles")
+        .select("id,username,display_name,full_name,avatar_url")
+        .eq("username", username)
+        .maybeSingle();
+      if (data) return data;
+      const escaped = username.replace(/[%_\\]/g, "\\$&");
+      const { data: ciData } = await supabase
+        .from("public_profiles")
+        .select("id,username,display_name,full_name,avatar_url")
+        .ilike("username", escaped)
+        .maybeSingle();
+      return ciData;
     },
     staleTime: 60_000,
   });

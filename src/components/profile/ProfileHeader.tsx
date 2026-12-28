@@ -10,6 +10,7 @@ import { AvatarOrbit } from '@/components/profile/AvatarOrbit';
 import { FriendRequestButton } from '@/components/friends/FriendRequestButton';
 import { DonationButton } from '@/components/donations/DonationButton';
 import { ProfileHistoryEntry } from '@/components/profile/ProfileHistoryEntry';
+import { ConnectorStats } from '@/components/profile/ConnectorStats';
 import { BtcReceiveQRDialog } from '@/components/profile/BtcReceiveQRDialog';
 import { MoreHorizontal, MapPin, Briefcase, MessageCircle, Eye, X, PenSquare, Copy, Wallet, Shield, QrCode } from 'lucide-react';
 import { toast } from 'sonner';
@@ -229,6 +230,11 @@ export const ProfileHeader = ({
                     <Copy className="w-4 h-4 text-primary flex-shrink-0" />
                   </button>
                 </div>
+
+                {/* Connector & Connections statistics (Ái Vân, 2026-12-28) */}
+                {profile?.id && (
+                  <ConnectorStats userId={profile.id} username={profile.username} />
+                )}
 
                 {/* Identity badges (DID + Trust Tier + KYC) — public */}
                 {(identityBadge?.did_id || identityBadge?.identity_verified) && (

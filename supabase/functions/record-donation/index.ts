@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ensureBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
+import { detectConnectorFailSafe } from "../_shared/connectorDetect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,6 +37,26 @@ function giftTokenLabel(symbol: string, chainId?: number | null): string {
   const s = (symbol || "UNKNOWN").toUpperCase();
   if (s === "BNB") return chainId === 97 ? "BNB (BSC Testnet)" : "BNB (BSC Chain)";
   return s;
+}
+
+// Ghi nhận Connector cho món quà vừa confirmed. Await nhưng fail-safe:
+// lỗi ghi nhận không làm hỏng việc ghi donation; idempotent theo
+// new_user_id/tx_hash nên ghi trùng/gọi lại không tạo link/điểm thứ hai.
+// Địa chỉ ví trống (quà EVM trong app) được helper tự tra từ profiles.
+// deno-lint-ignore no-explicit-any
+async function runConnectorDetect(supabase: any, body: DonationRequest, status: string, btcVerification: { vinAddresses: string[]; recipientAddress?: string } | null) {
+  if (status !== "confirmed") return null;
+  return await detectConnectorFailSafe(supabase, {
+    tx_hash: body.tx_hash,
+    chain: body.token_symbol === "BTC" ? "BTC" : "BSC",
+    token_symbol: body.token_symbol,
+    amount: body.amount,
+    sender_id: body.sender_id,
+    recipient_id: body.recipient_id,
+    from_address: btcVerification?.vinAddresses?.[0] ?? null,
+    to_address: btcVerification?.recipientAddress ?? null,
+    source: "record-donation",
+  });
 }
 
 serve(async (req: Request) => {
@@ -321,6 +342,7 @@ serve(async (req: Request) => {
       // người tặng xong thì bổ sung tin nhắn và sửa tên người tặng trên bài
       // đăng, vẫn idempotent theo khóa hiệu ứng.
       const effects = await ensureBtcGiftEffects(supabase, donationId);
+      const connector = await runConnectorDetect(supabase, body, status, null);
       return new Response(
         JSON.stringify({
           success: true,
@@ -328,6 +350,7 @@ serve(async (req: Request) => {
           claimed: true,
           donation: { id: donationId, tx_hash: body.tx_hash },
           status,
+          connector,
           sender_verified: senderVerified,
           conversation_id: effects.conversationId,
           message_id: effects.messageId,
@@ -368,10 +391,12 @@ serve(async (req: Request) => {
         const effects = isBtcRequest
           ? await ensureBtcGiftEffects(supabase, existingDonation.id)
           : null;
+        const connector = await runConnectorDetect(supabase, body, existingDonation.status, null);
         return new Response(
           JSON.stringify({
             success: true,
             duplicate: true,
+            connector,
             donation: { id: existingDonation.id, tx_hash: body.tx_hash },
             status: existingDonation.status,
             conversation_id: effects?.conversationId ?? null,
@@ -628,10 +653,12 @@ serve(async (req: Request) => {
           const effects = btcVerification
             ? await ensureBtcGiftEffects(supabase, raced.id)
             : null;
+          const connector = await runConnectorDetect(supabase, body, raced.status, btcVerification);
           return new Response(
             JSON.stringify({
               success: true,
               duplicate: true,
+              connector,
               donation: { id: raced.id, tx_hash: body.tx_hash },
               status: raced.status,
               conversation_id: effects?.conversationId ?? null,
@@ -653,6 +680,16 @@ serve(async (req: Request) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Connector: quà confirmed đầu tiên trong 48 giờ ghi nhận người tặng
+    // là Connector chính thức (fail-safe, xem runConnectorDetect). Quà BTC
+    // pending chưa ghi nhận; bộ quét/backfill sẽ ghi khi confirmed.
+    const connector = await runConnectorDetect(
+      supabase,
+      body,
+      isPendingBtc ? "pending" : "confirmed",
+      btcVerification,
+    );
 
     // Vòng #28 (Trí quyết 23/12/2026): quà BTC vừa phát hiện là có ngay
     // lịch sử, bài đăng chúc mừng công khai, tin nhắn và thông báo cùng
@@ -690,6 +727,7 @@ serve(async (req: Request) => {
           success: true,
           donation: { id: donation.id, tx_hash: donation.tx_hash },
           status: isPendingBtc ? "pending" : "confirmed",
+          connector,
           sender_verified: btcVerification.senderVerified,
           required_confirmations: requiredConfirmations,
           light_score_earned: lightScoreEarned,
@@ -875,6 +913,7 @@ serve(async (req: Request) => {
         success: true,
         donation: { id: donation.id, tx_hash: donation.tx_hash },
         status: "confirmed",
+        connector,
         sender_verified: btcVerification?.senderVerified ?? null,
         light_score_earned: lightScoreEarned,
         conversation_id: conversationId,

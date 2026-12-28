@@ -352,6 +352,7 @@ function App() {
                         <Route path="/identity/:tab" element={<IdentityDashboard />} />
                         <Route path="/connector" element={<ConnectorPage />} />
                         <Route path="/connector/given" element={<ConnectorGivenPage />} />
+                        <Route path="/:username/connections" element={<ConnectorGivenPage />} />
                         <Route path="/quests" element={<QuestsPage />} />
                         <Route path="/mystery-box" element={<MysteryBoxPage />} />
                         <Route path="/pet" element={<PetPage />} />

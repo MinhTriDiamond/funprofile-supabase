@@ -2,6 +2,7 @@ import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { moralisFetch, resetMoralisFailures, getMoralisFailures, isMoralisUnavailable, reportMoralisUsage } from "../_shared/moralisFetch.ts";
 import { getExternalTxFilter } from "../_shared/externalTxFilter.ts";
+import { detectConnectorFailSafe } from "../_shared/connectorDetect.ts";
 
 /**
  * Fast-scan donations: Quét theo TOKEN CONTRACT thay vì từng ví.
@@ -254,6 +255,22 @@ Deno.serve(async (req) => {
       if (insertError) {
         console.error("Insert error:", insertError);
         continue;
+      }
+      // Connector: quà internal confirmed đầu tiên trong 48 giờ ghi nhận
+      // Connector chính thức (fail-safe, idempotent, không cộng điểm hai lần).
+      for (const d of batch) {
+        if (!d.sender_id) continue;
+        await detectConnectorFailSafe(adminClient, {
+          tx_hash: d.tx_hash as string,
+          chain: "BSC",
+          token_symbol: d.token_symbol as string,
+          amount: d.amount as string,
+          sender_id: d.sender_id as string,
+          recipient_id: d.recipient_id as string,
+          from_address: d.sender_address as string,
+          occurred_at: d.confirmed_at as string,
+          source: "fast-scan-donations",
+        });
       }
       totalInserted += batch.length;
 
