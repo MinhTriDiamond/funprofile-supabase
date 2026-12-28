@@ -14,6 +14,8 @@
 //   `donations` ⇒ không tính reward/leaderboard.
 // - `dust_filtered` / `already_in_db`: không ghi gì.
 
+import { detectConnectorFailSafe } from "./connectorDetect.ts";
+
 export type IngestClassification =
   | "internal"
   | "external_in"
@@ -90,6 +92,8 @@ export interface IngestResult {
   transaction_written: boolean;
   donation_written: boolean;
   skipped_reason: string | null;
+  /** true khi món quà này vừa ghi nhận Connector chính thức. */
+  connector_matched?: boolean;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -182,6 +186,27 @@ export async function ingestTransfer(
     });
     if (error) throw new Error(`ghi donations lỗi: ${error.message}`);
     out.donation_written = true;
+  }
+
+  // Connector: quà internal confirmed đầu tiên trong 48 giờ ghi nhận
+  // người tặng là Connector chính thức. Fail-safe + idempotent (kể cả khi
+  // donation đã có từ trước), nên scanner chạy lại không cộng điểm hai lần.
+  // external_in không có sender_id nên không bao giờ thành Connector.
+  if (row.classification === "internal" && row.sender_user_id) {
+    const connector = await detectConnectorFailSafe(admin, {
+      tx_hash: txHash,
+      chain: "BSC",
+      token_symbol: row.token_symbol,
+      amount: row.amount_display,
+      amount_usd: row.usd_value,
+      sender_id: row.sender_user_id,
+      recipient_id: userId,
+      from_address: fromAddr,
+      to_address: toAddr,
+      block_number: row.block_number,
+      source: "ingest-transfer",
+    });
+    out.connector_matched = connector.ok === true;
   }
 
   return out;

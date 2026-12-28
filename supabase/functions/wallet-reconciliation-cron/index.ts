@@ -5,6 +5,7 @@ import { moralisFetch } from "../_shared/moralisFetch.ts";
 import { getExternalTxFilter } from "../_shared/externalTxFilter.ts";
 import { satsToBtc } from "../_shared/btcAmount.ts";
 import { dispatchBtcResolverShadowLog } from "../_shared/btcResolverShadowLog.ts";
+import { detectConnectorFailSafe } from "../_shared/connectorDetect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -300,6 +301,15 @@ Deno.serve(async (req) => {
                   metadata: { source: "wallet-reconciliation-cron", run_id: runId },
                 });
               }
+              // Connector: fail-safe + idempotent, không cộng điểm hai lần.
+              await detectConnectorFailSafe(supabase, {
+                tx_hash: txHash, chain: "BTC", token_symbol: "BTC",
+                amount: amountBtc, sender_id: senderUserId,
+                recipient_id: recipientUserId, from_address: fromAddr,
+                to_address: toAddr,
+                occurred_at: new Date(blockTime).toISOString(),
+                source: "wallet-reconciliation-cron",
+              });
               findings.push({ chain: "btc", tx_hash: txHash, address: toAddr, user_id: recipientUserId, action: "backfilled", payload: { from: fromAddr, amount_sats: amountSats, amount_btc: amountBtc, internal: true } });
             } else {
               findings.push({ chain: "btc", tx_hash: txHash, address: toAddr, user_id: recipientUserId, action: "backfilled", payload: { from: fromAddr, amount_sats: amountSats, amount_btc: amountBtc, internal: false } });
@@ -426,6 +436,15 @@ Deno.serve(async (req) => {
                       metadata: { source: "wallet-reconciliation-cron", run_id: runId },
                     });
                   }
+                  // Connector: fail-safe + idempotent, không cộng điểm hai lần.
+                  await detectConnectorFailSafe(supabase, {
+                    tx_hash: txHash, chain: "BSC", token_symbol: "USDT",
+                    amount: amountDecimal, sender_id: senderId,
+                    recipient_id: recipientId, from_address: fromAddr,
+                    to_address: toAddr,
+                    occurred_at: new Date(blockTime).toISOString(),
+                    source: "wallet-reconciliation-cron",
+                  });
                 }
               }
               findings.push({ chain: "bep20_usdt", tx_hash: txHash, address: addr, user_id: ownerId, action: "backfilled", payload: { from: fromAddr, to: toAddr, amount: amountDecimal } });
