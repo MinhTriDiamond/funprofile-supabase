@@ -55,11 +55,11 @@ function makeAdmin() {
         );
       }
       if (table === 'light_actions') {
-        return state.lightActions.filter((a) => {
-          if (!filterExpr) return true;
-          const meta = a.metadata as Record<string, unknown>;
-          return meta?.link_id === filterExpr[2];
-        });
+        return state.lightActions.filter(
+          (a) =>
+            (!filters.action_type || a.action_type === filters.action_type) &&
+            (!filters.reference_id || a.reference_id === filters.reference_id),
+        );
       }
       return [];
     };
@@ -152,7 +152,10 @@ describe('detectConnector', () => {
     expect(state.links).toHaveLength(1);
     expect(state.links[0].status).toBe('confirmed');
     expect(state.lightActions).toHaveLength(1);
-    expect(state.lightActions[0].points).toBe(10);
+    expect(state.lightActions[0].light_score).toBe(10);
+    expect(state.lightActions[0].base_reward).toBe(10);
+    expect(state.lightActions[0].reference_id).toBe(state.links[0].id);
+    expect(state.lightActions[0].reference_type).toBe('connector_link');
 
     const second = await detectConnector(admin, {
       ...gift,

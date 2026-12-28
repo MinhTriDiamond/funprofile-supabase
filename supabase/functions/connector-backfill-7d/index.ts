@@ -70,7 +70,20 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return json({ ok: false, reason: "missing_auth" }, 401);
+    // Secret/service-key caller (như bản Dashboard đang chạy 28/12/2026):
+    // bearer hoặc apikey trùng SUPABASE_SECRET_KEY/SUPABASE_SERVICE_ROLE_KEY
+    // thì coi là admin hệ thống, bỏ qua getUser/has_role.
+    const presentedKey = (authHeader?.replace(/^Bearer\s+/i, "") ??
+      req.headers.get("apikey") ?? "").trim();
+    const secretKeys = [
+      Deno.env.get("SUPABASE_SECRET_KEY"),
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    ].filter(Boolean) as string[];
+    const isSecretCaller = presentedKey.length > 0 &&
+      secretKeys.includes(presentedKey);
+    if (!authHeader && !isSecretCaller) {
+      return json({ ok: false, reason: "missing_auth" }, 401);
+    }
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -87,14 +100,17 @@ Deno.serve(async (req) => {
         auth: { persistSession: false },
       },
     );
-    const { data: userRes } = await userClient.auth.getUser();
-    const adminId = userRes?.user?.id;
-    if (!adminId) return json({ ok: false, reason: "invalid_token" }, 401);
-    const { data: isAdmin } = await admin.rpc("has_role", {
-      _user_id: adminId,
-      _role: "admin",
-    });
-    if (!isAdmin) return json({ ok: false, reason: "forbidden" }, 403);
+    let adminId: string | null = null;
+    if (!isSecretCaller) {
+      const { data: userRes } = await userClient.auth.getUser();
+      adminId = userRes?.user?.id ?? null;
+      if (!adminId) return json({ ok: false, reason: "invalid_token" }, 401);
+      const { data: isAdmin } = await admin.rpc("has_role", {
+        _user_id: adminId,
+        _role: "admin",
+      });
+      if (!isAdmin) return json({ ok: false, reason: "forbidden" }, 403);
+    }
 
     const body = await req.json().catch(() => ({}));
     const dryRun: boolean = body?.dry_run !== false; // mặc định dry-run
@@ -112,6 +128,12 @@ Deno.serve(async (req) => {
       }, 400);
     }
     const confirmUnverified = body?.confirm_unverified === true;
+    // Mỗi đợt ghi tối đa 25 mối (tránh timeout 150s như lần chạy 28/12);
+    // gọi lặp lại tới khi remaining_candidates = 0.
+    const limit: number = Math.min(
+      Math.max(Number(body?.limit ?? 25) || 25, 1),
+      25,
+    );
 
     const { data: cfgRows } = await admin.from("connector_config")
       .select("key,value");
@@ -387,7 +409,8 @@ Deno.serve(async (req) => {
     let skippedUnverified = 0;
     let errors = 0;
     const createdFor: string[] = [];
-    for (const c of candidates) {
+    const batch = candidates.slice(0, limit);
+    for (const c of batch) {
       if (
         c.evidence === "in_app_unverified_addresses" && !confirmUnverified
       ) {
@@ -441,6 +464,8 @@ Deno.serve(async (req) => {
         days: report.days,
         scanned,
         candidate_links: candidates.length,
+        processed_this_run: batch.length,
+        remaining_candidates: candidates.length - batch.length,
         created,
         already_matched: alreadyMatched,
         skipped_unverified: skippedUnverified,
@@ -452,6 +477,9 @@ Deno.serve(async (req) => {
     return json({
       ok: true,
       dry_run: false,
+      candidate_links: candidates.length,
+      processed_this_run: batch.length,
+      remaining_candidates: candidates.length - batch.length,
       created,
       already_matched: alreadyMatched,
       skipped_unverified: skippedUnverified,
