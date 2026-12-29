@@ -9,6 +9,7 @@ import { Sparkles } from "lucide-react";
 import { FacebookNavbar } from "@/components/layout/FacebookNavbar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { BackToHomeBar, BackToHomeCTA } from "@/components/layout/BackToHome";
+import { currentMonthConnections, formatGifts } from "./connectorGifts";
 
 const milestoneKey: Record<string, string> = {
   profile_complete: "cgpMilestoneProfile",
@@ -66,6 +67,7 @@ export default function ConnectorGivenPage() {
     );
   }
 
+  const monthItems = currentMonthConnections(items);
   const totalBase = items.length * 10;
   const totalGrowth = items.reduce(
     (s, it) => s + (it.growth_events ?? []).reduce((a: number, e: any) => a + (e.score_delta ?? 0), 0),
@@ -90,12 +92,13 @@ export default function ConnectorGivenPage() {
           )}
           {t('cgpTotalPrefix')}<span className="font-semibold text-foreground">{items.length}</span>{t('cgpLsReceived')}{" "}
           <span className="font-semibold text-primary">+{totalBase + totalGrowth}</span>
+          {" · "}Tháng này: <span className="font-semibold text-foreground">{monthItems.length}</span>
         </p>
       </header>
 
       {isLoading && <Card className="p-6 text-center text-muted-foreground">{t('cgpLoading')}</Card>}
 
-      {!isLoading && items.length === 0 && (
+      {!isLoading && monthItems.length === 0 && (
         <Card className="p-6 text-center space-y-2">
           <p className="text-muted-foreground">
             {username ? "Chưa có Connections nào." : t('cgpEmpty')}
@@ -107,9 +110,10 @@ export default function ConnectorGivenPage() {
       )}
 
       <div className="space-y-3">
-        {items.map((it: any) => (
+        {monthItems.map((it: any, idx: number) => (
           <Card key={it.id} className="p-4 space-y-3">
             <div className="flex items-center gap-3">
+              <span className="shrink-0 w-7 text-center font-bold text-primary">{idx + 1}.</span>
               {it.new_user?.username ? (
                 <Link
                   to={`/${it.new_user.username}`}
@@ -147,8 +151,8 @@ export default function ConnectorGivenPage() {
               <Badge variant="secondary" className="shrink-0">+10 base</Badge>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              First gift: {Number(it.amount).toLocaleString()} {it.token_symbol}
+            <div className="text-sm text-muted-foreground">
+              Tặng: {formatGifts(it.gifts) || `${Number(it.amount).toLocaleString("vi-VN")} ${it.token_symbol}`}
             </div>
 
             {(it.growth_events ?? []).length > 0 && (

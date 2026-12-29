@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { aggregateGifts } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -81,10 +82,22 @@ export function useUsersIConnect(
         emap.set(e.link_id, arr);
       }
 
+      // All confirmed gifts this Connector gave each connected user
+      // (donations is publicly readable — the public history page reads it).
+      const { data: giftRows } = await supabase
+        .from("donations")
+        .select("recipient_id,token_symbol,amount")
+        .eq("sender_id", userId)
+        .in("recipient_id", ids)
+        .eq("status", "confirmed")
+        .limit(10000);
+      const giftsByRecipient = aggregateGifts(giftRows ?? []);
+
       return links.map((l) => ({
         ...l,
         new_user: pmap.get(l.new_user_id) ?? null,
         growth_events: emap.get(l.id) ?? [],
+        gifts: giftsByRecipient.get(l.new_user_id) ?? new Map(),
       }));
     },
     staleTime: 30_000,

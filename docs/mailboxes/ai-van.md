@@ -1602,3 +1602,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Đã đồng bộ: mapping điểm light_actions theo schema thật, connector-backfill-7d limit 25 + secret caller, migration 20261228233000 (đã chạy tay production 28/12). Test 8/8 đạt trước merge.
 - Không deploy lại Edge Function: bản trên Supabase Dashboard đang chạy tốt giữ nguyên; merge này chỉ đồng bộ code repo để deploy sau không hỏng cộng điểm.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-score-mapping, docs/aivan-connector-sync-result, feat/aivan-connector-profile-stats, docs/aivan-connector-result.
+
+### Đang làm 08:10 KL 29/12/2026 — Connector Hall hiển thị quà đã tặng cho toàn hệ thống
+- Người làm: bé Ái Vân (Muse làm giúp). Telegram Coordinator: bé xác nhận đã gửi 29/12/2026.
+- Việc: trang Connector/Connections (Connector Hall) của mọi user: danh sách mối trong tháng hiện tại đánh số 1..N theo thứ tự thời gian (giữ tổng toàn thời gian ở tiêu đề), dưới mỗi user ghi tất cả quà Connector đã tặng cho user đó gộp theo token (CAMLY/BNB/USDT/FUN...), ví dụ "Tặng: 300.000 CAMLY, 30 USDT, 0,003 BNB". Mối có quà đầu tiên dưới 3.000 CAMLY không tính là user (không hiển thị trong danh sách tháng).
+- Phạm vi: chỉ giao diện + đọc dữ liệu công khai (`connector_links` confirmed, `donations` confirmed sender=Connector recipient=user). Không migration, không sửa dữ liệu production, không đổi luật Connector/điểm.
+- Nhánh: `feat/aivan-connector-gifts-display` từ `main` mới nhất. Dừng ở cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
