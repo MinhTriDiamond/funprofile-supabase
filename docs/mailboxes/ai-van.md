@@ -1706,3 +1706,11 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Chẩn đoán: xóa profiles kéo theo CASCADE posts/friendships và mất social_links trong profiles; khôi phục backup trước chỉ điền một số cột, chưa gồm social_links/posts/friends. Cần khôi phục dữ liệu từ backup 28/12 (parent chạy production) + code/migration chống tái diễn.
 - Phạm vi: memo từ posts.gift_message/donations.message; FK posts/friendships không cascade; rà honor/history/connector/friends; test, PR, merge sau migration production.
 - Nhánh: fix/aivan-profile-audit-all.
+
+### Kết quả 21:53 KL 29/12/2026 — khôi phục lần 2 từ backup 28/12 + PR #362 đã merge
+- Khôi phục backup 28/12/2026 17:19 UTC vào project tạm, hợp nhất vào production rồi xóa project tạm (ngừng phí): profiles điền trống toàn bộ cột (gồm social_links, location, workplace, education, relationship, pinned_post_id, fun_id, reward fields; kiểm tra sau hợp nhất 0 dòng còn điền được); posts thiếu 19.284 đã chèn đủ 19.284 (3 bài slug trùng đặt slug null để giữ bài); comments thiếu 11.062 đã chèn đủ; reactions thiếu 99.693 đã chèn 99.692 (1 trùng like sẵn có); friendships 0 thiếu.
+- Nội dung quà: 3.072 bài khôi phục có gift_message, kiểm chứng đủ và khớp trong production.
+- Số liệu production sau hợp nhất: profiles 2.215; posts 228.753; friendships 55.001; comments 128.557; reactions 719.059.
+- PR #362 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/362 — merge commit c11ec834f927a4ac84d625dfc61addf0727e7487, nhánh fix/aivan-profile-audit-all. Migration supabase/migrations/20261229212200_profile_audit_all.sql: backfill snapshot memo từ posts.gift_message rồi donations.message theo tx_hash; bỏ FK CASCADE posts/friendships tới profiles, thêm lại posts FK RESTRICT; đồng bộ trigger chặn xóa profiles qua PostgREST vào repo.
+- Còn chờ parent chạy migration 20261229212200 trên Supabase production qua Dashboard và kiểm chứng memo/social/posts/friends/honor/history/connector trước khi báo Ái Vân hoàn tất; merge vào main không tự deploy migration.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-profile-audit-all, docs/aivan-profile-audit-result (cùng các nhánh cũ đã ghi ở trên).
