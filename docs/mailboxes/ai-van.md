@@ -1686,3 +1686,11 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nội dung: refresh_unified_transactions_snapshot() áp lại khôi phục đối tác từ paired transactions/donations sau mỗi lần refresh, lịch sử giao dịch không ẩn danh trở lại.
 - Còn 4.045 dòng chưa khôi phục được đối tác (không có paired transaction/donation khớp).
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-refresh-counterparty, docs/aivan-history-refresh-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Kết quả 20:20 KL 29/12/2026 — PR #358 đã merge (chiều giao dịch, người nhận, link hồ sơ)
+- Migration 20261229193000_history_direction_counterparty đã chạy trên Supabase production trước merge: direction unknown 14.200 -> 499; quà @angelaivan tặng @nguyenductung hiện đúng chiều Đã tặng (out), không còn tự gửi cho chính mình / Chưa rõ chiều.
+- PR #358 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/358 — merge commit 7160401542e0e529251b43e5062af435c5aae41a, nhánh fix/aivan-history-direction.
+- Nội dung: refresh snapshot tính lại counterparty + direction từ paired transactions (donation_sent/donation_received) và donations sender/recipient; frontend dự phòng sender/recipient khi self-loop; bấm tên/avatar mở hồ sơ /username.
+- Nội dung quà: lịch sử hiện memo/lời chúc khi có (TransactionRow hiện row.memo, mở rộng/thu gọn; adapter lấy metadata.message dự phòng memo).
+- Còn 499 dòng direction unknown chưa đủ dữ kiện paired/donation.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-direction, docs/aivan-history-direction-result (cùng các nhánh cũ đã ghi ở trên).
