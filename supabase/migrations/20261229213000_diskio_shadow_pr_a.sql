@@ -1,5 +1,5 @@
 -- PR A: Disk IO shadow infrastructure, CONSOLIDATED (29/12/2026)
--- Angel GPT rounds 1-7. Scope: Unified Transactions Snapshot ONLY.
+-- Angel GPT rounds 1-8 (FINAL-01..05). Scope: Unified Transactions Snapshot ONLY.
 -- App Stats, Honor Board, User Light Totals, Donation Board NOT covered.
 --
 -- R6-01 TRUE SHADOW ISOLATION: worker writes ONLY to
@@ -112,10 +112,12 @@ begin
   elsif _state = 'CAPTURE_DISABLED' then
     update public.stats_shadow_config set shadow_state='CAPTURE_DISABLED',
       worker_enabled=false, capture_enabled=false, capture_gap=true,
+      resync_pending=false,
       shadow_trusted=false, updated_at=now() where id;
   elsif _state = 'EMERGENCY_STOP' then
     update public.stats_shadow_config set shadow_state='EMERGENCY_STOP',
       worker_enabled=false, capture_enabled=false, capture_gap=true,
+      resync_pending=false,
       shadow_trusted=false, updated_at=now() where id;
   else raise exception 'unknown shadow state: %', _state; end if;
 end $$;
@@ -258,7 +260,7 @@ grant execute on function public.shadow_backfill_enqueue(text, integer) to servi
 
 -- Backfill complete only when every existing source table reports done.
 create or replace function public.shadow_backfill_complete()
-returns boolean language plpgsql security definer set search_path to 'public' as $$
+returns boolean language plpgsql stable security definer set search_path to 'public' as $$
 declare t text;
 begin
   foreach t in array array['donations','transactions','wallet_transfers','swap_transactions','light_actions']
@@ -282,15 +284,28 @@ grant execute on function public.shadow_backfill_complete() to service_role;
 -- Trust is re-earned only by full backfill + orphan drain + passing reconcile.
 create or replace function public.shadow_begin_resync()
 returns void language plpgsql security definer set search_path to 'public' as $$
+declare cfg public.stats_shadow_config%rowtype;
 begin
-  perform 1 from public.stats_shadow_config where id for update;
+  select * into cfg from public.stats_shadow_config where id for update;
+  -- FINAL-02: resync cannot certify while capture is off; a later capture
+  -- toggle-off clears resync_pending in shadow_set_state, forcing a fresh
+  -- resync (orphan scan included) before trust can be re-earned.
+  if not cfg.capture_enabled or cfg.shadow_state in ('CAPTURE_DISABLED','EMERGENCY_STOP') then
+    raise exception 'shadow resync requires capture enabled, current state %', cfg.shadow_state;
+  end if;
+  -- FINAL-03/05: DISTINCT collapses duplicate orphan rows sharing a source
+  -- key before UPSERT (otherwise ON CONFLICT DO UPDATE errors: same target
+  -- row updated twice in one statement). Cost: one anti-join scan of the
+  -- shadow table against the source view, index-assisted on
+  -- (source_table, source_id); bounded by shadow size, run only on resync.
   insert into public.stats_dirty_keys(scope, source_table, source_id, generation)
-  select 'unified_source', sh.source_table, sh.source_id,
+  select 'unified_source', o.source_table, o.source_id,
          nextval('public.stats_dirty_generation_seq')
-  from public.unified_transactions_snapshot_shadow sh
-  where not exists (select 1 from public.v_unified_transactions_primary v
-                    where v.source_table = sh.source_table
-                      and v.source_id = sh.source_id)
+  from (select distinct sh.source_table, sh.source_id
+        from public.unified_transactions_snapshot_shadow sh
+        where not exists (select 1 from public.v_unified_transactions_primary v
+                          where v.source_table = sh.source_table
+                            and v.source_id = sh.source_id)) o
   on conflict (scope, source_table, source_id)
   do update set version = public.stats_dirty_keys.version + 1,
                 last_changed_at = now();
@@ -319,10 +334,17 @@ returns table(ok boolean, backlog_keys bigint, oldest_age_seconds bigint, action
 language plpgsql security definer set search_path to 'public' as $$
 declare cfg public.stats_shadow_config%rowtype; n bigint; age bigint;
 begin
-  select * into cfg from public.stats_shadow_config where id;
+  -- FINAL-04: lock the config row so a concurrent operator PAUSED /
+  -- EMERGENCY_STOP / CAPTURE_DISABLED cannot be overwritten from stale
+  -- state; guardrail only ever transitions RUNNING<->DRAINING, or
+  -- RUNNING/DRAINING -> EMERGENCY_STOP on explicit resource emergency.
+  select * into cfg from public.stats_shadow_config where id for update;
   select count(*), coalesce(extract(epoch from now()-min(first_enqueued_at))::bigint,0)
     into n, age from public.stats_dirty_keys;
-  if _resource_emergency then
+  if cfg.shadow_state in ('PAUSED','CAPTURE_DISABLED','EMERGENCY_STOP') then
+    return query select cfg.shadow_state = 'PAUSED', n, age,
+      ('OPERATOR_STATE_PRESERVED_' || cfg.shadow_state)::text;
+  elsif _resource_emergency then
     perform public.shadow_set_state('EMERGENCY_STOP');
     return query select false, n, age, 'EMERGENCY_STOP_RESOURCE'::text;
   elsif n > cfg.max_backlog_keys or age > cfg.max_backlog_age_seconds then
@@ -401,13 +423,21 @@ begin
   backlog as (
     select count(*) as n,
            coalesce(extract(epoch from now()-min(first_enqueued_at))::bigint,0) as age
-    from public.stats_dirty_keys where scope = 'unified_source')
+    from public.stats_dirty_keys where scope = 'unified_source'),
+  bf as (
+    -- FINAL-01: inlined (not the volatile helper) so backfill state is read
+    -- in this same statement snapshot as every other check.
+    select coalesce(bool_and(coalesce(st.done, false)), true) as complete
+    from unnest(array['donations','transactions','wallet_transfers',
+                      'swap_transactions','light_actions']) as t(name)
+    left join public.stats_shadow_backfill_state st on st.source_table = t.name
+    where to_regclass('public.' || t.name) is not null)
   select (select count(*) from classified where state = 'MATCHED'),
          (select count(*) from classified where state = 'PENDING'),
          (select count(*) from classified where state = 'INTEGRITY_MISMATCH'),
          (select count(*) from classified where state = 'RECHECK_REQUIRED'),
          (select n from dup), (select n from backlog), (select age from backlog),
-         public.shadow_backfill_complete()
+         (select complete from bf)
     into v_matched, v_pending, v_integrity, v_recheck,
          v_dup, v_backlog, v_age, v_bf;
 
