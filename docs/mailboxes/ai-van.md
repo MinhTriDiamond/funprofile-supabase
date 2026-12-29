@@ -1672,3 +1672,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Snapshot refresh 5 phút dựng lại từ view nên counterparty null quay lại 30.484, lịch sử lại ẩn danh.
 - Phạm vi: sửa refresh_unified_transactions_snapshot() áp paired transactions/donations sau mỗi refresh; migration + chạy production; preview miễn.
 - Nhánh: fix/aivan-history-refresh-counterparty.
+
+### Kết quả 15:04 KL 29/12/2026 — PR #356 đã merge (refresh giữ counterparty)
+- Migration refresh đã chạy trên Supabase production trước merge: sau refresh counterparty null giữ 4.045 (không quay lại 30.484).
+- PR #356 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/356 — merge commit e721f4147a7ba264adc72ac07c5bbe50267f651a, nhánh fix/aivan-history-refresh-counterparty.
+- Nội dung: refresh_unified_transactions_snapshot() áp lại khôi phục đối tác từ paired transactions/donations sau mỗi lần refresh, lịch sử giao dịch không ẩn danh trở lại.
+- Còn 4.045 dòng chưa khôi phục được đối tác (không có paired transaction/donation khớp).
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-refresh-counterparty, docs/aivan-history-refresh-result (cùng các nhánh cũ đã ghi ở trên).
