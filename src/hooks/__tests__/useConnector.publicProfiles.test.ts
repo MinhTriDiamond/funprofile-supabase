@@ -102,6 +102,29 @@ vi.mock('@/integrations/supabase/client', () => {
   };
   return {
     supabase: {
+      rpc: (fn: string) => {
+        calls.tables.push(`rpc:${fn}`);
+        return Promise.resolve({
+          data: [
+            {
+              id: 'link-1',
+              new_user_id: 'user-2',
+              tx_hash: '0xabc',
+              token_symbol: 'CAMLY',
+              amount: 100000,
+              matched_at: '2026-12-27T00:00:00Z',
+              status: 'confirmed',
+              username: 'connected_user',
+              display_name: 'Connected',
+              full_name: 'Connected',
+              avatar_url: null,
+              growth_events: [],
+              gifts: { CAMLY: 100000, USDT: 4, BNB: 0.002 },
+            },
+          ],
+          error: null,
+        });
+      },
       from: (table: string) => {
         calls.tables.push(table);
         return makeBuilder(table);
@@ -146,17 +169,18 @@ describe('public Connector profile lookups', () => {
     expect(calls.tables).toEqual(['public_profiles']);
   });
 
-  it('enriches the public Connections list via public_profiles only', async () => {
+  it('loads the public Connections list via RPC with names and full gifts', async () => {
     const options = useUsersIConnect('owner-1', {
       confirmedOnly: true,
-    }) as unknown as QueryOptions<Array<{ new_user: { username: string } | null }>>;
+    }) as unknown as QueryOptions<
+      Array<{ new_user: { username: string } | null; gifts: Map<string, number> }>
+    >;
     const data = await options.queryFn();
     expect(data[0]?.new_user?.username).toBe('connected_user');
-    expect(calls.tables).toContain('public_profiles');
+    expect(data[0]?.gifts.get('CAMLY')).toBe(100000);
+    expect(data[0]?.gifts.get('USDT')).toBe(4);
+    expect(data[0]?.gifts.get('BNB')).toBe(0.002);
+    expect(calls.tables).toContain('rpc:get_connector_connections');
     expect(calls.tables).not.toContain('profiles');
-    for (const select of calls.selects.filter((s) => s.table === 'public_profiles')) {
-      expect(select.columns).not.toContain('fun_id');
-      expect(select.columns).not.toContain('soul_level');
-    }
   });
 });

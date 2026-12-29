@@ -68,8 +68,10 @@ export default function ConnectorGivenPage() {
   }
 
   const visibleItems = visibleConnections(items);
-  const totalBase = items.length * 10;
-  const totalGrowth = items.reduce(
+  // Header counts only what is shown: real users with a username,
+  // excluding LoveHUB/house/wallet accounts and under-3.000-CAMLY gifts.
+  const totalBase = visibleItems.length * 10;
+  const totalGrowth = visibleItems.reduce(
     (s, it) => s + (it.growth_events ?? []).reduce((a: number, e: any) => a + (e.score_delta ?? 0), 0),
     0
   );
@@ -90,7 +92,7 @@ export default function ConnectorGivenPage() {
           {username && (
             <span className="font-semibold text-foreground">@{owner?.username ?? username} · </span>
           )}
-          {t('cgpTotalPrefix')}<span className="font-semibold text-foreground">{items.length}</span>{t('cgpLsReceived')}{" "}
+          {t('cgpTotalPrefix')}<span className="font-semibold text-foreground">{visibleItems.length}</span>{t('cgpLsReceived')}{" "}
           <span className="font-semibold text-primary">+{totalBase + totalGrowth}</span>
         </p>
       </header>

@@ -1615,3 +1615,13 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân duyệt preview facfbc24 ("ok rồi ạ"). PR #345 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/345 — merge commit 597a010ca013845abd282ff81a83aa321ae5dcf8, nhánh feat/aivan-connector-gifts-display.
 - Kết quả: Connector Hall toàn hệ thống giữ thứ tự mới nhất lên đầu, không đánh số, dưới mỗi user hiện dòng "Tặng: ..." gộp tất cả quà Connector đã tặng (CAMLY/USDT/BNB/FUN...); mối quà đầu dưới 3.000 CAMLY không hiển thị. Chỉ giao diện, không đổi dữ liệu/luật/điểm.
 - Nhánh còn sót nhờ bé Trí xóa: feat/aivan-connector-gifts-display, docs/aivan-connector-gifts-result.
+
+### Đang làm 11:01 KL 29/12/2026 — sửa lỗi Connector Hall hiện "User" và thiếu quà
+- Người làm: bé Ái Vân (Muse làm giúp). Telegram Coordinator: bé xác nhận đã gửi tin báo sửa lỗi 29/12/2026. Bé dặn sửa hoàn chỉnh rồi đưa lên chính.
+- Lỗi trên bản chính (ảnh bé gửi): nhiều mối hiện "User" dấu "?", không @username, dòng Tặng chỉ 100.000 CAMLY thiếu USDT/BNB.
+- Chẩn đoán: truy vấn anon thật cho @angelaivan: 28 mối confirmed nhưng `public_profiles` chỉ trả 14/28 hồ sơ và `donations` chỉ trả quà của đúng 14 người đó — RLS/quyền đọc ẩn một nửa (không phải giới hạn số dòng). Cần đường đọc phía máy chủ (RPC SECURITY DEFINER chỉ trả danh tính công khai + quà của mối Connector confirmed) để hiện đủ.
+- Phạm vi: migration RPC mới + frontend dùng RPC (fallback đường cũ nếu RPC chưa có), test, preview kiểm chứng đủ tên/quà @angelaivan + @angelnguyenhoa, rồi merge lên chính theo ý bé. Không đổi luật Connector/điểm, không sửa dữ liệu.
+- Nhánh: `fix/aivan-connector-hall-user-gifts` từ `main` mới nhất.
+- Cập nhật 11:11 KL 29/12/2026 (bé Ái Vân bổ sung): tài khoản không phải user thật (ví dụ LoveHUB/Love House/Sinh Hoạt/ví tổng/ví tiêu dùng/ví quỹ, kể cả @sinhhoatlovehouseycha và 1 tên tương tự bên @angelnguyenhoa) loại khỏi Connections toàn hệ thống, không tính là user; mối không có username là lỗi dữ liệu (duyenle là user thật) — giữ hiển thị, lấy username dự phòng từ migration_gap_signups. Tiêu đề chỉ tính số mối hiển thị. Vẫn trong PR #347, sửa hoàn chỉnh rồi đưa lên chính theo ý bé.
+- Cập nhật 11:15 KL 29/12/2026 (bé Ái Vân chỉnh): dòng "Tặng:" chỉ tính quà tặng trong ngày user đăng ký/ngày kết nối (giờ Asia/Kuala_Lumpur), không cộng toàn bộ lịch sử.
+- Cập nhật 11:20 KL 29/12/2026: dòng "Tặng:" chỉ quà ngày đăng ký/kết nối; kiểm tra mapping quà cho user thiếu hồ sơ (recipient_id/ví/username dự phòng) trước khi merge.

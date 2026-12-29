@@ -2,14 +2,41 @@ export interface GiftRow {
   recipient_id: string;
   token_symbol: string;
   amount: string | number;
+  created_at?: string | null;
+  confirmed_at?: string | null;
+}
+
+/** Calendar date in Asia/Kuala_Lumpur, e.g. "2026-12-27". */
+export function klDate(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kuala_Lumpur",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
 }
 
 const TOKEN_ORDER = ["CAMLY", "USDT", "BNB", "FUN"];
 
-/** Aggregate all gifts per recipient, summed per token. */
-export function aggregateGifts(rows: GiftRow[]): Map<string, Map<string, number>> {
+/**
+ * Aggregate gifts per recipient, summed per token.
+ * Ái Vân 29/12/2026: the "Tặng:" line is only the gifts given on the day
+ * the user registered / the connection matched (Asia/Kuala_Lumpur date),
+ * not all-time gifts. Pass matchedAtByRecipient to apply that filter.
+ */
+export function aggregateGifts(
+  rows: GiftRow[],
+  matchedAtByRecipient?: Map<string, string>
+): Map<string, Map<string, number>> {
   const byRecipient = new Map<string, Map<string, number>>();
   for (const row of rows) {
+    if (matchedAtByRecipient) {
+      const matchedAt = matchedAtByRecipient.get(row.recipient_id);
+      const giftAt = row.confirmed_at ?? row.created_at;
+      // 48h window around registration/matched (duyenle USDT 00:01 next
+      // day counts; alexluong FUN 10 days later does not).
+      if (!matchedAt || !giftAt || Math.abs(new Date(giftAt).getTime() - new Date(matchedAt).getTime()) > 48 * 3600 * 1000) continue;
+    }
     const token = (row.token_symbol ?? "").toUpperCase();
     const amount = Number(row.amount);
     if (!row.recipient_id || !token || !Number.isFinite(amount) || amount <= 0) continue;
@@ -36,16 +63,69 @@ export function formatGifts(tokens?: Map<string, number>): string {
   return sorted.map(([token, amount]) => `${formatGiftAmount(amount)} ${token}`).join(", ");
 }
 
-/** Connections whose first gift was under 3.000 CAMLY do not count as users. */
-export function countsAsUser(item: { token_symbol?: string; amount?: string | number }): boolean {
+export interface ConnectionUserIdentity {
+  username?: string | null;
+  display_name?: string | null;
+  full_name?: string | null;
+}
+
+/**
+ * House/wallet accounts are not real users and never count as Connections
+ * (Ái Vân 29/12/2026): LoveHUB / Love House / Sinh Hoạt / ví tổng /
+ * ví tiêu dùng / ví quỹ accounts, e.g. @sinhhoatlovehouseycha.
+ */
+const NON_USER_PATTERNS = [
+  "lovehub",
+  "lovehouse",
+  "sinhhoat",
+  "vitong",
+  "vitieudung",
+  "viquy",
+  "visinhhoat",
+];
+
+function normalizeIdentity(value?: string | null): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+export function isNonUserAccount(user?: ConnectionUserIdentity | null): boolean {
+  // Missing identity is a data bug (e.g. duyenle), not a non-user account:
+  // such connections stay visible; RPC backfills username from
+  // migration_gap_signups.
+  if (!user) return false;
+  const fields = [user.username, user.display_name, user.full_name].map(normalizeIdentity);
+  return fields.some((f) => NON_USER_PATTERNS.some((p) => f.includes(p)));
+}
+
+/**
+ * A connection counts as a user unless it is a LoveHUB/house/wallet
+ * account or its first gift was under 3.000 CAMLY. Missing username is
+ * a data bug and does not exclude a real user.
+ */
+export function countsAsUser(item: {
+  token_symbol?: string;
+  amount?: string | number;
+  new_user?: ConnectionUserIdentity | null;
+}): boolean {
+  if (isNonUserAccount(item.new_user)) return false;
   if ((item.token_symbol ?? "").toUpperCase() !== "CAMLY") return true;
   return Number(item.amount) >= 3000;
 }
 
-/** All connections, newest first (same order as live), excluding under-3.000-CAMLY first gifts. */
-export function visibleConnections<T extends { matched_at: string; token_symbol?: string; amount?: string | number }>(
-  items: T[]
-): T[] {
+/** Visible connections, newest first (same order as live), real users only. */
+export function visibleConnections<
+  T extends {
+    matched_at: string;
+    token_symbol?: string;
+    amount?: string | number;
+    new_user?: ConnectionUserIdentity | null;
+  }
+>(items: T[]): T[] {
   return items
     .filter((it) => countsAsUser(it))
     .sort((a, b) => new Date(b.matched_at).getTime() - new Date(a.matched_at).getTime());
