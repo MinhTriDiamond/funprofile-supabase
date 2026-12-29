@@ -406,3 +406,14 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - PR #337 đóng vì xung đột lịch sử nhánh, PR #338 nhánh sạch fix/ios-wallet-merge-clean cây mã khớp hoàn toàn a27d66b, hợp nhất squash main be1ea41ba04cd7c5a65830f11b7d71c6d45db63d, 25 tệp.
 - Kiểm chứng production: fun.rich HTTP 200 khoảng 0,62 giây, gói chính index-B2kBHfbG.js, quét 210 chunk thấy reconciliation_needed, ambiguous_candidates, gift_send_lock_v1, user_reported_cancelled_unproven và nút Mở MetaMask để xác nhận trong UnifiedGiftSendDialog. Giới hạn: chưa render đăng nhập thật trên iPhone từ phía Muse, nghiệm thu máy thật là của Trí.
 - Trạng thái: hoàn tất, chờ Bước 7 báo team. Ca USDT 5 ngày 26/12 chưa ghi nhận vẫn chờ Trí phê duyệt đối soát và xác nhận lời nhắn, không tự ghi.
+
+## 2026-12-29 - Khẩn cấp thu hồi quyền thừa sau sự cố xóa hồ sơ hàng loạt
+
+- Sự cố: 29/12/2026 khoảng 13:37-13:39 giờ Malaysia, chương trình bên ngoài dùng khóa công khai anon xóa hồ sơ qua khung public_profiles. Hồ sơ đã được khôi phục đủ 2.212, khớp auth.users 2.212. Không có bằng chứng lộ khóa service_role.
+- Gốc: quyền mặc định Supabase tự cấp toàn bộ quyền cho anon và authenticated trên bảng và khung mới trong public; migration chỉ cấp thêm SELECT, không thu hồi quyền ghi tự cấp. Khung chạy quyền chủ sở hữu nên xóa qua khung vượt RLS của bảng profiles.
+- Trí phê duyệt thu hồi khẩn cấp 29/12/2026 14:20, ngoại lệ khẩn cấp ghi rõ: áp dụng production trước, báo team Bước 7 cùng ngày.
+- Đã áp dụng production và ghi sổ migration 20261229143000 emergency_revoke_excess_grants_profile_delete: thu hồi INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER của anon và authenticated trên 13 khung công khai, chỉ giữ SELECT; thu hồi DELETE và TRUNCATE trên profiles; thu hồi TRUNCATE, REFERENCES, TRIGGER trên mọi bảng và khung public.
+- Kiểm chứng: anon SELECT public_profiles còn, DELETE và UPDATE đã chặn; khung còn quyền ghi 0; quyền TRUNCATE, REFERENCES, TRIGGER còn 0; profiles và public_profiles nguyên 2.212; fun.rich HTTP 200.
+- Còn lại có chủ đích: quyền DELETE trên các bảng khác giữ nguyên vì RLS và policy xóa của chủ sở hữu hoặc quản trị viên đang gác, không policy xóa mở true cho anon hay authenticated, mọi bảng đều bật RLS. Hàm SECURITY DEFINER anon gọi được 170 hàm cần rà soát riêng theo từng hàm, không thu hồi hàng loạt để tránh gãy ứng dụng.
+- Dữ liệu phụ hồ sơ sau khôi phục như ảnh, ví, BTC cần đối soát riêng từ bản sao lưu.
+- Trạng thái: hoàn tất chặn khẩn cấp, chờ Bước 7 báo team.
