@@ -1656,3 +1656,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nội dung: backfill unified_transactions_snapshot.counterparty_user_id từ paired transactions cùng tx_hash, rồi donations sender/recipient; frontend/RPC hiện username/avatar đối tác.
 - Còn 4.045 dòng chưa khôi phục được đối tác (không có paired transaction/donation khớp).
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-counterparty, docs/aivan-history-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 14:36 KL 29/12/2026 — khớp số Connector, tên gốc, ảnh/lịch sử
+- Ái Vân báo @angelnguyenhoa ngoài 104 trong 97, tên đuôi lạ, ảnh/lịch sử user thiếu. Telegram sửa lỗi đã gửi 11:01, preview được miễn, sửa hoàn chỉnh đưa lên chính.
+- Phạm vi: số profile dùng đúng danh sách hiển thị đã lọc; RPC hiện username gốc auth/migration_gap, giữ profile_username để link đúng; avatar dự phòng auth metadata; rà lịch sử đối tác.
+- Nhánh: fix/aivan-connector-count-username.

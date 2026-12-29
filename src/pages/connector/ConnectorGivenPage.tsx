@@ -116,7 +116,7 @@ export default function ConnectorGivenPage() {
             <div className="flex items-center gap-3">
               {it.new_user?.username ? (
                 <Link
-                  to={`/${it.new_user.username}`}
+                  to={`/${it.new_user.profile_username ?? it.new_user.username}`}
                   className="flex min-w-0 flex-1 items-center gap-3 touch-manipulation"
                 >
                   <Avatar className="w-12 h-12 shrink-0">
