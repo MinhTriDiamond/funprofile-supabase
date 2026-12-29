@@ -26,12 +26,14 @@ describe("connectorGifts", () => {
     );
     expect(formatGifts(m.get("u1"))).toBe("300.000 CAMLY, 30 USDT, 0,003 BNB");
   });
-  it("requires CAMLY over 10000 plus USDT or BNB in first gift set", () => {
+  it("excludes no CAMLY or only CAMLY under 10000 alone", () => {
     const u = { username: "realuser" };
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "99999", gifts: { CAMLY: 99999 }, new_user: u })).toBe(false);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10000", gifts: { CAMLY: 10000, USDT: 2 }, new_user: u })).toBe(false);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10001", gifts: { CAMLY: 10001, USDT: 2 }, new_user: u })).toBe(true);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "99999", gifts: { CAMLY: 99999, BNB: 0.004 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "USDT", amount: "50", gifts: { USDT: 50 }, new_user: u })).toBe(false);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "9999", gifts: { CAMLY: 9999 }, new_user: u })).toBe(false);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10000", gifts: { CAMLY: 10000 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "99999", gifts: { CAMLY: 99999 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "9999", gifts: { CAMLY: 9999, USDT: 2 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "9999", gifts: { CAMLY: 9999, BNB: 0.004 }, new_user: u })).toBe(true);
     expect(countsAsUser({ token_symbol: "LOVE", amount: "0", new_user: u })).toBe(true);
   });
   it("keeps real users with missing username, excludes LoveHUB/house/wallet accounts", () => {

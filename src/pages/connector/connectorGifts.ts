@@ -103,8 +103,9 @@ export function isNonUserAccount(user?: ConnectionUserIdentity | null): boolean 
 }
 
 /**
- * Ái Vân 30/12/2026: the first gift set (±48h around registration)
- * counts only with CAMLY over 10.000 AND USDT or BNB present.
+ * Ái Vân 30/12/2026: no CAMLY in the first gift set does not count;
+ * only CAMLY under 10.000 alone does not count. CAMLY from 10.000
+ * alone counts; CAMLY under 10.000 with another token counts.
  * Self-chosen Connector (LOVE) has no gift set and still counts.
  * Missing username is a data bug and does not exclude a real user.
  */
@@ -121,7 +122,12 @@ export function countsAsUser(item: {
     return Number(v ?? 0);
   };
   const camly = get("CAMLY") || ((item.token_symbol ?? "").toUpperCase() === "CAMLY" ? Number(item.amount) : 0);
-  return camly > 10000 && (get("USDT") > 0 || get("BNB") > 0);
+  if (!(camly > 0)) return false;
+  if (camly >= 10000) return true;
+  const entries = item.gifts instanceof Map ? [...item.gifts.entries()] : Object.entries(item.gifts ?? {});
+  const hasOther = entries.some(([t, v]) => t.toUpperCase() !== "CAMLY" && Number(v) > 0)
+    || ((item.token_symbol ?? "").toUpperCase() !== "CAMLY" && Number(item.amount) > 0);
+  return hasOther;
 }
 
 /** Visible connections, newest first (same order as live), real users only. */
