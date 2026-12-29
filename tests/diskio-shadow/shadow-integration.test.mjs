@@ -4,7 +4,7 @@ const db = new PGlite();
 let pass=0, fail=0;
 const t=(name,cond)=>{ cond?pass++:fail++; console.log((cond?'PASS':'FAIL')+' '+name); };
 const q=async(s)=>(await db.query(s)).rows;
-const mig=readFileSync(new URL('../supabase/migrations/20261229213000_diskio_shadow_pr_a.sql',import.meta.url),'utf8');
+const mig=readFileSync(new URL('../../supabase/migrations/20261229213000_diskio_shadow_pr_a.sql',import.meta.url),'utf8');
 await db.exec(`
 create role anon; create role authenticated; create role service_role;
 create table donations(id text primary key, sender text, recipient text, amount numeric, status text);
@@ -101,13 +101,14 @@ await db.exec(`update stats_shadow_config set last_reconcile_at=null;
   insert into unified_transactions_snapshot_shadow select * from unified_transactions_snapshot_shadow where source_id='d2'`);
 rec=(await q(`select * from shadow_reconcile_states()`))[0];
 t('R6-03 duplicate row blocks PASS', rec.pass===false && Number(rec.duplicate_rows)>=1);
+t('R7-01 duplicate mismatch revokes shadow_trusted', rec.shadow_trusted===false);
 await db.exec(`delete from unified_transactions_snapshot_shadow where ctid in
   (select ctid from unified_transactions_snapshot_shadow where source_id='d2' limit 1);
   update stats_shadow_config set last_reconcile_at=null`);
 // tampered unqueued row = integrity mismatch, no PASS
 await db.exec(`update unified_transactions_snapshot_shadow set amount=999 where source_id='d2'`);
 rec=(await q(`select * from shadow_reconcile_states()`))[0];
-t('tampered row integrity mismatch no PASS', rec.pass===false && Number(rec.integrity_mismatch)>=1);
+t('tampered row integrity mismatch no PASS', rec.pass===false && Number(rec.integrity_mismatch)>=1 && rec.shadow_trusted===false);
 await db.exec(`update stats_shadow_config set last_reconcile_at=null;
   select enqueue_stats_dirty('unified_source','donations','d2')`);
 rec=(await q(`select * from shadow_reconcile_states()`))[0];
@@ -123,6 +124,31 @@ await db.exec(`select shadow_set_state('EMERGENCY_STOP'); update stats_shadow_co
 let em=false; try{ await q(`select * from shadow_reconcile_states()`);}catch(e){ em=/EMERGENCY_STOP/.test(e.message); }
 t('EMERGENCY_STOP blocks reconcile', em && (await q(`select process_stats_dirty_keys() n`))[0].n===0);
 await db.exec(`select shadow_set_state('RUNNING'); select shadow_begin_resync()`);
+// R7-02 Delete During Capture Gap -> Resync -> No Orphan Shadow Rows
+await db.exec(`insert into donations values('orphan1','a','b',42,'confirmed');
+  select process_stats_dirty_keys()`);
+t('orphan setup shadow row present', (await q(`select count(*)::int c from unified_transactions_snapshot_shadow where source_id='orphan1'`))[0].c===1);
+await db.exec(`select shadow_set_state('CAPTURE_DISABLED');
+  delete from donations where id='orphan1';
+  select shadow_set_state('RUNNING')`);
+t('delete during capture gap leaves orphan shadow row',
+  (await q(`select count(*)::int c from unified_transactions_snapshot_shadow where source_id='orphan1'`))[0].c===1 &&
+  (await q(`select capture_gap from stats_shadow_config`))[0].capture_gap===true);
+await db.exec(`update stats_shadow_config set last_reconcile_at=null; select shadow_begin_resync()`);
+r=(await q(`select capture_gap,resync_pending,shadow_trusted from stats_shadow_config`))[0];
+t('R7-02 begin_resync keeps capture_gap until passing reconcile',
+  r.capture_gap===true && r.resync_pending===true && !r.shadow_trusted);
+t('R7-02 orphan key enqueued by resync',
+  (await q(`select count(*)::int c from stats_dirty_keys where source_id='orphan1'`))[0].c===1);
+for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions','light_actions']){
+  let n; do{ n=(await q(`select shadow_backfill_enqueue('${tbl}',100) n`))[0].n; }while(n>0);
+}
+await db.exec(`select process_stats_dirty_keys(5000)`);
+t('R7-02 orphan shadow row deleted after resync drain',
+  (await q(`select count(*)::int c from unified_transactions_snapshot_shadow where source_id='orphan1'`))[0].c===0);
+rec=(await q(`select * from shadow_reconcile_states()`))[0];
+t('R7-02 passing reconcile clears gap, restores trust',
+  rec.pass===true && rec.capture_gap===false && rec.shadow_trusted===true);
 // DRAINING guardrail: backlog -> DRAINING, drains, recovers
 await db.exec(`insert into donations select 'g'||x,'a','b',x,'confirmed' from generate_series(1,120) x;
   update stats_shadow_config set max_backlog_keys=10`);
