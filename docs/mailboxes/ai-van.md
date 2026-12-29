@@ -1729,3 +1729,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân đã gửi Telegram Coordinator (xác nhận 00:19 KL): quà đầu dưới 10.000 CAMLY không được tính vào Connector (trước đây ngưỡng hiển thị/đếm là dưới 3.000 CAMLY).
 - Phạm vi: Connector Hall + số Connections trên hồ sơ loại các mối CAMLY < 10.000; migration cập nhật RPC get_connector_connections tương ứng để parent chạy production; test. Không xóa connector_links, không đổi login/tài khoản.
 - Nhánh: fix/aivan-connector-threshold-10000.
+
+### Kết quả 00:19 KL 30/12/2026 — Connector dưới 10.000 CAMLY không tính (PR #367)
+- Connector Hall và số Connections trên hồ sơ loại mối quà đầu CAMLY < 10.000 (9.999 CAMLY không tính, 10.000 CAMLY tính); token khác giữ nguyên. Không xóa connector_links/tài khoản.
+- Test connectorGifts 5/5. PR #367 đã merge vào main (84eb63e).
+- Migration supabase/migrations/20261230001900_connector_threshold_10000.sql cập nhật RPC get_connector_connections ngưỡng 10.000 — parent chạy trên Supabase production (merge không tự deploy migration). Frontend tự lọc thêm nên Hall/Connections đúng ngay cả trước khi RPC cập nhật.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-threshold-10000, docs/aivan-connector-threshold-result.
