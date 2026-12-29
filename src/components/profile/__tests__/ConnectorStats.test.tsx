@@ -16,6 +16,10 @@ vi.mock('@/hooks/useConnector', () => ({
   useProfileConnectorStats: () => stats.current,
 }));
 
+vi.mock('../ChooseConnectorDialog', () => ({
+  ChooseConnectorDialog: () => null,
+}));
+
 afterEach(() => cleanup());
 
 const renderStats = () =>
@@ -47,5 +51,20 @@ describe('ConnectorStats', () => {
     expect(screen.getByText('Chưa có Connector')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Chưa có Connector/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Connections: 0' }).getAttribute('href')).toBe('/angelaivan/connections');
+    expect(screen.queryByRole('button', { name: 'Chọn Connector' })).toBeNull();
+  });
+
+  it('offers self-choosing a Connector only on the owner profile without one', () => {
+    stats.current = {
+      data: { connectorProfile: null, connectionsCount: 28 },
+      isLoading: false,
+      isError: false,
+    };
+    render(
+      <MemoryRouter>
+        <ConnectorStats userId="u1" username="angelaivan" isOwnProfile />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Chọn Connector' })).toBeTruthy();
   });
 });

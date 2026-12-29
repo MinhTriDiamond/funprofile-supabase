@@ -233,7 +233,7 @@ export const ProfileHeader = ({
 
                 {/* Connector & Connections statistics (Ái Vân, 2026-12-28) */}
                 {profile?.id && (
-                  <ConnectorStats userId={profile.id} username={profile.username} />
+                  <ConnectorStats userId={profile.id} username={profile.username} isOwnProfile={isOwnProfile} />
                 )}
 
                 {/* Identity badges (DID + Trust Tier + KYC) — public */}

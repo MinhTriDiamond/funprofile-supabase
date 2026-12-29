@@ -1700,3 +1700,27 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Kiểm chứng: @nguyenductung Tổng nhận gồm 300.000 CAMLY + 0,003 BNB + 30 USDT (trước đây Honor Board hiện $0).
 - PR #360 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/360 — merge commit cd0fcea, nhánh fix/aivan-gift-memo-honor.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-memo-honor, docs/aivan-gift-memo-honor-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 21:22 KL 29/12/2026 — rà soát toàn bộ sau xóa hồ sơ
+- Ái Vân báo nội dung tặng chưa hiện, ô liên kết user mất liên kết, trang cá nhân thiếu bài viết/hình ảnh; dặn kiểm tra lỗi khác và khắc phục hết. Telegram sửa lỗi đã gửi 11:01, preview miễn.
+- Chẩn đoán: xóa profiles kéo theo CASCADE posts/friendships và mất social_links trong profiles; khôi phục backup trước chỉ điền một số cột, chưa gồm social_links/posts/friends. Cần khôi phục dữ liệu từ backup 28/12 (parent chạy production) + code/migration chống tái diễn.
+- Phạm vi: memo từ posts.gift_message/donations.message; FK posts/friendships không cascade; rà honor/history/connector/friends; test, PR, merge sau migration production.
+- Nhánh: fix/aivan-profile-audit-all.
+
+### Kết quả 21:53 KL 29/12/2026 — khôi phục lần 2 từ backup 28/12 + PR #362 đã merge
+- Khôi phục backup 28/12/2026 17:19 UTC vào project tạm, hợp nhất vào production rồi xóa project tạm (ngừng phí): profiles điền trống toàn bộ cột (gồm social_links, location, workplace, education, relationship, pinned_post_id, fun_id, reward fields; kiểm tra sau hợp nhất 0 dòng còn điền được); posts thiếu 19.284 đã chèn đủ 19.284 (3 bài slug trùng đặt slug null để giữ bài); comments thiếu 11.062 đã chèn đủ; reactions thiếu 99.693 đã chèn 99.692 (1 trùng like sẵn có); friendships 0 thiếu.
+- Nội dung quà: 3.072 bài khôi phục có gift_message, kiểm chứng đủ và khớp trong production.
+- Số liệu production sau hợp nhất: profiles 2.215; posts 228.753; friendships 55.001; comments 128.557; reactions 719.059.
+- PR #362 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/362 — merge commit c11ec834f927a4ac84d625dfc61addf0727e7487, nhánh fix/aivan-profile-audit-all. Migration supabase/migrations/20261229212200_profile_audit_all.sql: backfill snapshot memo từ posts.gift_message rồi donations.message theo tx_hash; bỏ FK CASCADE posts/friendships tới profiles, thêm lại posts FK RESTRICT; đồng bộ trigger chặn xóa profiles qua PostgREST vào repo.
+- Còn chờ parent chạy migration 20261229212200 trên Supabase production qua Dashboard và kiểm chứng memo/social/posts/friends/honor/history/connector trước khi báo Ái Vân hoàn tất; merge vào main không tự deploy migration.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-profile-audit-all, docs/aivan-profile-audit-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 23:14 KL 29/12/2026 — user đời đầu tự chọn Connector
+- Ái Vân đã gửi Telegram Coordinator (xác nhận 23:14 KL): user LoveHUB đời đầu chưa có Connector được tự chọn 1 Connector cho mình.
+- Phạm vi: nút "Chọn Connector" trên trang cá nhân của chính user khi chưa có Connector; hộp chọn có tìm user theo username/tên; xác nhận một lần, không đổi sau khi chọn; RPC choose_connector kiểm tra đăng nhập, chưa có link confirmed, tài khoản tạo trước 30/12/2026 (đời đầu), không tự chọn chính mình, không chọn tài khoản nhà/ví chung; ghi connector_links confirmed (tx_hash tự chọn, token LOVE, amount 0) + Light Score +10 một lần cho Connector như các mối khác; Connector Hall hiện "Tự chọn Connector" thay dòng Tặng 0.
+- Ái Vân 23:37–23:39 KL: bỏ câu/nút chọn bé Camly, đưa lên chính luôn. Migration production do parent chạy. Nhánh: feat/aivan-choose-connector.
+
+### Kết quả 23:39 KL 29/12/2026 — user đời đầu tự chọn Connector (PR #364)
+- Đã bỏ câu/nút chọn bé Camly theo Ái Vân; user tự tìm và chọn Connector.
+- PR #364 đã merge vào main (53754a2). Migration 20261229231400_choose_connector_early_users.sql do parent chạy trên Supabase production.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-choose-connector, docs/aivan-choose-connector-result.
