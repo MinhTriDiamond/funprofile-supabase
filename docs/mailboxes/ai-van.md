@@ -1661,3 +1661,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân báo @angelnguyenhoa ngoài 104 trong 97, tên đuôi lạ, ảnh/lịch sử user thiếu. Telegram sửa lỗi đã gửi 11:01, preview được miễn, sửa hoàn chỉnh đưa lên chính.
 - Phạm vi: số profile dùng đúng danh sách hiển thị đã lọc; RPC hiện username gốc auth/migration_gap, giữ profile_username để link đúng; avatar dự phòng auth metadata; rà lịch sử đối tác.
 - Nhánh: fix/aivan-connector-count-username.
+
+### Kết quả 14:40 KL 29/12/2026 — PR #353 đã merge (khớp số Connector, tên gốc, avatar)
+- Migration 20261229143600 đã chạy trên Supabase production trước merge: RPC get_connector_connections cho @angelnguyenhoa trả 103 mối (đã loại tài khoản không phải user), frontend lọc tiếp mối quà đầu dưới 3.000 CAMLY còn 97 hiển thị.
+- PR #353 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/353 — merge commit 83cb86afdab325187b1391b4b7c3a76806ee35a3, nhánh fix/aivan-connector-count-username.
+- Nội dung: số Connections ngoài profile dùng đúng danh sách hiển thị đã lọc (hết lệch 104 ngoài / 97 trong, nay khớp 97); RPC hiện username gốc từ auth/migration_gap, giữ profile_username để link đúng; avatar dự phòng từ auth metadata.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-count-username, docs/aivan-connector-count-result (cùng các nhánh cũ đã ghi ở trên).
