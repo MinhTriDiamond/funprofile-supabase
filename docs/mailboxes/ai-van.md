@@ -1637,3 +1637,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Chẩn đoán: username còn trong auth.users raw_user_meta_data nhưng thiếu hàng profiles (271 user Connector); RPC chưa đọc nguồn này.
 - Phạm vi: RPC username dự phòng auth metadata; backfill profiles cho auth user thiếu hồ sơ; đảm bảo trigger tạo hồ sơ khi đăng ký; test + PR; migration chạy production trước merge. Bé dặn sửa hoàn chỉnh rồi đưa lên chính.
 - Nhánh: fix/aivan-profile-missing-root từ main.
+
+### Kết quả 12:03 KL 29/12/2026 — PR #349 đã merge (sửa gốc "User ?" thiếu profiles)
+- Migration 20261229114600 đã chạy trên Supabase production trước merge: profiles=2212, thiếu hồ sơ=0, @angelaivan 28/28 có username, toàn hệ thống mối Connector username null=0.
+- PR #349 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/349 — merge commit d9c22dd8499cb79737c9bf66295c1a3a763862aa, nhánh fix/aivan-profile-missing-root.
+- Nội dung: backfill profiles cho auth user thiếu hồ sơ, đảm bảo trigger tạo hồ sơ khi đăng ký, RPC get_connector_connections lấy username dự phòng từ auth metadata.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-profile-missing-root, docs/aivan-profile-root-result (cùng các nhánh cũ đã ghi ở trên).
