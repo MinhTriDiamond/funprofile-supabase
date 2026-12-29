@@ -1777,3 +1777,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Connector Hall: RPC get_connector_connections trả gift_memo, Hall hiện nội dung tặng dưới dòng Tặng; fallback frontend lấy message từ donations trong ±48h.
 - Test 9/9. PR #375 đã merge (459c8f7). Migration 20261230015100_gift_memo_display.sql — parent chạy production (gồm refresh + RPC gift_memo).
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-memo-display, docs/aivan-gift-memo-result.
+
+### Đang làm 02:15 KL 30/12/2026 — Connector Hall hiện NaN
+- Ái Vân báo Connector Hall hiện "Tặng: NaN 0, NaN 1, NaN 2" (tổng 25, +250).
+- Nguyên nhân: RPC production trả gifts dạng mảng [{token_symbol,total}], frontend đọc dạng object nên token thành chỉ số 0/1/2 và số tiền NaN.
+- Phạm vi: frontend chuẩn hóa cả hai dạng mảng/object, bỏ giá trị không phải số; test; PR merge live. Không đổi dữ liệu/rule.
+- Nhánh: fix/aivan-connector-nan-gifts.

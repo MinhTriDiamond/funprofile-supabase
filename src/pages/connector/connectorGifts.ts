@@ -47,6 +47,22 @@ export function aggregateGifts(
   return byRecipient;
 }
 
+/** RPC gifts may be object {CAMLY:300000} or array [{token_symbol,total}]. */
+export function normalizeGifts(gifts: unknown): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (token: unknown, amount: unknown) => {
+    const t = String(token ?? "").toUpperCase();
+    const n = Number(amount);
+    if (t && Number.isFinite(n) && n > 0) out.set(t, (out.get(t) ?? 0) + n);
+  };
+  if (Array.isArray(gifts)) {
+    for (const g of gifts as any[]) add(g?.token_symbol ?? g?.token, g?.total ?? g?.amount);
+  } else if (gifts && typeof gifts === "object") {
+    for (const [t, v] of Object.entries(gifts as Record<string, unknown>)) add(t, v);
+  }
+  return out;
+}
+
 export function formatGiftAmount(amount: number): string {
   return amount.toLocaleString("vi-VN", { maximumFractionDigits: 8 });
 }
@@ -60,7 +76,7 @@ export function formatGifts(tokens?: Map<string, number>): string {
     if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     return a.localeCompare(b);
   });
-  return sorted.map(([token, amount]) => `${formatGiftAmount(amount)} ${token}`).join(", ");
+  return sorted.filter(([, amount]) => Number.isFinite(amount) && amount > 0).map(([token, amount]) => `${formatGiftAmount(amount)} ${token}`).join(", ");
 }
 
 export interface ConnectionUserIdentity {
