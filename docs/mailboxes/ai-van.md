@@ -1765,3 +1765,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Số Connections ngoài hồ sơ dùng cùng fetch + lọc visible với Connector Hall (hết lệch 0 ngoài / 25 trong).
 - Quà dự phòng gồm transactions cặp (nguyenductung 300.000 CAMLY + 30 USDT + 0,003 BNB); migration 20261230010900 thay RPC production bằng bản donations + transactions cặp cho mọi user — parent chạy production.
 - Test 11/11. PR #373 đã merge (092820c). Nhánh còn sót: fix/aivan-connector-count-gifts, docs/aivan-connector-count-gifts-result.
+
+### Đang làm 01:51 KL 30/12/2026 — nội dung tặng quà chưa hiện
+- Ái Vân báo: lịch sử giao dịch (ví dụ @nguyenductung đủ 300.000 CAMLY + 0,003 BNB + 30 USDT) không thấy nội dung tặng; Connector Hall cũng chưa có nội dung tặng. Rà soát mọi user.
+- Nguyên nhân: refresh_unified_transactions_snapshot xóa + dựng lại snapshot mỗi lần chạy, memo backfill một lần bị xóa; RPC get_connector_connections chưa trả memo.
+- Phạm vi: refresh giữ/khôi phục memo từ posts.gift_message + donations.message theo tx_hash mỗi lần chạy; RPC trả gift_memo; Connector Hall hiện nội dung tặng dưới dòng Tặng; fallback frontend lấy message từ donations. Không xóa dữ liệu.
+- Nhánh: fix/aivan-gift-memo-display.

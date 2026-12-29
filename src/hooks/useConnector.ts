@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateGifts, visibleConnections } from "@/pages/connector/connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, visibleConnections } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -72,6 +72,7 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
             gifts: new Map(
               Object.entries(r.gifts ?? {}).map(([k, v]) => [k, Number(v)])
             ),
+            gift_memo: r.gift_memo ?? null,
           }));
         }
       }
@@ -113,7 +114,7 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
       // not all-time gifts (Ái Vân 29/12/2026).
       const { data: giftRows } = await supabase
         .from("donations")
-        .select("recipient_id,token_symbol,amount,created_at,confirmed_at,tx_hash")
+        .select("recipient_id,token_symbol,amount,created_at,confirmed_at,tx_hash,message")
         .eq("sender_id", userId)
         .in("recipient_id", ids)
         .eq("status", "confirmed")
@@ -133,12 +134,14 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
         .map((t: any) => ({ recipient_id: t.user_id, token_symbol: t.token_symbol, amount: t.amount, created_at: t.created_at, tx_hash: t.tx_hash }))
         .filter((g: any) => !seen.has(`${g.tx_hash}|${g.token_symbol}`));
       const giftsByRecipient = aggregateGifts([...(giftRows ?? []), ...paired] as any, matchedAtByRecipient);
+      const memosByRecipient = aggregateGiftMemos((giftRows ?? []) as any, matchedAtByRecipient);
 
       return links.map((l) => ({
         ...l,
         new_user: pmap.get(l.new_user_id) ?? null,
         growth_events: emap.get(l.id) ?? [],
         gifts: giftsByRecipient.get(l.new_user_id) ?? new Map(),
+        gift_memo: memosByRecipient.get(l.new_user_id) ?? null,
       }));
 }
 

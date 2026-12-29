@@ -157,6 +157,12 @@ export default function ConnectorGivenPage() {
                     : "Tự chọn Connector"}
             </div>
 
+            {it.gift_memo && (
+              <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-2 break-words">
+                “{it.gift_memo}”
+              </div>
+            )}
+
             {(it.growth_events ?? []).length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {it.growth_events.map((e: any) => (
