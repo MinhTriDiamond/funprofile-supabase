@@ -55,12 +55,18 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
           // (nguyenductung/duyenle only CAMLY). Merge donations + paired
           // transactions, max per token so nothing double-counts.
           const ids = rows.map((r) => r.new_user_id);
+          // Only gifts near each match can count (aggregateGifts keeps
+          // matched_at ±48h); bound the supplement scans to that window
+          // (padded) instead of pulling up to 10.000 rows of all history.
+          const matchedTimes = rows.map((r) => new Date(r.matched_at).getTime()).filter(Number.isFinite);
+          const winStart = matchedTimes.length ? new Date(Math.min(...matchedTimes) - 4 * 864e5).toISOString() : new Date(0).toISOString();
+          const winEnd = matchedTimes.length ? new Date(Math.max(...matchedTimes) + 4 * 864e5).toISOString() : new Date().toISOString();
           let giftRows: any[] = [], txRows: any[] = [], pubProfiles: any[] = [];
           try { const res = await Promise.all([
             supabase.from("donations").select("recipient_id,token_symbol,amount,created_at,confirmed_at,tx_hash")
-              .in("recipient_id", ids).eq("sender_id", userId).eq("status", "confirmed").limit(10000),
+              .in("recipient_id", ids).eq("sender_id", userId).eq("status", "confirmed").gte("created_at", winStart).lte("created_at", winEnd).limit(10000),
             supabase.from("transactions").select("user_id,tx_hash,token_symbol,amount,created_at,status")
-              .in("user_id", [...ids, userId]).limit(10000),
+              .in("user_id", [...ids, userId]).eq("status", "confirmed").gte("created_at", winStart).lte("created_at", winEnd).limit(10000),
             supabase.from("public_profiles").select("id,username,display_name,full_name,avatar_url").in("id", ids),
           ]); giftRows = res[0].data ?? []; txRows = res[1].data ?? []; pubProfiles = res[2].data ?? []; } catch { /* supplement optional */ }
           const matchedAtByRecipient = new Map(rows.map((r) => [r.new_user_id, r.matched_at]));
@@ -164,16 +170,40 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
       }));
 }
 
+export const usersIConnectKey = (userId?: string, confirmedOnly = true) =>
+  ["users-i-connect", userId, confirmedOnly] as const;
+
+// Shared in-memory cache: the profile count and the Hall list read the
+// exact same fetch, so tapping Connections reuses it instead of running
+// the heavy RPC + supplement queries a second time.
+const connectionsCache = new Map<string, { at: number; promise: Promise<any[]> }>();
+export function fetchUsersIConnectCached(userId: string, confirmedOnly: boolean) {
+  const key = `${userId}|${confirmedOnly}`;
+  const hit = connectionsCache.get(key);
+  if (hit && Date.now() - hit.at < 300_000) return hit.promise;
+  const promise = fetchUsersIConnect(userId, confirmedOnly).catch((e) => {
+    connectionsCache.delete(key);
+    throw e;
+  });
+  connectionsCache.set(key, { at: Date.now(), promise });
+  return promise;
+}
+
+/** Warm the Hall list cache (hover/touch on the Connections link). */
+export function prefetchUsersIConnect(userId?: string) {
+  if (userId) void fetchUsersIConnectCached(userId, true).catch(() => undefined);
+}
+
 export function useUsersIConnect(
   userId?: string,
   options?: { confirmedOnly?: boolean }
 ) {
   const confirmedOnly = options?.confirmedOnly ?? false;
   return useQuery({
-    queryKey: ["users-i-connect", userId, confirmedOnly],
+    queryKey: usersIConnectKey(userId, confirmedOnly),
     enabled: !!userId,
-    queryFn: async () => (userId ? fetchUsersIConnect(userId, confirmedOnly) : []),
-    staleTime: 30_000,
+    queryFn: async () => (userId ? fetchUsersIConnectCached(userId, confirmedOnly) : []),
+    staleTime: 300_000,
   });
 }
 
@@ -207,12 +237,18 @@ export function useProfileConnectorStats(userId?: string) {
     enabled: !!userId,
     queryFn: async () => {
       if (!userId) return { connectorProfile: null, connectionsCount: 0 };
-      const { data: link, error: linkError } = await supabase
-        .from("connector_links")
-        .select("id,connector_user_id,status")
-        .eq("new_user_id", userId)
-        .eq("status", "confirmed")
-        .maybeSingle();
+      // Link lookup and the (shared-cache) connections list in parallel;
+      // the list result is reused verbatim by the Hall page, so tapping
+      // Connections opens instantly instead of refetching everything.
+      const [{ data: link, error: linkError }, connections] = await Promise.all([
+        supabase
+          .from("connector_links")
+          .select("id,connector_user_id,status")
+          .eq("new_user_id", userId)
+          .eq("status", "confirmed")
+          .maybeSingle(),
+        fetchUsersIConnectCached(userId, true),
+      ]);
       if (linkError) throw linkError;
 
       // Connections count = visible real users only (username required,
@@ -223,7 +259,6 @@ export function useProfileConnectorStats(userId?: string) {
       // show the same visible filtered number (104 vs 97 bug).
       // Same fetch + visible filter as Connector Hall, so outside and
       // inside counts can never diverge (0 vs 25 bug, 30/12/2026).
-      const connections = await fetchUsersIConnect(userId, true);
       const connectionsCount = visibleConnections(connections as any[]).length;
 
       let connectorProfile = null as {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useProfileConnectorStats } from "@/hooks/useConnector";
+import { prefetchUsersIConnect, useProfileConnectorStats } from "@/hooks/useConnector";
 import { ChooseConnectorDialog } from "@/components/profile/ChooseConnectorDialog";
 
 interface ConnectorStatsProps {
@@ -22,6 +22,7 @@ interface ConnectorStatsProps {
 export const ConnectorStats = ({ userId, username, isOwnProfile }: ConnectorStatsProps) => {
   const [chooseOpen, setChooseOpen] = useState(false);
   const { data, isLoading, isError } = useProfileConnectorStats(userId);
+  const warmList = () => prefetchUsersIConnect(userId);
 
   if (isError) return null;
 
@@ -69,6 +70,9 @@ export const ConnectorStats = ({ userId, username, isOwnProfile }: ConnectorStat
             to={connectionsHref}
             className="font-bold text-green-600 hover:text-primary hover:underline touch-manipulation"
             aria-label={`Connections: ${connectionsCount}`}
+            onMouseEnter={warmList}
+            onTouchStart={warmList}
+            onFocus={warmList}
           >
             {connectionsCount}
           </Link>

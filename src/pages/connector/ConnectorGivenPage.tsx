@@ -97,7 +97,22 @@ export default function ConnectorGivenPage() {
         </p>
       </header>
 
-      {isLoading && <Card className="p-6 text-center text-muted-foreground">{t('cgpLoading')}</Card>}
+      {isLoading && (
+        <div className="space-y-3" aria-busy="true" aria-label={t('cgpLoading')}>
+          {[0, 1, 2].map((i) => (
+            <Card key={i} className="p-4">
+              <div className="flex items-center gap-3 animate-pulse">
+                <div className="w-12 h-12 rounded-full bg-muted shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-2/5 rounded bg-muted" />
+                  <div className="h-3 w-3/5 rounded bg-muted" />
+                  <div className="h-3 w-1/2 rounded bg-muted" />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {!isLoading && visibleItems.length === 0 && (
         <Card className="p-6 text-center space-y-2">
@@ -120,7 +135,7 @@ export default function ConnectorGivenPage() {
                   className="flex min-w-0 flex-1 items-center gap-3 touch-manipulation"
                 >
                   <Avatar className="w-12 h-12 shrink-0">
-                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" />
+                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                     <AvatarFallback>{(it.new_user?.display_name ?? it.new_user?.username ?? "?").slice(0, 1)}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
@@ -135,7 +150,7 @@ export default function ConnectorGivenPage() {
               ) : (
                 <>
                   <Avatar className="w-12 h-12 shrink-0">
-                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" />
+                    <AvatarImage src={it.new_user?.avatar_url ?? undefined} referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                     <AvatarFallback>{(it.new_user?.display_name ?? it.new_user?.username ?? "?").slice(0, 1)}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
