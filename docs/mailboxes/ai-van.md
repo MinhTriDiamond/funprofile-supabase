@@ -1625,3 +1625,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Cập nhật 11:11 KL 29/12/2026 (bé Ái Vân bổ sung): tài khoản không phải user thật (ví dụ LoveHUB/Love House/Sinh Hoạt/ví tổng/ví tiêu dùng/ví quỹ, kể cả @sinhhoatlovehouseycha và 1 tên tương tự bên @angelnguyenhoa) loại khỏi Connections toàn hệ thống, không tính là user; mối không có username là lỗi dữ liệu (duyenle là user thật) — giữ hiển thị, lấy username dự phòng từ migration_gap_signups. Tiêu đề chỉ tính số mối hiển thị. Vẫn trong PR #347, sửa hoàn chỉnh rồi đưa lên chính theo ý bé.
 - Cập nhật 11:15 KL 29/12/2026 (bé Ái Vân chỉnh): dòng "Tặng:" chỉ tính quà tặng trong ngày user đăng ký/ngày kết nối (giờ Asia/Kuala_Lumpur), không cộng toàn bộ lịch sử.
 - Cập nhật 11:20 KL 29/12/2026: dòng "Tặng:" chỉ quà ngày đăng ký/kết nối; kiểm tra mapping quà cho user thiếu hồ sơ (recipient_id/ví/username dự phòng) trước khi merge.
+
+### Kết quả 11:35 KL 29/12/2026 — PR #347 đã merge (sửa Connector Hall hiện đủ tên/quà)
+- Ái Vân dặn sửa hoàn chỉnh rồi đưa lên chính. PR #347 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/347 — merge commit b8a5d1cce528c62861da2e8c18f2e842ad20c907, nhánh fix/aivan-connector-hall-user-gifts.
+- Migration get_connector_connections đã chạy trên Supabase production trước merge. Kiểm chứng: @angelaivan 28 mối, @duyenle hiện tên và quà ngày kết nối {BNB 0,004; USDT 4; CAMLY 100.000}; loại tài khoản LoveHUB/Love House/Sinh Hoạt/ví chung và mối quà đầu dưới 3.000 CAMLY; dòng Tặng chỉ quà ngày đăng ký/kết nối.
+- Chưa sửa trong đợt này: trang lịch sử quà vẫn hiện "Ẩn danh / Ví ngoài" cho quà tặng @duyenle — cần đợt riêng.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-hall-user-gifts, docs/aivan-connector-hall-fix-result.
