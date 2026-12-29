@@ -1745,3 +1745,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Hall/Connections chỉ tính mối có bộ quà đầu ±48h gồm CAMLY trên 10.000 và USDT hoặc BNB; tự chọn LOVE giữ nguyên; không xóa link/tài khoản. Test connectorGifts 5/5.
 - PR #369 đã merge vào main (1f6952a). Migration 20261230002300_connector_gift_set.sql cập nhật RPC — parent chạy production.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-gift-set, docs/aivan-connector-gift-set-result.
+
+### Đang làm 00:41 KL 30/12/2026 — hủy rule bộ quà, rule CAMLY mới
+- Ái Vân hủy rule CAMLY trên 10.000 + USDT/BNB. Rule mới: không tặng CAMLY thì không tính; chỉ tặng duy nhất CAMLY dưới 10.000 thì không tính. CAMLY từ 10.000 một mình tính; CAMLY dưới 10.000 kèm token khác tính.
+- Phạm vi: Connector Hall + Connections frontend, RPC get_connector_connections; tự chọn LOVE giữ nguyên; không xóa link/tài khoản.
+- Nhánh: fix/aivan-connector-camly-rule.
