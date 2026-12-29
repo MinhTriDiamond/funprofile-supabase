@@ -1,5 +1,5 @@
 -- PR A: Disk IO shadow infrastructure, CONSOLIDATED (29/12/2026)
--- Angel GPT rounds 1-6. Scope: Unified Transactions Snapshot ONLY.
+-- Angel GPT rounds 1-7. Scope: Unified Transactions Snapshot ONLY.
 -- App Stats, Honor Board, User Light Totals, Donation Board NOT covered.
 --
 -- R6-01 TRUE SHADOW ISOLATION: worker writes ONLY to
@@ -23,6 +23,7 @@ create table if not exists public.stats_shadow_config (
   worker_enabled boolean not null default false,
   capture_enabled boolean not null default true,
   capture_gap boolean not null default false,
+  resync_pending boolean not null default false,
   shadow_trusted boolean not null default false,
   max_batch integer not null default 500 check (max_batch between 1 and 5000),
   draining_batch integer not null default 50 check (draining_batch between 1 and 5000),
@@ -274,13 +275,27 @@ end $$;
 revoke execute on function public.shadow_backfill_complete() from anon, authenticated, public;
 grant execute on function public.shadow_backfill_complete() to service_role;
 
--- Operator resync after a capture gap: clear the gap flag and reset
--- backfill so a full backfill + passing reconciliation must re-earn trust.
+-- Operator resync after a capture gap (R7-02): enqueue ORPHAN shadow keys
+-- (rows deleted from source while capture was off are invisible to backfill,
+-- so their shadow rows must be queued for worker deletion), reset backfill,
+-- and KEEP capture_gap=true until a passing reconciliation clears it.
+-- Trust is re-earned only by full backfill + orphan drain + passing reconcile.
 create or replace function public.shadow_begin_resync()
 returns void language plpgsql security definer set search_path to 'public' as $$
 begin
+  perform 1 from public.stats_shadow_config where id for update;
+  insert into public.stats_dirty_keys(scope, source_table, source_id, generation)
+  select 'unified_source', sh.source_table, sh.source_id,
+         nextval('public.stats_dirty_generation_seq')
+  from public.unified_transactions_snapshot_shadow sh
+  where not exists (select 1 from public.v_unified_transactions_primary v
+                    where v.source_table = sh.source_table
+                      and v.source_id = sh.source_id)
+  on conflict (scope, source_table, source_id)
+  do update set version = public.stats_dirty_keys.version + 1,
+                last_changed_at = now();
   update public.stats_shadow_config
-  set capture_gap = false, shadow_trusted = false, updated_at = now() where id;
+  set resync_pending = true, shadow_trusted = false, updated_at = now() where id;
   update public.stats_shadow_backfill_state
   set last_id = null, rows_enqueued = 0, done = false, updated_at = now();
 end $$;
@@ -321,12 +336,17 @@ end $$;
 revoke execute on function public.shadow_guardrail_check(boolean) from anon, authenticated, public;
 grant execute on function public.shadow_guardrail_check(boolean) to service_role;
 
--- Reconciliation acceptance (R6-03). PASS requires ALL of:
+-- Reconciliation acceptance (R6-03 + R7-01). PASS requires ALL of:
 -- every row MATCHED, pending = 0, recheck = 0, integrity_mismatch = 0,
 -- duplicate_rows = 0 (shadow and source), backlog empty, backfill complete,
--- capture enabled, no capture gap, state not CAPTURE_DISABLED/EMERGENCY_STOP.
--- Integrity = 0 with pending rows is NOT a pass. A passing run is the only
--- path that sets shadow_trusted = true.
+-- capture enabled, no unresolved capture gap (a gap is resolved only when
+-- resync_pending and this same consistent check passes), state not
+-- CAPTURE_DISABLED/EMERGENCY_STOP. Integrity = 0 with pending is NOT a pass.
+-- R7-01: config row is locked FOR UPDATE (serializes state transitions and
+-- resync), and every data check runs in ONE SQL statement, so all checks
+-- observe a single statement snapshot under READ COMMITTED. A passing run
+-- is the only path setting shadow_trusted=true and clearing capture_gap;
+-- an integrity/duplicate mismatch REVOKES shadow_trusted immediately.
 -- Rate limited so reconciliation itself cannot recreate the IO problem.
 create or replace function public.shadow_reconcile_states(_backlog_max_age_seconds integer default 900)
 returns table(matched bigint, pending bigint, integrity_mismatch bigint,
@@ -339,7 +359,7 @@ declare cfg public.stats_shadow_config%rowtype;
   v_matched bigint; v_pending bigint; v_integrity bigint; v_recheck bigint;
   v_dup bigint; v_backlog bigint; v_age bigint; v_bf boolean; v_pass boolean;
 begin
-  select * into cfg from public.stats_shadow_config where id;
+  select * into cfg from public.stats_shadow_config where id for update;
   if cfg.shadow_state = 'EMERGENCY_STOP' then
     raise exception 'shadow reconcile blocked in EMERGENCY_STOP state';
   end if;
@@ -347,7 +367,6 @@ begin
      and cfg.last_reconcile_at > now() - make_interval(secs => cfg.reconcile_min_interval_seconds) then
     raise exception 'shadow reconcile rate limited, min interval %s', cfg.reconcile_min_interval_seconds;
   end if;
-  update public.stats_shadow_config set last_reconcile_at = now(), updated_at = now() where id;
 
   with snap as (
     select source_table, source_id, md5(s::text) as h
@@ -356,9 +375,7 @@ begin
     select source_table, source_id, md5(v::text) as h
     from public.v_unified_transactions_primary v),
   classified as (
-    select coalesce(snap.source_table, src.source_table) as st,
-           coalesce(snap.source_id, src.source_id) as sid,
-      case
+    select case
         when snap.h is not distinct from src.h then 'MATCHED'
         when exists (select 1 from public.stats_dirty_keys q
                      where q.scope = 'unified_source'
@@ -373,40 +390,45 @@ begin
           then 'RECHECK_REQUIRED'
         else 'INTEGRITY_MISMATCH' end as state
     from snap full join src
-      on snap.source_table = src.source_table and snap.source_id = src.source_id)
-  select count(*) filter (where state = 'MATCHED'),
-         count(*) filter (where state = 'PENDING'),
-         count(*) filter (where state = 'INTEGRITY_MISMATCH'),
-         count(*) filter (where state = 'RECHECK_REQUIRED')
-    into v_matched, v_pending, v_integrity, v_recheck
-  from classified;
-
-  select
-    (select coalesce(sum(c - 1), 0) from (
-       select count(*) c from public.unified_transactions_snapshot_shadow
-       group by source_table, source_id having count(*) > 1) d)
-    + (select coalesce(sum(c - 1), 0) from (
-       select count(*) c from public.v_unified_transactions_primary
-       group by source_table, source_id having count(*) > 1) d)
-    into v_dup;
-
-  select count(*), coalesce(extract(epoch from now()-min(first_enqueued_at))::bigint,0)
-    into v_backlog, v_age
-  from public.stats_dirty_keys where scope = 'unified_source';
-
-  v_bf := public.shadow_backfill_complete();
+      on snap.source_table = src.source_table and snap.source_id = src.source_id),
+  dup as (
+    select (select coalesce(sum(c - 1), 0) from (
+              select count(*) c from public.unified_transactions_snapshot_shadow
+              group by source_table, source_id having count(*) > 1) d)
+         + (select coalesce(sum(c - 1), 0) from (
+              select count(*) c from public.v_unified_transactions_primary
+              group by source_table, source_id having count(*) > 1) d) as n),
+  backlog as (
+    select count(*) as n,
+           coalesce(extract(epoch from now()-min(first_enqueued_at))::bigint,0) as age
+    from public.stats_dirty_keys where scope = 'unified_source')
+  select (select count(*) from classified where state = 'MATCHED'),
+         (select count(*) from classified where state = 'PENDING'),
+         (select count(*) from classified where state = 'INTEGRITY_MISMATCH'),
+         (select count(*) from classified where state = 'RECHECK_REQUIRED'),
+         (select n from dup), (select n from backlog), (select age from backlog),
+         public.shadow_backfill_complete()
+    into v_matched, v_pending, v_integrity, v_recheck,
+         v_dup, v_backlog, v_age, v_bf;
 
   v_pass := v_pending = 0 and v_recheck = 0 and v_integrity = 0
     and v_dup = 0 and v_backlog = 0 and v_bf
-    and cfg.capture_enabled and not cfg.capture_gap
+    and cfg.capture_enabled
+    and (not cfg.capture_gap or cfg.resync_pending)
     and cfg.shadow_state in ('RUNNING','DRAINING','PAUSED');
 
-  if v_pass then
-    update public.stats_shadow_config set shadow_trusted = true, updated_at = now() where id;
-  end if;
+  update public.stats_shadow_config c
+  set last_reconcile_at = now(), updated_at = now(),
+      shadow_trusted = case when v_pass then true
+                            when v_integrity > 0 or v_dup > 0 then false
+                            else c.shadow_trusted end,
+      capture_gap = case when v_pass then false else c.capture_gap end,
+      resync_pending = case when v_pass then false else c.resync_pending end
+  where c.id;
 
   return query select v_matched, v_pending, v_integrity, v_recheck, v_dup,
-    v_backlog, v_age, v_bf, cfg.capture_gap,
+    v_backlog, v_age, v_bf,
+    (select c.capture_gap from public.stats_shadow_config c where c.id),
     (select c.shadow_trusted from public.stats_shadow_config c where c.id), v_pass;
 end $$;
 revoke execute on function public.shadow_reconcile_states(integer) from anon, authenticated, public;
