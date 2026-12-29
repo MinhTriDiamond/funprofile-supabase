@@ -41,8 +41,9 @@ export function PartyChip({
   const name = displayName || username || (address ? shortAddr(address) : 'Ẩn danh');
   const sub = username ? `@${username}` : address ? shortAddr(address) : 'Ví ngoài';
 
+  const openProfile = username ? (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); window.location.assign(`/${username}`); } : undefined;
   return (
-    <div className={cn(
+    <div onClick={openProfile} role={username ? 'link' : undefined} className={cn(username && 'cursor-pointer hover:underline',
       'flex min-w-0 items-center gap-2',
       align === 'right' && 'flex-row-reverse text-right',
       className,

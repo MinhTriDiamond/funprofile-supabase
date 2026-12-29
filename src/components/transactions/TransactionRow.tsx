@@ -84,16 +84,17 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
   const baseTokenSymbol = getGiftTokenBaseSymbol(tokenLabel);
 
   // Tự derive sender/recipient từ row (đã có sẵn các field profile từ RPC M5-UX1).
+  const selfLoop = !!row.sender_username && row.sender_username === row.recipient_username && !!row.counterparty_username && row.counterparty_username !== row.owner_username;
   const senderParty = {
-    displayName: row.sender_display_name ?? (dir === 'out' ? row.owner_display_name : row.counterparty_display_name) ?? null,
-    username: row.sender_username ?? (dir === 'out' ? row.owner_username : row.counterparty_username) ?? null,
-    avatarUrl: row.sender_avatar_url ?? (dir === 'out' ? row.owner_avatar_url : row.counterparty_avatar_url) ?? null,
+    displayName: (selfLoop ? null : row.sender_display_name) ?? (dir === 'in' ? row.counterparty_display_name : row.owner_display_name) ?? null,
+    username: (selfLoop ? null : row.sender_username) ?? (dir === 'in' ? row.counterparty_username : row.owner_username) ?? null,
+    avatarUrl: (selfLoop ? null : row.sender_avatar_url) ?? (dir === 'in' ? row.counterparty_avatar_url : row.owner_avatar_url) ?? null,
     address: row.sender_wallet_address ?? row.sender_address ?? null,
   };
   const recipientParty = {
-    displayName: row.recipient_display_name ?? (dir === 'in' ? row.owner_display_name : row.counterparty_display_name) ?? null,
-    username: row.recipient_username ?? (dir === 'in' ? row.owner_username : row.counterparty_username) ?? null,
-    avatarUrl: row.recipient_avatar_url ?? (dir === 'in' ? row.owner_avatar_url : row.counterparty_avatar_url) ?? null,
+    displayName: (selfLoop ? null : row.recipient_display_name) ?? (dir === 'in' ? row.owner_display_name : row.counterparty_display_name) ?? null,
+    username: (selfLoop ? null : row.recipient_username) ?? (dir === 'in' ? row.owner_username : row.counterparty_username) ?? null,
+    avatarUrl: (selfLoop ? null : row.recipient_avatar_url) ?? (dir === 'in' ? row.owner_avatar_url : row.counterparty_avatar_url) ?? null,
     address: row.recipient_wallet_address ?? row.recipient_address ?? null,
   };
 

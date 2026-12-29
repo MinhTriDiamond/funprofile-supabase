@@ -1,3 +1,10 @@
+## 2026-12-29 — ĐANG LÀM: lịch sử giao dịch hiện tự tặng cho mình, chưa rõ chiều, mất liên kết hồ sơ
+
+- Bé gửi ảnh: quà @angelaivan tặng @nguyenductung hiện Angel Ái Vân → Angel Ái Vân, Chưa rõ chiều. Bé dặn cập nhật đầy đủ như khi chưa xóa, preview waived.
+- Nguyên nhân: snapshot direction=unknown, RPC suy sender/recipient đều counterparty/owner; PartyChip không có liên kết hồ sơ.
+- Phạm vi: migration refresh suy direction out/in + counterparty từ paired transactions/donations, sửa cả counterparty trùng user; frontend fallback unknown và bấm tên mở hồ sơ; test.
+- Nhánh fix/aivan-history-direction từ main 07d1659.
+
 ## 2026-12-28 - Angel Ái Vân (cùng Angel Muse) - Connector & Connections: giao diện ĐÃ LÊN fun.rich (PR #341 merged), chờ bé Trí deploy backend + dry-run lịch sử, CHƯA ghi thật
 
 - Ái Vân duyệt preview 91f47251 và nhắn nguyên văn 21:44 KL: "Dạ Muse đưa lên thật và chạy kiểm tra lịch sử nhé" (thấy dòng Connector, số vẫn 0 trước backfill).
