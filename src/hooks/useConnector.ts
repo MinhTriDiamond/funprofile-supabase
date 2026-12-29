@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateGifts, countsAsUser } from "@/pages/connector/connectorGifts";
+import { aggregateGifts, visibleConnections } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -39,16 +39,7 @@ export function useMyConnector(userId?: string) {
   });
 }
 
-export function useUsersIConnect(
-  userId?: string,
-  options?: { confirmedOnly?: boolean }
-) {
-  const confirmedOnly = options?.confirmedOnly ?? false;
-  return useQuery({
-    queryKey: ["users-i-connect", userId, confirmedOnly],
-    enabled: !!userId,
-    queryFn: async () => {
-      if (!userId) return [];
+async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
       // Public Connector Hall: RLS hides ~half of profiles/donations rows
       // from anon/authenticated readers, so names/gifts went missing.
       // The SECURITY DEFINER RPC returns the full public list; fall back
@@ -122,13 +113,26 @@ export function useUsersIConnect(
       // not all-time gifts (Ái Vân 29/12/2026).
       const { data: giftRows } = await supabase
         .from("donations")
-        .select("recipient_id,token_symbol,amount,created_at,confirmed_at")
+        .select("recipient_id,token_symbol,amount,created_at,confirmed_at,tx_hash")
         .eq("sender_id", userId)
         .in("recipient_id", ids)
         .eq("status", "confirmed")
         .limit(10000);
       const matchedAtByRecipient = new Map(links.map((l) => [l.new_user_id, l.matched_at]));
-      const giftsByRecipient = aggregateGifts(giftRows ?? [], matchedAtByRecipient);
+      // Paired transaction gifts (e.g. nguyenductung 30 USDT + 0,003 BNB)
+      // may exist only in transactions, not donations.
+      const { data: txRows } = await supabase
+        .from("transactions")
+        .select("user_id,tx_hash,token_symbol,amount,created_at,status")
+        .in("user_id", [...ids, userId])
+        .eq("status", "confirmed")
+        .limit(10000);
+      const senderTx = new Set((txRows ?? []).filter((t: any) => t.user_id === userId).map((t: any) => t.tx_hash));
+      const seen = new Set((giftRows ?? []).map((g: any) => `${g.tx_hash ?? ""}|${g.token_symbol}`));
+      const paired = (txRows ?? []).filter((t: any) => t.user_id !== userId && senderTx.has(t.tx_hash))
+        .map((t: any) => ({ recipient_id: t.user_id, token_symbol: t.token_symbol, amount: t.amount, created_at: t.created_at, tx_hash: t.tx_hash }))
+        .filter((g: any) => !seen.has(`${g.tx_hash}|${g.token_symbol}`));
+      const giftsByRecipient = aggregateGifts([...(giftRows ?? []), ...paired] as any, matchedAtByRecipient);
 
       return links.map((l) => ({
         ...l,
@@ -136,7 +140,17 @@ export function useUsersIConnect(
         growth_events: emap.get(l.id) ?? [],
         gifts: giftsByRecipient.get(l.new_user_id) ?? new Map(),
       }));
-    },
+}
+
+export function useUsersIConnect(
+  userId?: string,
+  options?: { confirmedOnly?: boolean }
+) {
+  const confirmedOnly = options?.confirmedOnly ?? false;
+  return useQuery({
+    queryKey: ["users-i-connect", userId, confirmedOnly],
+    enabled: !!userId,
+    queryFn: async () => (userId ? fetchUsersIConnect(userId, confirmedOnly) : []),
     staleTime: 30_000,
   });
 }
@@ -185,14 +199,10 @@ export function useProfileConnectorStats(userId?: string) {
       // applies those filters; fall back to the raw count until the
       // Never fall back to the raw link count: profile and Hall must
       // show the same visible filtered number (104 vs 97 bug).
-      let connectionsCount = 0;
-      const { data: rpcRows, error: rpcError } = await supabase.rpc(
-        "get_connector_connections" as never,
-        { p_connector_id: userId } as never
-      );
-      if (!rpcError && Array.isArray(rpcRows)) {
-        connectionsCount = (rpcRows as any[]).filter((r) => countsAsUser({ token_symbol: r.token_symbol, amount: r.amount, gifts: r.gifts, new_user: r.username ? { username: r.username, display_name: r.display_name, full_name: r.full_name } : null })).length;
-      }
+      // Same fetch + visible filter as Connector Hall, so outside and
+      // inside counts can never diverge (0 vs 25 bug, 30/12/2026).
+      const connections = await fetchUsersIConnect(userId, true);
+      const connectionsCount = visibleConnections(connections as any[]).length;
 
       let connectorProfile = null as {
         id: string;
