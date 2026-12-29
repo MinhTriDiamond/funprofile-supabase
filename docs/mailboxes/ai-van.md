@@ -1819,3 +1819,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân duyệt preview PR #383 nhanh, báo phần hồ sơ bên ngoài cũng load chậm, chỉnh nhanh luôn và đưa lên chính luôn. PR #383 đã merge (210fb6f), Cloudflare check success.
 - Phạm vi cập nhật: tối ưu Connector/Connections trên hồ sơ (không chờ toàn bộ danh sách + truy vấn bổ sung quà mới hiện số), cache số liệu, làm ấm Hall nền; giữ nguyên rule/hiển thị ngoài=trong, quà đủ dedup, Hall không memo, rule CAMLY, LOVE tự chọn, ảnh/tên. Không migration production.
 - Nhánh: fix/aivan-profile-fast-load.
+
+### Kết quả 06:57 KL 30/12/2026 — Connections + hồ sơ bên ngoài tải nhanh (PR #383, #384)
+- Ái Vân duyệt preview PR #383 nhanh, báo hồ sơ bên ngoài cũng load chậm, dặn đưa lên chính luôn.
+- PR #383 merge (210fb6f): cache chung hồ sơ/Hall, prefetch khi chạm link, truy vấn bổ sung giới hạn quanh matched, skeleton, avatar lazy.
+- PR #384 merge (0111e54): Connector/Connections ngoài hồ sơ dùng đường nhanh link+RPC, không chờ 3 truy vấn bổ sung quà/ảnh; cache 5 phút hiện ngay khi quay lại; làm ấm Hall nền lúc rảnh. Giữ nguyên rule/hiển thị, Hall không memo.
+- Test 14/14, build đạt, Cloudflare check success. Không migration production.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-list-fast-load, fix/aivan-profile-fast-load, docs/aivan-profile-fast-result.
