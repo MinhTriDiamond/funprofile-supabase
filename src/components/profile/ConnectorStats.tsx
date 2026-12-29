@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useProfileConnectorStats } from "@/hooks/useConnector";
+import { ChooseConnectorDialog } from "@/components/profile/ChooseConnectorDialog";
 
 interface ConnectorStatsProps {
   userId: string;
   username?: string | null;
+  isOwnProfile?: boolean;
 }
 
 /**
@@ -16,7 +19,8 @@ interface ConnectorStatsProps {
  * Data comes from the existing Connector system (connector_links with
  * status "confirmed") — no scoring or eligibility rules change here.
  */
-export const ConnectorStats = ({ userId, username }: ConnectorStatsProps) => {
+export const ConnectorStats = ({ userId, username, isOwnProfile }: ConnectorStatsProps) => {
+  const [chooseOpen, setChooseOpen] = useState(false);
   const { data, isLoading, isError } = useProfileConnectorStats(userId);
 
   if (isError) return null;
@@ -45,6 +49,15 @@ export const ConnectorStats = ({ userId, username }: ConnectorStatsProps) => {
         ) : (
           <span className="text-muted-foreground">Chưa có Connector</span>
         )}
+        {!isLoading && !connectorUsername && isOwnProfile && (
+          <button
+            type="button"
+            onClick={() => setChooseOpen(true)}
+            className="font-bold text-green-600 hover:text-primary hover:underline touch-manipulation"
+          >
+            Chọn Connector
+          </button>
+        )}
       </span>
       <span aria-hidden="true" className="shrink-0 text-muted-foreground">|</span>
       <span className="inline-flex shrink-0 items-baseline gap-x-1">
@@ -61,6 +74,13 @@ export const ConnectorStats = ({ userId, username }: ConnectorStatsProps) => {
           </Link>
         )}
       </span>
+      {isOwnProfile && (
+        <ChooseConnectorDialog
+          open={chooseOpen}
+          onOpenChange={setChooseOpen}
+          myUserId={userId}
+        />
+      )}
     </div>
   );
 };

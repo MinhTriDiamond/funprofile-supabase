@@ -152,7 +152,9 @@ export default function ConnectorGivenPage() {
             </div>
 
             <div className="text-sm text-muted-foreground">
-              Tặng: {formatGifts(it.gifts) || `${Number(it.amount).toLocaleString("vi-VN")} ${it.token_symbol}`}
+              {Number(it.amount) > 0
+                    ? `Tặng: ${formatGifts(it.gifts) || `${Number(it.amount).toLocaleString("vi-VN")} ${it.token_symbol}`}`
+                    : "Tự chọn Connector"}
             </div>
 
             {(it.growth_events ?? []).length > 0 && (
