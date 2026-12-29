@@ -104,7 +104,7 @@ export function isNonUserAccount(user?: ConnectionUserIdentity | null): boolean 
 
 /**
  * A connection counts as a user unless it is a LoveHUB/house/wallet
- * account or its first gift was under 3.000 CAMLY. Missing username is
+ * account or its first gift was under 10.000 CAMLY. Missing username is
  * a data bug and does not exclude a real user.
  */
 export function countsAsUser(item: {
@@ -114,7 +114,7 @@ export function countsAsUser(item: {
 }): boolean {
   if (isNonUserAccount(item.new_user)) return false;
   if ((item.token_symbol ?? "").toUpperCase() !== "CAMLY") return true;
-  return Number(item.amount) >= 3000;
+  return Number(item.amount) >= 10000;
 }
 
 /** Visible connections, newest first (same order as live), real users only. */

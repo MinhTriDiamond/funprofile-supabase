@@ -69,7 +69,7 @@ export default function ConnectorGivenPage() {
 
   const visibleItems = visibleConnections(items);
   // Header counts only what is shown: real users with a username,
-  // excluding LoveHUB/house/wallet accounts and under-3.000-CAMLY gifts.
+  // excluding LoveHUB/house/wallet accounts and under-10.000-CAMLY gifts.
   const totalBase = visibleItems.length * 10;
   const totalGrowth = visibleItems.reduce(
     (s, it) => s + (it.growth_events ?? []).reduce((a: number, e: any) => a + (e.score_delta ?? 0), 0),
