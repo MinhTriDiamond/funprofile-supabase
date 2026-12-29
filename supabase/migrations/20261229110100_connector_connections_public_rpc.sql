@@ -6,6 +6,10 @@
 -- already intends to show: confirmed links, the connected user's public
 -- identity fields, growth events, and aggregated confirmed gifts the
 -- Connector gave that user. No rule/score/data changes.
+-- Ái Vân 29/12/2026: only real users are returned — username required,
+-- LoveHUB/Love House/Sinh Hoạt/ví tổng/ví tiêu dùng/ví quỹ house-wallet
+-- accounts excluded system-wide, and first gifts under 3.000 CAMLY do
+-- not count as users.
 CREATE OR REPLACE FUNCTION public.get_connector_connections(p_connector_id uuid)
 RETURNS TABLE (
   id uuid,
@@ -60,11 +64,26 @@ AS $$
       WHERE d.sender_id = l.connector_user_id
         AND d.recipient_id = l.new_user_id
         AND d.status = 'confirmed'
+        -- "Tặng:" = gifts on the registration/matched day only
+        -- (Asia/Kuala_Lumpur), not all-time gifts.
+        AND (coalesce(d.confirmed_at, d.created_at) AT TIME ZONE 'Asia/Kuala_Lumpur')::date
+          = (l.matched_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date
       GROUP BY upper(d.token_symbol)
     ) t
   ) g ON true
   WHERE l.connector_user_id = p_connector_id
     AND l.status = 'confirmed'
+    AND p.username IS NOT NULL
+    AND btrim(p.username) <> ''
+    AND NOT (
+      regexp_replace(lower(coalesce(p.username, '')), '[^a-z0-9]', '', 'g')
+        ~ '(lovehub|lovehouse|sinhhoat|vitong|vitieudung|viquy|visinhhoat)'
+      OR regexp_replace(lower(coalesce(p.display_name, '')), '[^a-z0-9]', '', 'g')
+        ~ '(lovehub|lovehouse|sinhhoat|vitong|vitieudung|viquy|visinhhoat)'
+      OR regexp_replace(lower(coalesce(p.full_name, '')), '[^a-z0-9]', '', 'g')
+        ~ '(lovehub|lovehouse|sinhhoat|vitong|vitieudung|viquy|visinhhoat)'
+    )
+    AND NOT (upper(coalesce(l.token_symbol, '')) = 'CAMLY' AND l.amount < 3000)
   ORDER BY l.matched_at DESC;
 $$;
 

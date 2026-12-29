@@ -116,16 +116,18 @@ export function useUsersIConnect(
         emap.set(e.link_id, arr);
       }
 
-      // All confirmed gifts this Connector gave each connected user
-      // (donations is publicly readable — the public history page reads it).
+      // Confirmed gifts this Connector gave each connected user on the
+      // day that user registered / matched only (Asia/Kuala_Lumpur),
+      // not all-time gifts (Ái Vân 29/12/2026).
       const { data: giftRows } = await supabase
         .from("donations")
-        .select("recipient_id,token_symbol,amount")
+        .select("recipient_id,token_symbol,amount,created_at,confirmed_at")
         .eq("sender_id", userId)
         .in("recipient_id", ids)
         .eq("status", "confirmed")
         .limit(10000);
-      const giftsByRecipient = aggregateGifts(giftRows ?? []);
+      const matchedAtByRecipient = new Map(links.map((l) => [l.new_user_id, l.matched_at]));
+      const giftsByRecipient = aggregateGifts(giftRows ?? [], matchedAtByRecipient);
 
       return links.map((l) => ({
         ...l,
@@ -185,6 +187,20 @@ export function useProfileConnectorStats(userId?: string) {
       if (linkError) throw linkError;
       if (countError) throw countError;
 
+      // Connections count = visible real users only (username required,
+      // LoveHUB/house/wallet accounts and under-3.000-CAMLY first gifts
+      // excluded), matching the Connector Hall list. The RPC already
+      // applies those filters; fall back to the raw count until the
+      // migration reaches production.
+      let connectionsCount = count ?? 0;
+      const { data: rpcRows, error: rpcError } = await supabase.rpc(
+        "get_connector_connections" as never,
+        { p_connector_id: userId } as never
+      );
+      if (!rpcError && Array.isArray(rpcRows)) {
+        connectionsCount = rpcRows.length;
+      }
+
       let connectorProfile = null as {
         id: string;
         username: string | null;
@@ -202,7 +218,7 @@ export function useProfileConnectorStats(userId?: string) {
         connectorProfile = data;
       }
 
-      return { connectorProfile, connectionsCount: count ?? 0 };
+      return { connectorProfile, connectionsCount };
     },
     staleTime: 60_000,
   });
