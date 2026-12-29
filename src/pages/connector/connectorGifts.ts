@@ -144,3 +144,31 @@ export function visibleConnections<
     .filter((it) => countsAsUser(it))
     .sort((a, b) => new Date(b.matched_at).getTime() - new Date(a.matched_at).getTime());
 }
+
+export interface GiftMemoRow {
+  recipient_id: string;
+  message?: string | null;
+  created_at?: string | null;
+  confirmed_at?: string | null;
+}
+
+/** Distinct gift messages per recipient within ±48h of matched. */
+export function aggregateGiftMemos(
+  rows: GiftMemoRow[],
+  matchedAtByRecipient?: Map<string, string>
+): Map<string, string> {
+  const byRecipient = new Map<string, string[]>();
+  for (const row of rows) {
+    const message = (row.message ?? "").trim();
+    if (!row.recipient_id || !message) continue;
+    if (matchedAtByRecipient) {
+      const matchedAt = matchedAtByRecipient.get(row.recipient_id);
+      const giftAt = row.confirmed_at ?? row.created_at;
+      if (!matchedAt || !giftAt || Math.abs(new Date(giftAt).getTime() - new Date(matchedAt).getTime()) > 48 * 3600 * 1000) continue;
+    }
+    const arr = byRecipient.get(row.recipient_id) ?? [];
+    if (!arr.includes(message)) arr.push(message);
+    byRecipient.set(row.recipient_id, arr);
+  }
+  return new Map([...byRecipient.entries()].map(([k, v]) => [k, v.join(" • ")]));
+}

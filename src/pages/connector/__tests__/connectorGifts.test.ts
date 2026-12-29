@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateGifts, countsAsUser, visibleConnections, formatGifts } from "../connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, countsAsUser, visibleConnections, formatGifts } from "../connectorGifts";
 
 describe("connectorGifts", () => {
   it("aggregates all gifts per recipient and token", () => {
@@ -59,5 +59,15 @@ describe("connectorGifts", () => {
     ];
     expect(visibleConnections(items).map((i) => i.matched_at.slice(0, 10)))
       .toEqual(["2026-12-27", "2026-12-25", "2026-12-02", "2026-11-30"]);
+  });
+  it("collects distinct gift memos within 48h of matched", () => {
+    const matched = new Map([["u1", "2026-12-27T15:21:00+08:00"]]);
+    const m = aggregateGiftMemos([
+      { recipient_id: "u1", message: "Chúc bé hạnh phúc!", confirmed_at: "2026-12-27T07:21:00Z" },
+      { recipient_id: "u1", message: "Chúc bé hạnh phúc!", confirmed_at: "2026-12-27T07:25:00Z" },
+      { recipient_id: "u1", message: "  ", confirmed_at: "2026-12-27T07:24:00Z" },
+      { recipient_id: "u1", message: "Quà sau này", confirmed_at: "2027-01-06T07:00:00Z" },
+    ], matched);
+    expect(m.get("u1")).toBe("Chúc bé hạnh phúc!");
   });
 });
