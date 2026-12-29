@@ -191,7 +191,7 @@ export function useProfileConnectorStats(userId?: string) {
         { p_connector_id: userId } as never
       );
       if (!rpcError && Array.isArray(rpcRows)) {
-        connectionsCount = (rpcRows as any[]).filter((r) => countsAsUser({ token_symbol: r.token_symbol, amount: r.amount, new_user: r.username ? { username: r.username, display_name: r.display_name, full_name: r.full_name } : null })).length;
+        connectionsCount = (rpcRows as any[]).filter((r) => countsAsUser({ token_symbol: r.token_symbol, amount: r.amount, gifts: r.gifts, new_user: r.username ? { username: r.username, display_name: r.display_name, full_name: r.full_name } : null })).length;
       }
 
       let connectorProfile = null as {
