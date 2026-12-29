@@ -1783,3 +1783,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nguyên nhân: RPC production trả gifts dạng mảng [{token_symbol,total}], frontend đọc dạng object nên token thành chỉ số 0/1/2 và số tiền NaN.
 - Phạm vi: frontend chuẩn hóa cả hai dạng mảng/object, bỏ giá trị không phải số; test; PR merge live. Không đổi dữ liệu/rule.
 - Nhánh: fix/aivan-connector-nan-gifts.
+
+### Kết quả 02:15 KL 30/12/2026 — Connector Hall NaN (PR #377)
+- Nguyên nhân: RPC trả gifts dạng mảng [{token_symbol,total}], frontend đọc dạng object nên hiện NaN 0/1/2.
+- Đã chuẩn hóa cả hai dạng mảng/object, bỏ giá trị không phải số. Test connectorGifts 7/7.
+- PR #377 đã merge vào main (10e27e2). Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-nan-gifts, docs/aivan-connector-nan-result.
