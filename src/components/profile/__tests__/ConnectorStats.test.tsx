@@ -14,6 +14,7 @@ const stats = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useConnector', () => ({
   useProfileConnectorStats: () => stats.current,
+  prefetchUsersIConnect: () => undefined,
 }));
 
 vi.mock('../ChooseConnectorDialog', () => ({

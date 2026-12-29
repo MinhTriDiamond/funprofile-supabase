@@ -1809,3 +1809,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Frontend bổ sung quà donations + transactions cặp, merge max theo token (nguyenductung/duyenle đủ USDT/BNB, không cộng trùng CAMLY); avatar/tên bổ sung từ public_profiles khi RPC thiếu/sai.
 - Migration 20261230023200: RPC chuẩn donations + transactions cặp + gift posts, dedup tx_hash+token, avatar/tên fallback auth metadata/full_name — parent chạy production.
 - Test 11/11. PR #381 đã merge (42565e2). Nhánh còn sót: fix/aivan-connector-gifts-avatar-name, docs/aivan-connector-gifts-avatar-result.
+
+### Đang làm 06:12 KL 30/12/2026 — tải danh sách Connections nhanh, mượt
+- Ái Vân báo bấm xem danh sách Connections hiện "Đang tải" hơi chậm, chỉnh load nhanh, FUN Profile thật mượt. Telegram Coordinator đã gửi 06:11 KL.
+- Phạm vi: chẩn đoán điểm nghẽn (RPC + truy vấn bổ sung trùng, cache không chia sẻ giữa hồ sơ và Hall), tối ưu cache/prefetch/lọc truy vấn/skeleton/avatar lazy; giữ nguyên rule/hiển thị (ngoài=trong, quà đủ dedup, Hall không memo, rule CAMLY, LOVE tự chọn, ảnh/tên). Preview trước, chưa merge khi chưa được duyệt.
+- Nhánh: fix/aivan-connector-list-fast-load.
