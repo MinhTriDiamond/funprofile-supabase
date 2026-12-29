@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateGifts, aggregateGiftMemos, countsAsUser, visibleConnections, formatGifts, normalizeGifts } from "../connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, countsAsUser, visibleConnections, formatGifts, normalizeGifts, mergeGiftsMax } from "../connectorGifts";
 
 describe("connectorGifts", () => {
   it("aggregates all gifts per recipient and token", () => {
@@ -79,5 +79,13 @@ describe("connectorGifts", () => {
       { recipient_id: "u1", message: "Quà sau này", confirmed_at: "2027-01-06T07:00:00Z" },
     ], matched);
     expect(m.get("u1")).toBe("Chúc bé hạnh phúc!");
+  });
+});
+
+describe("mergeGiftsMax", () => {
+  it("supplements missing USDT/BNB without double counting CAMLY", () => {
+    const rpc = new Map([["CAMLY", 300000]]);
+    const fb = new Map([["CAMLY", 300000], ["USDT", 30], ["BNB", 0.003]]);
+    expect(formatGifts(mergeGiftsMax(rpc, fb))).toBe("300.000 CAMLY, 30 USDT, 0,003 BNB");
   });
 });

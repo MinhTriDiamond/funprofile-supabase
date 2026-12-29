@@ -188,3 +188,13 @@ export function aggregateGiftMemos(
   }
   return new Map([...byRecipient.entries()].map(([k, v]) => [k, v.join(" • ")]));
 }
+
+/** Merge gift maps taking max per token (same gift in RPC + fallback, no double count). */
+export function mergeGiftsMax(a?: Map<string, number> | null, b?: Map<string, number> | null): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const m of [a, b]) if (m) for (const [t, v] of m) {
+    const token = t.toUpperCase(); const n = Number(v);
+    if (token && Number.isFinite(n) && n > 0) out.set(token, Math.max(out.get(token) ?? 0, n));
+  }
+  return out;
+}
