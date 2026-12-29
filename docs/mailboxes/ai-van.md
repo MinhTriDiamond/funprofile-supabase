@@ -1760,3 +1760,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân báo: hồ sơ @angelaivan ngoài hiện Connections 0, Connector Hall trong tổng 25; quà @nguyenductung chỉ hiện 300.000 CAMLY, thiếu 30 USDT + 0,003 BNB; rà soát các user khác.
 - Phạm vi: số Connections ngoài dùng cùng nguồn/lọc với Hall; RPC get_connector_connections tổng hợp đủ quà donations + transactions cặp trong ±48h cho mọi user; migration production parent chạy; test. Không xóa link/tài khoản.
 - Nhánh: fix/aivan-connector-count-gifts.
+
+### Kết quả 01:09 KL 30/12/2026 — Connections ngoài/trong, quà đầy đủ (PR #373)
+- Số Connections ngoài hồ sơ dùng cùng fetch + lọc visible với Connector Hall (hết lệch 0 ngoài / 25 trong).
+- Quà dự phòng gồm transactions cặp (nguyenductung 300.000 CAMLY + 30 USDT + 0,003 BNB); migration 20261230010900 thay RPC production bằng bản donations + transactions cặp cho mọi user — parent chạy production.
+- Test 11/11. PR #373 đã merge (092820c). Nhánh còn sót: fix/aivan-connector-count-gifts, docs/aivan-connector-count-gifts-result.
