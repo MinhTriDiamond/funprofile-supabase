@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { buildProfileSearchOr, rankProfileSearchResults } from "@/lib/profileSearch";
 
 export interface ServerSearchUser {
   id: string;
@@ -17,18 +18,6 @@ export interface ServerSearchUser {
   email?: string | null;
   username_normalized?: string | null;
 }
-
-const normalizeVi = (s: string): string =>
-  s.normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-
-// Escape ký tự nguy hiểm cho PostgREST .or() filter
-const escapeForOr = (s: string): string =>
-  s.replace(/[,()%*]/g, " ").replace(/\s+/g, " ").trim();
 
 /**
  * Tìm kiếm user PHÍA SERVER trên profiles (username, username_normalized,
@@ -51,19 +40,14 @@ export function useAdminUserServerSearch(query: string, enabled: boolean = true)
     enabled: enabled && q.length >= 2,
     staleTime: 30_000,
     queryFn: async () => {
-      const safe = escapeForOr(q);
-      if (!safe) return [];
-      const safeNorm = escapeForOr(normalizeVi(q));
       // LƯU Ý: KHÔNG query cột `email` — quyền SELECT cột này đã bị thu hồi
       // với role `authenticated`; đưa vào select/filter sẽ khiến truy vấn lỗi.
+      const safeWallet = q.replace(/[,()%*]/g, " ").trim();
       const filters = [
-        `username.ilike.%${safe}%`,
-        `username_normalized.ilike.%${safeNorm}%`,
-        `full_name.ilike.%${safe}%`,
-        `display_name.ilike.%${safe}%`,
-        `wallet_address.ilike.%${safe}%`,
-        `public_wallet_address.ilike.%${safe}%`,
-        `btc_address.ilike.%${safe}%`,
+        buildProfileSearchOr(q),
+        `wallet_address.ilike.%${safeWallet}%`,
+        `public_wallet_address.ilike.%${safeWallet}%`,
+        `btc_address.ilike.%${safeWallet}%`,
       ].join(",");
 
       const { data, error } = await supabase
@@ -72,12 +56,12 @@ export function useAdminUserServerSearch(query: string, enabled: boolean = true)
           "id, username, username_normalized, full_name, display_name, avatar_url, wallet_address, public_wallet_address, btc_address, is_banned, created_at, reward_status, pending_reward, approved_reward"
         )
         .or(filters)
-        .limit(50);
+        .limit(100);
 
       // Không nuốt lỗi: để UI hiện lỗi thật thay vì "không tìm thấy"
       if (error) throw error;
 
-      return (data ?? []).map((p: any) => ({
+      return rankProfileSearchResults(data ?? [], q, (p: any) => [p.username, p.username_normalized, p.display_name, p.full_name, p.wallet_address, p.public_wallet_address, p.btc_address], 50).map((p: any) => ({
         id: p.id,
         username: p.username ?? "",
         username_normalized: p.username_normalized ?? null,

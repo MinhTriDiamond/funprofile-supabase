@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useState, useMemo } from 'react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAdminUserServerSearch, type ServerSearchUser } from './useAdminUserServerSearch';
+import { profileMatchesSearch } from '@/lib/profileSearch';
 
 export interface UserDirectoryEntry {
   id: string;
@@ -276,13 +277,12 @@ export const useUserDirectory = () => {
     let result = allUsers;
 
     if (search.trim()) {
-      const q = search.toLowerCase();
       result = result.filter(u => {
         const email = emailsMap.get(u.id);
-        return u.username.toLowerCase().includes(q) ||
-          u.full_name?.toLowerCase().includes(q) ||
-          u.wallet_address?.toLowerCase().includes(q) ||
-          (isAdmin && email?.toLowerCase().includes(q));
+        return profileMatchesSearch(
+          [u.username, u.full_name, u.wallet_address, isAdmin ? email : null],
+          search,
+        );
       });
     }
 

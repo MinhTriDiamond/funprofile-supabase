@@ -11,11 +11,13 @@ import { useSearchHistory } from '@/hooks/useSearchHistory';
 import { SearchHistoryItem } from '@/lib/searchHistory';
 import { LiveAvatarBadge } from '@/components/live/LiveAvatarBadge';
 import { getProfileLiveState } from '@/components/live/getProfileLiveState';
+import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from '@/lib/profileSearch';
 
 interface Profile {
   id: string;
   username: string;
   full_name: string | null;
+  display_name?: string | null;
   avatar_url: string | null;
   is_live?: boolean | null;
   current_live_session_id?: string | null;
@@ -120,12 +122,15 @@ export const InlineSearch = () => {
           return;
         }
 
-        const [{ data: profileData }, { data: postData }] = await Promise.all([
-          supabase
-            .from('public_profiles')
-            .select('id, username, full_name, avatar_url, is_live, current_live_session_id, live_started_at')
-            .or(`username_normalized.ilike.%${safe.toLowerCase()}%,full_name.ilike.%${safe}%`)
-            .limit(15),
+        const [profileGroups, { data: postData }] = await Promise.all([
+          Promise.all(buildProfileSearchOrSets(debouncedQuery).map(async (or) => {
+            const { data } = await supabase
+              .from('public_profiles')
+              .select('id, username, username_normalized, display_name, full_name, avatar_url, is_live, current_live_session_id, live_started_at')
+              .or(or)
+              .limit(100);
+            return (data || []) as Profile[];
+          })),
           supabase
             .from('posts')
             .select(`id, slug, content, created_at, public_profiles!posts_user_id_fkey (username, avatar_url)`)
@@ -134,7 +139,7 @@ export const InlineSearch = () => {
             .limit(10),
         ]);
 
-        setProfiles(profileData || []);
+        setProfiles(rankProfileSearchResults(mergeProfileSearchCandidates(profileGroups), debouncedQuery, (profile) => [profile.username, profile.display_name, profile.full_name], 15));
         setPosts(((postData || []) as Array<Record<string, unknown>>).map((p) => ({ ...p, profiles: (p as Record<string, unknown>).public_profiles || (p as Record<string, unknown>).profiles })) as Post[]);
       } catch {
         setProfiles([]);
@@ -426,7 +431,7 @@ export const InlineSearch = () => {
                                   </span>
                                 )}
                               </div>
-                              {profile.full_name && <p className="text-xs text-muted-foreground truncate">{profile.full_name}</p>}
+                              {(profile.display_name || profile.full_name) && <p className="text-xs text-muted-foreground truncate">{profile.display_name || profile.full_name}</p>}
                             </div>
                             <Search className="w-4 h-4 text-muted-foreground/50 flex-shrink-0" />
                           </button>
