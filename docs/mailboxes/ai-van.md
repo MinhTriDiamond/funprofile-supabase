@@ -1755,3 +1755,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Hủy rule CAMLY trên 10.000 + USDT/BNB. Không CAMLY không tính; chỉ CAMLY dưới 10.000 một mình không tính; CAMLY từ 10.000 một mình tính; CAMLY dưới 10.000 kèm token khác tính. LOVE giữ nguyên.
 - Test connectorGifts 5/5. PR #371 đã merge (667fa53). Migration 20261230004100_connector_camly_rule.sql — parent chạy production.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-camly-rule, docs/aivan-connector-camly-rule-result.
+
+### Đang làm 01:09 KL 30/12/2026 — Connections ngoài/trong lệch, quà tặng thiếu
+- Ái Vân báo: hồ sơ @angelaivan ngoài hiện Connections 0, Connector Hall trong tổng 25; quà @nguyenductung chỉ hiện 300.000 CAMLY, thiếu 30 USDT + 0,003 BNB; rà soát các user khác.
+- Phạm vi: số Connections ngoài dùng cùng nguồn/lọc với Hall; RPC get_connector_connections tổng hợp đủ quà donations + transactions cặp trong ±48h cho mọi user; migration production parent chạy; test. Không xóa link/tài khoản.
+- Nhánh: fix/aivan-connector-count-gifts.
