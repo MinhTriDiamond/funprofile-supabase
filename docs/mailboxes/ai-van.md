@@ -1804,3 +1804,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân báo Connector Hall còn sai sót: @nguyenductung/@duyenle chỉ hiện CAMLY, thiếu USDT/BNB; một số user chưa cập nhật ảnh và tên sai. Rà soát mọi user.
 - Phạm vi: frontend bổ sung quà từ donations + transactions cặp (merge max theo token, không cộng trùng); bổ sung avatar/tên từ public_profiles khi RPC thiếu; migration RPC chuẩn donations + transactions cặp + posts gift, avatar/tên fallback auth metadata. Không xóa dữ liệu, không đổi rule CAMLY.
 - Nhánh: fix/aivan-connector-gifts-avatar-name.
+
+### Kết quả 02:32 KL 30/12/2026 — quà Connector thiếu, ảnh/tên sai (PR #381)
+- Frontend bổ sung quà donations + transactions cặp, merge max theo token (nguyenductung/duyenle đủ USDT/BNB, không cộng trùng CAMLY); avatar/tên bổ sung từ public_profiles khi RPC thiếu/sai.
+- Migration 20261230023200: RPC chuẩn donations + transactions cặp + gift posts, dedup tx_hash+token, avatar/tên fallback auth metadata/full_name — parent chạy production.
+- Test 11/11. PR #381 đã merge (42565e2). Nhánh còn sót: fix/aivan-connector-gifts-avatar-name, docs/aivan-connector-gifts-avatar-result.
