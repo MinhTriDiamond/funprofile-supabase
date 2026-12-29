@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateGifts, aggregateGiftMemos, countsAsUser, visibleConnections, formatGifts } from "../connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, countsAsUser, visibleConnections, formatGifts, normalizeGifts } from "../connectorGifts";
 
 describe("connectorGifts", () => {
   it("aggregates all gifts per recipient and token", () => {
@@ -59,6 +59,16 @@ describe("connectorGifts", () => {
     ];
     expect(visibleConnections(items).map((i) => i.matched_at.slice(0, 10)))
       .toEqual(["2026-12-27", "2026-12-25", "2026-12-02", "2026-11-30"]);
+  });
+  it("normalizes RPC gifts array and object, never NaN", () => {
+    expect(formatGifts(normalizeGifts([
+      { token_symbol: "CAMLY", total: 300000 },
+      { token_symbol: "USDT", total: "30" },
+      { token_symbol: "BNB", total: 0.003 },
+    ]))).toBe("300.000 CAMLY, 30 USDT, 0,003 BNB");
+    expect(formatGifts(normalizeGifts({ CAMLY: 100000, USDT: 4 }))).toBe("100.000 CAMLY, 4 USDT");
+    expect(formatGifts(normalizeGifts([{ token_symbol: "CAMLY", total: "x" }]))).toBe("");
+    expect(formatGifts(normalizeGifts(null))).toBe("");
   });
   it("collects distinct gift memos within 48h of matched", () => {
     const matched = new Map([["u1", "2026-12-27T15:21:00+08:00"]]);

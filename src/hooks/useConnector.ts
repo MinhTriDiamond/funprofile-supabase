@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateGifts, aggregateGiftMemos, visibleConnections } from "@/pages/connector/connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, normalizeGifts, visibleConnections } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -69,9 +69,7 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
                 }
               : null,
             growth_events: r.growth_events ?? [],
-            gifts: new Map(
-              Object.entries(r.gifts ?? {}).map(([k, v]) => [k, Number(v)])
-            ),
+            gifts: normalizeGifts(r.gifts),
             gift_memo: r.gift_memo ?? null,
           }));
         }
