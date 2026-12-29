@@ -1667,3 +1667,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - PR #353 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/353 — merge commit 83cb86afdab325187b1391b4b7c3a76806ee35a3, nhánh fix/aivan-connector-count-username.
 - Nội dung: số Connections ngoài profile dùng đúng danh sách hiển thị đã lọc (hết lệch 104 ngoài / 97 trong, nay khớp 97); RPC hiện username gốc từ auth/migration_gap, giữ profile_username để link đúng; avatar dự phòng từ auth metadata.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-count-username, docs/aivan-connector-count-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 15:01 KL 29/12/2026 — refresh snapshot ghi đè counterparty
+- Snapshot refresh 5 phút dựng lại từ view nên counterparty null quay lại 30.484, lịch sử lại ẩn danh.
+- Phạm vi: sửa refresh_unified_transactions_snapshot() áp paired transactions/donations sau mỗi refresh; migration + chạy production; preview miễn.
+- Nhánh: fix/aivan-history-refresh-counterparty.
