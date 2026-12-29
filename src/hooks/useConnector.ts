@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateGifts, aggregateGiftMemos, normalizeGifts, visibleConnections } from "@/pages/connector/connectorGifts";
+import { aggregateGifts, aggregateGiftMemos, mergeGiftsMax, normalizeGifts, visibleConnections } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -50,7 +50,28 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
           { p_connector_id: userId } as never
         );
         if (!rpcError && Array.isArray(rpcRows)) {
-          return (rpcRows as any[]).map((r) => ({
+          const rows = rpcRows as any[];
+          // Supplement: production RPC missed USDT/BNB for some users
+          // (nguyenductung/duyenle only CAMLY). Merge donations + paired
+          // transactions, max per token so nothing double-counts.
+          const ids = rows.map((r) => r.new_user_id);
+          let giftRows: any[] = [], txRows: any[] = [], pubProfiles: any[] = [];
+          try { const res = await Promise.all([
+            supabase.from("donations").select("recipient_id,token_symbol,amount,created_at,confirmed_at,tx_hash")
+              .in("recipient_id", ids).eq("sender_id", userId).eq("status", "confirmed").limit(10000),
+            supabase.from("transactions").select("user_id,tx_hash,token_symbol,amount,created_at,status")
+              .in("user_id", [...ids, userId]).limit(10000),
+            supabase.from("public_profiles").select("id,username,display_name,full_name,avatar_url").in("id", ids),
+          ]); giftRows = res[0].data ?? []; txRows = res[1].data ?? []; pubProfiles = res[2].data ?? []; } catch { /* supplement optional */ }
+          const matchedAtByRecipient = new Map(rows.map((r) => [r.new_user_id, r.matched_at]));
+          const senderTx = new Set((txRows ?? []).filter((t: any) => t.user_id === userId).map((t: any) => t.tx_hash));
+          const seen = new Set((giftRows ?? []).map((g: any) => `${g.tx_hash ?? ""}|${g.token_symbol}`));
+          const paired = (txRows ?? []).filter((t: any) => t.user_id !== userId && senderTx.has(t.tx_hash))
+            .map((t: any) => ({ recipient_id: t.user_id, token_symbol: t.token_symbol, amount: t.amount, created_at: t.created_at, tx_hash: t.tx_hash }))
+            .filter((g: any) => !seen.has(`${g.tx_hash}|${g.token_symbol}`));
+          const giftsByRecipient = aggregateGifts([...(giftRows ?? []), ...paired] as any, matchedAtByRecipient);
+          const pubMap = new Map((pubProfiles ?? []).map((p: any) => [p.id, p]));
+          return rows.map((r) => { const pub = pubMap.get(r.new_user_id); return ({
             id: r.id,
             new_user_id: r.new_user_id,
             tx_hash: r.tx_hash,
@@ -58,20 +79,20 @@ async function fetchUsersIConnect(userId: string, confirmedOnly: boolean) {
             amount: r.amount,
             matched_at: r.matched_at,
             status: r.status,
-            new_user: r.username
+            new_user: (r.username || pub?.username)
               ? {
                   id: r.new_user_id,
-                  username: r.username,
-                  profile_username: r.profile_username ?? r.username,
-                  display_name: r.display_name,
-                  full_name: r.full_name,
-                  avatar_url: r.avatar_url,
+                  username: r.username ?? pub?.username,
+                  profile_username: r.profile_username ?? pub?.username ?? r.username,
+                  display_name: (r.display_name && r.display_name !== r.username) ? r.display_name : (pub?.display_name ?? r.full_name ?? pub?.full_name ?? r.display_name),
+                  full_name: r.full_name ?? pub?.full_name,
+                  avatar_url: r.avatar_url || pub?.avatar_url || null,
                 }
               : null,
             growth_events: r.growth_events ?? [],
-            gifts: normalizeGifts(r.gifts),
+            gifts: mergeGiftsMax(normalizeGifts(r.gifts), giftsByRecipient.get(r.new_user_id)),
             gift_memo: r.gift_memo ?? null,
-          }));
+          }); });
         }
       }
       let query = supabase

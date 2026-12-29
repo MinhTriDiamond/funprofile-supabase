@@ -1799,3 +1799,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nội dung tặng trong lịch sử giữ nguyên như Ái Vân xác nhận đúng. Không đổi dữ liệu/rule.
 - Test connectorGifts 7/7. PR #379 đã merge vào main (a95ad7a).
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-hall-no-memo, docs/aivan-connector-hall-no-memo-result.
+
+### Đang làm 02:32 KL 30/12/2026 — quà Connector thiếu, ảnh/tên sai
+- Ái Vân báo Connector Hall còn sai sót: @nguyenductung/@duyenle chỉ hiện CAMLY, thiếu USDT/BNB; một số user chưa cập nhật ảnh và tên sai. Rà soát mọi user.
+- Phạm vi: frontend bổ sung quà từ donations + transactions cặp (merge max theo token, không cộng trùng); bổ sung avatar/tên từ public_profiles khi RPC thiếu; migration RPC chuẩn donations + transactions cặp + posts gift, avatar/tên fallback auth metadata. Không xóa dữ liệu, không đổi rule CAMLY.
+- Nhánh: fix/aivan-connector-gifts-avatar-name.
