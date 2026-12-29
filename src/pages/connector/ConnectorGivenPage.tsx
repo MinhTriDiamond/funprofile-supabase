@@ -9,7 +9,7 @@ import { Sparkles } from "lucide-react";
 import { FacebookNavbar } from "@/components/layout/FacebookNavbar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { BackToHomeBar, BackToHomeCTA } from "@/components/layout/BackToHome";
-import { currentMonthConnections, formatGifts } from "./connectorGifts";
+import { visibleConnections, formatGifts } from "./connectorGifts";
 
 const milestoneKey: Record<string, string> = {
   profile_complete: "cgpMilestoneProfile",
@@ -67,7 +67,7 @@ export default function ConnectorGivenPage() {
     );
   }
 
-  const monthItems = currentMonthConnections(items);
+  const visibleItems = visibleConnections(items);
   const totalBase = items.length * 10;
   const totalGrowth = items.reduce(
     (s, it) => s + (it.growth_events ?? []).reduce((a: number, e: any) => a + (e.score_delta ?? 0), 0),
@@ -92,13 +92,12 @@ export default function ConnectorGivenPage() {
           )}
           {t('cgpTotalPrefix')}<span className="font-semibold text-foreground">{items.length}</span>{t('cgpLsReceived')}{" "}
           <span className="font-semibold text-primary">+{totalBase + totalGrowth}</span>
-          {" · "}Tháng này: <span className="font-semibold text-foreground">{monthItems.length}</span>
         </p>
       </header>
 
       {isLoading && <Card className="p-6 text-center text-muted-foreground">{t('cgpLoading')}</Card>}
 
-      {!isLoading && monthItems.length === 0 && (
+      {!isLoading && visibleItems.length === 0 && (
         <Card className="p-6 text-center space-y-2">
           <p className="text-muted-foreground">
             {username ? "Chưa có Connections nào." : t('cgpEmpty')}
@@ -110,10 +109,9 @@ export default function ConnectorGivenPage() {
       )}
 
       <div className="space-y-3">
-        {monthItems.map((it: any, idx: number) => (
+        {visibleItems.map((it: any) => (
           <Card key={it.id} className="p-4 space-y-3">
             <div className="flex items-center gap-3">
-              <span className="shrink-0 w-7 text-center font-bold text-primary">{idx + 1}.</span>
               {it.new_user?.username ? (
                 <Link
                   to={`/${it.new_user.username}`}

@@ -1608,3 +1608,5 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Việc: trang Connector/Connections (Connector Hall) của mọi user: danh sách mối trong tháng hiện tại đánh số 1..N theo thứ tự thời gian (giữ tổng toàn thời gian ở tiêu đề), dưới mỗi user ghi tất cả quà Connector đã tặng cho user đó gộp theo token (CAMLY/BNB/USDT/FUN...), ví dụ "Tặng: 300.000 CAMLY, 30 USDT, 0,003 BNB". Mối có quà đầu tiên dưới 3.000 CAMLY không tính là user (không hiển thị trong danh sách tháng).
 - Phạm vi: chỉ giao diện + đọc dữ liệu công khai (`connector_links` confirmed, `donations` confirmed sender=Connector recipient=user). Không migration, không sửa dữ liệu production, không đổi luật Connector/điểm.
 - Nhánh: `feat/aivan-connector-gifts-display` từ `main` mới nhất. Dừng ở cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
+
+- Cập nhật 09:21 KL 29/12/2026 (bé Ái Vân chỉnh): giữ nguyên thứ tự như bản chính (mới nhất lên đầu, toàn bộ danh sách), KHÔNG đánh số thứ tự, KHÔNG lọc tháng; chỉ thêm dòng "Tặng: ..." gộp tất cả quà đã tặng dưới mỗi user. Mối quà đầu tiên dưới 3.000 CAMLY vẫn không tính là user (không hiển thị). PR #345, dừng ở cổng preview.

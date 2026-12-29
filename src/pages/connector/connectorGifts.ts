@@ -42,13 +42,11 @@ export function countsAsUser(item: { token_symbol?: string; amount?: string | nu
   return Number(item.amount) >= 3000;
 }
 
-/** Current-month connections, chronological, for numbering 1..N. */
-export function currentMonthConnections<T extends { matched_at: string; token_symbol?: string; amount?: string | number }>(
-  items: T[],
-  now = new Date()
+/** All connections, newest first (same order as live), excluding under-3.000-CAMLY first gifts. */
+export function visibleConnections<T extends { matched_at: string; token_symbol?: string; amount?: string | number }>(
+  items: T[]
 ): T[] {
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   return items
-    .filter((it) => new Date(it.matched_at).getTime() >= start && countsAsUser(it))
-    .sort((a, b) => new Date(a.matched_at).getTime() - new Date(b.matched_at).getTime());
+    .filter((it) => countsAsUser(it))
+    .sort((a, b) => new Date(b.matched_at).getTime() - new Date(a.matched_at).getTime());
 }
