@@ -623,12 +623,22 @@ export const useProfile = () => {
     
     if (username) {
       const cleanUsername = decodeURIComponent(username.startsWith('@') ? username.slice(1) : username).trim();
-      supabase
-        .from('public_profiles')
-        .select('id')
-        .eq('username_normalized', cleanUsername.toLowerCase())
-        .single()
-        .then(({ data: profileData }) => {
+      const escapedUsername = cleanUsername.replace(/[%_\\]/g, '\\$&');
+      // username_normalized có thể trống/lệch sau phục hồi hoặc đổi tên;
+      // vẫn phải mở được trang bằng username thật (vd viquyshlovehubycha).
+      Promise.all([
+        supabase
+          .from('public_profiles')
+          .select('id')
+          .eq('username_normalized', cleanUsername.toLowerCase())
+          .maybeSingle(),
+        supabase
+          .from('public_profiles')
+          .select('id')
+          .ilike('username', escapedUsername)
+          .maybeSingle(),
+      ]).then(([{ data: normalizedProfile }, { data: exactProfile }]) => {
+          const profileData = normalizedProfile || exactProfile;
           if (cancelled) return;
           if (profileData) {
             activeProfileIdRef.current = profileData.id;
@@ -638,7 +648,7 @@ export const useProfile = () => {
             supabase
               .from('username_history')
               .select('new_username')
-              .eq('old_username', cleanUsername)
+              .ilike('old_username', escapedUsername)
               .order('created_at', { ascending: false })
               .limit(1)
               .maybeSingle()
