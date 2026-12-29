@@ -61,23 +61,27 @@ AS $$
   LEFT JOIN LATERAL (
     SELECT jsonb_object_agg(t.token_symbol, t.total) AS gifts
     FROM (
-      SELECT upper(d.token_symbol) AS token_symbol, sum(d.amount::numeric) AS total
-      FROM public.donations d
-      WHERE d.sender_id = l.connector_user_id
-        AND (
-          d.recipient_id = l.new_user_id
-          OR (m.wallet_address IS NOT NULL AND lower(coalesce(d.recipient_address, '')) = lower(m.wallet_address))
-          OR d.recipient_id IN (
-            SELECT p2.id FROM public.profiles p2
-            WHERE m.username IS NOT NULL AND lower(p2.username) = lower(m.username)
-          )
-        )
-        AND d.status = 'confirmed'
-        -- "Tặng:" = gifts on the registration/matched day only
-        -- (Asia/Kuala_Lumpur), not all-time gifts.
-        AND (coalesce(d.confirmed_at, d.created_at) AT TIME ZONE 'Asia/Kuala_Lumpur')::date
-          = (l.matched_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date
-      GROUP BY upper(d.token_symbol)
+      SELECT token_symbol, sum(amount) AS total FROM (
+        SELECT DISTINCT ON (coalesce(nullif(tx_hash,''), gen_random_uuid()::text), token_symbol)
+          token_symbol, amount FROM (
+          SELECT upper(d.token_symbol) AS token_symbol, d.amount::numeric AS amount, d.tx_hash
+          FROM public.donations d
+          WHERE d.sender_id = l.connector_user_id
+            AND (d.recipient_id = l.new_user_id
+              OR (m.wallet_address IS NOT NULL AND lower(coalesce(d.recipient_address,'')) = lower(m.wallet_address)))
+            AND d.status = 'confirmed'
+            AND coalesce(d.confirmed_at, d.created_at) BETWEEN l.matched_at - interval '48 hours' AND l.matched_at + interval '48 hours'
+          UNION ALL
+          -- External-wallet gifts (duyenle): only in transactions, paired
+          -- donation_sent row for connector shares tx_hash.
+          SELECT upper(t.token_symbol), t.amount::numeric, t.tx_hash
+          FROM public.transactions t
+          WHERE t.user_id = l.new_user_id AND t.status = 'confirmed'
+            AND t.created_at BETWEEN l.matched_at - interval '48 hours' AND l.matched_at + interval '48 hours'
+            AND EXISTS (SELECT 1 FROM public.transactions s
+              WHERE s.tx_hash = t.tx_hash AND s.user_id = l.connector_user_id)
+        ) u ORDER BY coalesce(nullif(tx_hash,''), gen_random_uuid()::text), token_symbol, amount DESC
+      ) dedup GROUP BY token_symbol
     ) t
   ) g ON true
   WHERE l.connector_user_id = p_connector_id

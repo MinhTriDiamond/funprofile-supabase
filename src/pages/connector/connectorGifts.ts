@@ -33,7 +33,9 @@ export function aggregateGifts(
     if (matchedAtByRecipient) {
       const matchedAt = matchedAtByRecipient.get(row.recipient_id);
       const giftAt = row.confirmed_at ?? row.created_at;
-      if (!matchedAt || !giftAt || klDate(giftAt) !== klDate(matchedAt)) continue;
+      // 48h window around registration/matched (duyenle USDT 00:01 next
+      // day counts; alexluong FUN 10 days later does not).
+      if (!matchedAt || !giftAt || Math.abs(new Date(giftAt).getTime() - new Date(matchedAt).getTime()) > 48 * 3600 * 1000) continue;
     }
     const token = (row.token_symbol ?? "").toUpperCase();
     const amount = Number(row.amount);

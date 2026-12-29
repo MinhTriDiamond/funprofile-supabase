@@ -11,7 +11,7 @@ describe("connectorGifts", () => {
     ]);
     expect(formatGifts(m.get("u1"))).toBe("400.000 CAMLY, 30 USDT, 0,003 BNB");
   });
-  it("aggregates only gifts on the matched day (Asia/Kuala_Lumpur)", () => {
+  it("aggregates gifts within 48h of matched, incl. just after midnight", () => {
     const matched = new Map([["u1", "2026-12-27T15:21:00+08:00"]]);
     const m = aggregateGifts(
       [
@@ -19,8 +19,8 @@ describe("connectorGifts", () => {
         { recipient_id: "u1", token_symbol: "USDT", amount: "30", confirmed_at: "2026-12-27T07:25:00Z" },
         { recipient_id: "u1", token_symbol: "BNB", amount: "0.003", confirmed_at: "2026-12-27T07:24:00Z" },
         // Later gifts do not count toward the "Tặng:" line.
-        { recipient_id: "u1", token_symbol: "CAMLY", amount: "200000", confirmed_at: "2026-12-28T07:00:00Z" },
-        { recipient_id: "u1", token_symbol: "USDT", amount: "4", confirmed_at: "2026-12-26T07:00:00Z" },
+        { recipient_id: "u1", token_symbol: "CAMLY", amount: "200000", confirmed_at: "2027-01-06T07:00:00Z" },
+        { recipient_id: "u1", token_symbol: "USDT", amount: "4", confirmed_at: "2026-12-20T07:00:00Z" },
       ],
       matched
     );
