@@ -1771,3 +1771,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nguyên nhân: refresh_unified_transactions_snapshot xóa + dựng lại snapshot mỗi lần chạy, memo backfill một lần bị xóa; RPC get_connector_connections chưa trả memo.
 - Phạm vi: refresh giữ/khôi phục memo từ posts.gift_message + donations.message theo tx_hash mỗi lần chạy; RPC trả gift_memo; Connector Hall hiện nội dung tặng dưới dòng Tặng; fallback frontend lấy message từ donations. Không xóa dữ liệu.
 - Nhánh: fix/aivan-gift-memo-display.
+
+### Kết quả 01:51 KL 30/12/2026 — nội dung tặng quà (PR #375)
+- Lịch sử: refresh_unified_transactions_snapshot khôi phục memo từ posts.gift_message + donations.message theo tx_hash trong mỗi lần refresh (hết bị xóa khi snapshot dựng lại).
+- Connector Hall: RPC get_connector_connections trả gift_memo, Hall hiện nội dung tặng dưới dòng Tặng; fallback frontend lấy message từ donations trong ±48h.
+- Test 9/9. PR #375 đã merge (459c8f7). Migration 20261230015100_gift_memo_display.sql — parent chạy production (gồm refresh + RPC gift_memo).
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-memo-display, docs/aivan-gift-memo-result.
