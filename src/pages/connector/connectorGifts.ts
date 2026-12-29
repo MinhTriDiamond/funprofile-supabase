@@ -92,22 +92,24 @@ function normalizeIdentity(value?: string | null): string {
 }
 
 export function isNonUserAccount(user?: ConnectionUserIdentity | null): boolean {
-  if (!user) return true;
+  // Missing identity is a data bug (e.g. duyenle), not a non-user account:
+  // such connections stay visible; RPC backfills username from
+  // migration_gap_signups.
+  if (!user) return false;
   const fields = [user.username, user.display_name, user.full_name].map(normalizeIdentity);
   return fields.some((f) => NON_USER_PATTERNS.some((p) => f.includes(p)));
 }
 
 /**
- * A connection counts as a user only when the connected account has a
- * username, is a real user (not a LoveHUB/house/wallet account), and its
- * first gift was not under 3.000 CAMLY.
+ * A connection counts as a user unless it is a LoveHUB/house/wallet
+ * account or its first gift was under 3.000 CAMLY. Missing username is
+ * a data bug and does not exclude a real user.
  */
 export function countsAsUser(item: {
   token_symbol?: string;
   amount?: string | number;
   new_user?: ConnectionUserIdentity | null;
 }): boolean {
-  if (!item.new_user?.username?.trim()) return false;
   if (isNonUserAccount(item.new_user)) return false;
   if ((item.token_symbol ?? "").toUpperCase() !== "CAMLY") return true;
   return Number(item.amount) >= 3000;

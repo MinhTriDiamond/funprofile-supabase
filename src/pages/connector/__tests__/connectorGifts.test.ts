@@ -32,10 +32,10 @@ describe("connectorGifts", () => {
     expect(countsAsUser({ token_symbol: "CAMLY", amount: "3000", new_user: u })).toBe(true);
     expect(countsAsUser({ token_symbol: "BNB", amount: "0.002", new_user: u })).toBe(true);
   });
-  it("requires a username and excludes LoveHUB/house/wallet accounts", () => {
+  it("keeps real users with missing username, excludes LoveHUB/house/wallet accounts", () => {
     const base = { token_symbol: "CAMLY", amount: "100000" };
-    expect(countsAsUser({ ...base, new_user: null })).toBe(false);
-    expect(countsAsUser({ ...base, new_user: { username: null } })).toBe(false);
+    expect(countsAsUser({ ...base, new_user: null })).toBe(true);
+    expect(countsAsUser({ ...base, new_user: { username: null } })).toBe(true);
     expect(countsAsUser({ ...base, new_user: { username: "sinhhoatlovehouseycha", display_name: "SINH HOẠT LOVE HOUSE Ý CHA" } })).toBe(false);
     expect(countsAsUser({ ...base, new_user: { username: "lovehub_haoquangbachviet" } })).toBe(false);
     expect(countsAsUser({ ...base, new_user: { username: "vitonglovehubthinhvuong" } })).toBe(false);
@@ -54,6 +54,6 @@ describe("connectorGifts", () => {
       { matched_at: "2026-12-25T00:00:00", token_symbol: "CAMLY", amount: "100000", new_user: null },
     ];
     expect(visibleConnections(items).map((i) => i.matched_at.slice(0, 10)))
-      .toEqual(["2026-12-27", "2026-12-02", "2026-11-30"]);
+      .toEqual(["2026-12-27", "2026-12-25", "2026-12-02", "2026-11-30"]);
   });
 });

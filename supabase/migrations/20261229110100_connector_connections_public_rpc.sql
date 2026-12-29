@@ -6,7 +6,8 @@
 -- already intends to show: confirmed links, the connected user's public
 -- identity fields, growth events, and aggregated confirmed gifts the
 -- Connector gave that user. No rule/score/data changes.
--- Ái Vân 29/12/2026: only real users are returned — username required,
+-- Ái Vân 29/12/2026: only real users are returned — missing username is a
+-- data bug (duyenle is real), backfilled from migration_gap_signups;
 -- LoveHUB/Love House/Sinh Hoạt/ví tổng/ví tiêu dùng/ví quỹ house-wallet
 -- accounts excluded system-wide, and first gifts under 3.000 CAMLY do
 -- not count as users.
@@ -39,7 +40,7 @@ AS $$
     l.amount,
     l.matched_at,
     l.status,
-    p.username,
+    coalesce(p.username, m.username),
     p.display_name,
     p.full_name,
     p.avatar_url,
@@ -47,6 +48,7 @@ AS $$
     COALESCE(g.gifts, '{}'::jsonb)
   FROM public.connector_links l
   LEFT JOIN public.profiles p ON p.id = l.new_user_id
+  LEFT JOIN public.migration_gap_signups m ON m.user_id = l.new_user_id
   LEFT JOIN LATERAL (
     SELECT jsonb_agg(jsonb_build_object(
       'milestone', e.milestone,
@@ -62,7 +64,14 @@ AS $$
       SELECT upper(d.token_symbol) AS token_symbol, sum(d.amount::numeric) AS total
       FROM public.donations d
       WHERE d.sender_id = l.connector_user_id
-        AND d.recipient_id = l.new_user_id
+        AND (
+          d.recipient_id = l.new_user_id
+          OR (m.wallet_address IS NOT NULL AND lower(coalesce(d.recipient_address, '')) = lower(m.wallet_address))
+          OR d.recipient_id IN (
+            SELECT p2.id FROM public.profiles p2
+            WHERE m.username IS NOT NULL AND lower(p2.username) = lower(m.username)
+          )
+        )
         AND d.status = 'confirmed'
         -- "Tặng:" = gifts on the registration/matched day only
         -- (Asia/Kuala_Lumpur), not all-time gifts.
@@ -73,10 +82,8 @@ AS $$
   ) g ON true
   WHERE l.connector_user_id = p_connector_id
     AND l.status = 'confirmed'
-    AND p.username IS NOT NULL
-    AND btrim(p.username) <> ''
     AND NOT (
-      regexp_replace(lower(coalesce(p.username, '')), '[^a-z0-9]', '', 'g')
+      regexp_replace(lower(coalesce(p.username, m.username, '')), '[^a-z0-9]', '', 'g')
         ~ '(lovehub|lovehouse|sinhhoat|vitong|vitieudung|viquy|visinhhoat)'
       OR regexp_replace(lower(coalesce(p.display_name, '')), '[^a-z0-9]', '', 'g')
         ~ '(lovehub|lovehouse|sinhhoat|vitong|vitieudung|viquy|visinhhoat)'
