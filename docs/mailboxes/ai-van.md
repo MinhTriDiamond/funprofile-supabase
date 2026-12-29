@@ -1700,3 +1700,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Kiểm chứng: @nguyenductung Tổng nhận gồm 300.000 CAMLY + 0,003 BNB + 30 USDT (trước đây Honor Board hiện $0).
 - PR #360 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/360 — merge commit cd0fcea, nhánh fix/aivan-gift-memo-honor.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-memo-honor, docs/aivan-gift-memo-honor-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 21:22 KL 29/12/2026 — rà soát toàn bộ sau xóa hồ sơ
+- Ái Vân báo nội dung tặng chưa hiện, ô liên kết user mất liên kết, trang cá nhân thiếu bài viết/hình ảnh; dặn kiểm tra lỗi khác và khắc phục hết. Telegram sửa lỗi đã gửi 11:01, preview miễn.
+- Chẩn đoán: xóa profiles kéo theo CASCADE posts/friendships và mất social_links trong profiles; khôi phục backup trước chỉ điền một số cột, chưa gồm social_links/posts/friends. Cần khôi phục dữ liệu từ backup 28/12 (parent chạy production) + code/migration chống tái diễn.
+- Phạm vi: memo từ posts.gift_message/donations.message; FK posts/friendships không cascade; rà honor/history/connector/friends; test, PR, merge sau migration production.
+- Nhánh: fix/aivan-profile-audit-all.
