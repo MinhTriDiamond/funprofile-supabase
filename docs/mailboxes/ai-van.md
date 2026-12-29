@@ -1631,3 +1631,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Migration get_connector_connections đã chạy trên Supabase production trước merge. Kiểm chứng: @angelaivan 28 mối, @duyenle hiện tên và quà ngày kết nối {BNB 0,004; USDT 4; CAMLY 100.000}; loại tài khoản LoveHUB/Love House/Sinh Hoạt/ví chung và mối quà đầu dưới 3.000 CAMLY; dòng Tặng chỉ quà ngày đăng ký/kết nối.
 - Chưa sửa trong đợt này: trang lịch sử quà vẫn hiện "Ẩn danh / Ví ngoài" cho quà tặng @duyenle — cần đợt riêng.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-hall-user-gifts, docs/aivan-connector-hall-fix-result.
+
+### Đang làm 11:46 KL 29/12/2026 — sửa gốc lỗi "User ?" toàn hệ thống (mở rộng phạm vi)
+- Người làm: bé Ái Vân (Muse làm giúp). Telegram Coordinator: bé đã gửi tin sửa lỗi 11:01; đây là mở rộng phạm vi truy gốc — cần bé gửi tin cập nhật Telegram: "Bé đang sửa gốc lỗi nhiều tài khoản hiện User ? trên fun.rich (thiếu hồ sơ), kiểm tra toàn hệ thống và cập nhật lại cho đúng ạ."
+- Chẩn đoán: username còn trong auth.users raw_user_meta_data nhưng thiếu hàng profiles (271 user Connector); RPC chưa đọc nguồn này.
+- Phạm vi: RPC username dự phòng auth metadata; backfill profiles cho auth user thiếu hồ sơ; đảm bảo trigger tạo hồ sơ khi đăng ký; test + PR; migration chạy production trước merge. Bé dặn sửa hoàn chỉnh rồi đưa lên chính.
+- Nhánh: fix/aivan-profile-missing-root từ main.
