@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateGifts } from "@/pages/connector/connectorGifts";
+import { aggregateGifts, countsAsUser } from "@/pages/connector/connectorGifts";
 
 export function useMyConnector(userId?: string) {
   return useQuery({
@@ -180,7 +180,7 @@ export function useProfileConnectorStats(userId?: string) {
       if (linkError) throw linkError;
 
       // Connections count = visible real users only (username required,
-      // LoveHUB/house/wallet accounts and under-3.000-CAMLY first gifts
+      // LoveHUB/house/wallet accounts and under-10.000-CAMLY first gifts
       // excluded), matching the Connector Hall list. The RPC already
       // applies those filters; fall back to the raw count until the
       // Never fall back to the raw link count: profile and Hall must
@@ -191,7 +191,7 @@ export function useProfileConnectorStats(userId?: string) {
         { p_connector_id: userId } as never
       );
       if (!rpcError && Array.isArray(rpcRows)) {
-        connectionsCount = rpcRows.length;
+        connectionsCount = (rpcRows as any[]).filter((r) => countsAsUser({ token_symbol: r.token_symbol, amount: r.amount, new_user: r.username ? { username: r.username, display_name: r.display_name, full_name: r.full_name } : null })).length;
       }
 
       let connectorProfile = null as {

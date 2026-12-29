@@ -1724,3 +1724,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Đã bỏ câu/nút chọn bé Camly theo Ái Vân; user tự tìm và chọn Connector.
 - PR #364 đã merge vào main (53754a2). Migration 20261229231400_choose_connector_early_users.sql do parent chạy trên Supabase production.
 - Nhánh còn sót nhờ bé Trí xóa: feat/aivan-choose-connector, docs/aivan-choose-connector-result.
+
+### Đang làm 00:19 KL 30/12/2026 — Connector dưới 10.000 CAMLY không tính
+- Ái Vân đã gửi Telegram Coordinator (xác nhận 00:19 KL): quà đầu dưới 10.000 CAMLY không được tính vào Connector (trước đây ngưỡng hiển thị/đếm là dưới 3.000 CAMLY).
+- Phạm vi: Connector Hall + số Connections trên hồ sơ loại các mối CAMLY < 10.000; migration cập nhật RPC get_connector_connections tương ứng để parent chạy production; test. Không xóa connector_links, không đổi login/tài khoản.
+- Nhánh: fix/aivan-connector-threshold-10000.

@@ -26,10 +26,11 @@ describe("connectorGifts", () => {
     );
     expect(formatGifts(m.get("u1"))).toBe("300.000 CAMLY, 30 USDT, 0,003 BNB");
   });
-  it("excludes first gift under 3000 CAMLY", () => {
+  it("excludes first gift under 10000 CAMLY", () => {
     const u = { username: "realuser" };
     expect(countsAsUser({ token_symbol: "CAMLY", amount: "1000", new_user: u })).toBe(false);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "3000", new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "9999", new_user: u })).toBe(false);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10000", new_user: u })).toBe(true);
     expect(countsAsUser({ token_symbol: "BNB", amount: "0.002", new_user: u })).toBe(true);
   });
   it("keeps real users with missing username, excludes LoveHUB/house/wallet accounts", () => {
