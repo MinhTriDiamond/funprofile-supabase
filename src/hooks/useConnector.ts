@@ -71,6 +71,7 @@ export function useUsersIConnect(
               ? {
                   id: r.new_user_id,
                   username: r.username,
+                  profile_username: r.profile_username ?? r.username,
                   display_name: r.display_name,
                   full_name: r.full_name,
                   avatar_url: r.avatar_url,
@@ -170,29 +171,21 @@ export function useProfileConnectorStats(userId?: string) {
     enabled: !!userId,
     queryFn: async () => {
       if (!userId) return { connectorProfile: null, connectionsCount: 0 };
-      const [{ data: link, error: linkError }, { count, error: countError }] =
-        await Promise.all([
-          supabase
-            .from("connector_links")
-            .select("id,connector_user_id,status")
-            .eq("new_user_id", userId)
-            .eq("status", "confirmed")
-            .maybeSingle(),
-          supabase
-            .from("connector_links")
-            .select("id", { count: "exact", head: true })
-            .eq("connector_user_id", userId)
-            .eq("status", "confirmed"),
-        ]);
+      const { data: link, error: linkError } = await supabase
+        .from("connector_links")
+        .select("id,connector_user_id,status")
+        .eq("new_user_id", userId)
+        .eq("status", "confirmed")
+        .maybeSingle();
       if (linkError) throw linkError;
-      if (countError) throw countError;
 
       // Connections count = visible real users only (username required,
       // LoveHUB/house/wallet accounts and under-3.000-CAMLY first gifts
       // excluded), matching the Connector Hall list. The RPC already
       // applies those filters; fall back to the raw count until the
-      // migration reaches production.
-      let connectionsCount = count ?? 0;
+      // Never fall back to the raw link count: profile and Hall must
+      // show the same visible filtered number (104 vs 97 bug).
+      let connectionsCount = 0;
       const { data: rpcRows, error: rpcError } = await supabase.rpc(
         "get_connector_connections" as never,
         { p_connector_id: userId } as never
