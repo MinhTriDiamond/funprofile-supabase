@@ -14,12 +14,10 @@ import {
 
 /**
  * Ái Vân 29/12/2026: user LoveHUB đời đầu chưa có Connector được tự
- * chọn 1 Connector cho mình, hoặc chọn bé Camly (@camly_duong).
+ * chọn 1 Connector cho mình.
  * Chọn một lần, không đổi được sau khi chọn (RPC choose_connector
  * kiểm tra điều kiện ở phía máy chủ).
  */
-export const CAMLY_USERNAME = "camly_duong";
-
 interface Candidate {
   id: string;
   username: string;
@@ -70,16 +68,6 @@ export const ChooseConnectorDialog = ({
     return () => clearTimeout(timer);
   }, [query, myUserId]);
 
-  const pickCamly = async () => {
-    const { data } = await supabase
-      .from("public_profiles")
-      .select("id,username,display_name,full_name,avatar_url")
-      .eq("username", CAMLY_USERNAME)
-      .maybeSingle();
-    if (data) setSelected(data as Candidate);
-    else toast.error("Chưa tìm thấy tài khoản bé Camly, bé thử lại nhé");
-  };
-
   const confirm = async () => {
     if (!selected || saving) return;
     setSaving(true);
@@ -105,18 +93,14 @@ export const ChooseConnectorDialog = ({
           <DialogTitle>Chọn Connector của bé</DialogTitle>
           <DialogDescription>
             Bé được chọn một lần và không đổi được sau khi chọn. Bé có thể
-            chọn bất kỳ ai, hoặc chọn bé Camly làm Connector.
+            chọn bất kỳ ai làm Connector của mình.
           </DialogDescription>
         </DialogHeader>
-
-        <Button type="button" variant="outline" onClick={pickCamly}>
-          Chọn bé Camly (@{CAMLY_USERNAME}) làm Connector
-        </Button>
 
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Hoặc tìm theo @username / tên…"
+          placeholder="Tìm theo @username / tên…"
           aria-label="Tìm người làm Connector"
         />
         <div className="max-h-56 space-y-1 overflow-y-auto">

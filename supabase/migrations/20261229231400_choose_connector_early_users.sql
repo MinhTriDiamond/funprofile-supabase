@@ -1,5 +1,5 @@
 -- Ái Vân 29/12/2026: user LoveHUB "đời đầu" chưa có Connector được tự
--- chọn 1 Connector cho mình, hoặc chọn bé Camly (@camly_duong).
+-- chọn 1 Connector cho mình.
 -- Đời đầu = tài khoản tạo trước 30/12/2026 (giờ Việt Nam/KL).
 -- Chọn một lần, vĩnh viễn (connector_links.new_user_id UNIQUE).
 -- Light Score +10 một lần cho Connector, như các mối Connector khác.

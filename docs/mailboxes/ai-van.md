@@ -1716,6 +1716,6 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-profile-audit-all, docs/aivan-profile-audit-result (cùng các nhánh cũ đã ghi ở trên).
 
 ### Đang làm 23:14 KL 29/12/2026 — user đời đầu tự chọn Connector
-- Ái Vân đã gửi Telegram Coordinator (xác nhận 23:14 KL): user LoveHUB đời đầu chưa có Connector được tự chọn 1 Connector cho mình, hoặc chọn bé Camly (@camly_duong) làm Connector.
-- Phạm vi: nút "Chọn Connector" trên trang cá nhân của chính user khi chưa có Connector; hộp chọn có tìm user theo username/tên + nút chọn bé Camly; xác nhận một lần, không đổi sau khi chọn; RPC choose_connector kiểm tra đăng nhập, chưa có link confirmed, tài khoản tạo trước 30/12/2026 (đời đầu), không tự chọn chính mình, không chọn tài khoản nhà/ví chung; ghi connector_links confirmed (tx_hash tự chọn, token LOVE, amount 0) + Light Score +10 một lần cho Connector như các mối khác; Connector Hall hiện "Tự chọn Connector" thay dòng Tặng 0.
-- Xem trước (preview) trước, Ái Vân kiểm tra rồi mới chạy migration production + merge. Nhánh: feat/aivan-choose-connector.
+- Ái Vân đã gửi Telegram Coordinator (xác nhận 23:14 KL): user LoveHUB đời đầu chưa có Connector được tự chọn 1 Connector cho mình.
+- Phạm vi: nút "Chọn Connector" trên trang cá nhân của chính user khi chưa có Connector; hộp chọn có tìm user theo username/tên; xác nhận một lần, không đổi sau khi chọn; RPC choose_connector kiểm tra đăng nhập, chưa có link confirmed, tài khoản tạo trước 30/12/2026 (đời đầu), không tự chọn chính mình, không chọn tài khoản nhà/ví chung; ghi connector_links confirmed (tx_hash tự chọn, token LOVE, amount 0) + Light Score +10 một lần cho Connector như các mối khác; Connector Hall hiện "Tự chọn Connector" thay dòng Tặng 0.
+- Ái Vân 23:37–23:39 KL: bỏ câu/nút chọn bé Camly, đưa lên chính luôn. Migration production do parent chạy. Nhánh: feat/aivan-choose-connector.
