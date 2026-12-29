@@ -1719,3 +1719,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân đã gửi Telegram Coordinator (xác nhận 23:14 KL): user LoveHUB đời đầu chưa có Connector được tự chọn 1 Connector cho mình.
 - Phạm vi: nút "Chọn Connector" trên trang cá nhân của chính user khi chưa có Connector; hộp chọn có tìm user theo username/tên; xác nhận một lần, không đổi sau khi chọn; RPC choose_connector kiểm tra đăng nhập, chưa có link confirmed, tài khoản tạo trước 30/12/2026 (đời đầu), không tự chọn chính mình, không chọn tài khoản nhà/ví chung; ghi connector_links confirmed (tx_hash tự chọn, token LOVE, amount 0) + Light Score +10 một lần cho Connector như các mối khác; Connector Hall hiện "Tự chọn Connector" thay dòng Tặng 0.
 - Ái Vân 23:37–23:39 KL: bỏ câu/nút chọn bé Camly, đưa lên chính luôn. Migration production do parent chạy. Nhánh: feat/aivan-choose-connector.
+
+### Kết quả 23:39 KL 29/12/2026 — user đời đầu tự chọn Connector (PR #364)
+- Đã bỏ câu/nút chọn bé Camly theo Ái Vân; user tự tìm và chọn Connector.
+- PR #364 đã merge vào main (53754a2). Migration 20261229231400_choose_connector_early_users.sql do parent chạy trên Supabase production.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-choose-connector, docs/aivan-choose-connector-result.
