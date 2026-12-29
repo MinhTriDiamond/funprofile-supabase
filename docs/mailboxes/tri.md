@@ -417,3 +417,13 @@ Nơi ghi các vòng việc do bé Trí phụ trách trên FUN Profile, theo quy 
 - Còn lại có chủ đích: quyền DELETE trên các bảng khác giữ nguyên vì RLS và policy xóa của chủ sở hữu hoặc quản trị viên đang gác, không policy xóa mở true cho anon hay authenticated, mọi bảng đều bật RLS. Hàm SECURITY DEFINER anon gọi được 170 hàm cần rà soát riêng theo từng hàm, không thu hồi hàng loạt để tránh gãy ứng dụng.
 - Dữ liệu phụ hồ sơ sau khôi phục như ảnh, ví, BTC cần đối soát riêng từ bản sao lưu.
 - Trạng thái: hoàn tất chặn khẩn cấp, chờ Bước 7 báo team.
+
+## 2026-12-29 - Vong toi uu Disk IO Supabase (dang thuc hien)
+
+- Cong: Tri bao Buoc 1 team da gui 29/12/2026, Angel GPT CONDITIONAL GO vong 1 voi 7 dieu kien P0 truoc khi viet ma. Nhanh perf/diskio-incremental-refresh tu main b2a12988.
+- Boi canh: canh bao ngan sach o dia 29/12, bon job lam moi 15 phut dung lai toan bo, doc dia khoang 185 GB/ngay, WAL khoang 26 GB/ngay, cache hit 96,79%, database 3.947 MB. Chua nang may chu.
+- Thiet ke V2 tai docs/diskio-optimization-design-v2-2026-12-29.md: hang doi khoa thay doi trong cung transaction, bat OLD va NEW, worker tinh lai doi tuong bi anh huong, chong chay chong, index co bang chung, shadow doi soat truoc cutover, rollback ro rang.
+- Giai doan shadow: migration 20261229213000 tao stats_dirty_keys, trigger tren donations, transactions, wallet_transfers, swap_transactions, light_actions, worker tang dan cho unified snapshot, ham doi soat va backlog. Chua thay full refresh, chua ap dung production, chua hop nhat.
+- Kiem thu Postgres cach ly 8/8 dat: insert, worker, chay lai khong trung, update, delete, doi soat 0 lech, anon khong doc duoc hang doi.
+- Gioi han: phien lam viec khong doc duoc dinh nghia ham va lich cron song tren production vi credential Supabase bi chan sandbox. Can doi soat shadow that va Tri nghiem thu preview truoc cutover va hop nhat.
+- Trang thai: dang thuc hien, cho Tri nghiem thu preview.
