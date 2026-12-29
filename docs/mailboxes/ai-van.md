@@ -1643,3 +1643,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - PR #349 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/349 — merge commit d9c22dd8499cb79737c9bf66295c1a3a763862aa, nhánh fix/aivan-profile-missing-root.
 - Nội dung: backfill profiles cho auth user thiếu hồ sơ, đảm bảo trigger tạo hồ sơ khi đăng ký, RPC get_connector_connections lấy username dự phòng từ auth metadata.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-profile-missing-root, docs/aivan-profile-root-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Đang làm 14:17 KL 29/12/2026 — sửa lịch sử giao dịch hiện ẩn danh toàn hệ thống
+- Ái Vân báo hàng loạt user lỗi, lịch sử giao dịch đều ẩn danh. Telegram sửa lỗi đã gửi 11:01; bé dặn sửa hoàn chỉnh đưa lên chính.
+- Snapshot counterparty null 30.484, 26.439 khôi phục được từ paired transactions cùng tx_hash.
+- Phạm vi: migration backfill unified_transactions_snapshot.counterparty_user_id từ paired transactions; frontend/RPC hiện username/avatar đối tác; test, PR, merge sau migration production.
+- Nhánh: fix/aivan-history-counterparty.
