@@ -1788,3 +1788,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nguyên nhân: RPC trả gifts dạng mảng [{token_symbol,total}], frontend đọc dạng object nên hiện NaN 0/1/2.
 - Đã chuẩn hóa cả hai dạng mảng/object, bỏ giá trị không phải số. Test connectorGifts 7/7.
 - PR #377 đã merge vào main (10e27e2). Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-nan-gifts, docs/aivan-connector-nan-result.
+
+### Đang làm 02:20 KL 30/12/2026 — Connector Hall chỉ hiện số tiền
+- Ái Vân xác nhận nội dung tặng hiện trong lịch sử là đúng; ở Connector Hall không hiện nội dung, chỉ hiển thị số tiền.
+- Phạm vi: bỏ khối gift_memo khỏi giao diện Connector Hall; giữ nguyên memo lịch sử và dòng Tặng đủ số tiền. Không đổi dữ liệu/rule.
+- Nhánh: fix/aivan-connector-hall-no-memo.
