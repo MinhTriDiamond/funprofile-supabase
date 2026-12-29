@@ -1694,3 +1694,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nội dung quà: lịch sử hiện memo/lời chúc khi có (TransactionRow hiện row.memo, mở rộng/thu gọn; adapter lấy metadata.message dự phòng memo).
 - Còn 499 dòng direction unknown chưa đủ dữ kiện paired/donation.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-direction, docs/aivan-history-direction-result (cùng các nhánh cũ đã ghi ở trên).
+
+### Kết quả 21:02 KL 29/12/2026 — PR #360 đã merge (nội dung quà + Honor Board)
+- Migration 20261229203000_gift_memo_honor_breakdown đã chạy trên Supabase production trước merge: backfill snapshot memo từ donations.message theo tx_hash; get_user_gift_breakdown tổng hợp unified_transactions_snapshot theo direction out/in (gồm paired transaction gifts, không chỉ donations).
+- Kiểm chứng: @nguyenductung Tổng nhận gồm 300.000 CAMLY + 0,003 BNB + 30 USDT (trước đây Honor Board hiện $0).
+- PR #360 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/360 — merge commit cd0fcea, nhánh fix/aivan-gift-memo-honor.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-gift-memo-honor, docs/aivan-gift-memo-honor-result (cùng các nhánh cũ đã ghi ở trên).
