@@ -231,56 +231,71 @@ export function useConnectorStats(userId?: string) {
  * connected (confirmed rows where they are the connector). Read-only;
  * assignment, eligibility and Light & Love Score rules stay untouched.
  */
+type ProfileConnectorStats = {
+  connectorProfile: { id: string; username: string | null; display_name: string | null; avatar_url: string | null } | null;
+  connectionsCount: number;
+};
+const statsCache = new Map<string, { at: number; data: ProfileConnectorStats }>();
+function readStatsCache(userId: string): ProfileConnectorStats | undefined {
+  const hit = statsCache.get(userId);
+  if (hit && Date.now() - hit.at < 300_000) return hit.data;
+  try {
+    const raw = sessionStorage.getItem(`profile-connector-stats:${userId}`);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - parsed.at < 300_000) return parsed.data;
+  } catch { /* cache optional */ }
+  return undefined;
+}
+function writeStatsCache(userId: string, data: ProfileConnectorStats) {
+  statsCache.set(userId, { at: Date.now(), data });
+  try { sessionStorage.setItem(`profile-connector-stats:${userId}`, JSON.stringify({ at: Date.now(), data })); } catch { /* cache optional */ }
+}
+
 export function useProfileConnectorStats(userId?: string) {
   return useQuery({
     queryKey: ["profile-connector-stats", userId],
     enabled: !!userId,
-    queryFn: async () => {
+    placeholderData: () => (userId ? readStatsCache(userId) : undefined),
+    queryFn: async (): Promise<ProfileConnectorStats> => {
       if (!userId) return { connectorProfile: null, connectionsCount: 0 };
-      // Link lookup and the (shared-cache) connections list in parallel;
-      // the list result is reused verbatim by the Hall page, so tapping
-      // Connections opens instantly instead of refetching everything.
-      const [{ data: link, error: linkError }, connections] = await Promise.all([
-        supabase
-          .from("connector_links")
-          .select("id,connector_user_id,status")
-          .eq("new_user_id", userId)
-          .eq("status", "confirmed")
-          .maybeSingle(),
-        fetchUsersIConnectCached(userId, true),
+      // Fast outside-profile path: link + RPC rows only. Do NOT wait for
+      // the Hall supplement scans (donations/transactions/public_profiles)
+      // just to show Connector + count; warm that full list in background.
+      const [{ data: link, error: linkError }, rpcRes] = await Promise.all([
+        supabase.from("connector_links").select("id,connector_user_id,status")
+          .eq("new_user_id", userId).eq("status", "confirmed").maybeSingle(),
+        supabase.rpc("get_connector_connections" as never, { p_connector_id: userId } as never),
       ]);
       if (linkError) throw linkError;
-
-      // Connections count = visible real users only (username required,
-      // LoveHUB/house/wallet accounts and under-10.000-CAMLY first gifts
-      // excluded), matching the Connector Hall list. The RPC already
-      // applies those filters; fall back to the raw count until the
-      // Never fall back to the raw link count: profile and Hall must
-      // show the same visible filtered number (104 vs 97 bug).
-      // Same fetch + visible filter as Connector Hall, so outside and
-      // inside counts can never diverge (0 vs 25 bug, 30/12/2026).
-      const connectionsCount = visibleConnections(connections as any[]).length;
-
-      let connectorProfile = null as {
-        id: string;
-        username: string | null;
-        display_name: string | null;
-        avatar_url: string | null;
-      } | null;
+      let connectionsCount: number;
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        const rows = (rpcRes.data as any[]).map((r) => ({
+          ...r,
+          gifts: normalizeGifts(r.gifts),
+          new_user: { username: r.username, display_name: r.display_name, full_name: r.full_name },
+        }));
+        connectionsCount = visibleConnections(rows).length;
+      } else {
+        connectionsCount = visibleConnections(await fetchUsersIConnectCached(userId, true) as any[]).length;
+      }
+      let connectorProfile: ProfileConnectorStats["connectorProfile"] = null;
       if (link?.connector_user_id) {
-        // Public profile pages are viewable without login; anon cannot
-        // SELECT profiles, so resolve the Connector via public_profiles.
-        const { data } = await supabase
-          .from("public_profiles")
+        const { data } = await supabase.from("public_profiles")
           .select("id,username,display_name,avatar_url")
-          .eq("id", link.connector_user_id)
-          .maybeSingle();
+          .eq("id", link.connector_user_id).maybeSingle();
         connectorProfile = data;
       }
-
-      return { connectorProfile, connectionsCount };
+      const result = { connectorProfile, connectionsCount };
+      writeStatsCache(userId, result);
+      // Warm Hall after outside stats render, without blocking profile.
+      const warm = () => prefetchUsersIConnect(userId);
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        (window as any).requestIdleCallback(warm, { timeout: 2000 });
+      } else setTimeout(warm, 300);
+      return result;
     },
-    staleTime: 60_000,
+    staleTime: 300_000,
   });
 }
 

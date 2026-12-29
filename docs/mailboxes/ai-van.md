@@ -1814,3 +1814,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân báo bấm xem danh sách Connections hiện "Đang tải" hơi chậm, chỉnh load nhanh, FUN Profile thật mượt. Telegram Coordinator đã gửi 06:11 KL.
 - Phạm vi: chẩn đoán điểm nghẽn (RPC + truy vấn bổ sung trùng, cache không chia sẻ giữa hồ sơ và Hall), tối ưu cache/prefetch/lọc truy vấn/skeleton/avatar lazy; giữ nguyên rule/hiển thị (ngoài=trong, quà đủ dedup, Hall không memo, rule CAMLY, LOVE tự chọn, ảnh/tên). Preview trước, chưa merge khi chưa được duyệt.
 - Nhánh: fix/aivan-connector-list-fast-load.
+
+### Đang làm 06:57 KL 30/12/2026 — hồ sơ bên ngoài tải nhanh
+- Ái Vân duyệt preview PR #383 nhanh, báo phần hồ sơ bên ngoài cũng load chậm, chỉnh nhanh luôn và đưa lên chính luôn. PR #383 đã merge (210fb6f), Cloudflare check success.
+- Phạm vi cập nhật: tối ưu Connector/Connections trên hồ sơ (không chờ toàn bộ danh sách + truy vấn bổ sung quà mới hiện số), cache số liệu, làm ấm Hall nền; giữ nguyên rule/hiển thị ngoài=trong, quà đủ dedup, Hall không memo, rule CAMLY, LOVE tự chọn, ảnh/tên. Không migration production.
+- Nhánh: fix/aivan-profile-fast-load.
