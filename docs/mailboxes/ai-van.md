@@ -1610,3 +1610,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Nhánh: `feat/aivan-connector-gifts-display` từ `main` mới nhất. Dừng ở cổng preview, bé duyệt mới merge, chưa lên fun.rich thật.
 
 - Cập nhật 09:21 KL 29/12/2026 (bé Ái Vân chỉnh): giữ nguyên thứ tự như bản chính (mới nhất lên đầu, toàn bộ danh sách), KHÔNG đánh số thứ tự, KHÔNG lọc tháng; chỉ thêm dòng "Tặng: ..." gộp tất cả quà đã tặng dưới mỗi user. Mối quà đầu tiên dưới 3.000 CAMLY vẫn không tính là user (không hiển thị). PR #345, dừng ở cổng preview.
+
+### Kết quả 09:25 KL 29/12/2026 — PR #345 đã merge (Connector Hall hiện quà đã tặng)
+- Ái Vân duyệt preview facfbc24 ("ok rồi ạ"). PR #345 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/345 — merge commit 597a010ca013845abd282ff81a83aa321ae5dcf8, nhánh feat/aivan-connector-gifts-display.
+- Kết quả: Connector Hall toàn hệ thống giữ thứ tự mới nhất lên đầu, không đánh số, dưới mỗi user hiện dòng "Tặng: ..." gộp tất cả quà Connector đã tặng (CAMLY/USDT/BNB/FUN...); mối quà đầu dưới 3.000 CAMLY không hiển thị. Chỉ giao diện, không đổi dữ liệu/luật/điểm.
+- Nhánh còn sót nhờ bé Trí xóa: feat/aivan-connector-gifts-display, docs/aivan-connector-gifts-result.
