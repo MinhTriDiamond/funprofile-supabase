@@ -54,13 +54,25 @@ await Promise.all([A.query(`select process_stats_dirty_keys()`), B.query(`select
 await A.query(`select process_stats_dirty_keys()`);
 r=await A.query(`select count(*)::int c, count(distinct source_id)::int d from unified_transactions_snapshot_shadow`);
 t('two workers no duplicates', r.rows[0].c===r.rows[0].d && r.rows[0].c>=51);
-// ABA multi-connection: delete+recreate key while worker tx open on A
+// ABA multi-connection (R7-03 lock-safe orchestration): queue drained first
+// so worker claim is deterministic; B runs WITHOUT awaiting (barrier), A
+// commits after a fixed delay, every connection has lock/statement timeouts
+// so a lock wait can never hang the suite indefinitely.
+const withTimeout=(p,ms,label)=>Promise.race([p,
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout: '+label)),ms))]);
+await A.query(`set lock_timeout='5s'; set statement_timeout='15s'`);
+await B.query(`set lock_timeout='5s'; set statement_timeout='15s'`);
+await A.query(`select process_stats_dirty_keys(5000)`);
 await A.query(`insert into donations values('aba','a','b',1,'confirmed')`);
 await A.query('begin');
-await A.query(`select process_stats_dirty_keys(1)`); // may process oldest; queue state checked below
-await B.query(`delete from stats_dirty_keys where source_id='aba'`);
-await B.query(`update donations set amount=99 where id='aba'`); // recreates queue row, new generation
-await A.query('commit');
+await A.query(`select process_stats_dirty_keys(1)`); // claims+deletes aba queue row, uncommitted
+const bWork=(async()=>{
+  await B.query(`delete from stats_dirty_keys where source_id='aba'`);
+  await B.query(`update donations set amount=99 where id='aba'`); // recreates queue row, new generation
+})();
+await new Promise(res=>setTimeout(res,300)); // barrier: let B reach the lock wait
+await A.query('commit');                     // release before awaiting B
+await withTimeout(bWork,10000,'ABA B delete+update');
 await A.query(`select process_stats_dirty_keys(5000)`);
 r=await A.query(`select amount::float8 a from unified_transactions_snapshot_shadow where source_id='aba'`);
 t('ABA delete+recreate not lost, exact truth 99', r.rows[0]?.a===99);
