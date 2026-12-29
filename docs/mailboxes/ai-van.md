@@ -1649,3 +1649,10 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Snapshot counterparty null 30.484, 26.439 khôi phục được từ paired transactions cùng tx_hash.
 - Phạm vi: migration backfill unified_transactions_snapshot.counterparty_user_id từ paired transactions; frontend/RPC hiện username/avatar đối tác; test, PR, merge sau migration production.
 - Nhánh: fix/aivan-history-counterparty.
+
+### Kết quả 14:21 KL 29/12/2026 — PR #351 đã merge (lịch sử giao dịch hết ẩn danh)
+- Migration 20261229141700_history_counterparty_backfill đã chạy trên Supabase production trước merge: counterparty null 30.484 -> 4.045; dòng @duyenle đã khôi phục đối tác.
+- PR #351 đã merge vào main: https://github.com/MinhTriDiamond/funprofile-supabase/pull/351 — merge commit 4671eab1aed23e6aba9e5e3f1b7a8a57db8ba9dd, nhánh fix/aivan-history-counterparty.
+- Nội dung: backfill unified_transactions_snapshot.counterparty_user_id từ paired transactions cùng tx_hash, rồi donations sender/recipient; frontend/RPC hiện username/avatar đối tác.
+- Còn 4.045 dòng chưa khôi phục được đối tác (không có paired transaction/donation khớp).
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-history-counterparty, docs/aivan-history-result (cùng các nhánh cũ đã ghi ở trên).
