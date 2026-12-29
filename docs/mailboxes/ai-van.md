@@ -1750,3 +1750,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân hủy rule CAMLY trên 10.000 + USDT/BNB. Rule mới: không tặng CAMLY thì không tính; chỉ tặng duy nhất CAMLY dưới 10.000 thì không tính. CAMLY từ 10.000 một mình tính; CAMLY dưới 10.000 kèm token khác tính.
 - Phạm vi: Connector Hall + Connections frontend, RPC get_connector_connections; tự chọn LOVE giữ nguyên; không xóa link/tài khoản.
 - Nhánh: fix/aivan-connector-camly-rule.
+
+### Kết quả 00:41 KL 30/12/2026 — rule CAMLY mới (PR #371)
+- Hủy rule CAMLY trên 10.000 + USDT/BNB. Không CAMLY không tính; chỉ CAMLY dưới 10.000 một mình không tính; CAMLY từ 10.000 một mình tính; CAMLY dưới 10.000 kèm token khác tính. LOVE giữ nguyên.
+- Test connectorGifts 5/5. PR #371 đã merge (667fa53). Migration 20261230004100_connector_camly_rule.sql — parent chạy production.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-camly-rule, docs/aivan-connector-camly-rule-result.
