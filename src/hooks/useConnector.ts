@@ -49,6 +49,40 @@ export function useUsersIConnect(
     enabled: !!userId,
     queryFn: async () => {
       if (!userId) return [];
+      // Public Connector Hall: RLS hides ~half of profiles/donations rows
+      // from anon/authenticated readers, so names/gifts went missing.
+      // The SECURITY DEFINER RPC returns the full public list; fall back
+      // to the direct queries until the migration reaches production.
+      if (confirmedOnly) {
+        const { data: rpcRows, error: rpcError } = await supabase.rpc(
+          "get_connector_connections" as never,
+          { p_connector_id: userId } as never
+        );
+        if (!rpcError && Array.isArray(rpcRows)) {
+          return (rpcRows as any[]).map((r) => ({
+            id: r.id,
+            new_user_id: r.new_user_id,
+            tx_hash: r.tx_hash,
+            token_symbol: r.token_symbol,
+            amount: r.amount,
+            matched_at: r.matched_at,
+            status: r.status,
+            new_user: r.username
+              ? {
+                  id: r.new_user_id,
+                  username: r.username,
+                  display_name: r.display_name,
+                  full_name: r.full_name,
+                  avatar_url: r.avatar_url,
+                }
+              : null,
+            growth_events: r.growth_events ?? [],
+            gifts: new Map(
+              Object.entries(r.gifts ?? {}).map(([k, v]) => [k, Number(v)])
+            ),
+          }));
+        }
+      }
       let query = supabase
         .from("connector_links")
         .select(

@@ -1,0 +1,72 @@
+-- Connector Hall bugfix (29/12/2026): many connections rendered as "User"
+-- with only the first gift, because RLS on profiles/donations hides about
+-- half the rows from anon/authenticated readers (verified: @angelaivan
+-- 28 confirmed links, public_profiles returned 14, donations 14 recipients).
+-- This SECURITY DEFINER RPC returns exactly what the public Connector Hall
+-- already intends to show: confirmed links, the connected user's public
+-- identity fields, growth events, and aggregated confirmed gifts the
+-- Connector gave that user. No rule/score/data changes.
+CREATE OR REPLACE FUNCTION public.get_connector_connections(p_connector_id uuid)
+RETURNS TABLE (
+  id uuid,
+  new_user_id uuid,
+  tx_hash text,
+  token_symbol text,
+  amount numeric,
+  matched_at timestamptz,
+  status text,
+  username text,
+  display_name text,
+  full_name text,
+  avatar_url text,
+  growth_events jsonb,
+  gifts jsonb
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    l.id,
+    l.new_user_id,
+    l.tx_hash,
+    l.token_symbol,
+    l.amount,
+    l.matched_at,
+    l.status,
+    p.username,
+    p.display_name,
+    p.full_name,
+    p.avatar_url,
+    COALESCE(ge.events, '[]'::jsonb),
+    COALESCE(g.gifts, '{}'::jsonb)
+  FROM public.connector_links l
+  LEFT JOIN public.profiles p ON p.id = l.new_user_id
+  LEFT JOIN LATERAL (
+    SELECT jsonb_agg(jsonb_build_object(
+      'milestone', e.milestone,
+      'score_delta', e.score_delta,
+      'awarded_at', e.awarded_at
+    ) ORDER BY e.awarded_at) AS events
+    FROM public.connector_growth_events e
+    WHERE e.link_id = l.id
+  ) ge ON true
+  LEFT JOIN LATERAL (
+    SELECT jsonb_object_agg(t.token_symbol, t.total) AS gifts
+    FROM (
+      SELECT upper(d.token_symbol) AS token_symbol, sum(d.amount::numeric) AS total
+      FROM public.donations d
+      WHERE d.sender_id = l.connector_user_id
+        AND d.recipient_id = l.new_user_id
+        AND d.status = 'confirmed'
+      GROUP BY upper(d.token_symbol)
+    ) t
+  ) g ON true
+  WHERE l.connector_user_id = p_connector_id
+    AND l.status = 'confirmed'
+  ORDER BY l.matched_at DESC;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_connector_connections(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_connector_connections(uuid) TO anon, authenticated;
