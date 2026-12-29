@@ -175,6 +175,55 @@ t('deadline aborts worker, queue survives, no partial shadow', aborted &&
 await db.exec(`drop trigger trg_slow on unified_transactions_snapshot_shadow;
   update stats_shadow_config set max_worker_seconds=60; select process_stats_dirty_keys()`);
 t('retry succeeds exactly once', (await q(`select count(*)::int c from unified_transactions_snapshot_shadow where source_id='slow1'`))[0].c===1);
+
+// FINAL-04 guardrail never overrides operator PAUSED / EMERGENCY_STOP
+await db.exec(`select shadow_set_state('PAUSED');
+  insert into donations select 'f'||x,'a','b',x,'confirmed' from generate_series(1,20) x;
+  update stats_shadow_config set max_backlog_keys=5`);
+g=(await q(`select * from shadow_guardrail_check(false)`))[0];
+t('FINAL-04 guardrail preserves PAUSED under backlog', g.action==='OPERATOR_STATE_PRESERVED_PAUSED' &&
+  (await q(`select shadow_state from stats_shadow_config`))[0].shadow_state==='PAUSED');
+g=(await q(`select * from shadow_guardrail_check(true)`))[0];
+t('FINAL-04 resource emergency does not override PAUSED', g.action==='OPERATOR_STATE_PRESERVED_PAUSED' &&
+  (await q(`select shadow_state from stats_shadow_config`))[0].shadow_state==='PAUSED');
+await db.exec(`select shadow_set_state('EMERGENCY_STOP')`);
+g=(await q(`select * from shadow_guardrail_check(false)`))[0];
+t('FINAL-04 guardrail preserves EMERGENCY_STOP', g.action==='OPERATOR_STATE_PRESERVED_EMERGENCY_STOP' &&
+  (await q(`select shadow_state from stats_shadow_config`))[0].shadow_state==='EMERGENCY_STOP');
+// FINAL-02 resync requires capture; toggle-off mid-resync invalidates it
+let rsBlocked=false; try{ await q(`select shadow_begin_resync()`);}catch(e){ rsBlocked=/requires capture/.test(e.message); }
+t('FINAL-02 resync blocked while capture disabled', rsBlocked);
+await db.exec(`select shadow_set_state('RUNNING'); select shadow_begin_resync()`);
+t('FINAL-02 resync pending after begin', (await q(`select resync_pending from stats_shadow_config`))[0].resync_pending===true);
+await db.exec(`select shadow_set_state('CAPTURE_DISABLED')`);
+r=(await q(`select resync_pending,capture_gap from stats_shadow_config`))[0];
+t('FINAL-02 capture toggle-off invalidates in-flight resync', r.resync_pending===false && r.capture_gap===true);
+await db.exec(`select shadow_set_state('RUNNING'); select shadow_begin_resync()`);
+// FINAL-03 duplicate orphan rows sharing a key: resync UPSERT must not error
+await db.exec(`insert into unified_transactions_snapshot_shadow
+  select 'donations','duporphan','duporphan','a','b',1,'confirmed' from generate_series(1,3)`);
+let dupOk=true; try{ await q(`select shadow_begin_resync()`);}catch(e){ dupOk=false; console.log(e.message); }
+t('FINAL-03 duplicate orphan keys deduped before UPSERT', dupOk &&
+  (await q(`select count(*)::int c from stats_dirty_keys where source_id='duporphan'`))[0].c===1);
+// FINAL-05 orphan scan cost: 5000 orphan rows, resync enqueues distinct keys
+await db.exec(`insert into unified_transactions_snapshot_shadow
+  select 'donations','bulk'||x,'bulk'||x,'a','b',1,'confirmed' from generate_series(1,5000) x`);
+let t0=Date.now(); await db.exec(`select shadow_begin_resync()`);
+let scanMs=Date.now()-t0;
+console.log('FINAL-05 orphan scan 5000 rows ms='+scanMs);
+t('FINAL-05 orphan scan enqueues 5000 distinct keys', scanMs<30000 &&
+  (await q(`select count(*)::int c from stats_dirty_keys where source_id like 'bulk%'`))[0].c===5000);
+// drain everything, backfill, reconcile PASS (also FINAL-01 inline bf check)
+for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions','light_actions']){
+  let n; do{ n=(await q(`select shadow_backfill_enqueue('${tbl}',1000) n`))[0].n; }while(n>0);
+}
+let proc=0; do{ proc=(await q(`select process_stats_dirty_keys(5000) n`))[0].n; }while(proc>0);
+await db.exec(`update stats_shadow_config set max_backlog_keys=50000, last_reconcile_at=null`);
+rec=(await q(`select * from shadow_reconcile_states()`))[0];
+t('FINAL-01/02/03/05 clean PASS after resync drain, orphans gone',
+  rec.pass===true && rec.backfill_complete===true &&
+  (await q(`select count(*)::int c from unified_transactions_snapshot_shadow where source_id like 'bulk%' or source_id='duporphan'`))[0].c===0);
+
 // security privileges
 let sec=(await q(`select
   has_function_privilege('anon','public.process_stats_dirty_keys(integer)','execute') a,
