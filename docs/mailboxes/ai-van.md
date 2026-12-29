@@ -1735,3 +1735,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Test connectorGifts 5/5. PR #367 đã merge vào main (84eb63e).
 - Migration supabase/migrations/20261230001900_connector_threshold_10000.sql cập nhật RPC get_connector_connections ngưỡng 10.000 — parent chạy trên Supabase production (merge không tự deploy migration). Frontend tự lọc thêm nên Hall/Connections đúng ngay cả trước khi RPC cập nhật.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-threshold-10000, docs/aivan-connector-threshold-result.
+
+### Đang làm 00:23 KL 30/12/2026 — bộ quà đầu Connector
+- Ái Vân làm rõ: bộ quà đầu trong ±48h quanh đăng ký/matched phải có CAMLY trên 10.000 và có USDT hoặc BNB mới tính Connector.
+- Phạm vi: Connector Hall + Connections count frontend và RPC get_connector_connections; tự chọn Connector (LOVE) giữ nguyên; không xóa link/tài khoản.
+- Nhánh: fix/aivan-connector-gift-set.

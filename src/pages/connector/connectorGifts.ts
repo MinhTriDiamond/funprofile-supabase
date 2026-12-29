@@ -103,18 +103,25 @@ export function isNonUserAccount(user?: ConnectionUserIdentity | null): boolean 
 }
 
 /**
- * A connection counts as a user unless it is a LoveHUB/house/wallet
- * account or its first gift was under 10.000 CAMLY. Missing username is
- * a data bug and does not exclude a real user.
+ * Ái Vân 30/12/2026: the first gift set (±48h around registration)
+ * counts only with CAMLY over 10.000 AND USDT or BNB present.
+ * Self-chosen Connector (LOVE) has no gift set and still counts.
+ * Missing username is a data bug and does not exclude a real user.
  */
 export function countsAsUser(item: {
   token_symbol?: string;
   amount?: string | number;
+  gifts?: Map<string, number> | Record<string, string | number> | null;
   new_user?: ConnectionUserIdentity | null;
 }): boolean {
   if (isNonUserAccount(item.new_user)) return false;
-  if ((item.token_symbol ?? "").toUpperCase() !== "CAMLY") return true;
-  return Number(item.amount) >= 10000;
+  if ((item.token_symbol ?? "").toUpperCase() === "LOVE") return true;
+  const get = (token: string) => {
+    const v = item.gifts instanceof Map ? item.gifts.get(token) : item.gifts?.[token];
+    return Number(v ?? 0);
+  };
+  const camly = get("CAMLY") || ((item.token_symbol ?? "").toUpperCase() === "CAMLY" ? Number(item.amount) : 0);
+  return camly > 10000 && (get("USDT") > 0 || get("BNB") > 0);
 }
 
 /** Visible connections, newest first (same order as live), real users only. */
@@ -123,6 +130,7 @@ export function visibleConnections<
     matched_at: string;
     token_symbol?: string;
     amount?: string | number;
+    gifts?: Map<string, number> | Record<string, string | number> | null;
     new_user?: ConnectionUserIdentity | null;
   }
 >(items: T[]): T[] {

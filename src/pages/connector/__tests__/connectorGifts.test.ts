@@ -26,15 +26,16 @@ describe("connectorGifts", () => {
     );
     expect(formatGifts(m.get("u1"))).toBe("300.000 CAMLY, 30 USDT, 0,003 BNB");
   });
-  it("excludes first gift under 10000 CAMLY", () => {
+  it("requires CAMLY over 10000 plus USDT or BNB in first gift set", () => {
     const u = { username: "realuser" };
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "1000", new_user: u })).toBe(false);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "9999", new_user: u })).toBe(false);
-    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10000", new_user: u })).toBe(true);
-    expect(countsAsUser({ token_symbol: "BNB", amount: "0.002", new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "99999", gifts: { CAMLY: 99999 }, new_user: u })).toBe(false);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10000", gifts: { CAMLY: 10000, USDT: 2 }, new_user: u })).toBe(false);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "10001", gifts: { CAMLY: 10001, USDT: 2 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "CAMLY", amount: "99999", gifts: { CAMLY: 99999, BNB: 0.004 }, new_user: u })).toBe(true);
+    expect(countsAsUser({ token_symbol: "LOVE", amount: "0", new_user: u })).toBe(true);
   });
   it("keeps real users with missing username, excludes LoveHUB/house/wallet accounts", () => {
-    const base = { token_symbol: "CAMLY", amount: "100000" };
+    const base = { token_symbol: "CAMLY", amount: "100000", gifts: { CAMLY: 100000, USDT: 4 } };
     expect(countsAsUser({ ...base, new_user: null })).toBe(true);
     expect(countsAsUser({ ...base, new_user: { username: null } })).toBe(true);
     expect(countsAsUser({ ...base, new_user: { username: "sinhhoatlovehouseycha", display_name: "SINH HOẠT LOVE HOUSE Ý CHA" } })).toBe(false);
@@ -47,12 +48,12 @@ describe("connectorGifts", () => {
   });
   it("keeps visible connections newest first, real users only", () => {
     const items = [
-      { matched_at: "2026-12-02T00:00:00", token_symbol: "CAMLY", amount: "100000", new_user: { username: "a" } },
-      { matched_at: "2026-11-30T00:00:00", token_symbol: "CAMLY", amount: "100000", new_user: { username: "b" } },
+      { matched_at: "2026-12-02T00:00:00", token_symbol: "CAMLY", amount: "100000", gifts: { CAMLY: 100000, USDT: 4 }, new_user: { username: "a" } },
+      { matched_at: "2026-11-30T00:00:00", token_symbol: "CAMLY", amount: "100000", gifts: { CAMLY: 100000, BNB: 0.004 }, new_user: { username: "b" } },
       { matched_at: "2026-12-01T00:00:00", token_symbol: "CAMLY", amount: "1000", new_user: { username: "c" } },
-      { matched_at: "2026-12-27T00:00:00", token_symbol: "CAMLY", amount: "300000", new_user: { username: "d" } },
+      { matched_at: "2026-12-27T00:00:00", token_symbol: "CAMLY", amount: "300000", gifts: { CAMLY: 300000, USDT: 30 }, new_user: { username: "d" } },
       { matched_at: "2026-12-26T00:00:00", token_symbol: "USDT", amount: "50", new_user: { username: "sinhhoatlovehouseycha" } },
-      { matched_at: "2026-12-25T00:00:00", token_symbol: "CAMLY", amount: "100000", new_user: null },
+      { matched_at: "2026-12-25T00:00:00", token_symbol: "CAMLY", amount: "100000", gifts: { CAMLY: 100000, USDT: 4 }, new_user: null },
     ];
     expect(visibleConnections(items).map((i) => i.matched_at.slice(0, 10)))
       .toEqual(["2026-12-27", "2026-12-25", "2026-12-02", "2026-11-30"]);
