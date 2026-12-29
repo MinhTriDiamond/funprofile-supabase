@@ -1740,3 +1740,8 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Ái Vân làm rõ: bộ quà đầu trong ±48h quanh đăng ký/matched phải có CAMLY trên 10.000 và có USDT hoặc BNB mới tính Connector.
 - Phạm vi: Connector Hall + Connections count frontend và RPC get_connector_connections; tự chọn Connector (LOVE) giữ nguyên; không xóa link/tài khoản.
 - Nhánh: fix/aivan-connector-gift-set.
+
+### Kết quả 00:23 KL 30/12/2026 — bộ quà đầu Connector (PR #369)
+- Hall/Connections chỉ tính mối có bộ quà đầu ±48h gồm CAMLY trên 10.000 và USDT hoặc BNB; tự chọn LOVE giữ nguyên; không xóa link/tài khoản. Test connectorGifts 5/5.
+- PR #369 đã merge vào main (1f6952a). Migration 20261230002300_connector_gift_set.sql cập nhật RPC — parent chạy production.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-gift-set, docs/aivan-connector-gift-set-result.
