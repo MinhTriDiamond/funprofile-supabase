@@ -42,7 +42,7 @@ export const GlobalAnnouncementsTab = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('global_announcements' as never)
-        .select('id, publish_seq, category, severity, title, body, status, published_at, metadata')
+        .select('id, publish_seq, category, severity, title, body, status, published_at')
         .in('status', ['published', 'resolved'])
         .order('publish_seq', { ascending: false })
         .limit(20);
