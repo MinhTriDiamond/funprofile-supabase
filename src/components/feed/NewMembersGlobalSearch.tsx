@@ -4,11 +4,13 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useNavigate } from 'react-router-dom';
+import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from '@/lib/profileSearch';
 
 interface FoundUser {
   id: string;
   username: string | null;
   full_name: string | null;
+  display_name?: string | null;
   avatar_url: string | null;
   created_at: string;
 }
@@ -39,21 +41,22 @@ export const NewMembersGlobalSearch = ({ query }: Props) => {
     }
     let cancelled = false;
     setLoading(true);
-    const safe = q.replace(/[%_\\]/g, '\\$&');
     const handle = setTimeout(async () => {
       try {
-        const { data, error } = await supabase
-          .from('public_profiles')
-          .select('id, username, full_name, avatar_url, created_at')
-          .or(`username_normalized.ilike.%${safe.toLowerCase()}%,full_name.ilike.%${safe}%`)
-          .order('created_at', { ascending: false })
-          .limit(30);
+        const groups = await Promise.all(buildProfileSearchOrSets(q).map(async (or) => {
+          const { data, error } = await supabase
+            .from('public_profiles')
+            .select('id, username, username_normalized, display_name, full_name, avatar_url, created_at')
+            .or(or)
+            .order('created_at', { ascending: false })
+            .limit(100);
+          if (error) throw error;
+          return (data as FoundUser[]) || [];
+        }));
         if (cancelled) return;
-        if (error) {
-          setUsers([]);
-        } else {
-          setUsers((data as FoundUser[]) || []);
-        }
+        setUsers(rankProfileSearchResults(mergeProfileSearchCandidates(groups), q, (user) => [user.username, user.display_name, user.full_name], 30));
+      } catch {
+        if (!cancelled) setUsers([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -83,7 +86,7 @@ export const NewMembersGlobalSearch = ({ query }: Props) => {
   return (
     <div className="space-y-1">
       {users.map((user) => {
-        const displayName = user.full_name || user.username || 'User';
+        const displayName = user.display_name || user.full_name || user.username || 'User';
         const initials = displayName.slice(0, 2).toUpperCase();
         return (
           <button

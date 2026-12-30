@@ -1826,3 +1826,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - PR #384 merge (0111e54): Connector/Connections ngoài hồ sơ dùng đường nhanh link+RPC, không chờ 3 truy vấn bổ sung quà/ảnh; cache 5 phút hiện ngay khi quay lại; làm ấm Hall nền lúc rảnh. Giữ nguyên rule/hiển thị, Hall không memo.
 - Test 14/14, build đạt, Cloudflare check success. Không migration production.
 - Nhánh còn sót nhờ bé Trí xóa: fix/aivan-connector-list-fast-load, fix/aivan-profile-fast-load, docs/aivan-profile-fast-result.
+
+### Đang làm 07:35 KL 30/12/2026 — tìm kiếm không dấu/có dấu, không khoảng trắng
+- Ái Vân báo gõ yeuthuong hay yêu thương vẫn không thấy ví sinh hoạt của Yêu Thương; yêu cầu cả hai cách gõ đều hiển thị tên liên quan để dễ tìm. Telegram Coordinator cho việc tài khoản ví đã gửi trước đó.
+- Phạm vi: chẩn đoán ô tìm chính và các bề mặt tìm user liên quan; khớp không dấu/có dấu và không phụ thuộc khoảng trắng/gạch dưới trên username, tên hiển thị, họ tên (yeuthuong = yêu thương = yeu thuong; visinhhoat/ví sinh hoạt; ycha/ý cha), bảo đảm @sinhhoat_yeuthuongthuankh hiện với yeuthuong, yêu thương, ví sinh hoạt yêu thương. Preview trước, chưa merge khi chưa được Ái Vân duyệt.
+- Nhánh: fix/aivan-search-accent-insensitive.
+- Cập nhật phạm vi 07:39 KL: fun.rich/viquyshlovehubycha báo không tìm thấy trang cá nhân; kiểm tra/phục hồi đúng tài khoản này, đường dẫn cũ và tìm kiếm liên quan.
