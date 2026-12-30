@@ -149,3 +149,9 @@ create or replace function public.ga_rollback_replay_candidates() returns table(
 $$;
 revoke all on function public.ga_shadow_capture(text,text,text,uuid,uuid),public.ga_rollback_replay_candidates() from public,anon,authenticated;
 grant execute on function public.ga_shadow_capture(text,text,text,uuid,uuid),public.ga_rollback_replay_candidates() to service_role;
+-- GATE 2A.1 Passive Schema Lock (Angel GPT 2026-12-30 P0-A/B/C)
+-- Truly passive: no user table/RPC access, verify/publish/shadow locked even for service_role
+-- until a later gate re-grants after admin-authority mechanism is accepted.
+revoke all on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping,public.global_announcement_flags,public.global_announcement_backfill_checkpoint from public,anon,authenticated;
+revoke all on function public.global_announcements_unread_count(),public.global_announcements_mark_read(uuid),public.global_announcements_mark_all_read(bigint),public.global_announcement_verify(uuid,uuid,text),public.global_announcement_publish(uuid,uuid),public.ga_shadow_capture(text,text,text,uuid,uuid),public.ga_rollback_replay_candidates(),public.ga_flag(text) from public,anon,authenticated,service_role;
+-- service_role keeps table access for controlled backend inspection only; no function execution.
