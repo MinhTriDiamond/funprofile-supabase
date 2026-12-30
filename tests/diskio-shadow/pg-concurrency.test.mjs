@@ -110,6 +110,10 @@ t('rollback no queue row', r.rows[0].c===0);
 // Live snapshot never written (R6-01)
 r=await A.query(`select count(*)::int c, coalesce(sum(amount),0)::float8 s from unified_transactions_snapshot`);
 t('live snapshot untouched whole suite', r.rows[0].c===1 && r.rows[0].s===777);
+try{ const {execFileSync}=await import('node:child_process');
+  execFileSync(process.execPath,[new URL('./schema-compat-30col.test.mjs',import.meta.url).pathname],{stdio:'inherit'});
+  t('schema-compat 30col + rollback suite',true);
+}catch(e){ t('schema-compat 30col + rollback suite',false); }
 console.log(`TOTAL ${pass} pass ${fail} fail`);
 await A.end(); await B.end();
 process.exit(fail?1:0);

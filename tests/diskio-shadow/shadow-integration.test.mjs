@@ -88,7 +88,7 @@ let rec=(await q(`select * from shadow_reconcile_states()`))[0];
 t('R6-03 no PASS with capture gap', rec.pass===false && rec.capture_gap===true);
 await db.exec(`update stats_shadow_config set last_reconcile_at=null; select shadow_begin_resync()`);
 // backfill all source tables to done
-for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions','light_actions']){
+for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions']){
   let n; do{ n=(await q(`select shadow_backfill_enqueue('${tbl}',100) n`))[0].n; }while(n>0);
 }
 await db.exec(`select process_stats_dirty_keys(5000)`);
@@ -140,7 +140,7 @@ t('R7-02 begin_resync keeps capture_gap until passing reconcile',
   r.capture_gap===true && r.resync_pending===true && !r.shadow_trusted);
 t('R7-02 orphan key enqueued by resync',
   (await q(`select count(*)::int c from stats_dirty_keys where source_id='orphan1'`))[0].c===1);
-for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions','light_actions']){
+for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions']){
   let n; do{ n=(await q(`select shadow_backfill_enqueue('${tbl}',100) n`))[0].n; }while(n>0);
 }
 await db.exec(`select process_stats_dirty_keys(5000)`);
@@ -214,7 +214,7 @@ console.log('FINAL-05 orphan scan 5000 rows ms='+scanMs);
 t('FINAL-05 orphan scan enqueues 5000 distinct keys', scanMs<30000 &&
   (await q(`select count(*)::int c from stats_dirty_keys where source_id like 'bulk%'`))[0].c===5000);
 // drain everything, backfill, reconcile PASS (also FINAL-01 inline bf check)
-for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions','light_actions']){
+for(const tbl of ['donations','transactions','wallet_transfers','swap_transactions']){
   let n; do{ n=(await q(`select shadow_backfill_enqueue('${tbl}',1000) n`))[0].n; }while(n>0);
 }
 let proc=0; do{ proc=(await q(`select process_stats_dirty_keys(5000) n`))[0].n; }while(proc>0);

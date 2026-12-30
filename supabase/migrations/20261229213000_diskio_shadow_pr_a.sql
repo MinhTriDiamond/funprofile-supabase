@@ -164,7 +164,7 @@ revoke execute on function public.trg_enqueue_stats_dirty() from anon, authentic
 do $$
 declare t text;
 begin
-  foreach t in array array['donations','transactions','wallet_transfers','swap_transactions','light_actions']
+  foreach t in array array['donations','transactions','wallet_transfers','swap_transactions']
   loop
     if to_regclass('public.' || t) is not null then
       execute format('drop trigger if exists trg_stats_dirty on public.%I', t);
@@ -193,31 +193,33 @@ begin
   batch := greatest(1, least(coalesce(_batch, cap), cap));
   if not pg_try_advisory_xact_lock(hashtext('stats_dirty_worker')) then return 0; end if;
   deadline := clock_timestamp() + make_interval(secs => greatest(1, cfg.max_worker_seconds));
-  for claimed in
+  -- PRE-04 (30/12 production EXPLAIN): per-key predicate on the source view
+  -- does NOT push down (seq scans + WindowAgg sort, cost ~84k per key).
+  -- Materialize the view ONCE per batch and join claimed keys instead.
+  drop table if exists _shadow_claimed;
+  create temp table _shadow_claimed on commit drop as
     select scope, source_table, source_id, version, generation
     from public.stats_dirty_keys
     where scope = 'unified_source'
     order by first_enqueued_at
-    limit batch
-  loop
-    delete from public.unified_transactions_snapshot_shadow s
-    where s.source_table = claimed.source_table
-      and s.source_id = claimed.source_id;
-    insert into public.unified_transactions_snapshot_shadow
-    select * from public.v_unified_transactions_primary v
-    where v.source_table = claimed.source_table
-      and v.source_id = claimed.source_id;
-    delete from public.stats_dirty_keys
-    where scope = claimed.scope
-      and source_table = claimed.source_table
-      and source_id = claimed.source_id
-      and version = claimed.version
-      and generation = claimed.generation;
-    processed := processed + 1;
-    if clock_timestamp() > deadline then
-      raise exception 'shadow worker deadline exceeded (%s)', cfg.max_worker_seconds;
-    end if;
-  end loop;
+    limit batch;
+  select count(*) into processed from _shadow_claimed;
+  if processed = 0 then return 0; end if;
+  delete from public.unified_transactions_snapshot_shadow s
+  using _shadow_claimed c
+  where s.source_table = c.source_table and s.source_id = c.source_id;
+  insert into public.unified_transactions_snapshot_shadow
+  select v.* from public.v_unified_transactions_primary v
+  join _shadow_claimed c
+    on v.source_table = c.source_table and v.source_id = c.source_id;
+  delete from public.stats_dirty_keys q
+  using _shadow_claimed c
+  where q.scope = c.scope and q.source_table = c.source_table
+    and q.source_id = c.source_id
+    and q.version = c.version and q.generation = c.generation;
+  if clock_timestamp() > deadline then
+    raise exception 'shadow worker deadline exceeded (%s)', cfg.max_worker_seconds;
+  end if;
   return processed;
 end $$;
 revoke execute on function public.process_stats_dirty_keys(integer) from anon, authenticated, public;
@@ -236,7 +238,7 @@ begin
   if cfg.shadow_state not in ('RUNNING','DRAINING') then
     raise exception 'shadow backfill requires RUNNING or DRAINING state, current %', cfg.shadow_state;
   end if;
-  if _table not in ('donations','transactions','wallet_transfers','swap_transactions','light_actions') then
+  if _table not in ('donations','transactions','wallet_transfers','swap_transactions') then
     raise exception 'table not allowed for shadow backfill: %', _table;
   end if;
   insert into public.stats_shadow_backfill_state(source_table) values (_table)
@@ -263,7 +265,7 @@ create or replace function public.shadow_backfill_complete()
 returns boolean language plpgsql stable security definer set search_path to 'public' as $$
 declare t text;
 begin
-  foreach t in array array['donations','transactions','wallet_transfers','swap_transactions','light_actions']
+  foreach t in array array['donations','transactions','wallet_transfers','swap_transactions']
   loop
     if to_regclass('public.' || t) is not null then
       if not coalesce((select done from public.stats_shadow_backfill_state
@@ -391,10 +393,10 @@ begin
   end if;
 
   with snap as (
-    select source_table, source_id, md5(s::text) as h
+    select id, source_table, source_id, md5(s::text) as h
     from public.unified_transactions_snapshot_shadow s),
   src as (
-    select source_table, source_id, md5(v::text) as h
+    select id, source_table, source_id, md5(v::text) as h
     from public.v_unified_transactions_primary v),
   classified as (
     select case
@@ -412,14 +414,14 @@ begin
           then 'RECHECK_REQUIRED'
         else 'INTEGRITY_MISMATCH' end as state
     from snap full join src
-      on snap.source_table = src.source_table and snap.source_id = src.source_id),
+      on snap.id = src.id),
   dup as (
     select (select coalesce(sum(c - 1), 0) from (
               select count(*) c from public.unified_transactions_snapshot_shadow
-              group by source_table, source_id having count(*) > 1) d)
+              group by id having count(*) > 1) d)
          + (select coalesce(sum(c - 1), 0) from (
               select count(*) c from public.v_unified_transactions_primary
-              group by source_table, source_id having count(*) > 1) d) as n),
+              group by id having count(*) > 1) d) as n),
   backlog as (
     select count(*) as n,
            coalesce(extract(epoch from now()-min(first_enqueued_at))::bigint,0) as age
@@ -429,7 +431,7 @@ begin
     -- in this same statement snapshot as every other check.
     select coalesce(bool_and(coalesce(st.done, false)), true) as complete
     from unnest(array['donations','transactions','wallet_transfers',
-                      'swap_transactions','light_actions']) as t(name)
+                      'swap_transactions']) as t(name)
     left join public.stats_shadow_backfill_state st on st.source_table = t.name
     where to_regclass('public.' || t.name) is not null)
   select (select count(*) from classified where state = 'MATCHED'),
