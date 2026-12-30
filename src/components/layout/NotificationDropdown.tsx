@@ -20,6 +20,8 @@ import { useNotificationReadState } from '@/hooks/useNotificationReadState';
 import { useSeenNotifications } from '@/hooks/useSeenNotifications';
 import funLogo from '@/assets/fun-profile-logo.png';
 
+import { GLOBAL_ANNOUNCEMENTS_UI_ENABLED } from '@/features/global-announcements/globalAnnouncements';
+import { GlobalAnnouncementsTab } from '@/features/global-announcements/components/GlobalAnnouncementsTab';
 import {
   SYSTEM_TYPES as SYSTEM_NOTIF_TYPES,
   FRAUD_TYPES as FRAUD_NOTIF_TYPES,
@@ -43,7 +45,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
   const { unreadCount, markRead } = useNotificationReadState(userId);
   const listRef = useRef<HTMLDivElement>(null);
   const [hasNewNotification, setHasNewNotification] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'global'>('all');
   const [open, setOpen] = useState(false);
   const prevCountRef = useRef(0);
   const isMobileRef = useRef(false);
@@ -164,11 +166,24 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
         >
           {t('notifTabUnread')}
         </button>
+        {GLOBAL_ANNOUNCEMENTS_UI_ENABLED && (
+          <button
+            onClick={() => setActiveTab('global')}
+            className={cn(
+              "px-3 py-1 rounded-full text-sm font-medium transition-colors",
+              activeTab === 'global' ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"
+            )}
+          >
+            {language === 'vi' ? 'Thông báo chung' : 'Community'}
+          </button>
+        )}
       </div>
 
       {/* Notification list */}
       <div ref={listRef} className="flex-1 overflow-y-auto">
-        {displayedNotifications.length === 0 ? (
+        {GLOBAL_ANNOUNCEMENTS_UI_ENABLED && activeTab === 'global' ? (
+          <GlobalAnnouncementsTab />
+        ) : displayedNotifications.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground text-sm">
             {t('notifEmpty')}
           </div>
