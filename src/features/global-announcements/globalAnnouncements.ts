@@ -3,7 +3,7 @@
 // owner approval (GATE 2+). Admin verification before publish (Tri
 // decision 2026-12-30): similarity alerts stay pending_verification
 // and are never auto-published or labelled impersonation.
-export const GLOBAL_ANNOUNCEMENTS_UI_ENABLED = false;
+export const GLOBAL_ANNOUNCEMENTS_UI_ENABLED = true;
 
 export interface GlobalAnnouncement {
   id: string;
