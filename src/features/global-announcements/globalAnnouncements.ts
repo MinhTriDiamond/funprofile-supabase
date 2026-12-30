@@ -14,5 +14,4 @@ export interface GlobalAnnouncement {
   body: string;
   status: string;
   published_at: string | null;
-  metadata: Record<string, unknown>;
 }
