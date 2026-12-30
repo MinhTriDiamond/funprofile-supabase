@@ -196,24 +196,26 @@ begin
   -- PRE-04 (30/12 production EXPLAIN): per-key predicate on the source view
   -- does NOT push down (seq scans + WindowAgg sort, cost ~84k per key).
   -- Materialize the view ONCE per batch and join claimed keys instead.
-  drop table if exists _shadow_claimed;
-  create temp table _shadow_claimed on commit drop as
+  drop table if exists pg_temp._shadow_claimed;
+  create temp table pg_temp._shadow_claimed on commit drop as
     select scope, source_table, source_id, version, generation
     from public.stats_dirty_keys
     where scope = 'unified_source'
     order by first_enqueued_at
     limit batch;
-  select count(*) into processed from _shadow_claimed;
+  select count(*) into processed from pg_temp._shadow_claimed;
   if processed = 0 then return 0; end if;
   delete from public.unified_transactions_snapshot_shadow s
-  using _shadow_claimed c
+  using pg_temp._shadow_claimed c
   where s.source_table = c.source_table and s.source_id = c.source_id;
+  -- MATERIALIZED forces one source-view execution per batch (RESOURCE LOCK).
   insert into public.unified_transactions_snapshot_shadow
-  select v.* from public.v_unified_transactions_primary v
-  join _shadow_claimed c
+  with src as materialized (select * from public.v_unified_transactions_primary)
+  select v.* from src v
+  join pg_temp._shadow_claimed c
     on v.source_table = c.source_table and v.source_id = c.source_id;
   delete from public.stats_dirty_keys q
-  using _shadow_claimed c
+  using pg_temp._shadow_claimed c
   where q.scope = c.scope and q.source_table = c.source_table
     and q.source_id = c.source_id
     and q.version = c.version and q.generation = c.generation;
@@ -359,6 +361,64 @@ begin
 end $$;
 revoke execute on function public.shadow_guardrail_check(boolean) from anon, authenticated, public;
 grant execute on function public.shadow_guardrail_check(boolean) to service_role;
+
+
+-- SCHEMA LOCK (30/12): dedup_rank partitions by (user_id, tx_hash, direction)
+-- across source keys/tables, and primary view filters via token_ingest_filters,
+-- blacklisted_wallets, hidden_misrecorded_donations, transactions.is_junk_token,
+-- profiles wallet addresses and v_internal_addresses. A change to key A can
+-- therefore change key B. Capture alone cannot guarantee cross-key integrity;
+-- this repair pass enqueues every mismatched source key (both sides) so the
+-- worker recomputes them, and reconcile PASS remains the trust gate.
+create or replace function public.shadow_enqueue_mismatches()
+returns integer language plpgsql security definer set search_path to 'public' as $$
+declare n integer;
+begin
+  with snap as (select id, source_table, source_id, md5(s::text) h
+                from public.unified_transactions_snapshot_shadow s),
+  src as materialized (select id, source_table, source_id, md5(v::text) h
+                from public.v_unified_transactions_primary v),
+  bad as (select distinct coalesce(snap.source_table, src.source_table) st,
+                 coalesce(snap.source_id, src.source_id) sid
+          from snap full join src on snap.id = src.id
+          where snap.h is distinct from src.h)
+  insert into public.stats_dirty_keys(scope, source_table, source_id, generation)
+  select 'unified_source', st, sid, nextval('public.stats_dirty_generation_seq')
+  from bad where st is not null and sid is not null
+  on conflict (scope, source_table, source_id)
+  do update set version = public.stats_dirty_keys.version + 1,
+                last_changed_at = now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.shadow_enqueue_mismatches() from anon, authenticated, public;
+grant execute on function public.shadow_enqueue_mismatches() to service_role;
+
+-- Filter-table changes can affect arbitrary keys: revoke trust and require
+-- resync + mismatch repair before shadow can be trusted again.
+create or replace function public.trg_shadow_filter_changed()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  update public.stats_shadow_config
+  set shadow_trusted = false, resync_pending = true, updated_at = now()
+  where id and (shadow_trusted or not resync_pending);
+  return coalesce(new, old);
+end $$;
+revoke execute on function public.trg_shadow_filter_changed() from anon, authenticated, public;
+do $$
+declare t text;
+begin
+  foreach t in array array['token_ingest_filters','blacklisted_wallets',
+                           'hidden_misrecorded_donations']
+  loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop trigger if exists trg_shadow_filter_changed on public.%I', t);
+      execute format(
+        'create trigger trg_shadow_filter_changed after insert or update or delete on public.%I
+         for each row execute function public.trg_shadow_filter_changed()', t);
+    end if;
+  end loop;
+end $$;
 
 -- Reconciliation acceptance (R6-03 + R7-01). PASS requires ALL of:
 -- every row MATCHED, pending = 0, recheck = 0, integrity_mismatch = 0,

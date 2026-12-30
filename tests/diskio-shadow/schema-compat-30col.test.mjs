@@ -4,7 +4,7 @@ const db=new PGlite(); let pass=0,fail=0;
 const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 const q=async s=>(await db.query(s)).rows;
 const mig=readFileSync(new URL('../../supabase/migrations/20261229213000_diskio_shadow_pr_a.sql',import.meta.url),'utf8');
-const rb=readFileSync(new URL('../../supabase/migrations/20261229213000_diskio_shadow_pr_a_rollback.sql',import.meta.url),'utf8');
+const rb=readFileSync(new URL('../../supabase/rollback/diskio_shadow_pr_a_rollback.sql',import.meta.url),'utf8');
 const cols=`id text,source_table text,source_id text,user_id uuid,counterparty_user_id uuid,tx_hash text,chain text,chain_id integer,network text,token_symbol text,token_address text,decimals integer,direction text,tx_type text,status text,is_external boolean,amount_raw text,amount_decimal numeric,fee_raw text,block_number bigint,occurred_at timestamptz,confirmed_at timestamptz,created_at timestamptz,memo text,sender_address text,recipient_address text,direction_confidence text,metadata jsonb,dedup_rank bigint,is_spam boolean`;
 await db.exec(`create role anon;create role authenticated;create role service_role;
 create table donations(id uuid primary key,amount numeric);
@@ -35,6 +35,18 @@ for(const tbl of ['donations','transactions','wallet_transfers','swap_transactio
 await db.exec(`select process_stats_dirty_keys(500)`);
 let rec=(await q(`select * from shadow_reconcile_states()`))[0];
 t('reconcile PASS multi-row keys',rec.pass===true&&Number(rec.duplicate_rows)===0&&Number(rec.matched)===6);
+
+// SCHEMA LOCK: cross-key mismatch repair + filter trigger + EXPLAIN batch join
+await db.exec(`create table token_ingest_filters(id int primary key);
+create trigger trg_shadow_filter_changed after insert or update or delete on token_ingest_filters for each row execute function trg_shadow_filter_changed();
+update unified_transactions_snapshot_shadow set amount_decimal=999 where id like 'don-%-out';
+select shadow_enqueue_mismatches(); select process_stats_dirty_keys(500);`);
+t('mismatch repair restores cross-key integrity',(await q(`select amount_decimal::float8 a from unified_transactions_snapshot_shadow where id like 'don-%-out'`))[0].a===100);
+await db.exec(`insert into token_ingest_filters values(1)`);
+t('filter change revokes trust + resync pending',(await q(`select shadow_trusted,resync_pending from stats_shadow_config`))[0].resync_pending===true);
+let plan=(await q(`explain (costs false) with src as materialized (select * from v_unified_transactions_primary) select v.* from src v join (select 'donations'::text source_table,'x'::text source_id) c on v.source_table=c.source_table and v.source_id=c.source_id`)).map(r=>r['QUERY PLAN']).join('\n');
+console.log('EXPLAIN batch join:\n'+plan);
+t('EXPLAIN materialized CTE present',/CTE src/.test(plan));
 await db.exec(rb);
 t('rollback removes shadow objects',(await q(`select to_regclass('public.unified_transactions_snapshot_shadow') a,to_regclass('public.stats_dirty_keys') b,to_regprocedure('public.process_stats_dirty_keys(integer)') c`))[0].a===null);
 t('rollback keeps live+source',(await q(`select (select count(*)::int from unified_transactions_snapshot) a,(select count(*)::int from donations) b`))[0].a===1);
