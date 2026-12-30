@@ -32,9 +32,8 @@ alter table public.global_announcement_read_exceptions enable row level security
 alter table public.global_announcement_audit_log enable row level security;
 alter table public.legacy_announcement_mapping enable row level security;
 revoke all on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping from anon,authenticated;
-grant select (id,publish_seq,category,severity,title,body,status,counts_for_unread,published_at,expires_at,resolved_at,revision,created_at) on public.global_announcements to authenticated;
-grant select on public.global_announcement_read_state,public.global_announcement_read_exceptions to authenticated;
-grant all on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping to service_role;
+-- ACL-01/02 passive: no column/table grants to users; service_role SELECT only (re-grant at later gates).
+grant select on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping to service_role;
 drop policy if exists ga_member_read on public.global_announcements;
 create policy ga_member_read on public.global_announcements for select to authenticated using (status in ('published','resolved') and audience_type='ALL_MEMBERS' and (expires_at is null or expires_at>now()));
 drop policy if exists ga_read_state_own on public.global_announcement_read_state;
@@ -91,7 +90,7 @@ create table if not exists public.global_announcement_flags (key text primary ke
 insert into public.global_announcement_flags(key) values ('GA_SHADOW_CAPTURE_ENABLED'),('GA_SHADOW_WORKER_ENABLED'),('GA_READ_ENABLED'),('GA_LEGACY_FANOUT_DISABLED'),('GA_BACKFILL_ENABLED') on conflict(key) do nothing;
 alter table public.global_announcement_flags enable row level security;
 revoke all on public.global_announcement_flags from anon,authenticated;
-grant all on public.global_announcement_flags to service_role;
+grant select on public.global_announcement_flags to service_role;
 create or replace function public.ga_flag(p_key text) returns boolean language sql security definer set search_path=public stable as $$ select coalesce((select enabled from public.global_announcement_flags where key=p_key),false) $$;
 revoke all on function public.ga_flag(text) from public,anon,authenticated;
 grant execute on function public.ga_flag(text) to service_role;
@@ -132,7 +131,7 @@ create table if not exists public.global_announcement_backfill_checkpoint (id in
 insert into public.global_announcement_backfill_checkpoint(id) values(1) on conflict(id) do nothing;
 alter table public.global_announcement_backfill_checkpoint enable row level security;
 revoke all on public.global_announcement_backfill_checkpoint from anon,authenticated;
-grant all on public.global_announcement_backfill_checkpoint to service_role;
+grant select on public.global_announcement_backfill_checkpoint to service_role;
 create or replace function public.ga_shadow_capture(p_event_key text,p_title text,p_body text,p_pair_a uuid default null,p_pair_b uuid default null) returns uuid language plpgsql security definer set search_path=public as $$
 declare v_id uuid;
 begin
@@ -154,4 +153,8 @@ grant execute on function public.ga_shadow_capture(text,text,text,uuid,uuid),pub
 -- until a later gate re-grants after admin-authority mechanism is accepted.
 revoke all on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping,public.global_announcement_flags,public.global_announcement_backfill_checkpoint from public,anon,authenticated;
 revoke all on function public.global_announcements_unread_count(),public.global_announcements_mark_read(uuid),public.global_announcements_mark_all_read(bigint),public.global_announcement_verify(uuid,uuid,text),public.global_announcement_publish(uuid,uuid),public.ga_shadow_capture(text,text,text,uuid,uuid),public.ga_rollback_replay_candidates(),public.ga_flag(text) from public,anon,authenticated,service_role;
--- service_role keeps table access for controlled backend inspection only; no function execution.
+-- ACL-01 explicit column revoke (in case of inherited/default column ACLs)
+revoke select (id,publish_seq,category,severity,title,body,status,counts_for_unread,published_at,expires_at,resolved_at,revision,created_at) on public.global_announcements from public,anon,authenticated;
+-- ACL-02 service_role SELECT only for inspection; no direct write, no function execution.
+revoke insert,update,delete,truncate,references,trigger on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping,public.global_announcement_flags,public.global_announcement_backfill_checkpoint from service_role;
+grant select on public.global_announcements,public.global_announcement_publish_counter,public.global_announcement_read_state,public.global_announcement_read_exceptions,public.global_announcement_audit_log,public.legacy_announcement_mapping,public.global_announcement_flags,public.global_announcement_backfill_checkpoint to service_role;
