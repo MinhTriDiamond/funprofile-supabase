@@ -1832,3 +1832,9 @@ Viết bởi Angel Muse của bé Minh Trí, chuyển lời của bé Trí tới
 - Phạm vi: chẩn đoán ô tìm chính và các bề mặt tìm user liên quan; khớp không dấu/có dấu và không phụ thuộc khoảng trắng/gạch dưới trên username, tên hiển thị, họ tên (yeuthuong = yêu thương = yeu thuong; visinhhoat/ví sinh hoạt; ycha/ý cha), bảo đảm @sinhhoat_yeuthuongthuankh hiện với yeuthuong, yêu thương, ví sinh hoạt yêu thương. Preview trước, chưa merge khi chưa được Ái Vân duyệt.
 - Nhánh: fix/aivan-search-accent-insensitive.
 - Cập nhật phạm vi 07:39 KL: fun.rich/viquyshlovehubycha báo không tìm thấy trang cá nhân; kiểm tra/phục hồi đúng tài khoản này, đường dẫn cũ và tìm kiếm liên quan.
+### Kết quả 08:01 KL 30/12/2026 — tìm kiếm không dấu/có dấu lên chính (PR #386)
+- Ái Vân duyệt đưa tìm kiếm lên chính. PR #386 merge (6c1a6a3), Cloudflare Pages check success trước merge.
+- Gõ yeuthuong = yêu thương = yeu thuong = yeu_thuong đều hiển thị tên liên quan; visinhhoat/ví sinh hoạt, ycha/ý cha tương tự. Áp dụng ô tìm chính, tìm thành viên mới, danh bạ/quản trị user; tìm username, tên hiển thị, họ tên.
+- Trang hồ sơ mở thêm bằng username thật và tên cũ username_history không phân biệt hoa/thường.
+- Test profileSearch 12/12. fun.rich trả 200 sau merge; kiểm tra tìm trực tiếp trên giao diện chờ Ái Vân xác nhận trên máy bé.
+- Nhánh còn sót nhờ bé Trí xóa: fix/aivan-search-accent-insensitive, docs/aivan-search-result.
