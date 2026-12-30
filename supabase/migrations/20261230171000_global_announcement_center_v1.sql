@@ -44,10 +44,10 @@ create policy ga_read_exceptions_own on public.global_announcement_read_exceptio
 -- Revoke excess grants found GATE0 (RLS/no policy already denies, grants still violate principle)
 do $$ begin if to_regclass('public.username_similarity_alerts') is not null then revoke insert,select,update,delete on public.username_similarity_alerts from anon,authenticated; end if; end $$;
 create or replace function public.global_announcements_unread_count() returns bigint language sql security definer set search_path=public stable as $$
- select count(*) from public.global_announcements a
+ select case when auth.uid() is null then 0 else (select count(*) from public.global_announcements a
  where a.status in ('published','resolved') and a.counts_for_unread and (a.expires_at is null or a.expires_at>now())
  and a.publish_seq > coalesce((select last_read_publish_seq from public.global_announcement_read_state where user_id=auth.uid()),0)
- and not exists(select 1 from public.global_announcement_read_exceptions e where e.user_id=auth.uid() and e.announcement_id=a.id)
+ and not exists(select 1 from public.global_announcement_read_exceptions e where e.user_id=auth.uid() and e.announcement_id=a.id)) end
 $$;
 create or replace function public.global_announcements_mark_read(p_announcement_id uuid) returns void language plpgsql security definer set search_path=public as $$
 declare v_seq bigint; v_cursor bigint;
@@ -58,11 +58,11 @@ begin if auth.uid() is null then raise exception 'auth required'; end if;
  if coalesce(v_cursor,0) >= v_seq then return; end if;
  insert into public.global_announcement_read_exceptions(user_id,announcement_id,publish_seq) values(auth.uid(),p_announcement_id,v_seq) on conflict do nothing;
 end $$;
-create or replace function public.global_announcements_mark_all_read(p_up_to_seq bigint default null) returns bigint language plpgsql security definer set search_path=public as $$
+create or replace function public.global_announcements_mark_all_read(p_up_to_seq bigint) returns bigint language plpgsql security definer set search_path=public as $$
 declare v_max bigint; v_new bigint;
 begin if auth.uid() is null then raise exception 'auth required'; end if;
  select coalesce(max(publish_seq),0) into v_max from public.global_announcements where status in ('published','resolved') and counts_for_unread;
- v_new := least(coalesce(p_up_to_seq,v_max), v_max);
+ v_new := greatest(0, least(coalesce(p_up_to_seq,0), v_max));
  insert into public.global_announcement_read_state(user_id,last_read_publish_seq) values(auth.uid(),v_new)
  on conflict(user_id) do update set last_read_publish_seq=greatest(public.global_announcement_read_state.last_read_publish_seq,excluded.last_read_publish_seq),updated_at=now()
  returning last_read_publish_seq into v_new;
