@@ -6,3 +6,4 @@
 - Phiên bản rõ: một mã build duy nhất trong bundle, meta HTML, `window.__FUN_BUILD_ID__`, `/version.json` no-store và màn hình lỗi; service worker kill-switch v6.
 - Kiểm tra trước merge: CI build production, test cô lập lỗi + boot guard, smoke runtime trên `dist` (trang chủ, entry JS, version.json khớp meta, route Bao Lì Xì).
 - Ái Vân test sau deploy: mở fun.rich, bao ở chính giữa, bấm xem đợt và nút Nhận tiền lì xì; nếu Bao Lì Xì lỗi thì chỉ vùng bao hiện nút mở lại, trang chủ không sập.
+- Lọc trùng hiển thị: cùng người tặng + số tiền + phạm vi + lời chúc chỉ hiện một đợt; badge đếm sau lọc; không xoá dữ liệu thật.

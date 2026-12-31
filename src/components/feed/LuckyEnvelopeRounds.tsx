@@ -39,6 +39,69 @@ export type LuckyRound = {
 
 const normalizeUsername = (value?: string | null) => (value || '').trim().replace(/^@/, '').toLowerCase();
 
+
+const normalizeWishForDedupe = (value?: string | null) => (value || '')
+  .normalize('NFC')
+  .trim()
+  .replace(/\s+/g, ' ')
+  .toLocaleLowerCase('vi-VN');
+
+const decimalToRawKey = (value: number, decimals: number): string => {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  const [whole, fraction = ''] = value.toFixed(decimals).split('.');
+  return `${whole}${fraction.padEnd(decimals, '0')}`.replace(/^0+(?=\d)/, '');
+};
+
+const amountKeyForDedupe = (round: LuckyRound): string => {
+  const usdtRaw = round.totalUsdtRaw && round.totalUsdtRaw !== '0'
+    ? round.totalUsdtRaw.replace(/^0+(?=\d)/, '')
+    : decimalToRawKey(round.totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
+  const camlyRaw = round.totalCamlyRaw && round.totalCamlyRaw !== '0'
+    ? round.totalCamlyRaw.replace(/^0+(?=\d)/, '')
+    : decimalToRawKey(round.totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
+  return `${usdtRaw}:${camlyRaw}`;
+};
+
+const roundDisplayScore = (round: LuckyRound): number =>
+  (round.remaining > 0 ? 100 : 0)
+  + (round.pendingRequests?.length ? 40 : 0)
+  + (round.myRequest ? 30 : 0)
+  + (round.myPaid ? 20 : 0)
+  + (round.isOwn ? 10 : 0)
+  + (round.requestRound || round.escrowRound ? 5 : 0)
+  + Math.min(round.remaining, 20);
+
+/**
+ * Lọc trùng chỉ ở lớp hiển thị: cùng người tặng + cùng số tiền + cùng phạm vi
+ * + cùng lời chúc thì danh sách/badge chỉ hiện một đợt. Không xoá, không sửa
+ * bất kỳ dữ liệu thật nào trong posts/comments/donations/escrow.
+ */
+export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] {
+  const byKey = new Map<string, LuckyRound>();
+  const order: string[] = [];
+  for (const round of rounds) {
+    const senderKey = round.senderId
+      || normalizeUsername(round.senderUsername)
+      || normalizeWishForDedupe(round.senderName);
+    const key = [
+      senderKey,
+      amountKeyForDedupe(round),
+      round.scope,
+      normalizeWishForDedupe(round.wish),
+    ].join('|');
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, round);
+      order.push(key);
+    } else if (roundDisplayScore(round) > roundDisplayScore(existing)) {
+      // Giữ vị trí đầu tiên trong danh sách nhưng chọn bản đại diện còn bao/
+      // có yêu cầu chờ để người dùng vẫn bấm nhận/xác nhận được.
+      byKey.set(key, round);
+    }
+  }
+  return order.map((key) => byKey.get(key)!).filter(Boolean);
+}
+
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
 const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -389,7 +452,9 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   }, [queryClient, userId]);
   const rounds = useMemo(() => {
     const claimed = readClaimedRounds();
-    return (query.data || []).filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid)) || Boolean(r.escrowRound && (r.isOwn || r.myPaid || r.myClaimStatus))) && !claimed.includes(r.id) && !deleted.includes(r.id));
+    const visible = (query.data || []).filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid)) || Boolean(r.escrowRound && (r.isOwn || r.myPaid || r.myClaimStatus))) && !claimed.includes(r.id) && !deleted.includes(r.id));
+    // Badge và mọi danh sách dùng chung rounds đã lọc trùng này.
+    return dedupeLuckyRoundsForDisplay(visible);
   }, [query.data, deleted]);
   const activeCount = rounds.filter((r) => (Boolean(r.requestRound) && (r.remaining > 0 || Boolean(r.pendingRequests?.length))) || (Boolean(r.escrowRound) && r.remaining > 0)).length;
   return { rounds, activeCount, isSample: false };
@@ -411,7 +476,8 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const [visibleCount, setVisibleCount] = useState(100);
-  const shown = compact ? rounds.slice(0, 3) : rounds.slice(0, visibleCount);
+  const displayRounds = dedupeLuckyRoundsForDisplay(rounds);
+  const shown = compact ? displayRounds.slice(0, 3) : displayRounds.slice(0, visibleCount);
   if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
@@ -440,13 +506,13 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
         )}
         </div>
       ))}
-      {compact && rounds.length > shown.length && (
-        <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {rounds.length - shown.length} đợt nữa — bấm bao chính giữa thanh trên để xem hết ạ</div>
+      {compact && displayRounds.length > shown.length && (
+        <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {displayRounds.length - shown.length} đợt nữa — bấm bao chính giữa thanh trên để xem hết ạ</div>
       )}
-      {!compact && rounds.length > shown.length && (
+      {!compact && displayRounds.length > shown.length && (
         <button type="button" onClick={() => setVisibleCount((count) => count + 100)}
           style={{ border: '2px solid #f6d365', borderRadius: 999, padding: '10px 16px', background: '#ecfdf5', color: '#065f46', fontWeight: 1000, cursor: 'pointer' }}>
-          Xem thêm {Math.min(100, rounds.length - shown.length)} đợt nữa
+          Xem thêm {Math.min(100, displayRounds.length - shown.length)} đợt nữa
         </button>
       )}
     </div>

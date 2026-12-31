@@ -15,7 +15,7 @@
     "test:e2e:ui": "playwright test --ui",
     "sync:cascade": "bun run scripts/sync-cascade-constants.ts",
     "prebuild": "bun run scripts/sync-cascade-constants.ts && vitest --configLoader runner run src/__tests__/cascade-consistency.test.ts",
-    "test:lucky-boundary": "vitest --configLoader runner run src/__tests__/lucky-envelope-error-boundary.test.tsx src/__tests__/boot-guard.test.ts",
+    "test:lucky-boundary": "vitest --configLoader runner run src/__tests__/lucky-envelope-error-boundary.test.tsx src/__tests__/lucky-envelope-dedupe.test.ts src/__tests__/boot-guard.test.ts",
     "smoke:dist": "node scripts/smoke-dist.mjs",
     "check:premerge": "bun run test:lucky-boundary && bun run build && bun run smoke:dist"
   },
