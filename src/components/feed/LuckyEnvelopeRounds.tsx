@@ -17,8 +17,6 @@ export type LuckyRound = {
   senderAvatarUrl?: string | null;
   totalUsdtRaw?: string;
   totalCamlyRaw?: string;
-  onchainRoundId?: string;
-  escrowAddress?: string;
   expiresAt?: string;
   totalUsdt: number;
   totalCamly: number;
@@ -62,9 +60,7 @@ export function deleteOwnRound(id: string) {
     window.localStorage.setItem(DELETED_KEY, JSON.stringify(next));
   } catch { /* vẫn phát sự kiện để giao diện cập nhật ngay */ }
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  // Không ghi status='cancelled': schema escrow không có trạng thái này và
-  // xoá ô không được huỷ tiền đang giữ. Đây chỉ ẩn đợt của chính người tạo
-  // trên trình duyệt này; tiền chưa nhận vẫn hoàn sau hết hạn.
+  // Xoá ô chỉ ẩn đợt của chính người tạo trên trình duyệt này.
 }
 export function readClaimedRounds(): string[] {
   try { return JSON.parse(window.sessionStorage.getItem(CLAIMED_KEY) || '[]') as string[]; } catch { return []; }
@@ -94,57 +90,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             .maybeSingle();
           currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
         }
-        const now = new Date().toISOString();
-        const { data, error } = await supabase
-          .from('lucky_envelope_rounds')
-          .select('id,sender_id,scope,split_mode,total_usdt,total_camly,total_usdt_raw,total_camly_raw,onchain_round_id,escrow_address,envelope_count,claimed_count,wish,expires_at,status')
-          .eq('status', 'open').gt('expires_at', now)
-          .order('created_at', { ascending: false }).limit(150);
-        const escrowRows = error ? [] : (data ?? []);
-        let ownRecipientRoundIds = new Set<string>();
-        let ownClaimedRoundIds = new Set<string>();
-        if (userId) {
-          const [rec, claims] = await Promise.all([
-            supabase.from('lucky_envelope_recipients').select('round_id').eq('recipient_id', userId),
-            supabase.from('lucky_envelope_claims').select('round_id,status').eq('recipient_id', userId),
-          ]);
-          ownRecipientRoundIds = new Set((rec.data ?? []).map((r: { round_id: string }) => r.round_id));
-          ownClaimedRoundIds = new Set((claims.data ?? []).filter((r: { status?: string }) => ['claimed','recorded'].includes(r.status || '')).map((r: { round_id: string }) => r.round_id));
-        }
-        const senderIds = Array.from(new Set(escrowRows.map((r: { sender_id: string }) => r.sender_id)));
-        const { data: senders } = await supabase.from('public_profiles')
-          .select('id,username,full_name,display_name,avatar_url').in('id', senderIds);
-        const senderById = new Map((senders ?? []).map((s: { id: string }) => [s.id, s]));
-        const visible: LuckyRound[] = escrowRows
-          .filter((r: { id: string; scope: string; envelope_count: number; claimed_count: number; sender_id: string }) =>
-            r.claimed_count < r.envelope_count &&
-            !ownClaimedRoundIds.has(r.id) &&
-            (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)) &&
-            (r.scope !== 'lovehub' || currentUsernames.some((u) => isLoveHubMember(u))))
-          .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; total_usdt_raw: string | null; total_camly_raw: string | null; onchain_round_id: string | number | null; escrow_address: string | null; envelope_count: number; claimed_count: number; wish: string | null; expires_at: string }) => {
-            const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string; avatar_url?: string | null } | undefined;
-            return {
-              id: r.id,
-              senderId: r.sender_id,
-              totalUsdtRaw: r.total_usdt_raw ?? undefined,
-              totalCamlyRaw: r.total_camly_raw ?? undefined,
-              onchainRoundId: r.onchain_round_id != null ? String(r.onchain_round_id) : undefined,
-              escrowAddress: r.escrow_address ?? undefined,
-              expiresAt: r.expires_at,
-              senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
-              senderUsername: sender?.username,
-              senderAvatarUrl: sender?.avatar_url ?? null,
-              totalUsdt: Number(r.total_usdt) || 0,
-              totalCamly: Number(r.total_camly) || 0,
-              recipients: r.envelope_count,
-              remaining: Math.max(0, r.envelope_count - r.claimed_count),
-              wish: r.wish || 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.',
-              scope: r.scope,
-              split: r.split_mode === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
-              isOwn: (Boolean(userId) && r.sender_id === userId) ||
-                currentUsernames.some((u) => normalizeUsername(u) && normalizeUsername(sender?.username) === normalizeUsername(u)),
-            } satisfies LuckyRound;
-          });
+        const visible: LuckyRound[] = [];
         // Đợt yêu cầu mở bao không hộp giữ tiền: người nhận bấm mở,
         // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
         try {

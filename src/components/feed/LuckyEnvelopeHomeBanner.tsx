@@ -11,10 +11,8 @@ import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { supabase } from '@/integrations/supabase/client';
-import { createPublicClient, createWalletClient, custom, decodeEventLog, formatUnits, http } from 'viem';
-import { bsc } from 'viem/chains';
-import { LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
-import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
+import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 import { requestOpenLuckyEnvelope } from '@/lib/luckyEnvelopeRequests';
 
 /**
@@ -390,10 +388,8 @@ export function LuckyEnvelopeHomeBanner() {
   }, [hung, openEnvelope, rounds.length, markSeen]);
 
 
-  // Mở bao đợt thật: voucher (backend cấp bao + ký) -> MetaMask
-  // claimWithVoucher BSC 56 -> receipt -> record-donation ghi biên nhận.
-  // Khóa local theo đợt+user: đã có tx claim thì chỉ ghi biên nhận lại,
-  // không claim lần hai. 
+  // Mở bao đợt thật không hộp giữ tiền: người nhận bấm mở -> thông báo
+  // người tặng -> người tặng xác nhận MetaMask chuyển thẳng -> biên nhận.
   const claimRealRound = async () => {
     const round = selectedRound;
     if (!round || claimBusy) return;
@@ -419,170 +415,9 @@ export function LuckyEnvelopeHomeBanner() {
       } finally { setClaimBusy(false); }
       return;
     }
-    if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) {
-      setClaimError('Hộp giữ tiền chưa sẵn sàng nên chưa mở được bao thật bé nhé.');
-      return;
-    }
-    const { data: { session } } = await supabase.auth.getSession();
-    const claimerId = session?.user.id || userId;
-    if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
-    if (round.senderId && round.senderId === claimerId) {
-      setClaimError('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
-      return;
-    }
-    type SavedClaim = {
-      claimId: string; senderId: string; wallet: string;
-      usdtRaw: string; camlyRaw: string; txHash?: string;
-    };
-    const lockKey = `lucky-escrow-claim-${round.id}-${claimerId}`;
-    let saved: SavedClaim | null = null;
-    try { saved = JSON.parse(window.localStorage.getItem(lockKey) || 'null'); } catch { saved = null; }
-    const saveLock = (value: SavedClaim) => {
-      saved = value;
-      try { window.localStorage.setItem(lockKey, JSON.stringify(value)); } catch { /* vẫn tiếp tục trong phiên */ }
-    };
-    const recordReceipt = async (claim: SavedClaim & { txHash: string }) => {
-      let allRecorded = true;
-      for (const token of [
-        { symbol: 'USDT', raw: claim.usdtRaw, decimals: LUCKY_ENVELOPE_TOKENS.USDT.decimals, address: LUCKY_ENVELOPE_TOKENS.USDT.mainnet },
-        { symbol: 'CAMLY', raw: claim.camlyRaw, decimals: LUCKY_ENVELOPE_TOKENS.CAMLY.decimals, address: LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet },
-      ] as const) {
-        if (BigInt(token.raw || '0') === 0n) continue;
-        let recorded = false;
-        for (let attempt = 0; attempt < 18 && !recorded; attempt++) {
-          const { data, error } = await supabase.functions.invoke('record-donation', { body: {
-            sender_id: claim.senderId, recipient_id: claimerId,
-            amount: formatUnits(BigInt(token.raw), token.decimals),
-            token_symbol: token.symbol, token_address: token.address, chain_id: 56,
-            tx_hash: claim.txHash, message: `🧧 Bao Lì Xì Yêu Thương: ${round.wish}`,
-            card_theme: 'celebration', card_sound: 'rich-1',
-            lucky_envelope_claim_id: claim.claimId,
-          }});
-          const status = (error as { context?: { status?: number } } | null)?.context?.status;
-          recorded = status === 409 || data?.duplicate === true || (!error && !!data?.donation?.id);
-          if (!recorded && attempt < 17) {
-            setClaimStatus('Tiền đã vào ví rồi bé ơi 🧧 Đang chờ chain xác nhận đủ để ghi biên nhận…');
-            await new Promise((r) => setTimeout(r, 5000));
-          }
-        }
-        if (!recorded) allRecorded = false;
-      }
-      return allRecorded;
-    };
-    setClaimBusy(true);
-    try {
-      const publicClient = createPublicClient({ chain: bsc, transport: http() });
-      if (!saved?.txHash) {
-        const ethereumPreflight = (window as unknown as { ethereum?: unknown }).ethereum;
-        if (!ethereumPreflight) throw new Error('Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé, bao chưa bị giữ.');
-        const { data: claimerProfile } = await supabase.from('public_profiles')
-          .select('public_wallet_address').eq('id', claimerId).maybeSingle();
-        const linkedWallet = claimerProfile?.public_wallet_address;
-        if (!linkedWallet) throw new Error('Hồ sơ của bé chưa liên kết ví BSC nên chưa xin bao được. Bé liên kết ví rồi bấm lại nhé.');
-        const preflightClient = createWalletClient({ chain: bsc, transport: custom(ethereumPreflight as never) });
-        setClaimStatus('Đang kiểm tra MetaMask và ví liên kết trước khi xin bao…');
-        const preflightAccounts = await preflightClient.requestAddresses();
-        if (!preflightAccounts[0] || preflightAccounts[0].toLowerCase() !== String(linkedWallet).toLowerCase()) {
-          throw new Error('Ví MetaMask chưa khớp ví đã liên kết với hồ sơ của bé. Bé chọn đúng ví liên kết rồi bấm lại nhé, bao chưa bị giữ.');
-        }
-        const bnbBalance = await publicClient.getBalance({ address: preflightAccounts[0] });
-        if (bnbBalance === 0n) throw new Error('Ví chưa có BNB trả phí mạng BSC để nhận bao. Bé nạp một ít BNB rồi bấm lại nhé, bao chưa bị giữ.');
-        setClaimStatus('Đang xin bao của bé từ hộp giữ tiền…');
-        const { data: voucher, error: voucherError } = await supabase.functions.invoke('lucky-envelope-voucher', {
-          body: { round_id: round.id },
-        });
-        if (voucherError || !voucher?.ok) {
-          let message = '';
-          try {
-            const ctx = (voucherError as { context?: Response } | null)?.context;
-            if (ctx) message = (await ctx.clone().json())?.message || '';
-          } catch { /* dùng thông báo mặc định */ }
-          throw new Error(message || 'Chưa xin được bao lúc này, bé thử lại giúp Muse nhé.');
-        }
-        if (voucher.already_claimed) {
-          markRoundClaimed(round.id);
-          setClaimResult('Bé đã mở bao đợt này rồi ạ 🧧 Mỗi người chỉ nhận 1 bao mỗi đợt.');
-          return;
-        }
-        saveLock({
-          claimId: voucher.claim_id, senderId: voucher.sender_id, wallet: voucher.recipient_wallet,
-          usdtRaw: voucher.usdt_raw, camlyRaw: voucher.camly_raw,
-        });
-        const ethereum = (window as unknown as { ethereum?: unknown }).ethereum;
-        if (!ethereum) throw new Error('Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé.');
-        const walletClient = createWalletClient({ chain: bsc, transport: custom(ethereum as never) });
-        setClaimStatus('Đang mở MetaMask để kết nối ví nhận…');
-        const accounts = await walletClient.requestAddresses();
-        const wallet = accounts[0];
-        if (!wallet || wallet.toLowerCase() !== String(voucher.recipient_wallet).toLowerCase()) {
-          throw new Error('Ví MetaMask chưa khớp ví đã liên kết với hồ sơ của bé. Bé chọn đúng ví liên kết rồi bấm lại nhé, chưa nhận tiền.');
-        }
-        try { await walletClient.switchChain({ id: 56 }); } catch { /* simulate sẽ báo rõ nếu sai mạng */ }
-        const claimArgs = [
-          BigInt(voucher.onchain_round_id), voucher.profile_id_hash as `0x${string}`,
-          BigInt(voucher.usdt_raw), BigInt(voucher.camly_raw), BigInt(voucher.nonce),
-          BigInt(voucher.deadline), voucher.signature as `0x${string}`,
-        ] as const;
-        setClaimStatus('Đang kiểm tra bao trước khi ký nhận…');
-        await publicClient.simulateContract({
-          address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI,
-          functionName: 'claimWithVoucher', args: claimArgs, account: wallet,
-        });
-        setClaimStatus('Mở MetaMask ký nhận bao lì xì…');
-        const hash = await walletClient.writeContract({
-          address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI,
-          functionName: 'claimWithVoucher', args: claimArgs, account: wallet,
-        });
-        saveLock({ ...(saved as SavedClaim), txHash: hash });
-        setClaimStatus('Đã ký nhận, đang chờ thành công trên chain…');
-        const receipt = await publicClient.waitForTransactionReceipt({ hash, confirmations: 1, timeout: 120_000 });
-        if (!receipt || receipt.status !== 'success') {
-          throw new Error('Nhận bao chưa thành công trên chain. Bé đừng bấm nhận lại, Muse giữ mã giao dịch để kiểm tra.');
-        }
-        let claimedOnChain = false;
-        for (const log of receipt.logs) {
-          try {
-            const decoded = decodeEventLog({ abi: LUCKY_ENVELOPE_ESCROW_ABI, data: log.data, topics: log.topics });
-            if (decoded.eventName === 'Claimed') claimedOnChain = true;
-          } catch { /* log token */ }
-        }
-        if (!claimedOnChain) throw new Error('Giao dịch thành công nhưng chưa đọc được sự kiện nhận bao. Bé giữ mã giao dịch giúp Muse nhé.');
-      }
-      if (saved?.txHash) {
-        setClaimStatus('Đang kiểm tra lại giao dịch nhận bao trên chain…');
-        const receipt = await publicClient.waitForTransactionReceipt({ hash: saved.txHash as `0x${string}`, confirmations: 1, timeout: 120_000 });
-        if (!receipt || receipt.status !== 'success') throw new Error('Giao dịch nhận bao trước đó chưa thành công trên chain. Muse không báo tiền đã vào ví.');
-        let claimedOnChain = false;
-        for (const log of receipt.logs) {
-          try {
-            const decoded = decodeEventLog({ abi: LUCKY_ENVELOPE_ESCROW_ABI, data: log.data, topics: log.topics });
-            if (decoded.eventName === 'Claimed') claimedOnChain = true;
-          } catch { /* log token */ }
-        }
-        if (!claimedOnChain) throw new Error('Chưa đọc được sự kiện nhận bao của giao dịch trước đó. Muse không báo tiền đã vào ví.');
-      }
-      const claim = saved as SavedClaim & { txHash: string };
-      const amountText = [
-        BigInt(claim.usdtRaw || '0') > 0n ? `${formatRawAmount(claim.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '',
-        BigInt(claim.camlyRaw || '0') > 0n ? `${formatRawAmount(claim.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : '',
-      ].filter(Boolean).join(' + ');
-      const recorded = await recordReceipt(claim);
-      markRoundClaimed(round.id);
-      window.dispatchEvent(new Event('invalidate-donations'));
-      if (soundOn) playRichCelebration();
-      setClaimStatus('');
-      setClaimResult(recorded
-        ? `Bé nhận được ${amountText} rồi ạ 🧧🎊 Tiền đã vào ví và biên nhận đã ghi.`
-        : `Bé nhận được ${amountText} rồi ạ 🧧 Tiền đã vào ví, biên nhận đang chờ ghi lại, bé đừng nhận lại bao này nhé.`);
-    } catch (error) {
-      const raw = error instanceof Error ? error.message : '';
-      setClaimStatus('');
-      setClaimError(/reject|denied|cancel/i.test(raw)
-        ? 'Bé vừa hủy ký trong MetaMask nên chưa nhận tiền. Muốn nhận thì bấm Mở bao nhận thật lại nhé.'
-        : /insufficient|exceeds balance/i.test(raw)
-          ? 'Ví chưa có đủ BNB trả phí mạng BSC để nhận bao. Bé nạp một ít BNB rồi bấm lại nhé.'
-          : raw || 'Chưa mở được bao lúc này, bé thử lại giúp Muse nhé.');
-    } finally { setClaimBusy(false); }
+    // Đã xóa hẳn đường hộp giữ tiền cũ: chỉ đợt yêu cầu mở bao mới mở được,
+    // người tặng xác nhận MetaMask chuyển thẳng. Đợt cũ không hiện modal escrow.
+    setClaimError('Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé bấm Phát lì xì tiếp để treo đợt mới nhé.');
   };
 
   const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
