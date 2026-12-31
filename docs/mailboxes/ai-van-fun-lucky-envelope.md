@@ -205,3 +205,6 @@
 - Kiểm chứng: vitest `luckyEnvelopeReal` 6/6; esbuild syntax 9 file frontend/edge; voucher ký raw hash khớp digest contract (viem recover); bundle live fun.rich sau merge có "Đã hiểu, quay lại", "Hộp giữ tiền chưa sẵn sàng: chưa trừ tiền…", "Mở bao nhận thật" và không có "Chuyển sang Chọn người nhận" (code escrow bị loại khỏi bundle khóa vì chưa đặt env, đúng thiết kế).
 - Blocker dashboard còn lại (đội làm theo RUNBOOK): deploy escrow bằng ví đội (signer/guardian), chạy migration mới, deploy 3 edge functions + `record-donation`, đặt secrets, cron indexer, test số rất nhỏ, rồi mới đặt env Cloudflare và redeploy để bật cờ. Chưa bước nào trong số này đã làm; chưa trừ tiền thật Trang chủ/LoveHUB.
 - Khôi phục nếu cần: revert PR #407 (không force-push).
+
+## 2026-12-31 21:26 KL — Xoá hết đợt mẫu
+Ái Vân yêu cầu xoá hết đợt mẫu trong Bao Lì Xì đang treo, lên chính ngay. Bỏ toàn bộ sample rounds; badge/thẻ/danh sách chỉ hiện đợt thật, chưa có đợt thật thì danh sách trống + Phát lì xì.
