@@ -1,0 +1,220 @@
+// @ts-ignore Deno types
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// @ts-ignore Deno types
+import {
+  decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, stringToBytes, toBytes,
+} from "https://esm.sh/viem@2.38.6";
+
+export const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-lucky-indexer-secret",
+};
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+export const BSC_CHAIN_ID = 56;
+export const USDT_ADDRESS = "0x55d398326f99059fF775485246999027B3197955";
+export const CAMLY_ADDRESS = "0x0910320181889feFDE0BB1Ca63962b0A8882e413";
+export const USDT_DECIMALS = 18;
+export const CAMLY_DECIMALS = 3;
+
+// Danh sách 35 thành viên LoveHUB (sheet Điểm danh Love House, 31/12/2026).
+// Khớp src/lib/loveHubMembers.ts; sửa ở đó thì sửa cả ở đây.
+export const LOVEHUB_MEMBER_USERNAMES = new Set([
+  "leminhtri","angelquangvu","angeltotam","angelquan","angelthuongchieu",
+  "angelthanhtien","angeldieungoc","angellam","khanhvy","angelanhnguyet",
+  "angelhappy","angelqueanh","angelhoangtydo","angelkim","angelhuynhtydo",
+  "angelgiau","angelthanhtinh","angelthuha","angelhuukiet","angelnguyenhoa",
+  "angelhoaian","angelkimngan","angelkhanhi","angelaivan","angel_thuytram",
+  "angelthutrang","kieuphias","angelutopia","angelthuhuyen","angelnguyenloan",
+  "angeltriduc","caodinhlam","thanhnghiado","angelbachviet","votiphucoin3gyj",
+]);
+export const normalizeUsername = (v?: string | null) =>
+  (v || "").trim().replace(/^@/, "").toLowerCase();
+export const isLoveHubMember = (username?: string | null) =>
+  LOVEHUB_MEMBER_USERNAMES.has(normalizeUsername(username));
+
+// deno-lint-ignore no-explicit-any
+export function serviceClient(): any {
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const key = (Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!;
+  return createClient(url, key);
+}
+export const escrowAddress = (): string | null => {
+  const v = Deno.env.get("LUCKY_ENVELOPE_ESCROW_ADDRESS") || "";
+  return /^0x[a-fA-F0-9]{40}$/.test(v) && !/^0x0{40}$/i.test(v) ? v.toLowerCase() : null;
+};
+export const escrowEnabled = () => Deno.env.get("LUCKY_ENVELOPE_REAL_ENABLED") === "true";
+export const finalityConfirmations = () =>
+  Math.max(1, Number(Deno.env.get("LUCKY_ENVELOPE_FINALITY_CONFIRMATIONS") || 15) || 15);
+export const recordConfirmations = () =>
+  Math.max(1, Number(Deno.env.get("LUCKY_ENVELOPE_RECORD_CONFIRMATIONS") || 3) || 3);
+export const minAccountAgeHours = () =>
+  Math.max(0, Number(Deno.env.get("LUCKY_ENVELOPE_MIN_ACCOUNT_AGE_HOURS") ?? 24) || 0);
+export const rpcUrl = () =>
+  Deno.env.get("LUCKY_ENVELOPE_BSC_RPC_URL") || "https://bsc-dataseed.binance.org";
+
+export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(rpcUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  if (!res.ok) throw new Error(`rpc_http_${res.status}`);
+  const data = await res.json();
+  if (data.error) throw new Error(`rpc_error_${data.error.code ?? ""}`);
+  return data.result as T;
+}
+export const hexToBigInt = (v: string) => BigInt(v);
+export const topicAddress = (topic: string) => `0x${topic.slice(-40)}`.toLowerCase();
+export const wordAt = (data: string, index: number) =>
+  BigInt(`0x${data.replace(/^0x/, "").slice(index * 64, index * 64 + 64) || "0"}`);
+
+export const ROUND_CREATED_TOPIC = keccak256(stringToBytes("RoundCreated(uint256,address,uint32,uint256,uint256,uint64)"));
+export const CLAIMED_TOPIC = keccak256(stringToBytes("Claimed(uint256,address,uint256,uint256)"));
+export const REFUNDED_TOPIC = keccak256(stringToBytes("Refunded(uint256,address,uint256,uint256)"));
+export const TRANSFER_TOPIC = keccak256(stringToBytes("Transfer(address,address,uint256)"));
+
+export const ESCROW_READ_ABI = [
+  { type: "function", name: "rounds", stateMutability: "view",
+    inputs: [{ name: "", type: "uint256" }],
+    outputs: [
+      { name: "sender", type: "address" }, { name: "usdtToken", type: "address" },
+      { name: "camlyToken", type: "address" }, { name: "totalUsdt", type: "uint256" },
+      { name: "totalCamly", type: "uint256" }, { name: "remainingUsdt", type: "uint256" },
+      { name: "remainingCamly", type: "uint256" }, { name: "envelopeCount", type: "uint32" },
+      { name: "claimedCount", type: "uint32" }, { name: "expiresAt", type: "uint64" },
+      { name: "scope", type: "uint8" }, { name: "metadataHash", type: "bytes32" },
+      { name: "refunded", type: "bool" }] },
+  { type: "function", name: "voucherSigner", stateMutability: "view", inputs: [],
+    outputs: [{ name: "", type: "address" }] },
+  { type: "function", name: "paused", stateMutability: "view", inputs: [],
+    outputs: [{ name: "", type: "bool" }] },
+] as const;
+
+export async function readEscrowRound(escrow: string, roundId: bigint) {
+  const data = encodeFunctionData({ abi: ESCROW_READ_ABI, functionName: "rounds", args: [roundId] });
+  const result = await rpc<string>("eth_call", [{ to: escrow, data }, "latest"]);
+  const decoded = decodeFunctionResult({ abi: ESCROW_READ_ABI, functionName: "rounds", data: result as `0x${string}` }) as unknown as unknown[];
+  return {
+    sender: String(decoded[0]).toLowerCase(), usdtToken: String(decoded[1]).toLowerCase(),
+    camlyToken: String(decoded[2]).toLowerCase(), totalUsdt: decoded[3] as bigint,
+    totalCamly: decoded[4] as bigint, remainingUsdt: decoded[5] as bigint,
+    remainingCamly: decoded[6] as bigint, envelopeCount: Number(decoded[7]),
+    claimedCount: Number(decoded[8]), expiresAt: decoded[9] as bigint,
+    scope: Number(decoded[10]), metadataHash: String(decoded[11]).toLowerCase(),
+    refunded: Boolean(decoded[12]),
+  };
+}
+export async function readVoucherSigner(escrow: string): Promise<string> {
+  const data = encodeFunctionData({ abi: ESCROW_READ_ABI, functionName: "voucherSigner" });
+  const result = await rpc<string>("eth_call", [{ to: escrow, data }, "latest"]);
+  return String(decodeFunctionResult({ abi: ESCROW_READ_ABI, functionName: "voucherSigner", data: result as `0x${string}` })).toLowerCase();
+}
+
+/** Chia nguyên tử khớp src/lib/luckyEnvelopeReal.ts splitExact. */
+export function splitExact(total: bigint, count: number, lucky = false, seed = 1): bigint[] {
+  if (count <= 0 || total <= 0n) return Array.from({ length: Math.max(0, count) }, () => 0n);
+  if (!lucky) {
+    const base = total / BigInt(count);
+    const remainder = total % BigInt(count);
+    return Array.from({ length: count }, (_, i) => base + (BigInt(i) < remainder ? 1n : 0n));
+  }
+  let state = seed >>> 0 || 1;
+  const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const out: bigint[] = [];
+  let remaining = total;
+  for (let i = 0; i < count; i++) {
+    if (i === count - 1) { out.push(remaining); break; }
+    const slotsLeft = BigInt(count - i);
+    const avg = remaining / slotsLeft;
+    const min = avg / 2n;
+    const max = avg + avg / 2n;
+    const span = max > min ? Number(max - min > 1000000n ? 1000000n : max - min) : 0;
+    let amount = min + (span ? (max - min) * BigInt(Math.floor(rand() * 1000000)) / 1000000n : 0n);
+    const reserve = min * (slotsLeft - 1n);
+    if (amount > remaining - reserve) amount = remaining - reserve;
+    if (amount < 0n) amount = 0n;
+    out.push(amount); remaining -= amount;
+  }
+  return out;
+}
+
+export function metadataHash(input: {
+  scope: string; splitMode: string; wish: string; seed: number; senderId: string;
+}): string {
+  const payload = JSON.stringify({
+    v: 1, scope: input.scope, split: input.splitMode, wish: input.wish,
+    seed: input.seed >>> 0, senderId: input.senderId,
+  });
+  return keccak256(stringToBytes(payload)).toLowerCase();
+}
+export const profileIdHash = (profileId: string) => keccak256(toBytes(profileId)).toLowerCase();
+
+/**
+ * Hash voucher khớp contract claimWithVoucher:
+ * keccak256(abi.encode(escrow, chainId, roundId, recipient, profileIdHash,
+ * usdt, camly, nonce, deadline)); signer ký raw hash này (EIP-191 prefix
+ * do signMessage raw tự thêm, contract tự cộng prefix khi ecrecover).
+ */
+export function voucherInnerHash(input: {
+  escrow: string; roundId: bigint; recipient: string; profileHash: string;
+  usdtRaw: bigint; camlyRaw: bigint; nonce: bigint; deadline: bigint;
+}): `0x${string}` {
+  const encoded = encodeAbiParameters(
+    [{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "address" },
+     { type: "bytes32" }, { type: "uint256" }, { type: "uint256" }, { type: "uint256" },
+     { type: "uint64" }],
+    [input.escrow as `0x${string}`, BigInt(BSC_CHAIN_ID), input.roundId,
+     input.recipient as `0x${string}`, input.profileHash as `0x${string}`,
+     input.usdtRaw, input.camlyRaw, input.nonce, input.deadline],
+  );
+  return keccak256(encoded);
+}
+
+/** raw -> chuỗi thập phân human (formatUnits không qua Number). */
+export function formatRaw(raw: string, decimals: number): string {
+  const value = BigInt(raw || "0");
+  const base = 10n ** BigInt(decimals);
+  const whole = value / base;
+  const fraction = (value % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}
+export const humanAmount = (raw: string, decimals: number) => Number(formatRaw(raw, decimals));
+
+// deno-lint-ignore no-explicit-any
+export async function requireUser(req: Request, supabase: any) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const { data, error } = await supabase.auth.getUser(auth.slice(7));
+  return error ? null : data.user;
+}
+// deno-lint-ignore no-explicit-any
+export async function getProfile(supabase: any, userId: string) {
+  const { data } = await supabase.from("profiles")
+    .select("id,username,username_normalized,created_at,is_banned,reward_status,public_wallet_address,external_wallet_address,login_wallet_address,wallet_address")
+    .eq("id", userId).maybeSingle();
+  return data;
+}
+// Ưu tiên ví liên kết khớp useLinkedWallet: external > public > login > wallet.
+// deno-lint-ignore no-explicit-any
+export function linkedWallet(profile: any): string | null {
+  const v = profile?.external_wallet_address || profile?.public_wallet_address ||
+    profile?.login_wallet_address || profile?.wallet_address || null;
+  return v && /^0x[a-fA-F0-9]{40}$/.test(v) ? String(v).toLowerCase() : null;
+}
+export interface ChainLog {
+  address: string; topics: string[]; data: string;
+  blockNumber: string; transactionHash: string; logIndex: string;
+}
+export interface ChainReceipt {
+  status: string; from: string; to: string | null; blockNumber: string; logs: ChainLog[];
+}
+export async function getReceipt(txHash: string): Promise<ChainReceipt | null> {
+  return await rpc<ChainReceipt | null>("eth_getTransactionReceipt", [txHash]);
+}
+export async function latestBlock(): Promise<bigint> {
+  return hexToBigInt(await rpc<string>("eth_blockNumber", []));
+}
+export const confirmationsOf = (receiptBlock: bigint, latest: bigint) =>
+  latest >= receiptBlock ? Number(latest - receiptBlock + 1n) : 0;

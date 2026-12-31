@@ -4,6 +4,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ensureBtcGiftEffects } from "../_shared/btcGiftEffects.ts";
 import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
 import { detectConnectorFailSafe } from "../_shared/connectorDetect.ts";
+import {
+  CAMLY_ADDRESS, CAMLY_DECIMALS, CLAIMED_TOPIC, USDT_ADDRESS, USDT_DECIMALS,
+  confirmationsOf, escrowAddress, escrowEnabled, formatRaw, getReceipt, hexToBigInt,
+  latestBlock, recordConfirmations, topicAddress, wordAt,
+} from "../_shared/luckyEnvelope.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,6 +28,8 @@ interface DonationRequest {
   post_id?: string;
   card_theme?: string;
   card_sound?: string;
+  // Claim Bao Lì Xì escrow: người nhận gọi ghi biên nhận sau claimWithVoucher.
+  lucky_envelope_claim_id?: string;
 }
 
 /** Chính sách xác nhận BTC theo giá trị (vòng #23 lớp 1, thay trần cứng 1 BTC). */
@@ -46,6 +53,8 @@ function giftTokenLabel(symbol: string, chainId?: number | null): string {
 // deno-lint-ignore no-explicit-any
 async function runConnectorDetect(supabase: any, body: DonationRequest, status: string, btcVerification: { vinAddresses: string[]; recipientAddress?: string } | null) {
   if (status !== "confirmed") return null;
+  // Bao Lì Xì escrow không tính Connector (quy tắc FUN Lucky Envelope).
+  if (body.lucky_envelope_claim_id) return null;
   return await detectConnectorFailSafe(supabase, {
     tx_hash: body.tx_hash,
     chain: body.token_symbol === "BTC" ? "BTC" : "BSC",
@@ -217,7 +226,110 @@ serve(async (req: Request) => {
       console.error("[record-donation][REGISTRY_VALIDATE] unexpected error:", e);
     }
 
-    if (body.sender_id !== user.id) {
+
+    // ── Bao Lì Xì escrow claim ────────────────────────────────────────
+    // Người nhận (auth) ghi biên nhận cho quà người tặng đã escrow trước.
+    // Chỉ nhận khi claim đã cấp voucher cho đúng người/ví, số tiền token
+    // khớp raw đã cấp và receipt có event Claimed của đúng escrow/đợt/ví
+    // với đủ confirmations. Không qua đường này thì sender check cũ giữ nguyên.
+    let luckyClaim: { id: string; round_id: string; usdt_raw: string; camly_raw: string } | null = null;
+    const linkLuckyDonation = async (donationId: string) => {
+      if (!luckyClaim) return;
+      const isUsdt = String(body.token_symbol).toUpperCase() === "USDT";
+      const { data: claimNow } = await supabase.from("lucky_envelope_claims")
+        .select("usdt_raw,camly_raw,usdt_donation_id,camly_donation_id")
+        .eq("id", luckyClaim.id).maybeSingle();
+      if (!claimNow) return;
+      const usdtDonationId = isUsdt ? donationId : claimNow.usdt_donation_id;
+      const camlyDonationId = isUsdt ? claimNow.camly_donation_id : donationId;
+      const recorded = (BigInt(claimNow.usdt_raw || "0") === 0n || !!usdtDonationId) &&
+        (BigInt(claimNow.camly_raw || "0") === 0n || !!camlyDonationId);
+      await supabase.from("lucky_envelope_claims").update({
+        usdt_donation_id: usdtDonationId, camly_donation_id: camlyDonationId,
+        donation_id: donationId,
+        status: recorded ? "recorded" : "claimed",
+        claim_tx_hash: String(body.tx_hash).toLowerCase(),
+        updated_at: new Date().toISOString(),
+      }).eq("id", luckyClaim.id);
+    };
+    if (body.lucky_envelope_claim_id) {
+      const escrow = escrowAddress();
+      if (!escrowEnabled() || !escrow) {
+        return new Response(JSON.stringify({ error: "escrow_not_configured" }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (body.recipient_id !== user.id || body.chain_id !== 56) {
+        return new Response(JSON.stringify({ error: "Lucky claim recipient does not match authenticated user" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const { data: claim } = await supabase.from("lucky_envelope_claims")
+        .select("id,round_id,recipient_id,recipient_wallet,usdt_raw,camly_raw,status")
+        .eq("id", body.lucky_envelope_claim_id).maybeSingle();
+      const { data: round } = claim ? await supabase.from("lucky_envelope_rounds")
+        .select("id,sender_id,onchain_round_id,escrow_address,chain_id")
+        .eq("id", claim.round_id).maybeSingle() : { data: null };
+      if (!claim || !round || claim.recipient_id !== user.id || round.sender_id !== body.sender_id ||
+          round.chain_id !== 56 || String(round.escrow_address).toLowerCase() !== escrow) {
+        return new Response(JSON.stringify({ error: "Lucky claim not found or mismatched" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const symbol = String(body.token_symbol || "").toUpperCase();
+      const isUsdt = symbol === "USDT";
+      if (!isUsdt && symbol !== "CAMLY") {
+        return new Response(JSON.stringify({ error: "Lucky claim token not supported" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const expectedToken = isUsdt ? USDT_ADDRESS : CAMLY_ADDRESS;
+      const expectedAmount = formatRaw(isUsdt ? claim.usdt_raw : claim.camly_raw,
+        isUsdt ? USDT_DECIMALS : CAMLY_DECIMALS);
+      if (String(body.token_address || "").toLowerCase() !== expectedToken.toLowerCase() ||
+          String(body.amount) !== expectedAmount || expectedAmount === "0") {
+        return new Response(JSON.stringify({ error: "Lucky claim amount/token mismatch" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      let receipt, latest;
+      try {
+        receipt = await getReceipt(String(body.tx_hash).toLowerCase());
+        latest = await latestBlock();
+      } catch {
+        return new Response(JSON.stringify({ error: "chain_unavailable" }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!receipt || receipt.status !== "0x1" ||
+          (receipt.to || "").toLowerCase() !== escrow ||
+          receipt.from.toLowerCase() !== String(claim.recipient_wallet).toLowerCase()) {
+        return new Response(JSON.stringify({ error: "Lucky claim tx not verified" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (confirmationsOf(hexToBigInt(receipt.blockNumber), latest) < recordConfirmations()) {
+        return new Response(JSON.stringify({ error: "waiting_finality", message: "Giao dịch đang chờ xác nhận thêm trên chain." }),
+          { status: 425, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const claimedLog = receipt.logs.find((l: { address: string; topics: string[]; data: string }) =>
+        l.address.toLowerCase() === escrow &&
+        l.topics[0]?.toLowerCase() === CLAIMED_TOPIC.toLowerCase() &&
+        BigInt(l.topics[1]) === BigInt(round.onchain_round_id) &&
+        topicAddress(l.topics[2]) === String(claim.recipient_wallet).toLowerCase() &&
+        wordAt(l.data, 0) === BigInt(claim.usdt_raw || "0") &&
+        wordAt(l.data, 1) === BigInt(claim.camly_raw || "0"));
+      if (!claimedLog) {
+        return new Response(JSON.stringify({ error: "Lucky Claimed event not found" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      luckyClaim = claim;
+      const { error: markError } = await supabase.rpc("lucky_envelope_mark_claimed", {
+        p_round_id: round.id, p_recipient_wallet: claim.recipient_wallet,
+        p_usdt_raw: claim.usdt_raw, p_camly_raw: claim.camly_raw,
+        p_claim_tx_hash: String(body.tx_hash).toLowerCase(),
+      });
+      if (markError) {
+        console.error("[record-donation][LUCKY] mark claimed failed", markError.message);
+        return new Response(JSON.stringify({ error: "Lucky claim state update failed" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
+    if (!luckyClaim && body.sender_id !== user.id) {
       // Allow admin recovery for stuck donations
       const { data: isAdmin } = await supabase.rpc("has_role", {
         _user_id: user.id,
@@ -361,13 +473,14 @@ serve(async (req: Request) => {
       );
     };
 
-    // Check duplicate — dedup theo CẶP (tx_hash, recipient_id) để hỗ trợ FunDisperse
-    // (1 tx blockchain chứa nhiều donation cho nhiều người nhận khác nhau).
+    // Check duplicate — dedup theo (tx_hash, recipient_id, token_symbol):
+    // FunDisperse 1 tx nhiều người nhận; claim escrow 1 tx cả USDT + CAMLY.
     const { data: existingDonation } = await supabase
       .from("donations")
       .select("id, sender_id, status, metadata, leaderboard_eligibility")
       .eq("tx_hash", body.tx_hash)
       .eq("recipient_id", body.recipient_id)
+      .eq("token_symbol", body.token_symbol)
       .maybeSingle();
 
     // Quà external sender_id null có thể nhận diện: không trả về sớm,
@@ -392,6 +505,7 @@ serve(async (req: Request) => {
           ? await ensureBtcGiftEffects(supabase, existingDonation.id)
           : null;
         const connector = await runConnectorDetect(supabase, body, existingDonation.status, null);
+        await linkLuckyDonation(existingDonation.id);
         return new Response(
           JSON.stringify({
             success: true,
@@ -629,6 +743,7 @@ serve(async (req: Request) => {
           .select("id, sender_id, status, metadata, leaderboard_eligibility")
           .eq("tx_hash", body.tx_hash)
           .eq("recipient_id", body.recipient_id)
+          .eq("token_symbol", body.token_symbol)
           .maybeSingle();
         // Bộ quét vừa ghi quà external sender_id null trong lúc yêu cầu
         // này đang xác minh: xác minh đã qua nên nhận diện luôn tại đây.
@@ -654,6 +769,7 @@ serve(async (req: Request) => {
             ? await ensureBtcGiftEffects(supabase, raced.id)
             : null;
           const connector = await runConnectorDetect(supabase, body, raced.status, btcVerification);
+          await linkLuckyDonation(raced.id);
           return new Response(
             JSON.stringify({
               success: true,
@@ -690,6 +806,7 @@ serve(async (req: Request) => {
       isPendingBtc ? "pending" : "confirmed",
       btcVerification,
     );
+    await linkLuckyDonation(donation.id);
 
     // Vòng #28 (Trí quyết 23/12/2026): quà BTC vừa phát hiện là có ngay
     // lịch sử, bài đăng chúc mừng công khai, tin nhắn và thông báo cùng

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
+import { formatRawAmount, luckyEnvelopeMetadataHash, parseEnvelopeCount, parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
 describe('luckyEnvelopeReal', () => {
   it('chia đều giữ đúng tổng và phần dư', () => {
     expect(splitExact(100n,3)).toEqual([34n,33n,33n]);
@@ -14,5 +14,33 @@ describe('luckyEnvelopeReal', () => {
     expect(parseTokenAmount('1.5',3)).toBe(1500n);
     expect(parseTokenAmount('1.5',18)).toBe(1500000000000000000n);
     expect(parseTokenAmount('abc',18)).toBe(0n);
+  });
+  it('parse tiền Việt Nam: chấm nghìn, phẩy thập phân', () => {
+    expect(parseTokenAmount('10.000',3)).toBe(10000000n);
+    expect(parseTokenAmount('1.000.000',3)).toBe(1000000000n);
+    expect(parseTokenAmount('1,5',18)).toBe(1500000000000000000n);
+    expect(parseTokenAmount('0,001',3)).toBe(1n);
+    expect(parseTokenAmount('1.000,5',3)).toBe(1000500n);
+    expect(parseTokenAmount('100',18)).toBe(100000000000000000000n);
+    expect(parseTokenAmount('1,2345',3)).toBe(0n); // quá 3 decimals CAMLY: không đoán
+    expect(parseTokenAmount('1.00.000',3)).toBe(0n);
+    expect(parseTokenAmount('-5',18)).toBe(0n);
+    expect(parseTokenAmount('',18)).toBe(0n);
+  });
+  it('số bao chỉ nguyên 1..999', () => {
+    expect(parseEnvelopeCount('20')).toBe(20);
+    expect(parseEnvelopeCount('999')).toBe(999);
+    expect(parseEnvelopeCount('1000')).toBe(0);
+    expect(parseEnvelopeCount('0')).toBe(0);
+    expect(parseEnvelopeCount('2.5')).toBe(0);
+    expect(parseEnvelopeCount('abc')).toBe(0);
+  });
+  it('hiển thị raw không qua Number và metadata hash ổn định', () => {
+    expect(formatRawAmount('1000000000',3)).toBe('1.000.000');
+    expect(formatRawAmount('1500000000000000000',18)).toBe('1,5');
+    const h = luckyEnvelopeMetadataHash({scope:'homepage',splitMode:'equal',wish:'x',seed:7,senderId:'u1'});
+    expect(h).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(h).toBe(luckyEnvelopeMetadataHash({scope:'homepage',splitMode:'equal',wish:'x',seed:7,senderId:'u1'}));
+    expect(h).not.toBe(luckyEnvelopeMetadataHash({scope:'lovehub',splitMode:'equal',wish:'x',seed:7,senderId:'u1'}));
   });
 });
