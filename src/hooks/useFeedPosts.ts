@@ -83,6 +83,8 @@ interface FeedPage {
 }
 
 const POSTS_PER_PAGE = 20;
+const HIGHLIGHTED_GIFTS_LIMIT = 60;
+const POST_SELECT = 'id,slug,public_id,share_code,content,image_url,video_url,media_urls,created_at,user_id,visibility,post_type,tx_hash,gift_sender_id,gift_recipient_id,gift_token,gift_amount,gift_message,is_highlighted,highlight_expires_at,replay_status,replay_ready,playback_provider,processing_message,metadata,deleted_at, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned, is_live, current_live_session_id, live_started_at)';
 
 const isLiveLikePostPayload = (row: any): boolean => {
   const metadata = row?.metadata || {};
@@ -227,13 +229,13 @@ const fetchHighlightedPosts = async (): Promise<FeedPost[]> => {
   
   const { data, error } = await supabase
     .from('posts')
-    .select(`*, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned, is_live, current_live_session_id, live_started_at)`)
+    .select(POST_SELECT)
     .eq('post_type', 'gift_celebration')
     .is('deleted_at', null)
     .eq('visibility', 'public')
     .gte('created_at', utcStart.toISOString())
     .order('created_at', { ascending: false })
-    .limit(500);
+    .limit(HIGHLIGHTED_GIFTS_LIMIT);
 
   if (error) {
     console.error('Error fetching highlighted posts:', error);
@@ -253,7 +255,7 @@ const fetchHighlightedPosts = async (): Promise<FeedPost[]> => {
 const fetchFeedPage = async (cursor: string | null, friendIds: Set<string>, currentUserId: string | null): Promise<FeedPage> => {
   let query = supabase
     .from('posts')
-    .select(`*, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned, is_live, current_live_session_id, live_started_at)`)
+    .select(POST_SELECT)
     .neq('post_type', 'gift_celebration')
     .is('deleted_at', null)
     .eq('visibility', 'public')
@@ -310,7 +312,7 @@ const fetchFeedPage = async (cursor: string | null, friendIds: Set<string>, curr
       ? Promise.resolve({ data: [] as any[] })
       : supabase
           .from('posts')
-          .select(`*, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned, is_live, current_live_session_id, live_started_at)`)
+          .select(POST_SELECT)
           .in('id', originalIds),
     fetchProfilesById(sharerIds),
   ]);
@@ -434,8 +436,12 @@ export const useFeedPosts = () => {
   useEffect(() => {
     const handleVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      queryClient.invalidateQueries({ queryKey: ['feed-posts'] });
-      queryClient.invalidateQueries({ queryKey: ['highlighted-posts'] });
+      const stale = (key: string) => {
+        const state = queryClient.getQueryState([key]);
+        return !state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > 45_000;
+      };
+      if (stale('feed-posts')) queryClient.invalidateQueries({ queryKey: ['feed-posts'] });
+      if (stale('highlighted-posts')) queryClient.invalidateQueries({ queryKey: ['highlighted-posts'] });
     };
     document.addEventListener('visibilitychange', handleVisible);
     return () => document.removeEventListener('visibilitychange', handleVisible);
@@ -450,14 +456,19 @@ export const useFeedPosts = () => {
       queryClient.invalidateQueries({ queryKey: ['donation-count-by-date'], refetchType: 'active' });
     };
 
-    // Debounce burst events (father chuyển liên tục) — gom 400ms để tránh refetch dồn dập
+    // Tặng hàng loạt tạo nhiều donations/posts liên tiếp. Gom trailing 2,5 giây
+    // (tối đa chờ 6 giây) để cả đợt chỉ refetch vài lần, trang không treo.
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let firstEventAt = 0;
     const scheduleInvalidate = () => {
-      if (timer) return;
+      const now = Date.now();
+      if (!firstEventAt) firstEventAt = now;
+      if (timer) clearTimeout(timer);
+      const wait = Math.max(250, Math.min(2500, firstEventAt + 6000 - now));
       timer = setTimeout(() => {
-        timer = null;
+        timer = null; firstEventAt = 0;
         invalidateGifts();
-      }, 400);
+      }, wait);
     };
 
     const channel = supabase
@@ -595,12 +606,12 @@ export const useFeedPosts = () => {
       const postStats = await fetchPostStats(postIds);
       return { posts, postStats };
     },
-    staleTime: 10 * 1000,
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 20 * 1000, // Polling fallback khi realtime miss event
+    refetchOnWindowFocus: false,
+    refetchInterval: 60 * 1000, // Polling fallback khi realtime miss event
     refetchIntervalInBackground: false,
-    retry: 3,
+    retry: 1,
     placeholderData: (prev) => prev,
   });
 

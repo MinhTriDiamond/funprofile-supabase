@@ -326,3 +326,9 @@
   secret; cron indexer; test khoản nhỏ Trang chủ/LoveHUB/Chọn người nhận,
   mở trùng/tự mở/người ngoài LoveHUB/hết hạn rút tiền thừa; cuối cùng mới
   bật cấu hình frontend.
+
+## 2026-12-31 23:18–23:40 KL — chống treo khi tặng hàng loạt + hiển thị đợt ngay
+
+- Ái Vân báo tặng hàng loạt fun.rich bị treo; chốt tặng hàng loạt/LoveHUB treo đợt lên bao nhỏ/danh sách, badge/còn bao cập nhật, mỗi user 1 lần/đợt. Nhiều bé đang treo bao lúc này nên ưu tiên hiển thị đợt + không treo trang, lên chính ngay.
+- Gộp với bản hiển thị PR #442 và Tự động qua hộp đã lên chính: giữ query dự phòng/local cache đợt vừa treo + đợt tự động, thêm cache dùng chung navbar/banner, optimistic hiện ngay, realtime một kênh, phân trang danh sách 30, badge chỉ đếm đợt còn bao/chờ xác nhận, bao nhỏ căn giữa không chồng nút nhạc.
+- Giảm tải: highlighted gifts 500→60 cột cần thiết, gom realtime 2,5s, gift history 1000→60, giảm polling, ghi biên nhận tối đa 2 đồng thời/không invoke trùng khi timeout. Migration index trong repo, cần chạy production mới có tác dụng DB.
