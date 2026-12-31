@@ -72,7 +72,7 @@ function playCelebrationSound() {
 const styles = `
   .le-page{min-height:100dvh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:10px 12px 16px;font-family:inherit}
   .le-shell{max-width:680px;margin:0 auto}.le-shell-give{max-width:560px}
-  .le-page-give{background-size:cover;background-position:center top;background-repeat:no-repeat;background-attachment:fixed;padding:14px 12px 22px}
+  .le-page-give{background-color:#0b1e4b;background-size:cover;background-position:center top;background-repeat:no-repeat;background-attachment:fixed;padding:14px 12px 22px}
   .le-page-give .le-shell-give{position:relative;z-index:1}
   .le-page-give .le-back{display:inline-block;background:linear-gradient(180deg,#fbbf24,#d97706);color:#451a03;border:2px solid #fde68a;border-radius:999px;padding:7px 16px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
   .le-page-give .le-give{margin-top:10px;border:3px solid #d4af37;border-radius:22px;box-shadow:0 0 0 2px #fff7cc,0 0 0 5px #b8860b,0 24px 60px rgba(0,0,0,.45)}
