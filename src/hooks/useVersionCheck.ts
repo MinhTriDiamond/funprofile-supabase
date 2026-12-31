@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { applyHardUpdate } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
-const CHECK_INTERVAL = 60 * 1000; // 60s: đủ nhận bundle mới, không tải index.html dồn dập khi tặng hàng loạt
+const CHECK_INTERVAL = 20 * 1000; // 20s: máy tính cũng tự nhận bản mới, không kẹt bundle cũ
 
 function extractScriptSrc(html: string): string | null {
   const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
@@ -38,7 +38,7 @@ export function useVersionCheck() {
   const lastCheckRef = useRef(0);
   const checkVersion = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
-    if (Date.now() - lastCheckRef.current < 30_000) return;
+    if (Date.now() - lastCheckRef.current < 10_000) return;
     lastCheckRef.current = Date.now();
     try {
       // Ưu tiên /version.json: nhẹ, no-store và cho mã bản rõ ràng. Bản cũ
@@ -72,13 +72,11 @@ export function useVersionCheck() {
       if (hasNewVersion) {
         logger.debug("[VersionCheck] New version detected:", { current: currentBuildId || initialSrc.current, latest: latestLabel });
         setUpdateAvailable(true);
-        // Trang Bao Lì Xì: tự ép cập nhật bundle mới ngay (trừ lúc đang ký
-        // MetaMask) để không còn modal hộp giữ tiền cũ / trắng trang kẹt tải.
+        // Mọi thiết bị tự cập nhật bundle mới khi an toàn (không nhập/ký/live/hộp thoại),
+        // để máy tính không kẹt giao diện cũ sau deploy.
         const bodyText = document.body?.innerText || '';
         const signing = bodyText.includes('Đang chờ bé ký giao dịch');
         const liveActive = Boolean((window as Window & { __LIVE_ACTIVE__?: boolean }).__LIVE_ACTIVE__);
-        const stuckChecking = bodyText.includes('Đang kiểm tra');
-        const isPhoneOrTablet = window.matchMedia?.('(max-width: 1023px)').matches;
         const active = document.activeElement as HTMLElement | null;
         const editing = Boolean(active && (
           active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable
@@ -88,7 +86,7 @@ export function useVersionCheck() {
         const autoUpdateKey = `fun:auto-update:${latestLabel || 'unknown'}`;
         let alreadyAutoUpdated = false;
         try { alreadyAutoUpdated = sessionStorage.getItem(autoUpdateKey) === '1'; } catch { /* ignore */ }
-        if (!alreadyAutoUpdated && (window.location.pathname.startsWith('/lucky-envelope') || stuckChecking || isPhoneOrTablet) && safeToAutoUpdate) {
+        if (!alreadyAutoUpdated && safeToAutoUpdate) {
           try { sessionStorage.setItem(autoUpdateKey, '1'); } catch { /* ignore */ }
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
           return;

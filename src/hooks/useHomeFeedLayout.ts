@@ -70,7 +70,6 @@ export function useHomeFeedLayout(): HomeFeedLayoutState {
 
       if (reducedMotion) {
         if (
-          prev.scrollY === y &&
           prev.isMobile === isMobile &&
           prev.reducedMotion === reducedMotion &&
           !prev.isCompact &&
@@ -92,7 +91,7 @@ export function useHomeFeedLayout(): HomeFeedLayoutState {
         nextReading === prev.isReadingMode &&
         prev.isMobile === isMobile &&
         prev.reducedMotion === reducedMotion &&
-        Math.abs(prev.scrollY - y) < 4
+        true
       ) return;
 
       setState({
