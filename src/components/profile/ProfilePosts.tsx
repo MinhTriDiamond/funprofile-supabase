@@ -61,6 +61,19 @@ export const ProfilePosts = ({
   }, [displayedPosts]);
 
   const polledStats = useProfilePolling(postIds);
+  const initialStatsById = useMemo(() => {
+    const map = new Map<string, PostStats | undefined>();
+    displayedPosts.forEach((item) => {
+      if (item._type === 'original') map.set(item.id, buildInitialStats(item));
+    });
+    return map;
+  }, [buildInitialStats, displayedPosts]);
+  const sharerProfile = useMemo(() => ({
+    username: profile.username,
+    display_name: profile.display_name,
+    avatar_url: profile.avatar_url || null,
+    public_wallet_address: profile.public_wallet_address,
+  }), [profile.avatar_url, profile.display_name, profile.public_wallet_address, profile.username]);
 
   const handlePinPost = useCallback(async (postId: string) => {
     try {
@@ -104,22 +117,14 @@ export const ProfilePosts = ({
           {displayedPosts.map((item) => {
             const isPinned = item._type === 'original' && item.id === profile?.pinned_post_id;
             const stats = item._type === 'original'
-              ? (polledStats[item.id] || buildInitialStats(item) || EMPTY_POST_STATS)
+              ? (polledStats[item.id] || initialStatsById.get(item.id) || EMPTY_POST_STATS)
               : undefined;
             const sharedStats = EMPTY_POST_STATS;
 
             return item._type === 'shared' ? (
               <SharedPostCard
                 key={`shared-${item.id}`}
-                sharedPost={{
-                  ...item,
-                  profiles: {
-                    username: profile.username,
-                    display_name: profile.display_name,
-                    avatar_url: profile.avatar_url || null,
-                    public_wallet_address: profile.public_wallet_address,
-                  },
-                }}
+                sharedPost={item.profiles === sharerProfile ? item : { ...item, profiles: sharerProfile }}
                 currentUserId={currentUserId}
                 onPostDeleted={onRefresh}
                 initialStats={sharedStats}

@@ -27,11 +27,17 @@ interface StoriesBarProps {
   currentUserId?: string;
 }
 
+// Giữ ảnh stories trong bộ nhớ phiên: vào profile rồi quay lại trang chủ
+// không bắt đầu từ khung trống, không tải/nháy lại toàn bộ ảnh.
+let cachedCurrentUser: UserProfile | null = null;
+let cachedStories: Story[] = [];
+const sameStories = (a: Story[], b: Story[]) => a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+
 export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [stories, setStories] = useState<Story[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(cachedCurrentUser?.id === currentUserId ? cachedCurrentUser : null);
+  const [stories, setStories] = useState<Story[]>(cachedStories);
 
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -41,7 +47,7 @@ export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
         .select('id, username, display_name, avatar_url')
         .eq('id', currentUserId)
         .single();
-      setCurrentUser(profile);
+      if (profile && JSON.stringify(profile) !== JSON.stringify(cachedCurrentUser)) { cachedCurrentUser = profile; setCurrentUser(profile); }
     };
 
     const fetchStories = async () => {
@@ -106,9 +112,11 @@ export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
           preview_type,
         });
       });
-      setStories([...liveStories, ...Array.from(uniqueUsers.values())].slice(0, 12));
+      const nextStories = [...liveStories, ...Array.from(uniqueUsers.values())].slice(0, 12);
+      if (!sameStories(cachedStories, nextStories)) { cachedStories = nextStories; setStories(nextStories); }
     };
 
+    if (cachedCurrentUser?.id === currentUserId) setCurrentUser((prev) => prev ?? cachedCurrentUser);
     fetchCurrentUser();
     fetchStories();
 
@@ -118,7 +126,17 @@ export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'live_sessions' },
-        () => fetchStories(),
+        (payload: any) => {
+          const oldRow = payload?.old || {};
+          const newRow = payload?.new || {};
+          // Heartbeat chỉ đổi last_seen/updated_at: bỏ qua, tránh tải lại
+          // stories và nháy ảnh liên tục khi đang live.
+          if (payload?.eventType === 'UPDATE'
+            && oldRow.status === newRow.status
+            && oldRow.host_user_id === newRow.host_user_id
+            && oldRow.thumbnail_url === newRow.thumbnail_url) return;
+          fetchStories();
+        },
       )
       .subscribe();
 

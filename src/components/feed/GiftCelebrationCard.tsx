@@ -438,7 +438,7 @@ const GiftCelebrationCardComponent = ({
     <div className={showComments ? 'h-full' : undefined} style={{ containerType: 'inline-size' }}>
     <div
       ref={cardRef}
-      className={`gift-card-root overflow-hidden relative ${showFullMessage ? 'bg-[linear-gradient(180deg,#b9e2f2_0%,#dff3e8_6%,#a8dcb0_13%,#57b877_24%,#2f9e5f_38%,#1a7d45_55%,#166534_74%,#0d4a2a_92%,#0d4a2a_100%)]' : 'bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#2f9e5f_11cqw,#1a7d45_14cqw,#166534_17cqw,#0d4a2a_20cqw,#0d4a2a_100%)]'} ${showComments ? 'h-full rounded-none' : `mb-[1.2cqw] rounded-[1.8cqw]`}`}
+      className={`gift-card-root overflow-hidden relative bg-[linear-gradient(180deg,#dff6ff_0cqw,#eafff1_5cqw,#bff3cf_8cqw,#63d68a_11cqw,#22b45e_14cqw,#0b9b4d_17cqw,#07833f_21cqw,#07833f_100%)] ${showComments ? 'h-full rounded-none' : `mb-[1.2cqw] rounded-[1.8cqw]`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
@@ -449,8 +449,6 @@ const GiftCelebrationCardComponent = ({
         // tính theo bề rộng thẻ, không theo màn hình/zoom trình duyệt.
         border: 'none',
         boxShadow: 'none',
-        transform: 'translateZ(0)',
-        backfaceVisibility: 'hidden',
       }}
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
@@ -468,7 +466,6 @@ const GiftCelebrationCardComponent = ({
           gradient now steps through mint and teal over a long
           run into a softer metallic emerald, so the whole card
           is one harmonious picture. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52cqw_30cqw_at_6%_20cqw,rgba(205,245,190,0.07)_0%,transparent_72%),radial-gradient(ellipse_52cqw_30cqw_at_94%_20cqw,rgba(205,245,190,0.07)_0%,transparent_72%)]" />
       {/* Preview 47454556: trao gui/blessing still pale mint, white/gold words washed, expanded not one tone, Bitcoin small. Root gradient now reaches deep fresh old-background green (#276b36 at 20cqw, #1f6230 from 24cqw) right at the trao gui line and holds that one tone to the foot collapsed or expanded; mint side glows, waterfall light and sheen are gentler so words stay sharp; Bitcoin coins are larger and glow stronger, biggest on a BTC gift. */}
       {/* Ai Van 19:57: "van co net gach tren dau, chinh de hinh tu
           nhien nhu thac do xuong, dan dan dam dan, mau tuoi nang
@@ -476,12 +473,10 @@ const GiftCelebrationCardComponent = ({
           from the castle scene down through the trao gui line into
           the blessing, fading out as the fresh old green deepens
           gradually; no horizontal line anywhere. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12cqw] h-[16cqw] opacity-25 [background:repeating-linear-gradient(90deg,transparent_0_1.4cqw,rgba(220,250,235,0.20)_1.8cqw,rgba(160,230,200,0.10)_2.4cqw,transparent_3.4cqw)] [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_55%,transparent_100%)]" />
       <span className="absolute left-[1.2cqw] top-[1.3cqw] z-20 flex items-center gap-[0.4cqw] px-[0.8cqw] py-[0.4cqw] text-[1.4cqw] font-extrabold leading-none text-white">
         <Clock className="h-[1.4cqw] w-[1.4cqw] shrink-0" aria-hidden />
         <span className="truncate">{shortTimeAgo(post.created_at, language)}</span>
       </span>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_24%,rgba(170,255,170,0.07)_38%,rgba(255,232,160,0.05)_47%,rgba(120,230,140,0.06)_56%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_14cqw,black_24cqw,transparent_40cqw)]" />
 
       {/* One image, no box (Ai Van 01:08: "van thay o rieng biet,
           be muon hoa quyen nhu nam trong 1 hinh anh, ko thay o"):
@@ -637,7 +632,7 @@ const GiftCelebrationCardComponent = ({
             and keep their size, so the two users stand out
             first. */}
         {/* Ai Van 25/12 22:53: canh tren dau full tran sat vien ngoai, 2 goc trai phai - plate spans the full card width edge to edge (no side fade), gently compressed vertically so the baked gift box stays small and both glowing users stand out first. */}
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} loading="eager" fetchPriority="high" decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}
@@ -657,7 +652,6 @@ const GiftCelebrationCardComponent = ({
             bands at near-full opacity, so the rainbow reads
             clearly at a normal glance yet stays soft and never
             glaring on the pearl receipt tone. */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-14.6cqw] h-[29cqw] w-[72cqw] -translate-x-1/2 rounded-full opacity-95 [background:radial-gradient(closest-side,transparent_60%,rgba(255,150,175,0.82)_64%,rgba(255,190,120,0.82)_68%,rgba(250,240,140,0.78)_72%,rgba(150,230,160,0.78)_76%,rgba(120,215,245,0.78)_80%,rgba(130,175,250,0.72)_84%,transparent_90%)] [mask-image:linear-gradient(180deg,black_60%,transparent_90%)]" />
         {isNew && (
           <div className="absolute top-[0.8cqw] right-[0.8cqw] z-10 bg-yellow-400 text-emerald-700 text-[1cqw] font-bold px-[0.8cqw] py-[0.2cqw] rounded-full shadow-lg">
             {t('gccNewBadge')}
@@ -690,7 +684,7 @@ const GiftCelebrationCardComponent = ({
                 navigate(`/profile/${senderNavigateId}`);
               }
             }}>
-              <div className="gift-person-name truncate text-[2.28cqw] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{senderDisplayName}</div>
+              <div className="gift-person-name truncate text-[2.28cqw] font-black leading-tight hover:underline" style={{ color: '#047857' }}>{senderDisplayName}</div>
               {isExternalGift ? (
                 <div className="gift-person-handle truncate text-[1.45cqw] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>{shortenAddr(externalSenderAddress || '')}</div>
               ) : senderUsername && senderUsername !== 'FUN Profile Treasury' ? (
@@ -707,7 +701,7 @@ const GiftCelebrationCardComponent = ({
               onClick={() => { if (post.gift_recipient_id) navigate(`/profile/${post.gift_recipient_id}`); }}
             />
             <button className="gift-person-btn mt-[0.35cqw] min-w-0 max-w-full cursor-pointer px-[1.2cqw] py-[0.2cqw] text-center" onClick={() => post.gift_recipient_id && navigate(`/profile/${post.gift_recipient_id}`)}>
-              <div className="gift-person-name truncate text-[2.28cqw] font-black leading-tight hover:underline" style={{ backgroundImage: 'linear-gradient(180deg, #15803d 0%, #047857 48%, #065f46 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: '#047857' }}>{recipientDisplayName}</div>
+              <div className="gift-person-name truncate text-[2.28cqw] font-black leading-tight hover:underline" style={{ color: '#047857' }}>{recipientDisplayName}</div>
               {recipientUsername && recipientUsername !== 'User' && (
                 <div className="gift-person-handle truncate text-[1.45cqw] font-black leading-tight hover:underline" style={{ color: '#065f46' }}>@{recipientUsername}</div>
               )}
@@ -915,13 +909,13 @@ const GiftCelebrationCardComponent = ({
               sharp, no glow halo, no ring, on the one picture. */}
           <div className="relative flex items-end justify-center gap-[2.4cqw]" aria-hidden>
             <span className="relative flex shrink-0">
-              <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[6.3cqw] w-[6.3cqw] rounded-full bg-emerald-800 object-cover" />
+              <img src={camlyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[6.3cqw] w-[6.3cqw] rounded-full object-cover" />
             </span>
             <span className="relative flex shrink-0">
-              <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[7.8cqw] w-[7.8cqw] rounded-full bg-emerald-800 object-cover" />
+              <img src={funProfileLogoImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[7.8cqw] w-[7.8cqw] rounded-full object-cover" />
             </span>
             <span className="relative flex shrink-0">
-              <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[6.3cqw] w-[6.3cqw] rounded-full bg-emerald-800 object-cover" />
+              <img src={funMoneyCoinImg} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" className="relative h-[6.3cqw] w-[6.3cqw] rounded-full object-cover" />
             </span>
           </div>
 
@@ -1007,5 +1001,23 @@ const GiftCelebrationCardComponent = ({
   );
 };
 
-export const GiftCelebrationCard = memo(GiftCelebrationCardComponent);
+const sameGiftStats = (a?: PostStats, b?: PostStats) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (a.commentCount !== b.commentCount || a.shareCount !== b.shareCount || a.reactions.length !== b.reactions.length) return false;
+  return a.reactions.every((r, i) => r.id === b.reactions[i]?.id && r.user_id === b.reactions[i]?.user_id && r.type === b.reactions[i]?.type);
+};
+const sameGiftProfile = (a: any, b: any) => a === b || (!!a && !!b && a.username === b.username && a.display_name === b.display_name && a.avatar_url === b.avatar_url);
+export const GiftCelebrationCard = memo(GiftCelebrationCardComponent, (prev, next) => {
+  const a: any = prev.post; const b: any = next.post;
+  return prev.currentUserId === next.currentUserId
+    && prev.disableRealtime === next.disableRealtime
+    && sameGiftStats(prev.initialStats, next.initialStats)
+    && a.id === b.id && a.content === b.content && a.created_at === b.created_at && a.user_id === b.user_id
+    && a.gift_sender_id === b.gift_sender_id && a.gift_recipient_id === b.gift_recipient_id
+    && a.gift_token === b.gift_token && a.gift_amount === b.gift_amount && a.gift_message === b.gift_message
+    && a.tx_hash === b.tx_hash && a.is_highlighted === b.is_highlighted && a.highlight_expires_at === b.highlight_expires_at
+    && sameGiftProfile(a.profiles, b.profiles) && sameGiftProfile(a.senderProfile, b.senderProfile) && sameGiftProfile(a.recipientProfile, b.recipientProfile)
+    && JSON.stringify(a.metadata ?? null) === JSON.stringify(b.metadata ?? null);
+});
 GiftCelebrationCard.displayName = 'GiftCelebrationCard';

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
@@ -394,6 +394,10 @@ const fetchFeedPage = async (cursor: string | null, friendIds: Set<string>, curr
   return { posts: itemsWithAttachments, postStats, nextCursor };
 };
 
+const EMPTY_POSTS: FeedPost[] = [];
+const EMPTY_STATS: Record<string, PostStats> = {};
+const EMPTY_FRIEND_IDS = new Set<string>();
+
 export const useFeedPosts = () => {
   const queryClient = useQueryClient();
   const { userId: currentUserId } = useCurrentUser();
@@ -406,7 +410,7 @@ export const useFeedPosts = () => {
     gcTime: 5 * 60 * 1000,
     enabled: !!currentUserId,
   });
-  const friendIds = useMemo(() => friendIdsData ?? new Set<string>(), [friendIdsData]);
+  const friendIds = useMemo(() => friendIdsData ?? EMPTY_FRIEND_IDS, [friendIdsData]);
 
   const query = useInfiniteQuery<FeedPage, Error>({
     queryKey: ['feed-posts', currentUserId],
@@ -617,21 +621,38 @@ export const useFeedPosts = () => {
     placeholderData: (prev) => prev,
   });
 
-  const highlightedPosts = highlightedQuery.data?.posts || [];
-  const highlightedStats = highlightedQuery.data?.postStats || {};
+  const highlightedPosts = highlightedQuery.data?.posts || EMPTY_POSTS;
+  const highlightedStats = highlightedQuery.data?.postStats || EMPTY_STATS;
 
+  const allPostsRef = useRef<any[]>(EMPTY_POSTS as any[]);
   const allPosts = useMemo(() => {
     const highlightedIds = new Set(highlightedPosts.map(p => p.id));
     const regularPosts = (query.data?.pages?.flatMap(page => page.posts) || [])
       .filter(p => !highlightedIds.has(p.id));
-    return [...highlightedPosts, ...regularPosts];
+    const next = [...highlightedPosts, ...regularPosts];
+    const prev = allPostsRef.current;
+    // Refetch nền trả object mới nhưng nội dung hiển thị không đổi thì giữ
+    // nguyên mảng cũ, tránh gift/feed render lại và nháy khi quay lại home.
+    if (prev.length === next.length && prev.every((post, i) => JSON.stringify(post) === JSON.stringify(next[i]))) return prev;
+    allPostsRef.current = next;
+    return next;
   }, [highlightedPosts, query.data]);
-  const allPostStats = useMemo(() => ({
-    ...highlightedStats,
-    ...(query.data?.pages?.reduce((acc, page) => {
-      return { ...acc, ...page.postStats };
-    }, {} as Record<string, PostStats>) || {}),
-  }), [highlightedStats, query.data]);
+  const allPostStatsRef = useRef<Record<string, PostStats>>(EMPTY_STATS);
+  const allPostStats = useMemo(() => {
+    const next = {
+      ...highlightedStats,
+      ...(query.data?.pages?.reduce((acc, page) => {
+        return { ...acc, ...page.postStats };
+      }, {} as Record<string, PostStats>) || {}),
+    };
+    const prev = allPostStatsRef.current;
+    const prevKeys = Object.keys(prev); const nextKeys = Object.keys(next);
+    if (prevKeys.length === nextKeys.length && nextKeys.every((id) => JSON.stringify(prev[id]) === JSON.stringify(next[id]))) return prev;
+    // Giữ identity từng stats không đổi để thẻ gift không render lại.
+    nextKeys.forEach((id) => { if (JSON.stringify(prev[id]) === JSON.stringify(next[id])) next[id] = prev[id]; });
+    allPostStatsRef.current = next;
+    return next;
+  }, [highlightedStats, query.data]);
 
   return {
     posts: allPosts,

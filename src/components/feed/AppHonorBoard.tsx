@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,6 +22,8 @@ interface AppStats {
   totalSentUsd: number;
   totalReceivedUsd: number;
 }
+
+const fmtInt = (n: number) => formatNumber(Math.round(n));
 
 type ModalType = 'members' | 'claimed' | 'videos' | 'gifts_sent' | 'gifts_received' | 'wallet_flow' | null;
 
@@ -74,6 +76,7 @@ export const AppHonorBoard = memo(() => {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
+    placeholderData: (prev) => prev,
     retry: 1,
   });
 
@@ -99,9 +102,7 @@ export const AppHonorBoard = memo(() => {
     usdBased?: boolean;
   };
 
-  const fmtInt = (n: number) => formatNumber(Math.round(n));
-
-  const statItems: StatItem[] = [
+  const statItems: StatItem[] = useMemo(() => [
     {
       icon: Users,
       label: t('totalUsers'),
@@ -148,10 +149,10 @@ export const AppHonorBoard = memo(() => {
       showCamlyLogo: true,
       modalType: 'claimed',
     },
-  ];
+  ], [t, stats, pricesUnavailable]);
 
   return (
-    <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card/70 shadow-lg">
+    <div className="rounded-2xl overflow-hidden border-2 border-gold bg-card shadow-lg">
       <div className="relative p-3 space-y-3">
         {/* Header */}
         <div className="text-center">
@@ -171,7 +172,6 @@ export const AppHonorBoard = memo(() => {
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
-                filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.4))',
               }}
             >
               Honor Board
@@ -183,8 +183,8 @@ export const AppHonorBoard = memo(() => {
         <div className="grid grid-cols-1 gap-2">
           {statItems.map((item, index) => (
             <div 
-              key={index} 
-              className="flex items-center gap-3 py-2.5 px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] border-[3px] border-[#D4AF37] transition-all duration-300 hover:scale-[1.02] cursor-pointer ring-2 ring-transparent hover:ring-[#FFD700]/50"
+              key={item.label} 
+              className="flex items-center gap-3 py-2.5 px-4 rounded-full bg-gradient-to-b from-[#22b45e] via-[#0b9b4d] to-[#07833f] border-[3px] border-[#D4AF37] transition-[transform,box-shadow] duration-300 hover:scale-[1.02] cursor-pointer ring-2 ring-transparent hover:ring-[#FFD700]/50"
               onClick={() => item.modalType && setActiveModal(item.modalType)}
             >
               <div className="p-1.5 rounded-full bg-white/10 shrink-0">
@@ -203,7 +203,7 @@ export const AppHonorBoard = memo(() => {
                       {t('ahbNoPrice')}
                     </span>
                   ) : (
-                    <CountUp value={item.value} format={item.format} duration={2000} className="tabular-nums" />
+                    <CountUp value={item.value} format={item.format} duration={2000} animateOnMount={false} className="tabular-nums" />
                   )}
                   {item.showCamlyLogo && (
                     <img 

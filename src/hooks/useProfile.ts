@@ -108,13 +108,27 @@ const reservedPaths = ['auth', 'feed', 'friends', 'wallet', 'about', 'leaderboar
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROFILE_REALTIME_REFRESH_DEBOUNCE_MS = 1200;
-const PROFILE_REALTIME_REFRESH_MIN_INTERVAL_MS = 7000;
+const PROFILE_REALTIME_REFRESH_MIN_INTERVAL_MS = 15000;
 const PROFILE_VISIBILITY_REFRESH_STALE_MS = 30000;
 
 type ProfileFetchMode = 'initial' | 'background' | 'timelineOnly';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
+
+// Fetch/realtime thường trả object mới dù nội dung y hệt. Giữ nguyên identity
+// cũ khi dữ liệu không đổi để React không dựng lại header/avatar/Honor/posts
+// (nguyên nhân trang cá nhân nhấp nháy liên tục dù không có thay đổi thật).
+const stableJson = (value: unknown): string => {
+  try { return JSON.stringify(value) ?? ''; } catch { return ''; }
+};
+const sameJson = (a: unknown, b: unknown): boolean => a === b || stableJson(a) === stableJson(b);
+const relevantChange = (oldRow: Record<string, unknown>, newRow: Record<string, unknown>, fields: string[]): boolean => {
+  // Replica identity mặc định có thể không gửi đủ old row. Khi đó vẫn refresh
+  // để không bỏ lỡ thay đổi thật; chỉ bỏ qua khi chứng minh được chỉ heartbeat đổi.
+  if (Object.keys(oldRow).length <= 1) return true;
+  return fields.some((field) => !sameJson(oldRow[field], newRow[field]));
+};
 
 const isHlsUrl = (url?: string | null): boolean => !!url && /\.m3u8(?:\?|$)/i.test(url);
 
@@ -279,7 +293,7 @@ async function hydrateProfileLivePosts<T extends BasePostFields>(posts: T[]): Pr
 export const useProfile = () => {
   const navigate = useNavigate();
   const { userId, username } = useParams();
-  const { userId: authUserId } = useCurrentUser();
+  const { userId: authUserId, isLoading: authLoading } = useCurrentUser();
   const currentUserId = authUserId || '';
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [allPosts, setAllPosts] = useState<ProfilePostItem[]>([]);
@@ -311,6 +325,10 @@ export const useProfile = () => {
   const hiddenAtRef = useRef<number | null>(null);
   const visibleProfilePostIdsRef = useRef<Set<string>>(new Set());
   const visibleLiveSessionIdsRef = useRef<Set<string>>(new Set());
+  const profileRef = useRef<ProfileData | null>(null);
+  const allPostsRef = useRef<ProfilePostItem[]>([]);
+  const originalPostsRef = useRef<OriginalProfilePost[]>([]);
+  const friendsPreviewRef = useRef<FriendPreview[]>([]);
 
   const fetchTimelinePage = useCallback(async (profileId: string, cursor: string | null) => {
     const startedAt = performance.now();
@@ -512,13 +530,17 @@ export const useProfile = () => {
       const isViewingOwnProfile = authUserId ? profileId === authUserId : profileId === currentUserIdRef.current;
       if (isInitial) {
         setLoading(true);
+        allPostsRef.current = [];
+        originalPostsRef.current = [];
         setAllPosts([]);
         setOriginalPosts([]);
+        setTimelineCursor(null);
+        setHasMoreTimelinePosts(false);
       }
-      setTimelineLoading(true);
+      // Refresh nền/realtime giữ nguyên bài đang hiện; không bật skeleton,
+      // không xoá cursor/hasMore trước khi dữ liệu mới về.
+      if (isInitial || allPostsRef.current.length === 0) setTimelineLoading(true);
       setLoadingMorePosts(false);
-      setTimelineCursor(null);
-      setHasMoreTimelinePosts(false);
 
       if (shouldFetchHeader) {
         const profileStartedAt = performance.now();
@@ -554,7 +576,10 @@ export const useProfile = () => {
           window.history.replaceState(null, '', `/${encodeURIComponent((data.username || '').trim())}`);
         }
 
-        setProfile(data);
+        if (!sameJson(profileRef.current, data)) {
+          profileRef.current = data;
+          setProfile(data);
+        }
         if (isInitial) setLoading(false);
 
         if (import.meta.env.DEV) {
@@ -568,18 +593,27 @@ export const useProfile = () => {
         fetchFriendsPreview(profileId)
           .then((friends) => {
             if (isStale()) return;
-            setFriendsCount(friends.count);
-            setFriendsPreview(friends.preview);
+            setFriendsCount((prev) => prev === friends.count ? prev : friends.count);
+            if (!sameJson(friendsPreviewRef.current, friends.preview)) {
+              friendsPreviewRef.current = friends.preview;
+              setFriendsPreview(friends.preview);
+            }
           })
           .catch((error) => console.error('Error fetching profile friends preview:', error));
       }
 
       const timeline = await fetchTimelinePage(profileId, null);
       if (isStale()) return;
-      setAllPosts(timeline.posts);
-      setOriginalPosts(timeline.originals);
-      setTimelineCursor(timeline.cursor);
-      setHasMoreTimelinePosts(timeline.hasMore);
+      if (!sameJson(allPostsRef.current, timeline.posts)) {
+        allPostsRef.current = timeline.posts;
+        setAllPosts(timeline.posts);
+      }
+      if (!sameJson(originalPostsRef.current, timeline.originals)) {
+        originalPostsRef.current = timeline.originals;
+        setOriginalPosts(timeline.originals);
+      }
+      setTimelineCursor((prev) => prev === timeline.cursor ? prev : timeline.cursor);
+      setHasMoreTimelinePosts((prev) => prev === timeline.hasMore ? prev : timeline.hasMore);
 
       if (import.meta.env.DEV) {
         console.debug('[useProfile] total initial load timing', {
@@ -605,13 +639,27 @@ export const useProfile = () => {
     // Auth đến muộn/đổi object không được xoá profile đang xem rồi tải lại
     // từ skeleton (nguyên nhân nhấp nháy khi qua lại profile/trang chủ).
     if (loadedRouteKeyRef.current === routeKey) {
-      if (activeProfileIdRef.current) setIsOwnProfile(currentUserId ? activeProfileIdRef.current === currentUserId : false);
+      if (activeProfileIdRef.current) {
+        setIsOwnProfile(currentUserId ? activeProfileIdRef.current === currentUserId : false);
+        return;
+      }
+      // Route /profile cần auth. Nếu lần đầu auth chưa về thì chưa đánh dấu
+      // đã tải; auth về sau phải chạy tiếp thay vì kẹt skeleton/nhấp nháy.
+      if (username || userId || !currentUserId) return;
+    }
+    if (!username && !userId && !currentUserId) {
+      setLoading(true);
+      if (!authLoading) navigate('/', { replace: true });
       return;
     }
     loadedRouteKeyRef.current = routeKey;
 
     fetchRequestIdRef.current += 1;
     activeProfileIdRef.current = null;
+    profileRef.current = null;
+    allPostsRef.current = [];
+    originalPostsRef.current = [];
+    friendsPreviewRef.current = [];
     setIsOwnProfile(false);
     setProfile(null);
     setAllPosts([]);
@@ -691,7 +739,7 @@ export const useProfile = () => {
     fetchProfile(profileId!, currentUserId || undefined);
 
     return () => { cancelled = true; };
-  }, [navigate, userId, username, fetchProfile, currentUserId]);
+  }, [navigate, userId, username, fetchProfile, currentUserId, authLoading]);
 
   const scrollToTabs = useCallback(() => {
     const doScroll = (behavior: ScrollBehavior) => {
@@ -821,16 +869,18 @@ export const useProfile = () => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const scheduleRefresh = (mode: ProfileFetchMode = 'timelineOnly') => {
       if (activeProfileIdRef.current !== subscriptionProfileId) return;
-      const now = Date.now();
-      const elapsed = now - lastRealtimeRefreshAtRef.current;
-      if (elapsed < PROFILE_REALTIME_REFRESH_MIN_INTERVAL_MS) return;
       if (timer) return;
+      const elapsed = Date.now() - lastRealtimeRefreshAtRef.current;
+      const delay = Math.max(
+        PROFILE_REALTIME_REFRESH_DEBOUNCE_MS,
+        PROFILE_REALTIME_REFRESH_MIN_INTERVAL_MS - elapsed,
+      );
       timer = setTimeout(() => {
         timer = null;
         if (activeProfileIdRef.current !== subscriptionProfileId) return;
         lastRealtimeRefreshAtRef.current = Date.now();
-        fetchProfile(subscriptionProfileId, currentUserId, mode);
-      }, PROFILE_REALTIME_REFRESH_DEBOUNCE_MS);
+        fetchProfile(subscriptionProfileId, currentUserIdRef.current || undefined, mode);
+      }, delay);
     };
 
     const handleVisible = () => {
@@ -854,19 +904,34 @@ export const useProfile = () => {
           const row = payload?.new || payload?.old || {};
           if (row?.user_id !== subscriptionProfileId) return;
           const metadata = isRecord(row?.metadata) ? row.metadata : {};
-          if (row?.post_type === 'live' || row?.post_type === 'live_replay' || metadata.live_session_id || metadata.live_status || row?.video_url) {
-            scheduleRefresh();
+          const isLiveLike = row?.post_type === 'live' || row?.post_type === 'live_replay' || metadata.live_session_id || metadata.live_status || row?.video_url;
+          if (!isLiveLike) return;
+          // Heartbeat/live metadata phụ cập nhật rất thường xuyên; chỉ refresh
+          // khi trạng thái phát hoặc URL replay thật sự đổi.
+          if (payload?.eventType === 'UPDATE' && !relevantChange(payload?.old || {}, payload?.new || {}, [
+            'post_type', 'video_url', 'replay_status', 'replay_ready', 'playback_provider', 'processing_message', 'deleted_at',
+          ])) {
+            const oldMeta = isRecord(payload?.old?.metadata) ? payload.old.metadata : {};
+            const newMeta = isRecord(payload?.new?.metadata) ? payload.new.metadata : {};
+            if (!relevantChange(oldMeta, newMeta, [
+              'live_status', 'status', 'ended_at', 'archive_url', 'archive_mp4_url', 'r2_video_url',
+              'playback_mp4', 'playback_url', 'replay_url', 'replay_status', 'replay_ready', 'archive_status',
+            ])) return;
           }
+          scheduleRefresh();
         },
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'live_sessions' },
+        { event: '*', schema: 'public', table: 'live_sessions', filter: `host_user_id=eq.${subscriptionProfileId}` },
         (payload: any) => {
           const row = payload?.new || payload?.old || {};
-          if (row?.host_user_id === subscriptionProfileId || row?.owner_id === subscriptionProfileId || row?.user_id === subscriptionProfileId) {
-            scheduleRefresh();
-          }
+          if (row?.host_user_id !== subscriptionProfileId && row?.owner_id !== subscriptionProfileId && row?.user_id !== subscriptionProfileId) return;
+          if (payload?.eventType === 'UPDATE' && !relevantChange(payload?.old || {}, payload?.new || {}, [
+            'status', 'ended_at', 'end_reason', 'archive_url', 'r2_video_url', 'replay_url', 'playback_url',
+            'recording_status', 'archive_status', 'post_id', 'live_post_id', 'replay_post_id',
+          ])) return;
+          scheduleRefresh();
         },
       )
       .on(
@@ -880,6 +945,9 @@ export const useProfile = () => {
             (replayPostId && visibleProfilePostIdsRef.current.has(replayPostId)) ||
             (liveSessionId && visibleLiveSessionIdsRef.current.has(liveSessionId))
           ) {
+            if (payload?.eventType === 'UPDATE' && !relevantChange(payload?.old || {}, payload?.new || {}, [
+              'status', 'replay_status', 'playback_mp4', 'r2_video_url', 'archive_mp4_url', 'thumbnail_url', 'processing_message',
+            ])) return;
             scheduleRefresh();
             return;
           }
@@ -902,11 +970,22 @@ export const useProfile = () => {
       document.removeEventListener('visibilitychange', handleVisible);
       supabase.removeChannel(channel);
     };
-  }, [profile?.id, currentUserId, fetchProfile]);
+  }, [profile?.id, fetchProfile]);
+
+  const setProfileStable = useCallback((updater: ProfileData | null | ((prev: ProfileData | null) => ProfileData | null)) => {
+    setProfile((prev) => {
+      const next = typeof updater === 'function'
+        ? (updater as (value: ProfileData | null) => ProfileData | null)(prev)
+        : updater;
+      if (sameJson(prev, next)) return prev;
+      profileRef.current = next;
+      return next;
+    });
+  }, []);
 
   return {
     profile,
-    setProfile,
+    setProfile: setProfileStable,
     loading,
     timelineLoading,
     loadingMorePosts,

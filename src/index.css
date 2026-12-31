@@ -241,9 +241,9 @@
 /* Facebook-style Card - Glass effect để hiển thị video Valentine */
 .fb-card {
   @apply rounded-lg shadow-sm border border-border;
-  background: hsl(var(--card) / 0.75);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: hsl(var(--card));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   contain: layout style paint;
   content-visibility: auto;
   contain-intrinsic-size: auto 300px;

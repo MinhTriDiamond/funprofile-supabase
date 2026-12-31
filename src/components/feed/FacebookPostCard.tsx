@@ -341,9 +341,6 @@ export const PostCard = memo(FacebookPostCardComponent, (prev, next) => (
   prev.post.metadata?.live_status === next.post.metadata?.live_status &&
   prev.post.metadata?.live_session_id === next.post.metadata?.live_session_id &&
   prev.post.metadata?.status === next.post.metadata?.status &&
-  prev.post.metadata?.host_connection_status === next.post.metadata?.host_connection_status &&
-  prev.post.metadata?.last_seen_at === next.post.metadata?.last_seen_at &&
-  prev.post.metadata?.last_host_heartbeat_at === next.post.metadata?.last_host_heartbeat_at &&
   prev.post.metadata?.ended_at === next.post.metadata?.ended_at &&
   prev.post.metadata?.playback_provider === next.post.metadata?.playback_provider &&
   prev.post.metadata?.playback_url === next.post.metadata?.playback_url &&

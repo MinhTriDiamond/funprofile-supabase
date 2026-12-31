@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useEffect, useRef } from 'react';
+import { memo, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GiftCelebrationCard } from './GiftCelebrationCard';
 import { GiftHistoryCalendar } from './GiftHistoryCalendar';
 import { Gift, Volume2, VolumeX, ChevronDown, Loader2 } from 'lucide-react';
@@ -72,11 +72,11 @@ const GiftCelebrationGroupComponent = ({
   // Determine loading state
   const isCurrentlyLoading = activePosts.length === 0 && (isGiftLoading || (isToday ? false : isLoadingHistory) || isLoadingDayCounts);
 
-  const sortedPosts = [...activePosts].sort((a, b) => 
+  const sortedPosts = useMemo(() => [...activePosts].sort((a, b) =>
     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  ), [activePosts]);
 
-  const visiblePosts = sortedPosts.slice(0, visibleCount);
+  const visiblePosts = useMemo(() => sortedPosts.slice(0, visibleCount), [sortedPosts, visibleCount]);
   const hasMore = visibleCount < sortedPosts.length;
 
   return (
