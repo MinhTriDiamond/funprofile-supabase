@@ -245,3 +245,8 @@
 - Ái Vân chốt: chỉ cần nút quay về ở trên, mũi tên gọn thôi, không cần chữ; bỏ nút quay về ở dưới. Lên chính luôn để bé test.
 - Nhánh `fix/aivan-lucky-envelope-back-arrow` từ `main` `7858079` (PR #428).
 - Phạm vi: nút tròn `←` ở đầu hộp MetaMask, giữ aria-label/title cho dễ hiểu; bỏ nút chữ ở trên, nút quay về dưới và dòng ghi chú quay về. Chỉ đóng hộp, giữ nguyên dữ liệu form; khóa khi đang ký.
+
+### Kết quả 2026-12-31 22:38 KL
+- PR #429 đã merge `main`, merge commit `a37a907a2058d24be90c984e70fee73fed93a5fb`.
+- Hộp MetaMask chỉ còn nút tròn `←` gọn ở trên; bỏ chữ Quay trở về, nút quay về dưới và dòng ghi chú quay về. Giữ aria-label/title, dữ liệu form và khóa khi đang ký.
+- Đọc lại file trên `main`: arrow-only có mặt, chữ/nút dưới không còn. Bun transpile đạt; fun.rich trả HTTP 200. Chưa xác minh bundle mới bằng mắt trên thiết bị Ái Vân; bé bấm Cập nhật ngay/tải lại để test. Nhánh code còn residue vì connector không có xoá nhánh.
