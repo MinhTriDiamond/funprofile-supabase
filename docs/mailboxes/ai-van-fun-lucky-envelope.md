@@ -100,3 +100,4 @@
 - Phạm vi: nút **Mở Bao Ngay!** trên hình chào đón và nút **Phát lì xì** phát sáng vàng mạnh đập vào mắt; bàn tay chỉ vào nút nhấp nhẹ như đang nhấn để người nhìn hiểu bấm vào đó. Hình đứng yên, không rung mờ.
 - Preview trước, chưa merge/live. Không tiền thật, không ví thật, không Mainnet, không database, không tính Connector.
 - Bổ sung 19:08 KL: cả **Mở Bao Ngay!** và **Phát lì xì** trồi lên trụt xuống rõ, đập vào mắt; bàn tay nhấn theo cùng nhịp; ảnh nền đứng yên, nét.
+- Bổ sung 19:12 KL: mở fun.rich hình chào đón hiện vài giây rồi tự dịch chuyển xuống dưới vòng FUN Ecosystem nếu không bấm; bấm **Mở Bao Ngay!** trước thì mở bao ngay. Ái Vân dặn chỉnh rồi đưa lên chính luôn (waiver preview riêng đợt này).

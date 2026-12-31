@@ -334,6 +334,14 @@ export function LuckyEnvelopeHomeBanner() {
     timersRef.current.push(window.setTimeout(settle, FLY_MS + 60));
   }, [isDesktop, markSeen, settle, slotEl]);
 
+  // Chào đón hiện vài giây; không bấm thì tự chạy xuống dưới vòng FUN Ecosystem.
+  // Bấm Mở Bao Ngay trước thời gian này thì mở bao ngay, hẹn giờ bị hủy.
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    const timer = window.setTimeout(closeToSlot, 4500);
+    return () => window.clearTimeout(timer);
+  }, [phase, closeToSlot]);
+
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
