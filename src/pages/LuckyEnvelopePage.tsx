@@ -2,6 +2,10 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
+import camlyCoinImage from "../assets/camly-coin.png";
+import bitcoinCoinImage from "../assets/tokens/btc-logo.png";
+import usdtCoinImage from "../assets/tokens/usdt-logo.webp";
+import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 
 type Asset = "CAMLY" | "USDT";
 type Tab = "home" | "open" | "send";
@@ -102,6 +106,7 @@ const styles = `
   .le-coin{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;letter-spacing:.02em;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
   .le-coin-camly{background:radial-gradient(circle at 32% 28%,#fff7cc,#f59e0b 62%,#b45309);color:#7c2d12}
   .le-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
+  .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
   .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
   @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before,.le-send-cta{animation:none}.le-burst{display:none}}
@@ -120,6 +125,10 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
       delay: `${(index % 7) * 28}ms`,
     };
   });
+  const coinImages =
+    asset === "CAMLY"
+      ? [camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, camlyCoinImage]
+      : [usdtCoinImage, camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage];
   return (
     <div className="le-burst" key={burstKey} aria-hidden="true">
       {coins.map((coin, index) => (
@@ -132,10 +141,16 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
               "--le-y": coin.y,
               "--le-r": coin.r,
               animationDelay: coin.delay,
+              width: 38 + (index % 4) * 5,
+              height: 38 + (index % 4) * 5,
+              marginLeft: -(19 + (index % 4) * 2.5),
+              marginTop: -(19 + (index % 4) * 2.5),
+              left: 0,
+              top: 0,
             } as React.CSSProperties
           }
         >
-          {asset}
+          <img src={coinImages[index % coinImages.length]} alt="" draggable={false} />
         </span>
       ))}
     </div>

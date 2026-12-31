@@ -4,6 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
+import camlyCoinImage from '@/assets/camly-coin.png';
+import bitcoinCoinImage from '@/assets/tokens/btc-logo.png';
+import usdtCoinImage from '@/assets/tokens/usdt-logo.webp';
+import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
@@ -56,6 +60,7 @@ const styles = `
   .leh-coin{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:leh-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
   .leh-coin-camly{background:radial-gradient(circle at 32% 28%,#fff7cc,#f59e0b 62%,#b45309);color:#7c2d12}
   .leh-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
+  .leh-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
   @keyframes leh-pop{from{transform:scale(.72) translateY(36px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
   @keyframes leh-breathe{0%,100%{transform:scale(1);border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{transform:scale(1.03);border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
   @keyframes leh-send-breathe{0%,100%{transform:scale(1);box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{transform:scale(1.018);box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
@@ -86,6 +91,10 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
       delay: `${(index % 7) * 28}ms`,
     };
   });
+  const coinImages =
+    asset === 'CAMLY'
+      ? [camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, camlyCoinImage]
+      : [usdtCoinImage, camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage];
   return (
     <span className="leh-burst" key={burstKey} aria-hidden="true">
       {coins.map((coin, index) => (
@@ -98,10 +107,16 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
               '--leh-y': coin.y,
               '--leh-r': coin.r,
               animationDelay: coin.delay,
+              width: 38 + (index % 4) * 5,
+              height: 38 + (index % 4) * 5,
+              marginLeft: -(19 + (index % 4) * 2.5),
+              marginTop: -(19 + (index % 4) * 2.5),
+              left: 0,
+              top: 0,
             } as CSSProperties
           }
         >
-          {asset}
+          <img src={coinImages[index % coinImages.length]} alt="" draggable={false} />
         </span>
       ))}
     </span>
