@@ -103,9 +103,9 @@
     // Boot guard chạy TRƯỚC entry module. Mục tiêu: nếu browser profile còn SW/cache/
     // recovery URL cũ làm module không chạy. Không xóa phiên ví để xử lý lỗi tải JS.
     (function(){
-      var SW_DONE_KEY = 'fun:sw-wipe-done-v5';
-      var SW_HARD_KEY = 'fun:sw-hard-reload-done-v5';
-      var BOOT_RELOAD_KEY = 'fun:boot-auto-reload-v2';
+      var SW_DONE_KEY = 'fun:sw-wipe-done-v6';
+      var SW_HARD_KEY = 'fun:sw-hard-reload-done-v6';
+      var BOOT_RELOAD_KEY = 'fun:boot-auto-reload-v3';
       var BOOT_PROBLEM_KEY = 'fun:boot-problem-v1';
       var RECOVERY_CLEAN_KEY = 'fun:recovery-url-cleaned-v1';
       var BOOT_BUDGET_KEY = 'fun:boot-reload-budget-v1';
@@ -381,12 +381,12 @@
         if(tryMirrorEntry()){
           window.setTimeout(function(){
             if(window.__FUN_MAIN_EXECUTED__) return;
-            recoverBoot('main-not-executed-timeout', false);
-          }, 20000);
+            recoverBoot('main-not-executed-timeout', true);
+          }, 8000);
           return;
         }
-        recoverBoot('main-not-executed-timeout', false);
-      }, 20000);
+        recoverBoot('main-not-executed-timeout', true);
+      }, 8000);
     })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

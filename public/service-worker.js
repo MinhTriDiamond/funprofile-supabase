@@ -1,4 +1,4 @@
-// FUN.RICH legacy Service Worker kill-switch.
+// FUN.RICH legacy Service Worker kill-switch v5 (2026-12-31 auth boot timeout).
 // Kept for one release cycle in case older builds registered /service-worker.js.
 // NOTE: Không gọi client.navigate() ở activate — sẽ gây reload thừa trên iOS/PWA.
 
