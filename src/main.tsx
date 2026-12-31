@@ -15,10 +15,13 @@ installTranslateSafeDomGuard();
 declare global {
   interface Window {
     __FUN_MAIN_EXECUTED__?: boolean;
+    __FUN_BUILD_ID__?: string;
   }
 }
 
 window.__FUN_MAIN_EXECUTED__ = true;
+window.__FUN_BUILD_ID__ = import.meta.env.VITE_BUILD_ID || "dev";
+document.documentElement.dataset.funBuildId = window.__FUN_BUILD_ID__;
 
 console.info(`[FUN Profile] Build: ${import.meta.env.VITE_BUILD_ID || "dev"} | ${new Date().toISOString()}`);
 

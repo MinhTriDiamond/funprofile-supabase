@@ -19,6 +19,7 @@ import { MysteryBoxLegendaryCelebration } from "@/modules/mystery-box/components
 import { CallProvider } from "@/contexts/CallContext";
 import { GiftTransactionProvider } from "@/contexts/GiftTransactionContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { LuckyEnvelopeErrorBoundary } from "@/components/feed/LuckyEnvelopeErrorBoundary";
 import { UpdateNotification } from "@/components/UpdateNotification";
 import { InstallBanner } from "@/components/install/InstallBanner";
 import { applyHardUpdate, lazyWithChunkRecovery, recoverFromChunkLoadError, resetChunkRecoveryAfterHealthyLoad } from "@/lib/appUpdateRecovery";
@@ -361,7 +362,7 @@ function App() {
                         <Route path="/pet/appeal" element={<PetAppealPage />} />
                         <Route path="/pet/arena" element={<PetArenaPage />} />
                         <Route path="/treasury" element={<TreasuryPublicPage />} />
-                        <Route path="/lucky-envelope" element={<LuckyEnvelopePage />} />
+                        <Route path="/lucky-envelope" element={<LuckyEnvelopeErrorBoundary label="lucky-envelope-page"><LuckyEnvelopePage /></LuckyEnvelopeErrorBoundary>} />
                         <Route path="/docs/*" element={<DocsRouter />} />
                         <Route path="/install" element={<Install />} />
                         <Route path="/settings" element={<Settings />} />

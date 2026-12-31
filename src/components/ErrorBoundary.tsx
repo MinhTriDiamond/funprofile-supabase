@@ -182,6 +182,7 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
             {isDomError && recoveryStarted && (
               <p className="text-xs text-muted-foreground">{t('erbUpdating')}</p>
             )}
+            <p className="text-xs text-muted-foreground">Bản {import.meta.env.VITE_BUILD_ID || 'dev'}</p>
             {this.state.lazyLabel && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-primary">
                 {t('erbModuleLabel')}<span className="font-semibold">{this.state.lazyLabel}</span>
