@@ -292,7 +292,7 @@ function App() {
     <LanguageProvider>
       {/* Kiểm tra bản mới nằm NGOÀI ErrorBoundary: nếu một vùng giao diện sập,
           máy vẫn tự nhận bản sửa mới thay vì kẹt ở màn hình lỗi cũ. */}
-      <UpdateNotification />
+      <LuckyEnvelopeErrorBoundary label="update-notification" fallback={null}><UpdateNotification /></LuckyEnvelopeErrorBoundary>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <GiftTransactionProvider>
@@ -303,7 +303,7 @@ function App() {
             <ChunkLoadRecovery />
             {/* Gift recovery scans and attaches found hashes even before
                 sign-in; recording itself waits for the matching session. */}
-            <PendingDonationRecovery />
+            <LuckyEnvelopeErrorBoundary label="pending-donation-recovery" fallback={null}><PendingDonationRecovery /></LuckyEnvelopeErrorBoundary>
             <AuthSessionKeeper />
             <BrowserRouter>
               <LawOfLightGuard>
@@ -388,7 +388,7 @@ function App() {
                         <Route path="/:username" element={<Profile />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
-                    <AuthenticatedOnlyOverlays />
+                    <LuckyEnvelopeErrorBoundary label="authenticated-overlays" fallback={null}><AuthenticatedOnlyOverlays /></LuckyEnvelopeErrorBoundary>
                   </Suspense>
                 </CallProvider>
               </ConditionalWeb3Provider>

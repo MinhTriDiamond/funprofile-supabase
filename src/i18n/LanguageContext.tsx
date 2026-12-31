@@ -43,12 +43,12 @@ const detectBrowserLanguage = (): Language => {
 };
 
 const getInitialLanguage = (): Language => {
-  if (typeof localStorage !== 'undefined') {
-    const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
-    if (saved && SUPPORTED_LANGUAGES.includes(saved)) {
-      return saved;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
+      if (saved && SUPPORTED_LANGUAGES.includes(saved)) return saved;
     }
-  }
+  } catch { /* trình duyệt chặn lưu trữ: dùng ngôn ngữ trình duyệt */ }
   return detectBrowserLanguage();
 };
 
@@ -80,7 +80,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setLanguage = useCallback((lang: Language) => {
     if (!SUPPORTED_LANGUAGES.includes(lang)) return;
     setLanguageState(lang);
-    try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
+    try { try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* vẫn đổi ngôn ngữ trong phiên này */ } } catch {}
     document.documentElement.lang = lang;
     void persistRemote(lang);
   }, [persistRemote]);
