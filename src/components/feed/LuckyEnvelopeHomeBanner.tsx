@@ -406,7 +406,7 @@ export function LuckyEnvelopeHomeBanner() {
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
-    // Mở bao từ hình/thẻ treo mà chưa chọn đợt: tự chọn đợt còn bao đầu tiên
+    // Mở bao từ hình/thẻ bao lì xì treo mà chưa chọn đợt: tự chọn đợt còn bao đầu tiên
     // để nút Nhận tiền lì xì hiện ngay, không để màn mở bao trống nút nhận.
     if (mode === 'hung') {
       setSelectedRound((current) => current || claimableRounds[0] || null);
@@ -622,7 +622,7 @@ export function LuckyEnvelopeHomeBanner() {
       return;
     }
     // Đợt tặng thẳng đã xong không mở lại.
-    setClaimError('Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé bấm Phát lì xì tiếp để treo đợt mới nhé.');
+    setClaimError('Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé bấm Phát lì xì tiếp để treo đợt bao lì xì mới nhé.');
   };
 
   const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
@@ -716,7 +716,7 @@ export function LuckyEnvelopeHomeBanner() {
       <div className="leh-hung-info" style={{ fontSize: 13 }}>
         🧧 Đợt lì xì đã hết
         <br />Đã nhận đủ {hung.recipients}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}
-        <br />Bao không treo mãi — hết bao là đợt kết thúc.
+        <br />Bao lì xì không treo mãi — hết bao là đợt kết thúc.
       </div>
       <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
         Phát lì xì tiếp 🧧
@@ -812,7 +812,7 @@ export function LuckyEnvelopeHomeBanner() {
               </button>
               <button type="button" role="tab" aria-selected={listTab === 'rounds'} onClick={() => setListTab('rounds')}
                 style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                🧧 {claimableRounds.length} Bao đang treo
+                🧧 {claimableRounds.length} Bao lì xì đang treo
               </button>
             </div>
             {listTab === 'pending' ? (
@@ -859,7 +859,7 @@ export function LuckyEnvelopeHomeBanner() {
             {openMode === 'reveal' ? null : (
               <>
               <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
-              <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : 'Chưa có bao nào đang treo'}</div>
+              <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : 'Chưa có bao lì xì nào đang treo'}</div>
               <div className="leh-wish">
   {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
@@ -882,7 +882,7 @@ export function LuckyEnvelopeHomeBanner() {
                 <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 6, marginTop: 6, maxHeight: 132, overflowY: 'auto' }}>
                   {(selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).length
                     ? (selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).map((request) => pendingApprovalRow(selectedRound, request, '🔔'))
-                    : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
+                    : <div className="leh-wish">Bao lì xì của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
                   {pendingDeleteMessage && <div className="leh-wish" style={{ fontWeight: 1000 }}>{pendingDeleteMessage}</div>}
                   {pendingDeleteError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{pendingDeleteError}</div>}
                 </div>
@@ -892,7 +892,7 @@ export function LuckyEnvelopeHomeBanner() {
                   <button type="button" className="leh-send" disabled={claimBusy} onClick={refundEscrowRound}>
                     {claimBusy ? 'Đang rút tiền thừa…' : 'Rút tiền còn lại trong hộp về ví 🧧'}
                   </button>
-                ) : <div className="leh-wish">Bao tự động của bé đang treo trong hộp giữ tiền ạ 🧧 Người nhận mở bao là hộp tự trả, bé không cần duyệt từng người.</div>
+                ) : <div className="leh-wish">Bao lì xì tự động của bé đang treo trong hộp giữ tiền ạ 🧧 Người nhận mở bao là hộp tự trả, bé không cần duyệt từng người.</div>
               )}
               <button type="button" className="leh-send" onClick={backToChooseNext}>
                 ← Quay về chọn tiếp 🧧

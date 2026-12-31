@@ -4,11 +4,11 @@ import { splitExact } from '@/lib/luckyEnvelopeReal';
 
 /**
  * Luồng không hộp giữ tiền (chốt 31/12/2026):
- * người tặng treo đợt -> người nhận bấm mở bao -> thông báo cho người tặng
+ * người tặng treo đợt bao lì xì -> người nhận bấm mở bao -> thông báo cho người tặng
  * -> người tặng bấm xác nhận -> MetaMask chuyển thẳng -> biên nhận.
  *
  * Dữ liệu đợt/yêu cầu dùng bảng production sẵn có:
- * - posts.metadata: đợt đang treo (đọc công khai để hiện số bao còn lại).
+ * - posts.metadata: đợt bao lì xì đang treo (đọc công khai để hiện số bao còn lại).
  * - comments: dấu yêu cầu mở bao theo thứ tự thời gian, chống trùng theo user.
  * - notifications: thông báo thật cho người tặng/người nhận (best effort theo RLS).
  * - donations: khoản đã chuyển + biên nhận, chống xác nhận trùng.
@@ -50,6 +50,10 @@ export type LuckyRequestRound = {
   preselected: LuckyRequestPerson[];
   createdAt: string;
   requests: LuckyOpenRequest[];
+  // Mọi user đã bấm nhận (kể cả khi hồ sơ đọc thiếu ví/tên): để badge/danh
+  // sách của chính user đó ẩn đợt đã nhận trên mọi thiết bị, không phụ
+  // thuộc việc dựng được thẻ người nhận cho danh sách chờ duyệt.
+  requesterIds?: string[];
   paidRecipientIds: string[];
 };
 
@@ -160,7 +164,7 @@ export async function createLuckyRequestRound(input: {
     totalUsdtRaw: input.totalUsdtRaw.toString(), totalCamlyRaw: input.totalCamlyRaw.toString(),
     envelopeCount: input.envelopeCount, seed: input.seed >>> 0, wish: input.wish,
     preselected: input.preselected, createdAt: data.created_at || new Date().toISOString(),
-    requests: [], paidRecipientIds: [],
+    requests: [], requesterIds: [], paidRecipientIds: [],
   };
   roundsCache = { at: Date.now(), value: [createdRound, ...(roundsCache?.value || []).filter((r) => r.id !== createdRound.id)] };
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed', { detail: { round: createdRound, roundId: data.id } }));
@@ -172,7 +176,7 @@ let roundsInFlight: Promise<LuckyRequestRound[]> | null = null;
 
 // Không đặt trần tổng số đợt: đọc theo trang 1.000 dòng cho đến khi hết.
 // Trước đây chỉ đọc 40 đợt mới nhất nên sau lọc trùng danh sách/badge có
-// thể dừng quanh 25 dù vẫn còn nhiều đợt thật đang treo.
+// thể dừng quanh 25 dù vẫn còn nhiều đợt bao lì xì thật đang treo.
 const LUCKY_PAGE_SIZE = 1000;
 async function loadAllLuckyPages(build: (from: number, to: number) => PromiseLike<any>): Promise<any[]> {
   const rows: any[] = [];
@@ -204,7 +208,9 @@ async function loadAllLuckyForChunks(
       } catch {
         // Thử lại một lần cho cụm lỗi để không thiếu yêu cầu mở bao/biên
         // nhận, tránh badge đếm đợt đã hết hoặc đã nhận là còn nhận được.
-        pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to));
+        // Cụm vẫn lỗi thì chỉ mất cụm đó, không kéo mất mọi cụm còn lại
+        // (mất hết comments sẽ làm đợt đã nhận hiện lại trên badge).
+        pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to)).catch(() => []);
       }
     }
   };
@@ -300,6 +306,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && walletOk(p.walletAddress)) : [],
       createdAt: post.created_at,
       requests: [],
+      requesterIds: [],
       paidRecipientIds: [],
     };
     const paid = paidByRound.get(base.id) || new Set<string>();
@@ -312,20 +319,20 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
         // không bị marker này chạm tới, giao dịch/biên nhận giữ nguyên.
         if (c.user_id !== base.senderId || paid.has(cancellation.recipientId)) return;
         const index = base.requests.findIndex((r) => r.requestId === cancellation.requestId && r.id === cancellation.recipientId && !r.paid);
-        if (index >= 0) {
-          seen.delete(base.requests[index].id);
-          base.requests.splice(index, 1);
-        }
+        if (index >= 0) base.requests.splice(index, 1);
+        seen.delete(cancellation.recipientId);
+        base.requesterIds = (base.requesterIds || []).filter((id) => id !== cancellation.recipientId);
         return;
       }
       if (c.user_id === base.senderId || seen.has(c.user_id)) return;
+      seen.add(c.user_id);
+      base.requesterIds = [...(base.requesterIds || []), c.user_id];
       const profile = profileById.get(c.user_id);
       const person = asPerson(profile);
       if (!person || profile?.is_banned) return;
       if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
       if (base.scope === 'lovehub' && !isLoveHubMember(person.username)
         && !isLoveHubMember(profile?.username_normalized)) return;
-      seen.add(c.user_id);
       const usedIndexes = new Set(base.requests.map((r) => r.envelopeIndex));
       let envelopeIndex = 0;
       while (usedIndexes.has(envelopeIndex)) envelopeIndex += 1;
@@ -347,7 +354,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
 export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound[]> {
   if (!force && roundsCache && Date.now() - roundsCache.at < 10_000) return Promise.resolve(roundsCache.value);
   if (roundsInFlight) {
-    // Vòng tải bắt đầu trước lúc treo bao có thể thiếu đợt mới: force chờ xong tải lại.
+    // Vòng tải bắt đầu trước lúc treo bao lì xì có thể thiếu đợt mới: force chờ xong tải lại.
     return force ? roundsInFlight.catch(() => [] as LuckyRequestRound[]).then(() => loadLuckyRequestRounds(true)) : roundsInFlight;
   }
   roundsInFlight = loadLuckyRequestRoundsOnce()

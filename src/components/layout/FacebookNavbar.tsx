@@ -118,7 +118,7 @@ function useLuckyEnvelopeGapLeft() {
 }
 
 /**
- * Bao giữa thanh trên là một vùng cô lập riêng: hook đọc đợt treo nằm trong
+ * Bao giữa thanh trên là một vùng cô lập riêng: hook đọc đợt bao lì xì treo nằm trong
  * component này, nên lỗi dữ liệu/render của Bao Lì Xì không kéo sập navbar.
  */
 function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | null }) {
@@ -129,8 +129,8 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
     <button
     ref={buttonRef}
     type="button"
-    aria-label={`Bao lì xì giữa biểu tượng mèo và nút nhạc, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
-    title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
+    aria-label={`Bao lì xì giữa biểu tượng mèo và nút nhạc, ${luckyActiveCount} đợt bao lì xì đang treo, bấm để xem danh sách`}
+    title={luckyActiveCount ? `${luckyActiveCount} đợt bao lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
     onClick={() => {
       try { window.sessionStorage.setItem('fun-lucky-envelope:open-list', '1'); } catch { /* vẫn gửi sự kiện trực tiếp bên dưới */ }
       const openList = () => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));

@@ -228,7 +228,12 @@ function saveOptimisticRound(round: LuckyRequestRound) {
 }
 const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null, sender?: any): LuckyRound => {
   const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
-  const myRequest = userId ? round.requests.find((r) => r.id === userId) : undefined;
+  const myRequest = userId
+    ? round.requests.find((r) => r.id === userId)
+      || ((round.requesterIds || []).includes(userId)
+        ? { id: userId, name: '', username: '', walletAddress: '', requestId: '', requestedAt: '', envelopeIndex: 0, usdtRaw: '0', camlyRaw: '0', paid: round.paidRecipientIds.includes(userId) }
+        : undefined)
+    : undefined;
   return {
     id: `request-${round.id}`,
     senderId: round.senderId,
@@ -240,7 +245,7 @@ const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null,
     totalUsdt: 0,
     totalCamly: 0,
     recipients: round.envelopeCount,
-    remaining: Math.max(0, round.envelopeCount - Math.min(round.envelopeCount, round.requests.length)),
+    remaining: Math.max(0, round.envelopeCount - Math.min(round.envelopeCount, Math.max(round.requests.length, (round.requesterIds || []).length))),
     wish: round.wish,
     scope: round.scope,
     split: round.split === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
@@ -326,7 +331,7 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
       });
     });
   };
-  // Cụm nhỏ + chờ lâu hơn + thử lại một lần: khi nhiều đợt cùng treo, truy
+  // Cụm nhỏ + chờ lâu hơn + thử lại một lần: khi nhiều đợt bao lì xì cùng treo, truy
   // vấn hồ sơ từng bị timeout 4 giây và cả danh sách rơi về tên chung.
   const loadChunk = async (chunk: string[], attempt = 0): Promise<void> => {
     const publicRes = await withTimeout(
@@ -412,7 +417,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
         try {
           const serverRounds = await loadLuckyRequestRounds(force);
-          // Đợt vừa treo hiện ngay cả khi vòng tải server chưa kịp thấy nó.
+          // Đợt bao lì xì vừa treo hiện ngay cả khi vòng tải server chưa kịp thấy nó.
           const optimistic = readOptimisticRounds().filter((r) => !serverRounds.some((x) => x.id === r.id));
           const requestRounds = [...optimistic, ...serverRounds];
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
@@ -420,7 +425,8 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           requestRounds.forEach((round) => {
             const related = Boolean(userId) && (round.senderId === userId
               || round.preselected.some((p) => p.id === userId)
-              || round.requests.some((r) => r.id === userId));
+              || round.requests.some((r) => r.id === userId)
+              || (round.requesterIds || []).includes(userId));
             if (round.scope === 'preselected' && !related) return;
             if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
             visible.push(toVisibleRequestRound(round, userId, requestSenderById.get(round.senderId)));
@@ -615,10 +621,15 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               && (r.isOwn || !claimedKeys.has(luckyRoundDedupeKey(r)))
             )));
           });
+        void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
+        scheduleReload();
+        // Dừng tại đây: không đọc lại claimed từ storage ghi đè trạng thái
+        // vừa nhận (storage bị chặn/thiếu sẽ làm badge nhảy số trở lại).
+        return;
       }
       const round = detail?.round;
       if (round?.id) {
-        // Đợt vừa treo không được bị danh sách xoá cũ ẩn mất.
+        // Đợt bao lì xì vừa treo không được bị danh sách xoá cũ ẩn mất.
         try {
           const nextDeleted = readDeletedRounds().filter((id) => id !== `request-${round.id}`);
           window.localStorage.setItem(DELETED_KEY, JSON.stringify(nextDeleted));
@@ -650,13 +661,13 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         scheduleReload(300);
         return;
       }
-      setDeleted(readDeletedRounds());
-      setClaimed(readClaimedRounds());
+      setDeleted((prev) => Array.from(new Set([...prev, ...readDeletedRounds()])));
+      setClaimed((prev) => Array.from(new Set([...prev, ...readClaimedRounds()])));
       void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
       scheduleReload();
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === CLAIMED_KEY) setClaimed(readClaimedRounds());
+      if (e.key === CLAIMED_KEY) setClaimed((prev) => Array.from(new Set([...prev, ...readClaimedRounds()])));
       if (e.key === DELETED_KEY || e.key === CLAIMED_KEY || e.key === OPTIMISTIC_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) scheduleReload(300);
     };
     const onFocus = () => scheduleReload(300);
