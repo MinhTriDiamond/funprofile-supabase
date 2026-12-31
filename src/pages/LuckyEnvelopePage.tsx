@@ -127,8 +127,8 @@ const styles = `
   .le-selected-chip button{border:0;background:#059669;color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;cursor:pointer;font-weight:1000;padding:0}
   .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
   .le-note{font-size:12px;line-height:1.4;color:#5b6b63;margin-top:8px;text-align:center}
-  .le-approve{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72)}
-  .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .le-approve{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(4,47,46,.72);overflow-y:auto}
+  .le-approve-card{width:min(520px,100%);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:18px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
   .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
   @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-page-give{background-attachment:scroll;background-position:center top;padding:12px 10px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-dropdown{max-height:220px}}
@@ -227,6 +227,7 @@ export default function LuckyEnvelopePage() {
   const [desiredRecipients, setDesiredRecipients] = useState("");
   const [randomPicking, setRandomPicking] = useState(false);
   const [directSeed, setDirectSeed] = useState(() => Math.floor(Math.random() * 0xffffffff) >>> 0);
+  const [formError, setFormError] = useState("");
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -347,7 +348,7 @@ export default function LuckyEnvelopePage() {
   const totalCamlyRaw = parseTokenAmount(totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
   const maxRecipients = scope === "Nhóm LoveHUB" ? maxEnvelopesForScope("lovehub") : 999;
   const desiredCount = parseEnvelopeCount(desiredRecipients);
-  const tokenInputInvalid = (totalUsdt.trim() !== "" && totalUsdtRaw === 0n) || (totalCamly.trim() !== "" && totalCamlyRaw === 0n);
+  const tokenInputInvalid = (usdtTotal > 0 && totalUsdtRaw === 0n) || (camlyTotal > 0 && totalCamlyRaw === 0n);
   const sendValid = !tokenInputInvalid && (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0 && recipientCount <= maxRecipients
     && (scope !== "Chọn người nhận" || desiredCount === selectedPeople.length);
   const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
@@ -758,21 +759,30 @@ export default function LuckyEnvelopePage() {
               <textarea id="le-wish" className="le-input" maxLength={500} value={wish} onChange={(e) => setWish(e.target.value.slice(0, 500))} />
             </div>
 
+            {formError && <div className="le-error">{formError}</div>}
             {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > 35 ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"
-              disabled={!sendValid}
-              style={!sendValid ? { opacity: 0.55 } : undefined}
-              onClick={() => sendValid && setShowApprove(true)}
+              style={{ opacity: 1, minHeight: 52 }}
+              onClick={() => {
+                if (!sendValid) {
+                  setFormError(scope === "Chọn người nhận" && desiredCount !== selectedPeople.length
+                    ? `Bé đã nhập ${desiredCount || 0} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ số người nhé.`
+                    : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé."
+                    : "Bé nhập tổng tiền lớn hơn 0 và chọn đủ người nhận giúp Muse nhé.");
+                  return;
+                }
+                setFormError(""); setPeopleOpen(false); setShowApprove(true);
+              }}
             >
               Xác nhận
             </button>
             <div className="le-note">{scope} · Tổng {totalText || "0"} · {scope === "Chọn người nhận" ? `${recipientCount} người nhận` : `${recipientCount} bao cho ${recipientCount} người đầu tiên`} · {split}</div>
 
             {showApprove && (
-              <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì">
-                <div className="le-approve-card">
+              <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì" onClick={() => { if (!isSigning) setShowApprove(false); }}>
+                <div className="le-approve-card" onClick={(e) => e.stopPropagation()}>
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
                   <h2 style={{ margin: "8px 0" }}>{scope === "Chọn người nhận" ? "Mở MetaMask ký chuyển thật" : scope === "Trang chủ" ? "Treo bao trên Trang chủ" : "Treo bao Nhóm LoveHUB"}</h2>
                   <p style={{ lineHeight: 1.6 }}>
