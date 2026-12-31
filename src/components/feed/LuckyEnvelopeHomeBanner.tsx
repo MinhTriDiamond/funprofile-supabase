@@ -9,6 +9,8 @@ import { camlyCoinLuckyImage as camlyCoinImage } from '@/assets/camly-coin-lucky
 import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin-lucky';
 import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { LuckyRoundList, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
@@ -236,6 +238,10 @@ export function LuckyEnvelopeHomeBanner() {
     }
   });
   const [openMode, setOpenMode] = useState<OpenMode | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [selectedRound, setSelectedRound] = useState<LuckyRound | null>(null);
+  const { userId } = useCurrentUser();
+  const { rounds, isSample: roundsAreSample } = useLuckyEnvelopeRounds(userId);
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
   const [burstKey, setBurstKey] = useState(1);
@@ -352,11 +358,18 @@ export function LuckyEnvelopeHomeBanner() {
   }, [markSeen, soundOn]);
   // Bao nhỏ nằm thẳng trên thanh trên, ngay trái nút nhạc (FacebookNavbar).
   // Bấm bao nhỏ: có đợt treo còn bao thì mở đợt đó, chưa có thì mở bao mẫu.
+  const selectRound = useCallback((round: LuckyRound) => {
+    setSelectedRound(round); setListOpen(false); openEnvelope('hung');
+  }, [openEnvelope]);
   useEffect(() => {
-    const onOpenMini = () => openEnvelope(hung && hung.remaining > 0 ? 'hung' : 'reveal');
+    const onOpenMini = () => {
+      markSeen(); setPhase('settled');
+      if (rounds.length) setListOpen(true);
+      else openEnvelope(hung && hung.remaining > 0 ? 'hung' : 'reveal');
+    };
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
     return () => window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
-  }, [hung, openEnvelope]);
+  }, [hung, openEnvelope, rounds.length, markSeen]);
 
   const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
   const hungPer = hung ? (() => {
@@ -379,7 +392,13 @@ export function LuckyEnvelopeHomeBanner() {
   );
 
 
-  const settledBlock = hung && hung.remaining <= 0 ? (
+  const settledBlock = rounds.length ? (
+    <section aria-label="Danh sách Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-list" className="leh-hung">
+      <div className="leh-hung-info" style={{ fontSize: 14 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}<br />Bấm một bao để chọn nhận ạ</div>
+      <div style={{ marginTop: 8 }}><LuckyRoundList rounds={rounds} isSample={roundsAreSample} compact onSelect={selectRound} /></div>
+      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
+    </section>
+  ) : hung && hung.remaining <= 0 ? (
     <section aria-label="Đợt lì xì đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
       <div className="leh-hung-info" style={{ fontSize: 13 }}>
         🧧 Đợt lì xì đã hết
@@ -467,6 +486,21 @@ export function LuckyEnvelopeHomeBanner() {
         </section>
       )}
 
+      {listOpen && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo">
+          <div className="leh-card leh-card-opened" data-testid="lucky-envelope-round-list" style={{ width: 'min(620px,100%)', alignItems: 'stretch' }}>
+            <div className="leh-hny">🧧 Bao Lì Xì đang treo ({rounds.length})</div>
+            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một bao để mở nhận ạ{roundsAreSample ? ' · Đợt mẫu để duyệt giao diện, chưa dùng tiền thật' : ''}</div>
+            <div style={{ overflowY: 'auto', maxHeight: '58dvh', paddingRight: 2 }}>
+              <LuckyRoundList rounds={rounds} isSample={roundsAreSample} onSelect={selectRound} />
+            </div>
+            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
+            <button type="button" className="leh-later" onClick={() => setListOpen(false)}>Đóng</button>
+            <button type="button" className="leh-close" onClick={() => setListOpen(false)} aria-label="Đóng danh sách bao lì xì"><X size={20} aria-hidden="true" /></button>
+          </div>
+        </div>
+      )}
+
       {openMode && (
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
           <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
@@ -487,15 +521,20 @@ export function LuckyEnvelopeHomeBanner() {
             {openMode === 'reveal' ? null : (
               <>
               <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
-              <div className="leh-amount">{hung ? hungPer : SAMPLE_RESULT[asset]}</div>
+              <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : SAMPLE_RESULT[asset]}</div>
               <div className="leh-wish">
-  {hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
+  {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì đã hết') : 'Số tiền mẫu'} · Chưa dùng tiền thật
+                {selectedRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì đã hết') : 'Số tiền mẫu'} · {selectedRound && !selectedRound.sample ? 'Nhận tiền thật chỉ sau claim thành công trên chain' : 'Chưa dùng tiền thật'}
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
+              {selectedRound?.sample && (
+                <button type="button" className="leh-send" onClick={() => { markRoundClaimed(selectedRound.id); setOpenMode(null); setSelectedRound(null); setListOpen(true); }}>
+                  Nhận bao mẫu này 🧧
+                </button>
+              )}
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
                 Phát lì xì tiếp 🧧
               </button>
