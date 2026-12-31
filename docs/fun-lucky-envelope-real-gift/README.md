@@ -24,3 +24,6 @@ Ngày: 31/12/2026. Nhánh: `feat/aivan-lucky-envelope-real-gift`.
 - Chưa deploy escrow testnet, chưa có CAMLY/USDT testnet chính thức, chưa có voucher signer secret trong dashboard, chưa chạy migration/indexer/edge function.
 - Không tự deploy Mainnet, không chuyển tiền thật, không mở rộng. Cần test số tiền rất nhỏ trên testnet, kiểm tra claim/refund/reorg/finality, audit contract và bé Trí nghiệm thu duyệt.
 - Frontend mặc định khóa tiền thật bằng `VITE_LUCKY_ENVELOPE_REAL_ENABLED` + địa chỉ escrow; thiếu một trong hai thì không ký, không treo bao mẫu.
+
+
+Cập nhật 19:42 KL: Ái Vân nói bé Trí duyệt, chuẩn bị mainnet-ready trên nhánh riêng. Xem `MAINNET-RUNBOOK.md`. Frontend vẫn khóa tới khi có địa chỉ escrow đã deploy/test và cờ bật.

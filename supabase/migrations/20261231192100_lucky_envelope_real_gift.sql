@@ -53,3 +53,23 @@ create policy lucky_rounds_public_read on public.lucky_envelope_rounds for selec
 create policy lucky_recipients_own_read on public.lucky_envelope_recipients for select using (auth.uid() = recipient_id);
 create policy lucky_claims_own_read on public.lucky_envelope_claims for select using (auth.uid() = recipient_id);
 revoke insert, update, delete on public.lucky_envelope_rounds, public.lucky_envelope_recipients, public.lucky_envelope_claims from anon, authenticated;
+
+-- Hardening trước production: số tiền lưu dạng raw integer, ví chuẩn hóa,
+-- voucher nonce một lần, policy tạo lại an toàn khi chạy migration.
+alter table public.lucky_envelope_rounds add column if not exists total_usdt_raw numeric not null default 0;
+alter table public.lucky_envelope_rounds add column if not exists total_camly_raw numeric not null default 0;
+alter table public.lucky_envelope_recipients add column if not exists usdt_amount_raw numeric not null default 0;
+alter table public.lucky_envelope_recipients add column if not exists camly_amount_raw numeric not null default 0;
+alter table public.lucky_envelope_claims add column if not exists usdt_amount_raw numeric not null default 0;
+alter table public.lucky_envelope_claims add column if not exists camly_amount_raw numeric not null default 0;
+alter table public.lucky_envelope_claims add column if not exists voucher_nonce numeric unique;
+create unique index if not exists lucky_recipients_round_wallet_lower_idx on public.lucky_envelope_recipients(round_id, lower(recipient_wallet));
+create unique index if not exists lucky_claims_round_wallet_lower_idx on public.lucky_envelope_claims(round_id, lower(recipient_wallet));
+drop policy if exists lucky_rounds_public_read on public.lucky_envelope_rounds;
+drop policy if exists lucky_recipients_own_read on public.lucky_envelope_recipients;
+drop policy if exists lucky_claims_own_read on public.lucky_envelope_claims;
+create policy lucky_rounds_public_read on public.lucky_envelope_rounds for select using (status in ('open','exhausted'));
+create policy lucky_recipients_own_read on public.lucky_envelope_recipients for select using (auth.uid() = recipient_id);
+create policy lucky_claims_own_read on public.lucky_envelope_claims for select using (auth.uid() = recipient_id);
+revoke all on public.lucky_envelope_rounds, public.lucky_envelope_recipients, public.lucky_envelope_claims from anon, authenticated;
+grant select on public.lucky_envelope_rounds, public.lucky_envelope_recipients, public.lucky_envelope_claims to anon, authenticated;

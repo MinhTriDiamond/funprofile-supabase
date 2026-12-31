@@ -21,7 +21,7 @@ import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
  * 2) Bao rực rỡ, nút vàng sáng "Phát lì xì" trên bao.
  * 3) Chỗ tặng quà một màn hình gọn: tổng USDT + CAMLY, số người nhận,
  *    chia đều/ngẫu nhiên, Xác nhận → MetaMask duyệt escrow → giao dịch thành công mới treo bao.
- * Không thanh tab, không màn hình trung gian. Tiền thật mặc định khóa tới khi escrow testnet + bé Trí duyệt.
+ * Không thanh tab, không màn hình trung gian. Tiền thật chỉ mở khi escrow BSC đã cấu hình và test nhỏ đạt.
  */
 
 type Step = "welcome" | "reveal" | "give";
@@ -276,8 +276,8 @@ export default function LuckyEnvelopePage() {
     if (scope === "Chọn người nhận" && selectedPeople.some((p) => !p.walletAddress)) {
       setTxError("Có người nhận chưa có ví nhận tiền, bé chọn người đã có ví giúp Muse nhé."); return;
     }
-    if (!LUCKY_ENVELOPE_ESCROW_ADDRESS || !LUCKY_ENVELOPE_TOKENS.USDT.testnet || !LUCKY_ENVELOPE_TOKENS.CAMLY.testnet) {
-      setTxError("Chưa mở tiền thật: contract escrow và token testnet chưa sẵn sàng, cần test số tiền nhỏ và bé Trí nghiệm thu duyệt. Bao chưa treo và chưa trừ tiền của bé.");
+    if (!LUCKY_ENVELOPE_ESCROW_ADDRESS || !LUCKY_ENVELOPE_TOKENS.USDT.address || !LUCKY_ENVELOPE_TOKENS.CAMLY.address) {
+      setTxError("Chưa mở tiền thật: hộp giữ tiền chưa sẵn sàng hoặc chưa cấu hình địa chỉ đã duyệt. Bao chưa treo và chưa trừ tiền của bé.");
       return;
     }
     setIsSigning(true);
@@ -289,7 +289,7 @@ export default function LuckyEnvelopePage() {
         wallet = connected.accounts[0];
       }
       if (chainId !== LUCKY_ENVELOPE_CHAIN_ID) {
-        setTxStatus("Đang chuyển MetaMask sang mạng thử nghiệm…");
+        setTxStatus("Đang chuyển MetaMask sang BSC…");
         await switchChainAsync({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
       }
       const totalUsdtRaw = parseTokenAmount(totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
@@ -298,8 +298,8 @@ export default function LuckyEnvelopePage() {
       const usdtAmounts = splitExact(totalUsdtRaw, recipientCount, lucky, Date.now());
       const camlyAmounts = splitExact(totalCamlyRaw, recipientCount, lucky, Date.now() + 1);
       const approvals = [
-        { token: LUCKY_ENVELOPE_TOKENS.USDT.testnet, amount: totalUsdtRaw, label: "USDT" },
-        { token: LUCKY_ENVELOPE_TOKENS.CAMLY.testnet, amount: totalCamlyRaw, label: "CAMLY" },
+        { token: LUCKY_ENVELOPE_TOKENS.USDT.address, amount: totalUsdtRaw, label: "USDT" },
+        { token: LUCKY_ENVELOPE_TOKENS.CAMLY.address, amount: totalCamlyRaw, label: "CAMLY" },
       ].filter((x) => x.amount > 0n && x.token);
       for (const item of approvals) {
         setTxStatus(`Mở MetaMask duyệt đúng số ${item.label} vào escrow…`);
@@ -312,8 +312,7 @@ export default function LuckyEnvelopePage() {
       const metadataHash = keccak256(stringToBytes(JSON.stringify({ senderId: userId, scope, split, wish, recipientIds: selectedPeople.map((p) => p.id) })));
       const hash = await writeContractAsync({
         address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: "createRound",
-        args: [LUCKY_ENVELOPE_TOKENS.USDT.testnet as `0x${string}`, LUCKY_ENVELOPE_TOKENS.CAMLY.testnet as `0x${string}`,
-          totalUsdtRaw, totalCamlyRaw, recipientCount, BigInt(Math.floor(Date.now()/1000) + 7*24*3600), scopeCode, metadataHash,
+        args: [totalUsdtRaw, totalCamlyRaw, recipientCount, BigInt(Math.floor(Date.now()/1000) + 7*24*3600), scopeCode, metadataHash,
           scope === "Chọn người nhận" ? selectedPeople.map((p) => p.walletAddress as `0x${string}`) : [],
           scope === "Chọn người nhận" ? usdtAmounts : [], scope === "Chọn người nhận" ? camlyAmounts : []],
         chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
@@ -485,7 +484,7 @@ export default function LuckyEnvelopePage() {
                     Tóm tắt thật: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">{LUCKY_ENVELOPE_ESCROW_ADDRESS ? "MetaMask sẽ mở để duyệt đúng số tiền vào escrow." : "Chưa mở tiền thật: chờ escrow testnet, test nhỏ và bé Trí duyệt."}</p>{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <p className="le-approve-sample">{LUCKY_ENVELOPE_ESCROW_ADDRESS ? "MetaMask sẽ mở để duyệt đúng số tiền vào escrow." : "Chưa mở tiền thật: chờ hộp giữ tiền đã duyệt và test nhỏ đạt."}</p>{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
                   <button type="button" className="le-confirm" onClick={confirmRealGift} disabled={isSigning}>
                     Mở MetaMask duyệt
                   </button>

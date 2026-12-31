@@ -1,14 +1,14 @@
 import { parseUnits } from 'viem';
 
-export const LUCKY_ENVELOPE_CHAIN_ID = 97; // BSC Testnet cho đợt thử nhỏ đầu tiên.
+export const LUCKY_ENVELOPE_CHAIN_ID = 56; // BSC mainnet; vẫn khóa bằng cờ + địa chỉ escrow đã test.
 export const LUCKY_ENVELOPE_TOKENS = {
-  USDT: { symbol: 'USDT', decimals: 18, mainnet: '0x55d398326f99059fF775485246999027B3197955' as const, testnet: null },
-  CAMLY: { symbol: 'CAMLY', decimals: 3, mainnet: '0x0910320181889feFDE0BB1Ca63962b0A8882e413' as const, testnet: null },
+  USDT: { symbol: 'USDT', decimals: 18, mainnet: '0x55d398326f99059fF775485246999027B3197955' as const, address: '0x55d398326f99059fF775485246999027B3197955' as const },
+  CAMLY: { symbol: 'CAMLY', decimals: 3, mainnet: '0x0910320181889feFDE0BB1Ca63962b0A8882e413' as const, address: '0x0910320181889feFDE0BB1Ca63962b0A8882e413' as const },
 } as const;
 
 /**
  * Cổng an toàn tiền thật: mặc định TẮT.
- * Chỉ bật sau khi contract escrow đã deploy testnet, test số tiền nhỏ,
+ * Chỉ bật sau khi contract escrow đã deploy, test số tiền nhỏ,
  * audit/kiểm tra và bé Trí nghiệm thu duyệt. Địa chỉ lấy từ biến môi trường
  * công khai của bản dựng, không chứa secret.
  */
@@ -22,7 +22,6 @@ export const LUCKY_ENVELOPE_ESCROW_ADDRESS =
 export const LUCKY_ENVELOPE_ESCROW_ABI = [
   { type:'function', name:'createRound', stateMutability:'nonpayable',
     inputs:[
-      {name:'usdtToken',type:'address'},{name:'camlyToken',type:'address'},
       {name:'totalUsdt',type:'uint256'},{name:'totalCamly',type:'uint256'},
       {name:'envelopeCount',type:'uint32'},{name:'expiresAt',type:'uint64'},
       {name:'scope',type:'uint8'},{name:'metadataHash',type:'bytes32'},
