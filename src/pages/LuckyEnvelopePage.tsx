@@ -19,7 +19,23 @@ import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 type Step = "welcome" | "reveal" | "give";
 type Scope = "Trang chủ" | "Nhóm LoveHUB" | "Chọn người nhận";
 type Split = "Ngẫu nhiên may mắn" | "Chia đều";
-const SAMPLE_PEOPLE = ["Angel Ái Vân","Bé Angel Camly Dương","Bé Diệu Ngọc","Angel Nguyễn Hoa","Bé Thu Huyền","Bé Thùy Trâm","Bé Kim","Bé Utopia","Bé Nhật Tú","Bé Quang Vũ","Bé Hữu Cường","Bé Trí"];
+const SAMPLE_PEOPLE = [
+  { name: "Angel Ái Vân", username: "angelaivan" },
+  { name: "Bé Angel Camly Dương", username: "camlyd" },
+  { name: "Bé Diệu Ngọc", username: "dieungoc" },
+  { name: "Angel Nguyễn Hoa", username: "nguyenhoa" },
+  { name: "Bé Thu Huyền", username: "thuhuyen" },
+  { name: "Bé Thùy Trâm", username: "angel_thuytram" },
+  { name: "Bé Kim", username: "kim" },
+  { name: "Bé Utopia", username: "utopia" },
+  { name: "Bé Nhật Tú", username: "nhattu" },
+  { name: "Bé Quang Vũ", username: "quangvu" },
+  { name: "Bé Hữu Cường", username: "huucuong" },
+  { name: "Bé Trí", username: "tri" },
+];
+// Tìm không dấu: "ai van", "angelaivan", "@angel_thuytram" đều ra đúng người.
+const normalizeSearch = (value: string) =>
+  value.toLowerCase().replace(/^@/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
 
 export const HUNG_ENVELOPE_KEY = "fun-lucky-envelope-hung-v1";
 const parseAmount = (value: string) => {
@@ -305,7 +321,7 @@ export default function LuckyEnvelopePage() {
                 <div className="le-people">
                   <input className="le-input" placeholder="Tìm người nhận mẫu…" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} aria-label="Tìm người nhận" />
                   <div className="le-people-list">
-                    {SAMPLE_PEOPLE.filter((name) => name.toLowerCase().includes(peopleSearch.trim().toLowerCase())).map((name) => {
+                    {SAMPLE_PEOPLE.filter((person) => { const q = normalizeSearch(peopleSearch); return !q || normalizeSearch(person.name).includes(q) || normalizeSearch(person.username).includes(q); }).map(({ name }) => {
                       const on = selectedPeople.includes(name);
                       return (
                         <label key={name} className={`le-person ${on ? "le-person-on" : ""}`}>
@@ -315,6 +331,7 @@ export default function LuckyEnvelopePage() {
                       );
                     })}
                   </div>
+                  {peopleSearch.trim() && !SAMPLE_PEOPLE.some((person) => { const q = normalizeSearch(peopleSearch); return normalizeSearch(person.name).includes(q) || normalizeSearch(person.username).includes(q); }) && <div className="le-note" style={{ textAlign: "left" }}>Không thấy người này trong danh sách mẫu, bé thử gõ tên hoặc username khác nhé.</div>}
                   <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? `: ${selectedPeople.join(", ")}` : " — bé tick chọn người nhận giúp Muse nhé."} Danh sách mẫu trong bản xem trước.</div>
                 </div>
               )}
