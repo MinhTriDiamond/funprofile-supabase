@@ -189,3 +189,8 @@
 - Danh sách chốt 35 username thành viên LoveHUB; giao diện Nhóm LoveHUB hiện số 35 và nút xem danh sách tên/@username, không hiện mã ví.
 - Chỉ 35 username này thấy/mở nhận bao Nhóm LoveHUB; người ngoài danh sách không thấy đợt LoveHUB.
 - Hộp giữ tiền Trang chủ/LoveHUB vẫn chưa sẵn sàng nên chưa trừ tiền/chưa treo bao thật; không hiện quà giả.
+
+## 21:09 KL 31/12/2026 — Xoá đợt phải bền qua vào lại
+- Ái Vân báo đã xoá ô Angel Ái Vân nhưng vào lại vẫn hiện 3 đợt và Xoá × còn đó.
+- Nguyên nhân: trạng thái xoá chỉ lưu sessionStorage nên mất khi đóng phiên/đăng nhập lại.
+- Sửa: lưu localStorage bền qua reload/đăng nhập lại cùng trình duyệt, chuyển dữ liệu session cũ, đồng bộ tab; đợt thật thử ghi status cancelled (RLS người tạo) khi bảng sẵn sàng. Chỉ người tạo thấy/bấm Xoá; badge/thẻ nhỏ dùng cùng danh sách đã lọc nên cập nhật theo.

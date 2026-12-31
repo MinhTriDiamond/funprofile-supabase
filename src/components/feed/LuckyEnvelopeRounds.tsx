@@ -40,18 +40,35 @@ const sampleRoundsFor = (username?: string | null): LuckyRound[] => SAMPLE_ROUND
   }));
 
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
-const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
+const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
+const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
+const parseIds = (raw: string | null): string[] => {
+  try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+};
 export function readDeletedRounds(): string[] {
-  try { return JSON.parse(window.sessionStorage.getItem(DELETED_KEY) || '[]') as string[]; } catch { return []; }
+  try {
+    // Bền qua reload/đăng nhập lại trên cùng trình duyệt; chuyển dữ liệu cũ từ sessionStorage.
+    const merged = Array.from(new Set([
+      ...parseIds(window.localStorage.getItem(DELETED_KEY)),
+      ...parseIds(window.sessionStorage.getItem(LEGACY_DELETED_KEY)),
+    ]));
+    if (merged.length) window.localStorage.setItem(DELETED_KEY, JSON.stringify(merged));
+    return merged;
+  } catch { return []; }
 }
 /** Chỉ gọi cho đợt của chính user (isOwn); chỉ ẩn khỏi hiển thị của user này,
- * không xoá tiền/đợt của người khác. */
+ * không xoá tiền/đợt của người khác. Đợt thật còn thử ghi trạng thái cancelled
+ * lên hệ thống (RLS chỉ cho người tạo) để bền qua thiết bị khi bảng đã sẵn sàng. */
 export function deleteOwnRound(id: string) {
   try {
     const next = Array.from(new Set([...readDeletedRounds(), id]));
-    window.sessionStorage.setItem(DELETED_KEY, JSON.stringify(next));
-  } catch { /* vẫn phát sự kiện để giao diện cập nhật trong phiên */ }
+    window.localStorage.setItem(DELETED_KEY, JSON.stringify(next));
+  } catch { /* vẫn phát sự kiện để giao diện cập nhật ngay */ }
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  if (!id.startsWith('sample-')) {
+    void supabase.from('lucky_envelope_rounds').update({ status: 'cancelled' }).eq('id', id)
+      .then(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed')));
+  }
 }
 export function readClaimedRounds(): string[] {
   try { return JSON.parse(window.sessionStorage.getItem(CLAIMED_KEY) || '[]') as string[]; } catch { return []; }
@@ -136,7 +153,9 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     const onChange = () => { setDeleted(readDeletedRounds()); load(); };
     window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
     window.addEventListener('focus', onChange);
-    return () => { cancelled = true; window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); };
+    const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY) onChange(); };
+    window.addEventListener('storage', onStorage);
+    return () => { cancelled = true; window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
   return { rounds: rounds.filter((r) => r.remaining > 0 && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
