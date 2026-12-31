@@ -74,7 +74,7 @@ const styles = `
   .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .leh-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1920/1170;object-fit:contain}
   .leh-art-wrap .leh-burst{top:42%}
-  .leh-reveal-send{position:absolute;left:29.6%;bottom:1.8%;z-index:9;width:41.8%;min-height:11.6%;overflow:hidden;border:2px solid rgba(255,247,204,.95);border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-reveal-send{position:absolute;left:29.6%;bottom:1.8%;z-index:9;width:41.8%;min-height:11.6%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-breathe 1.8s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.65),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
