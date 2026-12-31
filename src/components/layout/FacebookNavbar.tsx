@@ -237,8 +237,8 @@ export const AppNavbar = () => {
                 window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
               }
             }}
-            className="relative h-10 w-[52px] shrink-0 cursor-pointer border-0 bg-transparent p-0 sm:w-[58px]"
-            style={{ filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.55)) drop-shadow(0 0 8px rgba(251,191,36,.85))' }}
+            className="relative -mr-1 h-10 w-[52px] shrink-0 cursor-pointer border-0 bg-transparent p-0 sm:-mr-1.5 sm:w-[58px]"
+            style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
           >
             <img
               src={luckyEnvelopeOpenImage}
