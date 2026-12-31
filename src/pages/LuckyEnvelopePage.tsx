@@ -118,6 +118,11 @@ const styles = `
   .le-open-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d}
   .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:1004/630;object-fit:contain}
   .le-open-art .le-burst{top:42%}
+  .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
+  .le-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1004/630;object-fit:contain}
+  .le-art-wrap .le-burst{top:42%}
+  .le-reveal-send{position:absolute;left:28.2%;bottom:1.6%;z-index:9;width:45.5%;min-height:12.2%;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff7cc,#fde68a 48%,#d9a441);color:#713f12;font-size:clamp(17px,4.6vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 8px 20px rgba(127,29,29,.42),0 0 24px rgba(251,191,36,.65);animation:le-cta-breathe 1.8s ease-in-out infinite}
+  .le-reveal-send:active{transform:scale(.97)}
   .le-welcome-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-welcome-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-welcome-cta:active{transform:scale(.97)}
@@ -149,7 +154,7 @@ const styles = `
   .le-hny{font-size:clamp(24px,6vw,36px);font-weight:1000;color:#b45309;text-align:center;margin:12px 0 4px}
   @media(max-width:560px){.le-two{grid-template-columns:1fr}}
   .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
-  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before,.le-send-cta{animation:none}.le-burst{display:none}}
+  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before,.le-send-cta,.le-reveal-send{animation:none}.le-burst{display:none}}
 `;
 
 
@@ -205,6 +210,7 @@ export default function LuckyEnvelopePage() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [asset, setAsset] = useState<Asset>("CAMLY");
   const [opened, setOpened] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const [scope, setScope] = useState<Scope>("Trang chủ");
   const [split, setSplit] = useState<Split>("Chia đều");
   const [budget, setBudget] = useState<string>(SAMPLE.CAMLY.budget);
@@ -272,8 +278,10 @@ export default function LuckyEnvelopePage() {
   const openFromWelcome = () => {
     setShowWelcome(false);
     setTab("open");
-    setOpened(true);
+    setOpened(false);
+    setReveal(true);
     setOpenBurst((value) => value + 1);
+    if (soundOn) playCelebrationSound();
   };
 
   const assetButtons = (
@@ -383,7 +391,10 @@ export default function LuckyEnvelopePage() {
               className="le-cta"
               onClick={() => {
                 setOpened(false);
+                setReveal(true);
                 setTab("open");
+                setOpenBurst((value) => value + 1);
+                if (soundOn) playCelebrationSound();
               }}
             >
               Mở bao lì xì
@@ -397,9 +408,17 @@ export default function LuckyEnvelopePage() {
 
         {tab === "open" && (
           <section className="le-panel">
-            {assetButtons}
+            {!(reveal && !opened) && assetButtons}
             <div className="le-burst-wrap">
               <CoinBurst asset={asset} burstKey={openBurst} mixed />
+            {reveal && !opened ? (
+              <div className="le-art-wrap" onClick={() => setOpenBurst((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
+                <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1004} height={630} draggable={false} />
+                <button type="button" className="le-reveal-send" onClick={(event) => { event.stopPropagation(); setReveal(false); setTab("send"); }}>
+                  Phát lì xì 🧧
+                </button>
+              </div>
+            ) : (
             <button
               type="button"
               className="le-open-art"
@@ -414,7 +433,18 @@ export default function LuckyEnvelopePage() {
                 draggable={false}
               />
             </button>
-            {opened ? (
+            )}
+            {reveal && !opened ? (
+              <div className="le-center">
+                <div className="le-note">Bấm “Phát lì xì” trên bao để hiện chỗ tặng quà · Số liệu mẫu · Chưa dùng tiền thật</div>
+                <button type="button" className="le-secondary" onClick={() => setSoundOn((v) => !v)}>
+                  {soundOn ? "🔊 Âm thanh: Bật" : "🔇 Âm thanh: Tắt"}
+                </button>
+                <button type="button" className="le-secondary" onClick={() => { setReveal(false); setTab("home"); }}>
+                  Đóng
+                </button>
+              </div>
+            ) : opened ? (
               <div className="le-center">
                 <div className="le-hny">Happy New Year 2027 🎊 🎊 🎊</div><div className="le-muted">Bạn nhận được số tiền mẫu</div>
                 <div className="le-amount">{sample.result}</div>
@@ -427,7 +457,7 @@ export default function LuckyEnvelopePage() {
                 <button
                   type="button"
                   className="le-cta le-send-cta"
-                  onClick={() => setTab("send")}
+                  onClick={() => { setReveal(false); setTab("send"); }}
                 >
                   Phát lì xì
                 </button>

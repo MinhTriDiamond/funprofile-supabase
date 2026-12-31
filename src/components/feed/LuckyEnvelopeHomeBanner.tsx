@@ -22,6 +22,7 @@ import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 
 type Asset = 'CAMLY' | 'USDT';
 type Phase = 'intro' | 'flying' | 'settled';
+type OpenMode = 'reveal' | 'hung';
 
 const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
 const FLY_MS = 820;
@@ -70,6 +71,11 @@ const styles = `
   .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
   .leh-open-art img{aspect-ratio:1004/630}
   .leh-open-art .leh-burst{top:42%}
+  .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
+  .leh-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1004/630;object-fit:contain}
+  .leh-art-wrap .leh-burst{top:42%}
+  .leh-reveal-send{position:absolute;left:28.2%;bottom:1.6%;z-index:9;width:45.5%;min-height:12.2%;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff7cc,#fde68a 48%,#d9a441);color:#713f12;font-size:clamp(17px,4.6vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 8px 20px rgba(127,29,29,.42),0 0 24px rgba(251,191,36,.65);animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-reveal-send:active{transform:scale(.97)}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
   .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
@@ -102,7 +108,7 @@ const styles = `
   @keyframes leh-send-breathe{0%,100%{transform:scale(1);box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{transform:scale(1.018);box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
   @keyframes leh-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
   @keyframes leh-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--leh-x),var(--leh-y)) rotate(var(--leh-r)) scale(1);opacity:0}}
-  @media(prefers-reduced-motion:reduce){.leh-card,.leh-cta,.leh-cta:before,.leh-send,.leh-settled-cta{animation:none}.leh-burst{display:none}}
+  @media(prefers-reduced-motion:reduce){.leh-card,.leh-cta,.leh-cta:before,.leh-send,.leh-settled-cta,.leh-reveal-send{animation:none}.leh-burst{display:none}}
 `;
 
 function matchMediaSafe(query: string): boolean {
@@ -170,7 +176,7 @@ export function LuckyEnvelopeHomeBanner() {
       return 'intro';
     }
   });
-  const [opened, setOpened] = useState(false);
+  const [openMode, setOpenMode] = useState<OpenMode | null>(null);
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
   const [burstKey, setBurstKey] = useState(1);
@@ -221,7 +227,7 @@ export function LuckyEnvelopeHomeBanner() {
   // Đóng/Để sau: hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
   const closeToSlot = useCallback(() => {
     markSeen();
-    setOpened(false);
+    setOpenMode(null);
     if (matchMediaSafe('(prefers-reduced-motion: reduce)')) {
       settle();
       return;
@@ -269,10 +275,10 @@ export function LuckyEnvelopeHomeBanner() {
     timersRef.current.push(window.setTimeout(settle, FLY_MS + 60));
   }, [isDesktop, markSeen, settle, slotEl]);
 
-  const openEnvelope = useCallback(() => {
+  const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
-    setOpened(true);
+    setOpenMode(mode);
     setBurstKey((value) => value + 1);
     if (soundOn) playCelebrationSound();
   }, [markSeen, soundOn]);
@@ -287,7 +293,7 @@ export function LuckyEnvelopeHomeBanner() {
     setBurstKey((value) => value + 1);
   };
 
-  const artButton = (onClick: () => void, label: string, withBurst = false, openArt = false) => (
+  const artButton = (onClick: () => void, label: string, withBurst = false, openArt = false, mixedBurst = false) => (
     <button type="button" className={`leh-art${openArt ? ' leh-open-art' : ''}`} onClick={onClick} aria-label={label}>
       <img
         src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
@@ -296,7 +302,7 @@ export function LuckyEnvelopeHomeBanner() {
         height={openArt ? 630 : 1088}
         draggable={false}
       />
-      {withBurst && <CoinBurst asset={asset} burstKey={burstKey} mixed={Boolean(hung)} />}
+      {withBurst && <CoinBurst asset={asset} burstKey={burstKey} mixed={mixedBurst || Boolean(hung)} />}
     </button>
   );
 
@@ -317,12 +323,12 @@ export function LuckyEnvelopeHomeBanner() {
 
   const settledBlock = hung ? (
     <section aria-label="Bao lì xì đỏ đang treo trên Trang chủ" data-testid="lucky-envelope-home-hung" className="leh-hung">
-      {artButton(openEnvelope, 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
+      {artButton(() => openEnvelope('hung'), 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
       <div className="leh-hung-info">
         🧧 Bao lì xì đang treo · Tổng {hungTotal}
         <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split} · Mẫu
       </div>
-      <button type="button" className="leh-settled-cta" onClick={openEnvelope}>
+      <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
         Mở Bao Ngay! 🧧
       </button>
       <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
@@ -331,8 +337,8 @@ export function LuckyEnvelopeHomeBanner() {
     </section>
   ) : (
     <section aria-label="Bao Lì Xì Yêu Thương" data-testid="lucky-envelope-home-settled" className="leh-settled">
-      {artButton(openEnvelope, 'Bấm vào bao để mở Bao Lì Xì Yêu Thương mẫu')}
-      <button type="button" className="leh-settled-cta" onClick={openEnvelope}>
+      {artButton(() => openEnvelope('reveal'), 'Bấm vào bao để hiện bao lì xì rực rỡ')}
+      <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('reveal')}>
         Mở Bao Ngay! 🧧
       </button>
     </section>
@@ -364,14 +370,14 @@ export function LuckyEnvelopeHomeBanner() {
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón mẫu">
           <div className="leh-card" ref={cardRef} data-testid="lucky-envelope-home-intro">
             <div style={{ position: 'relative' }}>
-              {artButton(openEnvelope, 'Bấm vào bao để mở bao lì xì mẫu', true)}
+              {artButton(() => openEnvelope('reveal'), 'Bấm vào bao để hiện bao lì xì rực rỡ', true)}
               <button type="button" className="leh-close" onClick={closeToSlot} aria-label="Đóng, đưa Bao lì xì xuống dưới vòng FUN Ecosystem">
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
             <div className="leh-sample">Bản xem trước · Số liệu mẫu · Chưa dùng tiền thật</div>
             {assetButtons}
-            <button type="button" className="leh-cta" onClick={openEnvelope}>
+            <button type="button" className="leh-cta" onClick={() => openEnvelope('reveal')}>
               Mở Bao Ngay! 🧧
             </button>
             <button type="button" className="leh-later" onClick={closeToSlot}>
@@ -398,32 +404,54 @@ export function LuckyEnvelopeHomeBanner() {
         </section>
       )}
 
-      {opened && (
-        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Đã mở Bao Lì Xì Yêu Thương mẫu">
-          <div className="leh-card" data-testid="lucky-envelope-home-opened">
+      {openMode && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
+          <div className="leh-card" data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
             <div style={{ position: 'relative' }}>
-              {artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true, true)}
-              <button type="button" className="leh-close" onClick={() => setOpened(false)} aria-label="Đóng bao lì xì">
+              {openMode === 'reveal' ? (
+                <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
+                  <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1004} height={630} draggable={false} />
+                  <CoinBurst asset={asset} burstKey={burstKey} mixed />
+                  <button type="button" className="leh-reveal-send" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
+                    Phát lì xì 🧧
+                  </button>
+                </div>
+              ) : artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true, true, true)}
+              <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
-            <div className="leh-amount">{hung ? hungPer : SAMPLE_RESULT[asset]}</div>
-            <div className="leh-wish">
-{hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
-              <br />
-              Số tiền mẫu · Chưa dùng tiền thật
-            </div>
-            {assetButtons}
-            <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
-              {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
-            </button>
-            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
-              Phát lì xì 🧧
-            </button>
-            <button type="button" className="leh-later" onClick={() => setOpened(false)}>
-              Đóng
-            </button>
+            {openMode === 'reveal' ? (
+              <>
+                <div className="leh-sample">Bấm “Phát lì xì” trên bao để hiện chỗ tặng quà · Số liệu mẫu</div>
+                <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
+                  {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
+                </button>
+                <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
+                  Đóng
+                </button>
+              </>
+            ) : (
+              <>
+              <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
+              <div className="leh-amount">{hung ? hungPer : SAMPLE_RESULT[asset]}</div>
+              <div className="leh-wish">
+  {hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
+                <br />
+                Số tiền mẫu · Chưa dùng tiền thật
+              </div>
+              {assetButtons}
+              <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
+                {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
+              </button>
+              <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
+                Phát lì xì 🧧
+              </button>
+              <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
+                Đóng
+              </button>
+              </>
+            )}
           </div>
         </div>
       )}
