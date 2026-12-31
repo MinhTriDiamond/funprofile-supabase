@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLoveHubMember } from '@/lib/loveHubMembers';
 
 /**
  * Danh sách nhiều đợt Bao Lì Xì đang treo.
@@ -31,10 +32,12 @@ const SAMPLE_ROUNDS: LuckyRound[] = [
 ];
 
 const normalizeUsername = (value?: string | null) => (value || '').trim().replace(/^@/, '').toLowerCase();
-const sampleRoundsFor = (username?: string | null): LuckyRound[] => SAMPLE_ROUNDS.map((round) => ({
-  ...round,
-  isOwn: Boolean(normalizeUsername(username)) && normalizeUsername(round.senderUsername) === normalizeUsername(username),
-}));
+const sampleRoundsFor = (username?: string | null): LuckyRound[] => SAMPLE_ROUNDS
+  .filter((round) => round.scope !== 'lovehub' || isLoveHubMember(username))
+  .map((round) => ({
+    ...round,
+    isOwn: Boolean(normalizeUsername(username)) && normalizeUsername(round.senderUsername) === normalizeUsername(username),
+  }));
 
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -62,7 +65,7 @@ export function markRoundClaimed(id: string) {
 }
 
 export function useLuckyEnvelopeRounds(userId?: string | null) {
-  const [rounds, setRounds] = useState<LuckyRound[]>(SAMPLE_ROUNDS);
+  const [rounds, setRounds] = useState<LuckyRound[]>(() => sampleRoundsFor(null));
   const [isSample, setIsSample] = useState(true);
   const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
   useEffect(() => {
@@ -103,7 +106,8 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           .filter((r: { id: string; scope: string; envelope_count: number; claimed_count: number; sender_id: string }) =>
             r.claimed_count < r.envelope_count &&
             !ownClaimedRoundIds.has(r.id) &&
-            (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)))
+            (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)) &&
+            (r.scope !== 'lovehub' || isLoveHubMember(currentUsername)))
           .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; envelope_count: number; claimed_count: number; wish: string | null }) => {
             const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string } | undefined;
             return {

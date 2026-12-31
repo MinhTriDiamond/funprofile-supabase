@@ -15,6 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
+import { LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
 
 /**
  * Bao Lì Xì Yêu Thương — bản xem trước đơn giản đúng 3 bước (Ái Vân chốt 15:25 KL 31/12/2026):
@@ -219,6 +220,8 @@ export default function LuckyEnvelopePage() {
   const directPublicClient = usePublicClient({ chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID });
   const [peopleSearch, setPeopleSearch] = useState("");
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [loveHubOpen, setLoveHubOpen] = useState(false);
+  const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>({});
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -274,6 +277,31 @@ export default function LuckyEnvelopePage() {
     }, 300);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [peopleSearch, peopleOpen, scope, userId]);
+
+  useEffect(() => {
+    if (scope !== "Nhóm LoveHUB" || !loveHubOpen) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const fields = "username, username_normalized, full_name, display_name";
+        const [byUsername, byNormalized] = await Promise.all([
+          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_MEMBER_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
+        ]);
+        if (cancelled) return;
+        const names: Record<string, string> = {};
+        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
+          const key = String(row.username_normalized || row.username || "").trim().replace(/^@/, "").toLowerCase();
+          const rawKey = String(row.username || "").trim().replace(/^@/, "").toLowerCase();
+          const name = row.full_name || row.display_name || row.username;
+          if (key && name) names[key] = name;
+          if (rawKey && name) names[rawKey] = name;
+        });
+        setLoveHubNames(names);
+      } catch { /* vẫn hiện đủ 35 @username từ sheet */ }
+    })();
+    return () => { cancelled = true; };
+  }, [scope, loveHubOpen]);
 
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
@@ -489,7 +517,7 @@ export default function LuckyEnvelopePage() {
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: <b>không chọn người nhận</b>. Mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người 1 bao; còn giảm dần, hết bao tự biến mất.</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 <b>Chỉ thành viên LoveHUB</b> mới thấy bao, mở nhận và nhận thông báo. {recipientCount} bao cho {recipientCount} thành viên đủ điều kiện.<br />Số thành viên LoveHUB đủ điều kiện và danh sách thành viên: <b>chưa xác định</b> vì hệ thống hiện chưa có dữ liệu nhóm để Muse kiểm chứng, Muse không bịa số.<br /><button type="button" className="le-pill" disabled style={{marginTop:6,opacity:.65}}>Xem danh sách thành viên — chưa xác định</button></div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 <b>Chỉ 35 thành viên LoveHUB</b> trong danh sách Điểm danh Love House mới thấy bao, mở nhận và nhận thông báo. {recipientCount} bao cho {recipientCount} thành viên đến trước, mỗi người 1 bao.<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
