@@ -33,6 +33,7 @@ import { ValentineMusicButton } from '@/components/layout/ValentineMusicButton';
 import { HeaderGridMenu } from './HeaderGridMenu';
 import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
+import { useLuckyEnvelopeRounds } from '@/components/feed/LuckyEnvelopeRounds';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -67,6 +68,7 @@ export const AppNavbar = () => {
 
   // Use centralized auth hook instead of separate subscription
   const { userId: currentUserId, isAuthenticated: isLoggedIn } = useCurrentUser();
+  const { rounds: luckyRounds } = useLuckyEnvelopeRounds(currentUserId);
 
   // MED-5: Profile cached via React Query — only re-fetches when userId changes or data is stale (5 min)
   const { data: profile } = useQuery({
@@ -227,8 +229,8 @@ export const AppNavbar = () => {
               Nền trong suốt, chỉ thấy bao, phát sáng nhẹ. Bấm mở bao trên trang chủ. */}
           <button
             type="button"
-            aria-label="Bao lì xì cạnh nút nhạc, bấm để mở"
-            title="Mở bao lì xì"
+            aria-label={`Bao lì xì cạnh nút nhạc, ${luckyRounds.length} đợt đang treo, bấm để xem danh sách`}
+            title={luckyRounds.length ? `${luckyRounds.length} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
             onClick={() => {
               if (window.location.pathname === '/') {
                 window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
@@ -253,6 +255,11 @@ export const AppNavbar = () => {
                 maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
               }}
             />
+            {luckyRounds.length > 0 && (
+              <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
+                {luckyRounds.length}
+              </span>
+            )}
           </button>
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}

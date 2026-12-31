@@ -21,7 +21,7 @@ import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
  * 2) Bao rực rỡ, nút vàng sáng "Phát lì xì" trên bao.
  * 3) Chỗ tặng quà một màn hình gọn: tổng USDT + CAMLY, số người nhận,
  *    chia đều/ngẫu nhiên, Xác nhận → MetaMask duyệt escrow → giao dịch thành công mới treo bao.
- * Không thanh tab, không màn hình trung gian. Tiền thật mặc định khóa tới khi escrow testnet + bé Trí duyệt.
+ * Không thanh tab, không màn hình trung gian. Trang chủ/LoveHUB đang chuẩn bị hộp giữ tiền, chưa trừ tiền; Chọn người nhận tặng thật trực tiếp.
  */
 
 type Step = "welcome" | "reveal" | "give";
@@ -290,7 +290,7 @@ export default function LuckyEnvelopePage() {
     if (!userId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
     if (isSigning) return;
     if (scope !== "Chọn người nhận") {
-      if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) setTxError("Trang chủ/LoveHUB đang chờ hộp giữ tiền nên chưa mở. Bé chọn “Chọn người nhận” để tặng thật trực tiếp ngay nhé. Chưa trừ tiền của bé.");
+      if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) setTxError("Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Bé chọn “Chọn người nhận” để tặng thật trực tiếp ngay nhé.");
       return;
     }
     if (!selectedPeople.length || selectedPeople.some((p) => !p.walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(p.walletAddress))) {
@@ -533,7 +533,7 @@ export default function LuckyEnvelopePage() {
                     Tóm tắt thật: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : "Trang chủ/LoveHUB chờ hộp giữ tiền; Chọn người nhận tặng thật được ngay."}</p>{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : "Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Chọn người nhận tặng thật được ngay."}</p>{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
                   <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : confirmRealGift}>
                     {txDone ? "Hoàn tất" : isSigning ? "Đang chờ MetaMask…" : "Mở MetaMask duyệt"}
                   </button>
