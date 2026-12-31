@@ -6,6 +6,7 @@ import { camlyCoinLuckyImage as camlyCoinImage } from "../assets/camly-coin-luck
 import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coin-lucky";
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
+import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
 
 /**
  * Bao Lì Xì Yêu Thương — bản xem trước đơn giản đúng 3 bước (Ái Vân chốt 15:25 KL 31/12/2026):
@@ -71,6 +72,10 @@ function playCelebrationSound() {
 const styles = `
   .le-page{min-height:100dvh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:10px 12px 16px;font-family:inherit}
   .le-shell{max-width:680px;margin:0 auto}.le-shell-give{max-width:560px}
+  .le-page-give{background-size:cover;background-position:center top;background-repeat:no-repeat;background-attachment:fixed;padding:14px 12px 22px}
+  .le-page-give .le-shell-give{position:relative;z-index:1}
+  .le-page-give .le-back{display:inline-block;background:linear-gradient(180deg,#fbbf24,#d97706);color:#451a03;border:2px solid #fde68a;border-radius:999px;padding:7px 16px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .le-page-give .le-give{margin-top:10px;border:3px solid #d4af37;border-radius:22px;box-shadow:0 0 0 2px #fff7cc,0 0 0 5px #b8860b,0 24px 60px rgba(0,0,0,.45)}
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
   .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:none}
   .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
@@ -118,7 +123,7 @@ const styles = `
   .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
   .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
-  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-list{grid-template-columns:1fr}}
+  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-page-give{background-attachment:scroll;background-position:center top;padding:10px 10px 16px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-list{grid-template-columns:1fr}}
   @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send{animation:none}.le-burst{display:none}}
 `;
 
@@ -217,7 +222,7 @@ export default function LuckyEnvelopePage() {
   };
 
   return (
-    <main className="le-page">
+    <main className={`le-page ${step === "give" ? "le-page-give" : ""}`} style={step === "give" ? { backgroundImage: `linear-gradient(rgba(2,32,71,.08),rgba(2,32,71,.08)), url(${luckyEnvelopeGiveBgImage})` } : undefined}>
       <style>{styles}</style>
       <div className={`le-shell ${step === "give" ? "le-shell-give" : ""}`}>
         <Link className="le-back" to="/">
