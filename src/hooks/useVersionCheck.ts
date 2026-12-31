@@ -9,6 +9,12 @@ function extractScriptSrc(html: string): string | null {
   return match?.[1] ?? null;
 }
 
+function getCurrentBuildId(): string | null {
+  const fromWindow = (window as Window & { __FUN_BUILD_ID__?: string }).__FUN_BUILD_ID__;
+  if (fromWindow) return fromWindow;
+  return document.querySelector<HTMLMetaElement>('meta[name="fun-build-id"]')?.content || null;
+}
+
 function getCurrentScriptSrc(): string | null {
   const scripts = Array.from(document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'));
   const entry = scripts.find((script) => /\/assets\/index-[^/]+\.js/.test(script.src));
@@ -35,18 +41,36 @@ export function useVersionCheck() {
     if (Date.now() - lastCheckRef.current < 30_000) return;
     lastCheckRef.current = Date.now();
     try {
-      const res = await fetch(`/index.html?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const html = await res.text();
-      const src = extractScriptSrc(html);
-      if (!src) return;
+      // Ưu tiên /version.json: nhẹ, no-store và cho mã bản rõ ràng. Bản cũ
+      // chưa có file này thì mới rơi về so tên chunk trong index.html.
+      let latestBuildId: string | null = null;
+      try {
+        const versionRes = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (versionRes.ok) {
+          const version = await versionRes.json() as { buildId?: unknown };
+          if (typeof version.buildId === "string" && version.buildId) latestBuildId = version.buildId;
+        }
+      } catch { /* dùng đường dự phòng index.html bên dưới */ }
 
-      if (initialSrc.current === null) {
-        initialSrc.current = getCurrentScriptSrc() || src;
+      const currentBuildId = getCurrentBuildId();
+      let hasNewVersion = Boolean(latestBuildId && currentBuildId && latestBuildId !== currentBuildId);
+      let latestLabel = latestBuildId;
+
+      if (!latestBuildId) {
+        const res = await fetch(`/index.html?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const html = await res.text();
+        const src = extractScriptSrc(html);
+        if (!src) return;
+        if (initialSrc.current === null) {
+          initialSrc.current = getCurrentScriptSrc() || src;
+        }
+        hasNewVersion = src !== initialSrc.current;
+        latestLabel = src;
       }
 
-      if (src !== initialSrc.current) {
-        logger.debug("[VersionCheck] New version detected:", { current: initialSrc.current, latest: src });
+      if (hasNewVersion) {
+        logger.debug("[VersionCheck] New version detected:", { current: currentBuildId || initialSrc.current, latest: latestLabel });
         setUpdateAvailable(true);
         // Trang Bao Lì Xì: tự ép cập nhật bundle mới ngay (trừ lúc đang ký
         // MetaMask) để không còn modal hộp giữ tiền cũ / trắng trang kẹt tải.

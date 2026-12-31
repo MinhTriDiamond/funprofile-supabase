@@ -144,7 +144,7 @@ export async function createLuckyRequestRound(input: {
       actor_id: input.senderId,
       post_id: data.id,
       type: 'lucky_envelope_available',
-      metadata: { kind: LUCKY_REQUEST_KIND, round_id: data.id, scope: input.scope },
+      metadata: { kind: LUCKY_REQUEST_KIND, round_id: data.id, scope: input.scope, wish: input.wish },
     }))).then(() => undefined, () => undefined);
   }
   const createdRound: LuckyRequestRound = {
@@ -279,7 +279,7 @@ export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound
   return roundsInFlight;
 }
 
-const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alreadyRequested: boolean }>>();
+const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alreadyRequested: boolean; notificationSent: boolean }>>();
 
 async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientId: string) {
   if (recipientId === round.senderId) throw new Error('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
@@ -296,8 +296,8 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
     && !isLoveHubMember(profile.username_normalized)) {
     throw new Error('Bao này chỉ dành cho 35 thành viên LoveHUB ạ.');
   }
-  if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true };
-  if (round.requests.some((r) => r.id === recipientId)) return { alreadyPaid: false, alreadyRequested: true };
+  if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true, notificationSent: false };
+  if (round.requests.some((r) => r.id === recipientId)) return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
 
   // Kiểm tra tươi ngay trước khi tạo yêu cầu: snapshot danh sách có thể cũ,
   // user có thể đã bấm ở tab/thiết bị khác hoặc đã được trả tiền. Mỗi user
@@ -316,12 +316,12 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
       .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}${round.id}:%`)
       .limit(1),
   ]);
-  if (paidRows?.length) return { alreadyPaid: true, alreadyRequested: true };
+  if (paidRows?.length) return { alreadyPaid: true, alreadyRequested: true, notificationSent: false };
   if (!freshError) {
     const requesterIds = Array.from(new Set((freshRequests ?? [])
       .map((row: any) => row.user_id)
       .filter((id: string) => id && id !== round.senderId)));
-    if (requesterIds.includes(recipientId)) return { alreadyPaid: false, alreadyRequested: true };
+    if (requesterIds.includes(recipientId)) return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
     if (requesterIds.length >= round.envelopeCount) throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
   } else if (round.requests.length >= round.envelopeCount) {
     throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
@@ -335,21 +335,39 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   if (error) {
     // Unique index production (khi migration được chạy) chặn hai tab cùng
     // insert; coi như đã yêu cầu, không tạo thêm và không báo lỗi cho user.
-    if ((error as any)?.code === '23505') return { alreadyPaid: false, alreadyRequested: true };
+    if ((error as any)?.code === '23505') return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
     throw error;
   }
-  // Thông báo thật cho người tặng; nếu RLS chặn thì yêu cầu vẫn hiện trong
-  // danh sách chờ xác nhận của người tặng nhờ dấu comments ở trên.
-  await (supabase as any).from('notifications').insert({
+  // Thông báo thật cho người tặng và kiểm chứng insert đã vào bảng
+  // notifications. Nếu RLS chặn, yêu cầu vẫn hiện trong danh sách chờ duyệt
+  // nhờ dấu comments ở trên, nhưng giao diện không được nói dối là đã báo.
+  const requestIndex = Math.max(0, (freshRequests ?? []).filter((row: any) => row.user_id && row.user_id !== round.senderId).length);
+  const amounts = luckyRequestAmounts(round, Math.min(requestIndex, Math.max(0, round.envelopeCount - 1)));
+  const { data: notification, error: notificationError } = await (supabase as any).from('notifications').insert({
     user_id: round.senderId,
     actor_id: recipientId,
     post_id: round.id,
     type: 'lucky_envelope_open_request',
-    metadata: { kind: LUCKY_REQUEST_KIND, round_id: round.id, recipient_id: recipientId },
-  }).then(() => undefined, () => undefined);
+    metadata: {
+      kind: LUCKY_REQUEST_KIND,
+      round_id: round.id,
+      recipient_id: recipientId,
+      requester_id: recipientId,
+      requester_name: person.name,
+      requester_username: person.username,
+      scope: round.scope,
+      wish: round.wish,
+      usdt_raw: amounts.usdtRaw.toString(),
+      camly_raw: amounts.camlyRaw.toString(),
+    },
+  }).select('id').single();
+  const notificationSent = Boolean(notification?.id) && !notificationError;
+  if (!notificationSent) {
+    console.warn('[LuckyEnvelope] Sender notification was not stored; pending request remains in approval list.', notificationError);
+  }
   roundsCache = null;
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  return { alreadyPaid: false, alreadyRequested: false };
+  return { alreadyPaid: false, alreadyRequested: false, notificationSent };
 }
 
 

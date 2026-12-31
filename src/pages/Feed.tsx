@@ -29,6 +29,7 @@ import { GiftTransactionToast } from '@/components/feed/GiftTransactionToast';
 import { NewUserSocialGuideDialog } from '@/components/onboarding/NewUserSocialGuideDialog';
 import { LiveNowStrip } from '@/components/live/LiveNowStrip';
 import { LuckyEnvelopeHomeBanner } from '@/components/feed/LuckyEnvelopeHomeBanner';
+import { LuckyEnvelopeErrorBoundary } from '@/components/feed/LuckyEnvelopeErrorBoundary';
 
 
 // Lightweight skeleton components
@@ -228,7 +229,7 @@ const Feed = () => {
                 {/* Bao Lì Xì Yêu Thương (bản xem trước, số liệu mẫu): thay vị trí
                     banner Giáng Sinh cũ — máy tính nằm dưới vòng FUN Ecosystem,
                     điện thoại nằm đầu trang chủ. */}
-                <LuckyEnvelopeHomeBanner />
+                <LuckyEnvelopeErrorBoundary label="home-banner"><LuckyEnvelopeHomeBanner /></LuckyEnvelopeErrorBoundary>
 
                 {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
                 <div className="-mx-3 px-3 bg-background/95 border-b border-border/40 shadow-sm md:-mx-2 md:px-2">

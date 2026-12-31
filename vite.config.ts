@@ -6,6 +6,23 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Một mã phiên bản duy nhất cho cả bundle, meta HTML và /version.json.
+// Nhờ vậy kiểm tra cache/deploy không còn phải đoán từ tên chunk.
+const BUILD_ID = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+const buildVersionPlugin = () => ({
+  name: 'fun-build-version',
+  transformIndexHtml(html: string) {
+    return html.replaceAll('__FUN_BUILD_ID__', BUILD_ID);
+  },
+  generateBundle() {
+    // @ts-expect-error Rollup plugin context is provided by Vite at build time.
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ buildId: BUILD_ID, builtAt: new Date().toISOString() }) + '\n',
+    });
+  },
+});
 
 export default defineConfig(({ mode }) => ({
   server: {
@@ -13,6 +30,7 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
   },
   plugins: [
+    buildVersionPlugin(),
     react(), 
     mode === "development" && componentTagger(),
   ].filter(Boolean),
@@ -118,8 +136,6 @@ export default defineConfig(({ mode }) => ({
     legalComments: 'none',
   },
   define: {
-    'import.meta.env.VITE_BUILD_ID': JSON.stringify(
-      new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')
-    ),
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
   },
 }));

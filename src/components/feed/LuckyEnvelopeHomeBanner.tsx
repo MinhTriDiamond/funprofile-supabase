@@ -132,7 +132,7 @@ const styles = `
   .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
   .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
   .leh-open-art img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}
-  .leh-open-art .leh-reveal-send{left:35.4%;bottom:6.8%;width:29.2%;min-height:9.4%}
+  .leh-open-art .leh-reveal-send{left:40.4%;bottom:24.2%;width:19.2%;min-height:7.6%}
   .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
   .leh-open-send{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(340px,62%);padding:13px 20px;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#b91c1c;font-size:clamp(20px,4vw,28px);font-weight:1000;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 24px rgba(255,205,46,.8);animation:leh-send-breathe 1.8s ease-in-out infinite}
   .leh-open-send:active{transform:translateX(-50%) scale(.97)}
@@ -147,7 +147,7 @@ const styles = `
   .leh-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.leh-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .leh-art-wrap .leh-burst{top:42%}
   @keyframes leh-reveal-breathe{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 30px 10px rgba(255,205,46,.98),0 0 76px 26px rgba(255,150,0,.72),inset 0 0 26px rgba(255,255,210,.9)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 50px 18px rgba(255,240,140,1),0 0 110px 42px rgba(255,150,0,.95),inset 0 0 40px rgba(255,255,230,1)}}
-  .leh-reveal-send{position:absolute;left:35.4%;bottom:6.8%;z-index:9;width:29.2%;min-height:9.4%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.05s ease-in-out infinite}
+  .leh-reveal-send{position:absolute;left:40.4%;bottom:24.2%;z-index:9;width:19.2%;min-height:7.6%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.05s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
   .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.05s ease-in-out infinite}@keyframes leh-glow{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 26px 8px rgba(255,205,46,.95),0 0 64px 22px rgba(255,150,0,.65),inset 0 0 22px rgba(255,255,210,.85)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 44px 16px rgba(255,240,140,1),0 0 96px 36px rgba(255,150,0,.9),inset 0 0 34px rgba(255,255,230,1)}}.leh-tap-hand{position:absolute;right:-4%;top:38%;z-index:10;font-size:clamp(26px,4.5vw,46px);line-height:1;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,220,90,.95));animation:leh-tap-press 1.05s ease-in-out infinite}@keyframes leh-tap-press{0%,100%{transform:translate(6px,-4px) rotate(-18deg) scale(1)}45%{transform:translate(-3px,4px) rotate(-18deg) scale(.86)}60%{transform:translate(-3px,4px) rotate(-18deg) scale(.9)}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
@@ -383,11 +383,16 @@ export function LuckyEnvelopeHomeBanner() {
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
+    // Mở bao từ hình/thẻ treo mà chưa chọn đợt: tự chọn đợt còn bao đầu tiên
+    // để nút Nhận tiền lì xì hiện ngay, không để màn mở bao trống nút nhận.
+    if (mode === 'hung') {
+      setSelectedRound((current) => current || rounds.find((round) => !round.isOwn && !round.direct && round.remaining > 0) || rounds[0] || null);
+    }
     // Đợt thật chỉ giảm còn lại sau claim thành công trên chain/indexer; mở xem không tự trừ bao.
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
     if (soundOn) playRichCelebration();
-  }, [markSeen, soundOn]);
+  }, [markSeen, rounds, soundOn]);
   // Bao nhỏ nằm thẳng trên thanh trên, ngay trái nút nhạc (FacebookNavbar).
   // Bấm bao nhỏ: mở danh sách đợt thật; chưa có đợt thật thì hiện danh sách trống.
   const selectRound = useCallback((round: LuckyRound) => {
@@ -404,7 +409,7 @@ export function LuckyEnvelopeHomeBanner() {
       setListOpen(true);
     };
     try {
-      if (window.sessionStorage.getItem('fun-lucky-envelope:open-list') === '1') openAllRounds();
+      if (window.sessionStorage.getItem('fun-lucky-envelope:open-list') === '1' || new URLSearchParams(window.location.search).get('luckyEnvelope') === 'list') openAllRounds();
     } catch { /* sự kiện trực tiếp vẫn mở danh sách */ }
     const onOpenMini = openAllRounds;
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
@@ -566,7 +571,7 @@ export function LuckyEnvelopeHomeBanner() {
         setClaimStatus('');
         setClaimResult(result.alreadyPaid
           ? 'Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'
-          : 'Bé đã bấm mở bao rồi ạ 🧧 Người tặng đã nhận thông báo; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
+          : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
         if (soundOn) playRichCelebration();
       } catch (error) {
         setClaimStatus('');
@@ -600,6 +605,7 @@ export function LuckyEnvelopeHomeBanner() {
 
 
   const ownRounds = rounds.filter((r) => r.isOwn);
+  const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || []).map((request) => ({ round, request })));
   const settledBlock = rounds.length ? (
     <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
       {ownRounds.length > 0 && (
@@ -611,7 +617,7 @@ export function LuckyEnvelopeHomeBanner() {
       )}
       <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt Bao Lì Xì thật{ownRounds.some((r) => r.pendingRequests?.length) ? ` · 🔔 ${ownRounds.reduce((sum, r) => sum + (r.pendingRequests?.length || 0), 0)} yêu cầu mở bao chờ bé xác nhận` : ''}</div>
       <div className="leh-hung-actions">
-        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
+        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>{pendingApprovals.length ? `🔔 ${pendingApprovals.length} chờ duyệt` : 'Xem bao 🧧'}</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
       </div>
     </section>
@@ -709,6 +715,17 @@ export function LuckyEnvelopeHomeBanner() {
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
             <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
+            {pendingApprovals.length > 0 && (
+              <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 8, marginBottom: 12, padding: 12, borderRadius: 18, border: '3px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
+                <div style={{ color: '#991b1b', fontWeight: 1000, fontSize: 18 }}>🔔 {pendingApprovals.length} yêu cầu chờ bé duyệt</div>
+                {pendingApprovals.map(({ round, request }) => (
+                  <button key={`${round.id}-${request.requestId}`} type="button" className="leh-send" style={{ marginTop: 0 }}
+                    onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
+                    ✅ Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
+                  </button>
+                ))}
+              </section>
+            )}
             <div className="leh-list-scroll">
               <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
             </div>
@@ -728,13 +745,13 @@ export function LuckyEnvelopeHomeBanner() {
             <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
-                  <img src={luckyEnvelopeOpenImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} />
+                  <img src={luckyEnvelopeOpenImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1672} height={941} draggable={false} />
                   <CoinBurst asset={asset} burstKey={burstKey} mixed />
                   <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
                     Phát lì xì 🧧
                   <span className="leh-tap-hand" aria-hidden="true">👆</span></button>
                 </div>
-              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
+              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1672} height={941} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
               <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>

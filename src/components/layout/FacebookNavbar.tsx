@@ -34,6 +34,7 @@ import { HeaderGridMenu } from './HeaderGridMenu';
 import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
 import { useLuckyEnvelopeRounds } from '@/components/feed/LuckyEnvelopeRounds';
+import { LuckyEnvelopeErrorBoundary } from '@/components/feed/LuckyEnvelopeErrorBoundary';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -56,6 +57,76 @@ import {
 } from '@/components/ui/tooltip';
 import { forceAppUpdate } from '@/hooks/useVersionCheck';
 
+const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14";
+const luckyNavButtonStyle = { filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' } as const;
+
+/**
+ * Bao giữa thanh trên là một vùng cô lập riêng: hook đọc đợt treo nằm trong
+ * component này, nên lỗi dữ liệu/render của Bao Lì Xì không kéo sập navbar.
+ */
+function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | null }) {
+  const navigate = useNavigate();
+  const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
+  return (
+    <button
+    type="button"
+    aria-label={`Bao lì xì chính giữa thanh trên, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
+    title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
+    onClick={() => {
+      try { window.sessionStorage.setItem('fun-lucky-envelope:open-list', '1'); } catch { /* vẫn gửi sự kiện trực tiếp bên dưới */ }
+      const openList = () => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
+      if (window.location.pathname === '/') {
+        openList();
+      } else {
+        navigate('/');
+        [300, 900, 1800].forEach((delay) => window.setTimeout(openList, delay));
+      }
+    }}
+    className="absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
+    style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
+  >
+    <img
+      src={luckyEnvelopeOpenImage}
+      alt=""
+      width={1672}
+      height={941}
+      draggable={false}
+      className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
+      style={{ objectPosition: 'center center', borderRadius: 8 }}
+    />
+    {luckyActiveCount > 0 && (
+      <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
+        {luckyActiveCount}
+      </span>
+    )}
+  </button>
+  );
+}
+
+function LuckyEnvelopeNavFallback() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      aria-label="Bao lì xì chính giữa thanh trên, bấm để mở Bao Lì Xì"
+      title="Mở Bao Lì Xì"
+      onClick={() => navigate('/lucky-envelope')}
+      className={luckyNavButtonClassName}
+      style={luckyNavButtonStyle}
+    >
+      <img
+        src={luckyEnvelopeOpenImage}
+        alt=""
+        width={1672}
+        height={941}
+        draggable={false}
+        className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
+        style={{ objectPosition: 'center center', borderRadius: 8 }}
+      />
+    </button>
+  );
+}
+
 export const AppNavbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,7 +139,6 @@ export const AppNavbar = () => {
 
   // Use centralized auth hook instead of separate subscription
   const { userId: currentUserId, isAuthenticated: isLoggedIn } = useCurrentUser();
-  const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
 
   // MED-5: Profile cached via React Query — only re-fetches when userId changes or data is stale (5 min)
   const { data: profile } = useQuery({
@@ -104,40 +174,9 @@ export const AppNavbar = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 fb-header h-[calc(var(--header-h)+var(--safe-top))] safe-area-top">
       <div className="relative h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
-        {/* Bao lì xì chính giữa thanh trên, badge rõ, không chồng nút nhạc */}
-          <button
-            type="button"
-            aria-label={`Bao lì xì chính giữa thanh trên, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
-            title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
-            onClick={() => {
-              try { window.sessionStorage.setItem('fun-lucky-envelope:open-list', '1'); } catch { /* vẫn gửi sự kiện trực tiếp bên dưới */ }
-              const openList = () => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
-              if (window.location.pathname === '/') {
-                openList();
-              } else {
-                navigate('/');
-                [300, 900, 1800].forEach((delay) => window.setTimeout(openList, delay));
-              }
-            }}
-            className="absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
-            style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
-          >
-            <img
-              src={luckyEnvelopeOpenImage}
-              alt=""
-              width={1671}
-              height={941}
-              draggable={false}
-              className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
-              style={{ objectPosition: 'center center', borderRadius: 8 }}
-            />
-            {luckyActiveCount > 0 && (
-              <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
-                {luckyActiveCount}
-              </span>
-            )}
-          </button>
-
+        <LuckyEnvelopeErrorBoundary label="navbar-envelope" fallback={<LuckyEnvelopeNavFallback />}>
+          <LuckyEnvelopeNavButton currentUserId={currentUserId} />
+        </LuckyEnvelopeErrorBoundary>
         {/* Left Section - Menu Button & Logo & Search */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}

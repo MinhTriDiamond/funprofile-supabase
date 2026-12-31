@@ -10,6 +10,8 @@ import { SYSTEM_NOTIF_TEXT } from './systemNotifications';
 
 /** Icon riêng cho các loại thông báo hệ thống bổ sung */
 const EXTRA_ICONS: Record<string, { icon: React.ElementType; className: string }> = {
+  lucky_envelope_open_request: { icon: Gift, className: 'w-4 h-4 text-red-500' },
+  lucky_envelope_available: { icon: Gift, className: 'w-4 h-4 text-amber-500' },
   btc_address_cleared: { icon: Wallet, className: 'w-4 h-4 text-amber-500' },
   quest_completed: { icon: Target, className: 'w-4 h-4 text-emerald-500' },
   streak_milestone: { icon: Flame, className: 'w-4 h-4 text-orange-500' },
