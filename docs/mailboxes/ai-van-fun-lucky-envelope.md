@@ -150,3 +150,11 @@
 - Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt đang treo.
 - Ái Vân dặn làm lên chính luôn: thu gọn xong tự kiểm tra, cập nhật `main` mới nhất để không mất tặng thật trực tiếp, rồi merge PR #397 lên fun.rich, ghi thư kết quả và soạn Telegram hoàn tất.
 - Bổ sung chữ khóa Trang chủ/LoveHUB: bỏ chữ chờ bé Trí duyệt/testnet; Ái Vân nói duyệt rồi. Chữ hiển thị: **Đang chuẩn bị hộp giữ tiền, chưa trừ tiền.**
+
+## Thư kết quả 2026-12-31 19:56 KL — Danh sách Bao Lì Xì thu gọn lên chính
+- Ái Vân dặn thu gọn rồi làm lên chính luôn. PR #397 đã cập nhật `main` mới nhất (`1a7c1aa`, gồm tặng thật trực tiếp Chọn người nhận), Cloudflare Pages preview success và merge vào `main`, merge commit `1819bc9ddb63537b495c4feb61550ae6585c3dd7`.
+- Cột trái/dưới FUN Ecosystem chỉ một thẻ nhỏ hiện số đợt + **Xem bao / Phát lì xì tiếp**; bấm Xem bao hoặc bao nhỏ cạnh nút nhạc mới hiện danh sách đầy đủ người tặng, tổng CAMLY/USDT, còn người nhận và lời chúc để chọn nhận. Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt.
+- Chữ khóa Trang chủ/LoveHUB: **Đang chuẩn bị hộp giữ tiền, chưa trừ tiền.** Không còn chữ chờ bé Trí duyệt/testnet trên giao diện.
+- Kiểm chứng preview bundle: thẻ thu gọn, Xem bao, chữ hộp giữ tiền và tặng trực tiếp MetaMask đều có; không mất tặng thật trực tiếp.
+- Đợt thật Trang chủ/LoveHUB vẫn phụ thuộc hộp giữ tiền/indexer ghi đợt open sau finality; chưa có đợt thật thì danh sách mẫu ghi rõ Mẫu, không trừ tiền/không ghi nhận quà thật. Bao tặng riêng chỉ người được chọn thấy; 1 user 1 bao/đợt; hết/hết hạn tự mất.
+- Khôi phục nếu cần: revert PR #397 (không force-push).
