@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
+import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
@@ -30,6 +31,8 @@ const styles = `
   .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:leh-pop .55s cubic-bezier(.2,1.4,.4,1)}
   .leh-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
   .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
+  .leh-open-art img{aspect-ratio:946/594}
+  .leh-open-art .leh-burst{top:42%}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
   .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
@@ -219,13 +222,13 @@ export function LuckyEnvelopeHomeBanner() {
     setBurstKey((value) => value + 1);
   };
 
-  const artButton = (onClick: () => void, label: string, withBurst = false) => (
-    <button type="button" className="leh-art" onClick={onClick} aria-label={label}>
+  const artButton = (onClick: () => void, label: string, withBurst = false, openArt = false) => (
+    <button type="button" className={`leh-art${openArt ? ' leh-open-art' : ''}`} onClick={onClick} aria-label={label}>
       <img
-        src={luckyEnvelopeWelcomeImage}
-        alt="FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn."
-        width={1671}
-        height={941}
+        src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
+        alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
+        width={openArt ? 946 : 1671}
+        height={openArt ? 594 : 941}
         draggable={false}
       />
       {withBurst && <CoinBurst asset={asset} burstKey={burstKey} />}
@@ -320,7 +323,7 @@ export function LuckyEnvelopeHomeBanner() {
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Đã mở Bao Lì Xì Yêu Thương mẫu">
           <div className="leh-card" data-testid="lucky-envelope-home-opened">
             <div style={{ position: 'relative' }}>
-              {artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true)}
+              {artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true, true)}
               <button type="button" className="leh-close" onClick={() => setOpened(false)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
+import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
 
 type Asset = "CAMLY" | "USDT";
 type Tab = "home" | "open" | "send";
@@ -79,6 +80,9 @@ const styles = `
   .le-welcome-art{position:relative;width:100%;padding:0;cursor:pointer;text-align:left;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
   .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
   .le-welcome-art .le-burst{top:60%}
+  .le-open-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d}
+  .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:946/594;object-fit:contain}
+  .le-open-art .le-burst{top:42%}
   .le-welcome-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-welcome-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-welcome-cta:active{transform:scale(.97)}
@@ -312,21 +316,20 @@ export default function LuckyEnvelopePage() {
             {assetButtons}
             <div className="le-burst-wrap">
               <CoinBurst asset={asset} burstKey={openBurst} />
-            <div
-              className={`le-env ${opened ? "le-env-open" : ""}`}
-              role={opened ? undefined : "button"}
-              aria-label={opened ? undefined : "Bấm vào bao để mở bao lì xì mẫu"}
-              onClick={opened ? undefined : () => { setOpened(true); setOpenBurst((value) => value + 1); }}
-              style={opened ? undefined : { cursor: "pointer" }}
+            <button
+              type="button"
+              className="le-open-art"
+              aria-label={opened ? "Bấm vào bao để xem đồng tiền tung tóe lại" : "Bấm vào bao để mở bao lì xì mẫu"}
+              onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); }}
             >
-              <div className="le-env-body" />
-              <div className="le-flap" />
-              <div className="le-seal">
-                FUN
-                <br />
-                LOVE
-              </div>
-            </div>
+              <img
+                src={luckyEnvelopeOpenImage}
+                alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe"
+                width={946}
+                height={594}
+                draggable={false}
+              />
+            </button>
             {opened ? (
               <div className="le-center">
                 <div className="le-muted">Bạn nhận được số tiền mẫu</div>
@@ -364,10 +367,17 @@ export default function LuckyEnvelopePage() {
               <>
                 <button
                   type="button"
-                  className="le-cta"
+                  className="le-cta le-welcome-cta"
                   onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); }}
                 >
                   Chạm để mở bao
+                </button>
+                <button
+                  type="button"
+                  className="le-secondary"
+                  onClick={() => setTab("home")}
+                >
+                  Để sau
                 </button>
                 <div className="le-note">
                   Không cần nạp tiền · Không trả phí để nhận quà
