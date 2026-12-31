@@ -851,7 +851,7 @@ export default function LuckyEnvelopePage() {
               <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì" onClick={() => { if (!isSigning) setShowApprove(false); }}>
                 <div className="le-approve-card" onClick={(e) => e.stopPropagation()}>
                   <div style={{ position: "sticky", top: -18, zIndex: 2, display: "flex", justifyContent: "flex-start", margin: "-18px -18px 4px", padding: "12px 18px 8px", background: "rgba(255,255,255,.96)", borderBottom: "1px solid #fde68a" }}>
-                    <button type="button" disabled={isSigning} aria-label="Quay trở về form Phát lì xì trước đó" style={{ border: "2px solid #059669", borderRadius: 999, background: "#ecfdf5", color: "#065f46", padding: "9px 16px", fontSize: 15, fontWeight: 900, cursor: isSigning ? "not-allowed" : "pointer", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>← Quay trở về</button>
+                    <button type="button" disabled={isSigning} aria-label="Quay trở về form Phát lì xì trước đó" title="Quay trở về" style={{ width: 40, height: 40, display: "grid", placeItems: "center", border: "2px solid #059669", borderRadius: 999, background: "#ecfdf5", color: "#065f46", padding: 0, fontSize: 22, lineHeight: 1, fontWeight: 900, cursor: isSigning ? "not-allowed" : "pointer", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>←</button>
                   </div>
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
                   <h2 style={{ margin: "8px 0" }}>Mở MetaMask ký chuyển thật</h2>
@@ -873,8 +873,6 @@ export default function LuckyEnvelopePage() {
                     setDirectUncertain(null);
                     setTxError("Bé đã xác nhận không thấy giao dịch này trong MetaMask. Bé bấm “Tiếp tục / kiểm tra giao dịch” để ký lại khoản chưa phát; khoản đã thành công vẫn không gửi lại.");
                   }}>Bé đã kiểm tra MetaMask: không có giao dịch này</button>}
-                  <button type="button" className="le-later" disabled={isSigning} aria-label="Quay trở về form Phát lì xì trước đó, giữ nguyên dữ liệu đã nhập" style={{ color: "#065f46", borderColor: "#059669", background: "#ecfdf5", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>← Quay trở về form trước</button>
-                  <div className="le-note">Quay về vẫn giữ nguyên số tiền, số bao và người đã chọn.</div>
                 </div>
               </div>
             )}
