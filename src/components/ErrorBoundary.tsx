@@ -50,6 +50,7 @@ function shouldShowTechnicalDetails(): boolean {
 
 class ErrorBoundaryInner extends Component<InnerProps, State> {
   private retryTimer: number | null = null;
+  private versionTimer: number | null = null;
 
   constructor(props: InnerProps) {
     super(props);
@@ -82,6 +83,7 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
     // Điện thoại có thể đang giữ bundle cũ đã biết lỗi. Nếu máy chủ đã có bản
     // mới hơn, tự tải bản mới ngay; cùng một bản thì không reload để tránh vòng lặp.
     void this.recoverIfNewerBuildAvailable();
+    this.versionTimer = window.setInterval(() => { void this.recoverIfNewerBuildAvailable(); }, 30000);
     if (isDomMutationError(error)) {
       // DOM bị sửa bên ngoài React (dịch trình duyệt / extension): tải lại
       // tại chỗ để dựng lại DOM sạch. Hết lượt tự phục hồi → giữ màn hình
@@ -103,6 +105,7 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
 
   componentWillUnmount() {
     this.stopAutoRetry();
+    if (this.versionTimer) window.clearInterval(this.versionTimer);
   }
 
   private recoverIfNewerBuildAvailable = async () => {
@@ -112,7 +115,7 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
       const response = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
       if (!response.ok) return;
       const version = await response.json() as { buildId?: unknown };
-      if (typeof version.buildId === "string" && version.buildId && version.buildId !== currentBuildId) {
+      if (typeof version.buildId === "string" && version.buildId && version.buildId > currentBuildId) {
         this.setState({ recoveryStarted: true, isChunkError: true, autoRetryInSec: null });
         applyHardUpdate({ resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
       }
