@@ -206,5 +206,10 @@
 - Blocker dashboard còn lại (đội làm theo RUNBOOK): deploy escrow bằng ví đội (signer/guardian), chạy migration mới, deploy 3 edge functions + `record-donation`, đặt secrets, cron indexer, test số rất nhỏ, rồi mới đặt env Cloudflare và redeploy để bật cờ. Chưa bước nào trong số này đã làm; chưa trừ tiền thật Trang chủ/LoveHUB.
 - Khôi phục nếu cần: revert PR #407 (không force-push).
 
+## Đang làm 2026-12-31 21:14 KL — Mobile bấm Xem bao chỉ mờ màn hình
+- Ái Vân báo trên điện thoại bấm Xem bao thì màn hình mờ và không thấy danh sách Bao Lì Xì.
+- Nhánh `fix/aivan-lucky-envelope-mobile-list-v2` từ `main` mới nhất; Ái Vân đã dặn làm đến đâu lên chính luôn, không đợi duyệt.
+- Phạm vi: đưa modal danh sách ra portal ở body để không bị cột mobile/transform/filter cắt hoặc chìm dưới lớp mờ; z-index cao, chiều cao theo dvh/safe-area iPhone, danh sách cuộn trong thẻ, tiêu đề/nút Phát lì xì tiếp/Đóng luôn thấy trong một màn hình, bấm nền hoặc Đóng/X đóng được.
+
 ## 2026-12-31 21:26 KL — Xoá hết đợt mẫu
 Ái Vân yêu cầu xoá hết đợt mẫu trong Bao Lì Xì đang treo, lên chính ngay. Bỏ toàn bộ sample rounds; badge/thẻ/danh sách chỉ hiện đợt thật, chưa có đợt thật thì danh sách trống + Phát lì xì.
