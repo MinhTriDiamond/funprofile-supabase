@@ -271,3 +271,9 @@
 ## 31/12/2026 23:01 KL — fun.rich vẫn kẹt “Đang kiểm tra...” sau PR #433
 - Ái Vân tải lại cứng vẫn trắng trang “Đang kiểm tra...”. Nhánh `fix/aivan-auth-boot-timeout` từ `main` `156c880` (PR #433), sửa lên chính khẩn theo chỉ đạo trực tiếp.
 - Phạm vi: tìm root auth/session/service worker; timeout/fallback vào trang công khai, route bảo vệ vẫn fail-closed; ép bundle mới; xác minh Cloudflare deploy success. Không xóa phiên đăng nhập/ví, không đổi luồng tặng tiền.
+
+### Kết quả 31/12/2026 23:10 KL — timeout/fallback auth boot lên chính
+- PR #434 merge `main`, merge commit `0e483bbc453a690b1cd9d5b20ec805d2897c2d66`; Cloudflare Pages completed/success.
+- Root: màn “Đang kiểm tra...” là LawOfLightGuard chờ `supabase.auth.getSession()`/profile; auth lock/token refresh hoặc bundle/service worker cũ có thể giữ initial check, lượt check đến sau bị bỏ qua khi check cũ đang treo.
+- Sửa: guard timeout 4,5 giây + watchdog độc lập 6 giây + xếp hàng lượt check mới; trang công khai fallback vào như khách, route bảo vệ vẫn fail-closed; `useCurrentUser` timeout session 5 giây; boot guard rút xuống 8 giây và tự recovery có ngân sách; SW kill-switch v5, boot keys v6; version check tự hard-update khi thấy “Đang kiểm tra” (trừ đang ký/live). Không xóa phiên đăng nhập/ví.
+- Bun transpile 3 file TS/TSX + node --check boot/SW đạt. Chưa xác minh bằng mắt trên thiết bị Ái Vân; bé đóng tab cũ/mở lại fun.rich hoặc tải lại cứng một lần để nhận bundle mới.
