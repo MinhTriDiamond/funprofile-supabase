@@ -76,12 +76,15 @@ const styles = `
 
   .le-welcome{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72);backdrop-filter:blur(3px)}
   .le-welcome-card{width:min(980px,100%);max-height:94vh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:28px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
-  .le-welcome-art{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
+  .le-welcome-art{position:relative;width:100%;padding:0;cursor:pointer;text-align:left;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
   .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
   .le-welcome-art .le-burst{top:60%}
   .le-welcome-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-welcome-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-welcome-cta:active{transform:scale(.97)}
+  .le-send-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#059669,#065f46);animation:le-send-breathe 2.4s ease-in-out infinite}
+  .le-send-cta:active{transform:scale(.97)}
+  @keyframes le-send-breathe{0%,100%{transform:scale(1);box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{transform:scale(1.018);box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
   @keyframes le-cta-breathe{0%,100%{transform:scale(1);border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{transform:scale(1.03);border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
   @keyframes le-cta-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
   .le-welcome-env{width:150px;height:198px;margin:8px auto 4px;animation:le-wiggle 1.6s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(251,191,36,.75))}
@@ -97,7 +100,7 @@ const styles = `
   .le-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
   .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
-  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before{animation:none}.le-burst{display:none}}
+  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before,.le-send-cta{animation:none}.le-burst{display:none}}
 `;
 
 
@@ -176,6 +179,13 @@ export default function LuckyEnvelopePage() {
     setWelcomeBurst((value) => value + 1);
   };
 
+  const openFromWelcome = () => {
+    setShowWelcome(false);
+    setTab("open");
+    setOpened(true);
+    setOpenBurst((value) => value + 1);
+  };
+
   const assetButtons = (
     <div className="le-asset" aria-label="Chọn tài sản mẫu">
       {(["CAMLY", "USDT"] as Asset[]).map((item) => (
@@ -197,24 +207,19 @@ export default function LuckyEnvelopePage() {
       {showWelcome && (
         <div className="le-welcome" role="dialog" aria-modal="true" aria-label="Bao lì xì chào đón mẫu">
           <div className="le-welcome-card">
-            <div className="le-welcome-art">
+            <button type="button" className="le-welcome-art" onClick={openFromWelcome} aria-label="Bấm vào bao để mở bao lì xì mẫu">
               <img
                 src={luckyEnvelopeWelcomeImage}
                 alt="FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn."
               />
               <CoinBurst asset={asset} burstKey={welcomeBurst} />
-            </div>
+            </button>
             <div className="le-sub" style={{ marginTop: 12 }}>Số liệu mẫu · Chưa dùng tiền thật</div>
             {assetButtons}
             <button
               type="button"
               className="le-cta le-welcome-cta"
-              onClick={() => {
-                setShowWelcome(false);
-                setTab("open");
-                setOpened(true);
-                setOpenBurst((value) => value + 1);
-              }}
+              onClick={openFromWelcome}
             >
               Mở Bao Ngay!
             </button>
@@ -305,7 +310,13 @@ export default function LuckyEnvelopePage() {
             {assetButtons}
             <div className="le-burst-wrap">
               <CoinBurst asset={asset} burstKey={openBurst} />
-            <div className={`le-env ${opened ? "le-env-open" : ""}`}>
+            <div
+              className={`le-env ${opened ? "le-env-open" : ""}`}
+              role={opened ? undefined : "button"}
+              aria-label={opened ? undefined : "Bấm vào bao để mở bao lì xì mẫu"}
+              onClick={opened ? undefined : () => { setOpened(true); setOpenBurst((value) => value + 1); }}
+              style={opened ? undefined : { cursor: "pointer" }}
+            >
               <div className="le-env-body" />
               <div className="le-flap" />
               <div className="le-seal">
@@ -323,10 +334,24 @@ export default function LuckyEnvelopePage() {
                 </div>
                 <button
                   type="button"
-                  className="le-cta"
+                  className="le-cta le-send-cta"
+                  onClick={() => setTab("send")}
+                >
+                  Phát lì xì
+                </button>
+                <button
+                  type="button"
+                  className="le-secondary"
                   onClick={() => setOpened(false)}
                 >
                   Gửi lời tri ân mẫu
+                </button>
+                <button
+                  type="button"
+                  className="le-secondary"
+                  onClick={() => { setOpened(false); setTab("home"); }}
+                >
+                  Đóng
                 </button>
                 <div className="le-note">
                   Bản thật chỉ hiện thành công sau khi giao dịch được xác minh
