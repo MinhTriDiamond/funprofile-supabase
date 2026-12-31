@@ -334,7 +334,8 @@ export function LuckyEnvelopeHomeBanner() {
   }, []);
 
   useEffect(() => {
-    setSlotEl(isDesktop ? document.getElementById('lucky-envelope-home-slot') : null);
+    const nextSlot = isDesktop ? document.getElementById('lucky-envelope-home-slot') : null;
+    setSlotEl((prev) => prev === nextSlot ? prev : nextSlot);
   }, [isDesktop, phase]);
 
   useEffect(() => {

@@ -85,7 +85,11 @@ export function useVersionCheck() {
         ));
         const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [data-state="open"][role="dialog"]'));
         const safeToAutoUpdate = !signing && !liveActive && !editing && !dialogOpen;
-        if ((window.location.pathname.startsWith('/lucky-envelope') || stuckChecking || isPhoneOrTablet) && safeToAutoUpdate) {
+        const autoUpdateKey = `fun:auto-update:${latestLabel || 'unknown'}`;
+        let alreadyAutoUpdated = false;
+        try { alreadyAutoUpdated = sessionStorage.getItem(autoUpdateKey) === '1'; } catch { /* ignore */ }
+        if (!alreadyAutoUpdated && (window.location.pathname.startsWith('/lucky-envelope') || stuckChecking || isPhoneOrTablet) && safeToAutoUpdate) {
+          try { sessionStorage.setItem(autoUpdateKey, '1'); } catch { /* ignore */ }
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
           return;
         }
