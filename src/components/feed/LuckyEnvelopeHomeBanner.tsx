@@ -17,14 +17,14 @@ import { LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOP
 import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 
 /**
- * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
+ * Bao Lì Xì Yêu Thương trên trang chủ .
  *
  * Vị trí cố định thay cho slot banner Giáng Sinh cũ:
  * - Máy tính: dưới vòng FUN Ecosystem ở cột trái (slot #lucky-envelope-home-slot).
  * - Điện thoại: đầu cột giữa trang chủ.
  * Vừa mở trang chủ, hình chào đón hiện giữa màn hình một lần mỗi phiên;
  * bấm Đóng (X), hình thu nhỏ chạy xuống đúng vị trí cố định đó.
- * Bấm vào hình đã nằm yên để mở bao mẫu tung tóe CAMLY/USDT.
+ * Bấm vào hình đã nằm yên để mở bao tung tóe CAMLY/USDT.
  */
 
 type Asset = 'CAMLY' | 'USDT';
@@ -64,7 +64,7 @@ function playCelebrationSound() {
     const ng = ctx.createGain(); ng.gain.value = 0.08;
     const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1800;
     noise.connect(filter).connect(ng).connect(ctx.destination); noise.start();
-  } catch { /* Không phát được âm thanh mẫu thì bao vẫn mở bình thường. */ }
+  } catch { /* Không phát được âm thanh thì bao vẫn mở bình thường. */ }
 }
 
 function playRichCelebration() {
@@ -112,11 +112,6 @@ function playRichCelebration() {
   } catch { /* Không phát được thì bao vẫn mở bình thường. */ }
   try { window.speechSynthesis?.cancel(); } catch { /* Chỉ giữ tiếng rich rich rich, không giọng đọc. */ }
 }
-
-const SAMPLE_RESULT: Record<Asset, string> = {
-  CAMLY: '88.888 CAMLY',
-  USDT: '8,88 USDT',
-};
 
 const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;height:100dvh;max-height:100dvh;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(4,90,64,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overscroll-behavior:contain}
@@ -253,7 +248,7 @@ export function LuckyEnvelopeHomeBanner() {
   const [claimError, setClaimError] = useState('');
   const [claimResult, setClaimResult] = useState('');
   const { userId } = useCurrentUser();
-  const { rounds, isSample: roundsAreSample } = useLuckyEnvelopeRounds(userId);
+  const { rounds } = useLuckyEnvelopeRounds(userId);
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
   const [burstKey, setBurstKey] = useState(1);
@@ -376,7 +371,7 @@ export function LuckyEnvelopeHomeBanner() {
     if (soundOn) playRichCelebration();
   }, [markSeen, soundOn]);
   // Bao nhỏ nằm thẳng trên thanh trên, ngay trái nút nhạc (FacebookNavbar).
-  // Bấm bao nhỏ: có đợt treo còn bao thì mở đợt đó, chưa có thì mở bao mẫu.
+  // Bấm bao nhỏ: mở danh sách đợt thật; chưa có đợt thật thì hiện danh sách trống.
   const selectRound = useCallback((round: LuckyRound) => {
     setSelectedRound(round); setListOpen(false);
     setClaimStatus(''); setClaimError(''); setClaimResult('');
@@ -385,8 +380,7 @@ export function LuckyEnvelopeHomeBanner() {
   useEffect(() => {
     const onOpenMini = () => {
       markSeen(); setPhase('settled');
-      if (rounds.length) setListOpen(true);
-      else openEnvelope(hung && hung.remaining > 0 ? 'hung' : 'reveal');
+      setListOpen(true);
     };
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
     return () => window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
@@ -396,10 +390,10 @@ export function LuckyEnvelopeHomeBanner() {
   // Mở bao đợt thật: voucher (backend cấp bao + ký) -> MetaMask
   // claimWithVoucher BSC 56 -> receipt -> record-donation ghi biên nhận.
   // Khóa local theo đợt+user: đã có tx claim thì chỉ ghi biên nhận lại,
-  // không claim lần hai. Đợt mẫu không đi đường này.
+  // không claim lần hai. 
   const claimRealRound = async () => {
     const round = selectedRound;
-    if (!round || round.sample || claimBusy) return;
+    if (!round || claimBusy) return;
     setClaimError(''); setClaimResult('');
     if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) {
       setClaimError('Hộp giữ tiền chưa sẵn sàng nên chưa mở được bao thật bé nhé.');
@@ -571,7 +565,7 @@ export function LuckyEnvelopeHomeBanner() {
           Xoá ×
         </button>
       )}
-      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}</div>
+      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt lì xì đang treo</div>
       <div className="leh-hung-actions">
         <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
@@ -635,7 +629,7 @@ export function LuckyEnvelopeHomeBanner() {
       )}
 
       {phase === 'intro' && createPortal(
-        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón mẫu">
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón">
           <div className="leh-card" ref={cardRef} data-testid="lucky-envelope-home-intro">
             <div style={{ position: 'relative', width: 'fit-content', maxWidth: '100%', margin: '0 auto' }}>
               {artButton(() => openEnvelope('reveal'), 'Bấm vào bao để hiện bao lì xì rực rỡ', true)}
@@ -670,9 +664,9 @@ export function LuckyEnvelopeHomeBanner() {
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo" onClick={() => setListOpen(false)}>
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì đang treo ({rounds.length})</div>
-            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một bao để mở nhận ạ{roundsAreSample ? ' · Đợt mẫu để duyệt giao diện, chưa dùng tiền thật' : ''}</div>
+            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một bao để mở nhận ạ</div>
             <div className="leh-list-scroll">
-              <LuckyRoundList rounds={rounds} isSample={roundsAreSample} onSelect={selectRound} />
+              <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
             </div>
             <div className="leh-list-actions">
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
@@ -685,7 +679,7 @@ export function LuckyEnvelopeHomeBanner() {
       )}
 
       {openMode && createPortal(
-        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương'}>
           <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
             <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
               {openMode === 'reveal' ? (
@@ -704,16 +698,16 @@ export function LuckyEnvelopeHomeBanner() {
             {openMode === 'reveal' ? null : (
               <>
               <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
-              <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : SAMPLE_RESULT[asset]}</div>
+              <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : 'Chưa có bao nào đang treo'}</div>
               <div className="leh-wish">
   {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {selectedRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì đã hết') : 'Số tiền mẫu'} · {selectedRound && !selectedRound.sample ? 'Nhận tiền thật chỉ sau claim thành công trên chain' : 'Chưa dùng tiền thật'}
+                {selectedRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật đang treo'} · {selectedRound ? 'Nhận tiền thật chỉ sau claim thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
-              {selectedRound && !selectedRound.sample && !claimResult && (
+              {selectedRound && !claimResult && (
                 <button type="button" className="leh-send" disabled={claimBusy} onClick={claimRealRound}>
                   {claimBusy ? 'Đang mở bao…' : selectedRound.isOwn ? 'Bao của bé tặng 🧧' : 'Mở bao nhận thật 🧧'}
                 </button>
@@ -721,12 +715,7 @@ export function LuckyEnvelopeHomeBanner() {
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}
               {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
               {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
-              {selectedRound?.sample && (
-                <button type="button" className="leh-send" onClick={() => { markRoundClaimed(selectedRound.id); setOpenMode(null); setSelectedRound(null); setListOpen(true); }}>
-                  Nhận bao mẫu này 🧧
-                </button>
-              )}
-              <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
+                            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
                 Phát lì xì tiếp 🧧
               </button>
               <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
