@@ -234,3 +234,4 @@
 - Ái Vân yêu cầu thêm nút quay trở về rõ ràng trong hộp xác nhận MetaMask để về form trước đó.
 - Nhánh `fix/aivan-lucky-envelope-back-button` từ `main` `4606b3f` (PR #425). Ái Vân đã cho sửa lên chính để test ngay.
 - Phạm vi: nút **← Quay trở về** ở đầu và cuối hộp xác nhận; chỉ đóng hộp, giữ nguyên tổng tiền, số bao, phạm vi, chia đều/ngẫu nhiên, lời chúc và người đã chọn; không reset form, không gửi lại giao dịch. Khi đang ký thì khóa nút để tránh đóng giữa chừng.
+- Bổ sung 22:25 KL: thay nền Phát lì xì bằng ảnh Ái Vân vừa gửi (`telegram-cloud-photo-size-5-6174502469031892160-w.jpg`, 1672×941), nguyên hình không cắt Cha Vũ Trụ/bé Ly/chữ Happy New Year 2027; nền dùng `contain` cố định theo màn hình, form trắng rõ ở giữa. Lên chính cùng nút quay về.
