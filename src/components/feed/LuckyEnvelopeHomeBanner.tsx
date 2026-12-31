@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
+import { luckyEnvelopeOpenBgImage } from '@/assets/lucky-envelope-open-bg';
 import { camlyCoinLuckyImage as camlyCoinImage } from '@/assets/camly-coin-lucky';
 import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin-lucky';
 import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
@@ -114,13 +115,12 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
   .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
-  .leh-card-opened{width:min(760px,100%);display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42)}
-  .leh-card-opened .leh-art img{max-height:48dvh}
-  .leh-card-opened .leh-hny{margin-top:10px;font-size:clamp(24px,5vw,36px);line-height:1.15}
-  .leh-card-opened .leh-amount{margin-top:4px;font-size:clamp(28px,6vw,40px);line-height:1.15}
-  .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45}
-  .leh-card-opened .leh-later{margin-top:8px;padding:9px 22px}
-  .leh-card-opened .leh-send{margin-top:8px;padding:12px}
+  .leh-card-opened{position:relative;width:min(760px,100%);height:min(940px,calc(100dvh - 24px));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background-size:cover;background-position:center 32%;background-repeat:no-repeat;border:2px solid #e7c66a;border-radius:26px;padding:14px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42);overflow:hidden;box-sizing:border-box}
+  .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
+  .leh-card-opened .leh-hny{margin-top:0;font-size:clamp(24px,5vw,38px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-amount{margin-top:2px;font-size:clamp(28px,6vw,42px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75);max-width:620px}
+  .leh-card-opened .leh-later,.leh-card-opened .leh-send{width:min(560px,94%);margin-top:8px;padding:11px 22px;background:linear-gradient(180deg,#16a34a,#065f46);border:2px solid #fde68a;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
   .leh-open-art .leh-burst{top:42%}
@@ -464,8 +464,8 @@ export function LuckyEnvelopeHomeBanner() {
 
       {openMode && (
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
-          <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
-            <div style={{ position: 'relative' }}>
+          <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} style={openMode === 'reveal' ? undefined : { backgroundImage: `url(${luckyEnvelopeOpenBgImage})` }} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
+            <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
                   <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1600} height={975} draggable={false} />
@@ -474,7 +474,7 @@ export function LuckyEnvelopeHomeBanner() {
                     Phát lì xì 🧧
                   </button>
                 </div>
-              ) : artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true, true, true)}
+              ) : (<div className="leh-open-spacer" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bấm vào bao để xem đồng tiền tung tóe lại"><CoinBurst asset={asset} burstKey={burstKey} mixed /></div>)}
               <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>
