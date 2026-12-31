@@ -91,7 +91,7 @@ serve(async (req: Request) => {
           let onchain;
           try { onchain = await readEscrowRound(escrow, onchainRoundId); }
           catch { result.skipped++; continue; }
-          const scope = onchain.scope === 0 ? "homepage" : onchain.scope === 1 ? "lovehub" : null;
+          const scope = onchain.scope === 0 ? "homepage" : onchain.scope === 1 ? "lovehub" : onchain.scope === 2 ? "preselected" : null;
           if (!scope) { result.skipped++; continue; }
           const { error } = await supabase.from("lucky_envelope_rounds").insert({
             chain_id: BSC_CHAIN_ID, escrow_address: escrow,

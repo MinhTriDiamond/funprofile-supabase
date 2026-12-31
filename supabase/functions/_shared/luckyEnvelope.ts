@@ -2,7 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // @ts-ignore Deno types
 import {
-  decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, stringToBytes, toBytes,
+  decodeFunctionData, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, stringToBytes, toBytes,
 } from "https://esm.sh/viem@2.38.6";
 
 export const corsHeaders = {
@@ -112,7 +112,8 @@ export async function readVoucherSigner(escrow: string): Promise<string> {
   return String(decodeFunctionResult({ abi: ESCROW_READ_ABI, functionName: "voucherSigner", data: result as `0x${string}` })).toLowerCase();
 }
 
-/** Chia nguyên tử khớp src/lib/luckyEnvelopeReal.ts splitExact. */
+/** Chia nguyên tử khớp src/lib/luckyEnvelopeReal.ts splitExact.
+ * Ngẫu nhiên giới hạn 50%–150% trung bình cho mọi bao, kể cả bao cuối. */
 export function splitExact(total: bigint, count: number, lucky = false, seed = 1): bigint[] {
   if (count <= 0 || total <= 0n) return Array.from({ length: Math.max(0, count) }, () => 0n);
   if (!lucky) {
@@ -122,19 +123,23 @@ export function splitExact(total: bigint, count: number, lucky = false, seed = 1
   }
   let state = seed >>> 0 || 1;
   const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const avgFloor = total / BigInt(count);
+  const low = avgFloor / 2n;
+  const high = avgFloor + avgFloor / 2n + 1n;
   const out: bigint[] = [];
   let remaining = total;
   for (let i = 0; i < count; i++) {
-    if (i === count - 1) { out.push(remaining); break; }
-    const slotsLeft = BigInt(count - i);
-    const avg = remaining / slotsLeft;
-    const min = avg / 2n;
-    const max = avg + avg / 2n;
-    const span = max > min ? Number(max - min > 1000000n ? 1000000n : max - min) : 0;
-    let amount = min + (span ? (max - min) * BigInt(Math.floor(rand() * 1000000)) / 1000000n : 0n);
-    const reserve = min * (slotsLeft - 1n);
-    if (amount > remaining - reserve) amount = remaining - reserve;
-    if (amount < 0n) amount = 0n;
+    const slotsLeft = count - i;
+    if (slotsLeft === 1) { out.push(remaining); break; }
+    let min = low;
+    let max = high;
+    const feasibleMin = remaining - high * BigInt(slotsLeft - 1);
+    const feasibleMax = remaining - low * BigInt(slotsLeft - 1);
+    if (feasibleMin > min) min = feasibleMin;
+    if (feasibleMax < max) max = feasibleMax;
+    if (max < min) max = min;
+    const span = max - min;
+    const amount = span > 0n ? min + span * BigInt(Math.floor(rand() * 1000000)) / 1000000n : min;
     out.push(amount); remaining -= amount;
   }
   return out;
@@ -218,3 +223,31 @@ export async function latestBlock(): Promise<bigint> {
 }
 export const confirmationsOf = (receiptBlock: bigint, latest: bigint) =>
   latest >= receiptBlock ? Number(latest - receiptBlock + 1n) : 0;
+
+export const ESCROW_CREATE_ABI = [
+  { type: "function", name: "createRound", stateMutability: "nonpayable",
+    inputs: [
+      { name: "totalUsdt", type: "uint256" }, { name: "totalCamly", type: "uint256" },
+      { name: "envelopeCount", type: "uint32" }, { name: "expiresAt", type: "uint64" },
+      { name: "scope", type: "uint8" }, { name: "metadataHash", type: "bytes32" },
+      { name: "recipients", type: "address[]" }, { name: "usdtAmounts", type: "uint256[]" },
+      { name: "camlyAmounts", type: "uint256[]" }],
+    outputs: [{ name: "roundId", type: "uint256" }] },
+] as const;
+
+/** Đọc calldata createRound từ chain để đăng ký preselected không tin client. */
+export async function readCreateRoundCall(txHash: string) {
+  const tx = await rpc<{ input: string; to: string | null; from: string } | null>(
+    "eth_getTransactionByHash", [txHash]);
+  if (!tx?.input) return null;
+  const decoded = decodeFunctionData({ abi: ESCROW_CREATE_ABI, data: tx.input as `0x${string}` });
+  if (decoded.functionName !== "createRound") return null;
+  const [totalUsdt, totalCamly, envelopeCount, expiresAt, scope, metadataHash, recipients, usdtAmounts, camlyAmounts] = decoded.args;
+  return {
+    to: (tx.to || "").toLowerCase(), from: tx.from.toLowerCase(),
+    totalUsdt, totalCamly, envelopeCount: Number(envelopeCount), expiresAt,
+    scope: Number(scope), metadataHash: String(metadataHash).toLowerCase(),
+    recipients: recipients.map((x: string) => x.toLowerCase()),
+    usdtAmounts: [...usdtAmounts], camlyAmounts: [...camlyAmounts],
+  };
+}

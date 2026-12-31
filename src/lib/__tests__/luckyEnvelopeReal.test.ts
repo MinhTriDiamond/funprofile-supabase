@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRawAmount, luckyEnvelopeMetadataHash, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
+import { LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_AUTO_ESCROW_READY, formatRawAmount, luckyEnvelopeMetadataHash, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
 describe('luckyEnvelopeReal', () => {
   it('chia đều giữ đúng tổng và phần dư', () => {
     expect(splitExact(100n,3)).toEqual([34n,33n,33n]);
@@ -60,5 +60,16 @@ describe('luckyEnvelopeReal', () => {
     expect(h).toMatch(/^0x[0-9a-f]{64}$/);
     expect(h).toBe(luckyEnvelopeMetadataHash({scope:'homepage',splitMode:'equal',wish:'x',seed:7,senderId:'u1'}));
     expect(h).not.toBe(luckyEnvelopeMetadataHash({scope:'lovehub',splitMode:'equal',wish:'x',seed:7,senderId:'u1'}));
+  });
+  it('tự động qua hộp khóa tiền thật khi chưa có cấu hình deploy/test', () => {
+    expect(LUCKY_ENVELOPE_ESCROW_ADDRESS).toBeNull();
+    expect(LUCKY_ENVELOPE_AUTO_ESCROW_READY).toBe(false);
+  });
+  it('ABI createRound khớp contract token cố định, không nhận token từ client', () => {
+    const create = LUCKY_ENVELOPE_ESCROW_ABI.find((x) => x.type === 'function' && x.name === 'createRound');
+    expect(create && 'inputs' in create ? create.inputs.map((x) => x.name) : []).toEqual([
+      'totalUsdt','totalCamly','envelopeCount','expiresAt','scope','metadataHash',
+      'recipients','usdtAmounts','camlyAmounts',
+    ]);
   });
 });

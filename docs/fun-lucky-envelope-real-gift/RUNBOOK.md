@@ -10,7 +10,7 @@ dưới đây. Muse không tự deploy contract, không giữ secret, không chu
    trong trình quản lý secret của đội; địa chỉ signer ghi vào constructor.
    Lộ khóa signer = phải deploy escrow mới (signer immutable).
 3. Deploy `contracts/FunLuckyEnvelopeEscrow.sol` (Solidity ^0.8.24) lên BSC
-   mainnet (56) với constructor `(voucherSigner, guardian)`. Kiểm chứng
+   mainnet (56) với constructor `(voucherSigner, guardian, USDT, CAMLY)` với USDT `0x55d398326f99059fF775485246999027B3197955`, CAMLY `0x0910320181889feFDE0BB1Ca63962b0A8882e413` (token cố định trong hộp, client không đổi được). Kiểm chứng
    source trên BscScan, ghi địa chỉ escrow.
 4. Test số rất nhỏ trước khi mở rộng: tạo đợt Trang chủ 2 bao, claim 1 bao,
    hết hạn refund phần còn lại; đợt LoveHUB người ngoài danh sách bị chặn;
@@ -55,3 +55,22 @@ Tắt khẩn cấp: guardian `setPaused(true)` và/hoặc bỏ cờ
   server trong `supabase/functions/_shared/luckyEnvelope.ts`).
 - Claim không tính Connector; biên nhận/Honor qua `record-donation` sau khi
   verify event `Claimed` + confirmations.
+
+## Hai cách tặng trên giao diện
+
+- **Thủ công** (mặc định): treo bao chưa trừ tiền; người nhận bấm mở bao,
+  người tặng nhận thông báo, xác nhận và ký MetaMask chuyển thẳng từng người.
+- **Tự động qua hộp**: người tặng duyệt đúng số CAMLY/USDT và ký nạp hộp một
+  lần; người nhận bấm mở bao, ký mở bao một lần trong MetaMask, hộp tự chuyển
+  tiền vào ví người nhận, người tặng không duyệt thủ công từng người.
+  Mỗi profile và mỗi ví chỉ nhận một lần cho mỗi đợt. Bao hết hạn (7 ngày)
+  chưa nhận: người tặng bấm rút phần còn lại trong hộp về ví.
+- Khi chưa có `VITE_LUCKY_ENVELOPE_REAL_ENABLED=true` + địa chỉ hộp hợp lệ,
+  lựa chọn Tự động qua hộp hiện rõ trạng thái chờ deploy/test, không ký và
+  không trừ tiền. Không bật hai biến frontend này trước test khoản nhỏ.
+- Người nhận ký mở bao nên ví người nhận cần một ít BNB trả phí mạng BSC,
+  trừ khi đội làm thêm relayer trả phí sau này.
+- Test khoản nhỏ bắt buộc cả ba phạm vi: Trang chủ (người ngoài mở được,
+  người tặng không tự mở, mở lần hai bị chặn), LoveHUB (ngoài 35 thành viên
+  bị chặn), Chọn người nhận (chỉ người được chọn mở được), hết hạn rút tiền
+  thừa đúng số, biên nhận ghi sau claim thành công và không tính Connector.
