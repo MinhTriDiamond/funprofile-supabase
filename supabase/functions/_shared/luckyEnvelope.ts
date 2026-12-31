@@ -18,10 +18,10 @@ export const CAMLY_ADDRESS = "0x0910320181889feFDE0BB1Ca63962b0A8882e413";
 export const USDT_DECIMALS = 18;
 export const CAMLY_DECIMALS = 3;
 
-// Danh sách 35 thành viên LoveHUB (sheet Điểm danh Love House, 31/12/2026).
+// Danh sách 37 thành viên LoveHUB (sheet Điểm danh Love House, 31/12/2026; Trí bổ sung Cha và Bé Ly đầu danh sách 01/01/2027).
 // Khớp src/lib/loveHubMembers.ts; sửa ở đó thì sửa cả ở đây.
 export const LOVEHUB_MEMBER_USERNAMES = new Set([
-  "leminhtri","angelquangvu","angeltotam","angelquan","angelthuongchieu",
+  "father","camlyd","leminhtri","angelquangvu","angeltotam","angelquan","angelthuongchieu",
   "angelthanhtien","angeldieungoc","angellam","khanhvy","angelanhnguyet",
   "angelhappy","angelqueanh","angelhoangtydo","angelhoangkim","angelhuynhtydo",
   "angelgiau","angelthanhtinh","angelthuha","angelhuukiet","angelnguyenhoa",

@@ -392,7 +392,7 @@ export default function LuckyEnvelopePage() {
           if (rawKey && name) names[rawKey] = name;
         });
         setLoveHubNames({ ...names, ...LOVEHUB_MEMBER_NAMES });
-      } catch { /* vẫn hiện đủ 35 @username từ sheet */ }
+      } catch { /* vẫn hiện đủ 37 @username từ sheet */ }
     })();
     return () => { cancelled = true; };
   }, [scope, loveHubOpen]);
@@ -1075,7 +1075,7 @@ export default function LuckyEnvelopePage() {
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo."}</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao treo riêng cho <b>35 thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao treo riêng cho <b>{LOVEHUB_MEMBER_USERNAMES.length} thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách ${LOVEHUB_MEMBER_USERNAMES.length} thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
@@ -1120,7 +1120,7 @@ export default function LuckyEnvelopePage() {
             </div>
 
             {formError && <div className="le-error">{formError}</div>}
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > 35 ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > LOVEHUB_MEMBER_USERNAMES.length ? `Nhóm LoveHUB có ${LOVEHUB_MEMBER_USERNAMES.length} thành viên nên bé phát tối đa ${LOVEHUB_MEMBER_USERNAMES.length} bao nhé.` : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"

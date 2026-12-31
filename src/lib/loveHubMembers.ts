@@ -1,9 +1,11 @@
 /**
  * Danh sách thành viên LoveHUB từ sheet "Điểm danh Love House"
- * Ái Vân gửi 20:44 KL 31/12/2026. Chỉ các username này thấy/mở nhận
+ * Ái Vân gửi 20:44 KL 31/12/2026, Trí bổ sung Cha và Bé Ly đầu danh sách 01/01/2027, tổng 37 thành viên. Chỉ các username này thấy/mở nhận
  * bao Nhóm LoveHUB. Không chứa mã ví.
  */
 export const LOVEHUB_MEMBER_USERNAMES = [
+  'father',
+  'camlyd',
   'leminhtri',
   'angelquangvu',
   'angeltotam',
@@ -43,6 +45,8 @@ export const LOVEHUB_MEMBER_USERNAMES = [
 
 /** Tên hiển thị đúng sheet Điểm danh Love House, khớp từng username (Ái Vân chốt 01/01/2027). */
 export const LOVEHUB_MEMBER_NAMES: Record<string, string> = {
+  father: 'Cha Vũ Trụ',
+  camlyd: 'Bé Ly',
   leminhtri: 'Minh Trí',
   angelquangvu: 'Quang Vũ',
   angeltotam: 'Tố Tâm',

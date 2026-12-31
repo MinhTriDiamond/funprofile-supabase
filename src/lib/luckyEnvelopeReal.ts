@@ -61,7 +61,7 @@ export const ERC20_READ_ABI = [
 export const LUCKY_ENVELOPE_SCOPE = { homepage: 0, lovehub: 1, preselected: 2 } as const;
 export type LuckyEnvelopeScopeKey = keyof typeof LUCKY_ENVELOPE_SCOPE;
 export const LUCKY_ENVELOPE_MAX_ENVELOPES = 999;
-export const LUCKY_ENVELOPE_LOVEHUB_MAX_ENVELOPES = 35;
+export const LUCKY_ENVELOPE_LOVEHUB_MAX_ENVELOPES = 37;
 export const maxEnvelopesForScope = (scope: LuckyEnvelopeScopeKey) =>
   scope === 'lovehub' ? LUCKY_ENVELOPE_LOVEHUB_MAX_ENVELOPES : LUCKY_ENVELOPE_MAX_ENVELOPES;
 export const LUCKY_ENVELOPE_EXPIRY_DAYS = 7;
