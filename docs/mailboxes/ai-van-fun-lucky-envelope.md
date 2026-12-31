@@ -250,3 +250,8 @@
 - PR #429 đã merge `main`, merge commit `a37a907a2058d24be90c984e70fee73fed93a5fb`.
 - Hộp MetaMask chỉ còn nút tròn `←` gọn ở trên; bỏ chữ Quay trở về, nút quay về dưới và dòng ghi chú quay về. Giữ aria-label/title, dữ liệu form và khóa khi đang ký.
 - Đọc lại file trên `main`: arrow-only có mặt, chữ/nút dưới không còn. Bun transpile đạt; fun.rich trả HTTP 200. Chưa xác minh bundle mới bằng mắt trên thiết bị Ái Vân; bé bấm Cập nhật ngay/tải lại để test. Nhánh code còn residue vì connector không có xoá nhánh.
+
+## Đang làm 2026-12-31 22:42 KL — Người nhận bấm mở bao, người tặng xác nhận MetaMask
+- Ái Vân chốt không hộp giữ tiền: người nhận bấm mở bao, bên người tặng hiển thị thông báo, người tặng vào bấm xác nhận rồi MetaMask chuyển thẳng.
+- Phạm vi Trang chủ/LoveHUB/Chọn người nhận: treo đợt yêu cầu mở bao, chống nhận trùng, số bao còn lại, thông báo người tặng, xác nhận/ký từng khoản, biên nhận. Lên chính để bé test.
+- Nhánh `feat/aivan-lucky-envelope-open-request` từ `main` `d9d9050`.
