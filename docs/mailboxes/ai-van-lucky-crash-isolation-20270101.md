@@ -7,3 +7,4 @@
 - Kiểm tra trước merge: CI build production, test cô lập lỗi + boot guard, smoke runtime trên `dist` (trang chủ, entry JS, version.json khớp meta, route Bao Lì Xì).
 - Ái Vân test sau deploy: mở fun.rich, bao ở chính giữa, bấm xem đợt và nút Nhận tiền lì xì; nếu Bao Lì Xì lỗi thì chỉ vùng bao hiện nút mở lại, trang chủ không sập.
 - Lọc trùng hiển thị: cùng người tặng + số tiền + phạm vi + lời chúc chỉ hiện một đợt; badge đếm sau lọc; không xoá dữ liệu thật.
+- Thông báo duyệt: bấm Nhận tiền lì xì ghi yêu cầu, insert notification cho người tặng và kiểm chứng id; thông báo có chữ/icon/đường dẫn thẳng tới xác nhận MetaMask. Danh sách chờ duyệt hiện rõ trên thẻ bao và đầu danh sách đợt. Hình mở bao mới image-a7546fd3.png nguyên khung 1671x941, Phát lì xì phát sáng.

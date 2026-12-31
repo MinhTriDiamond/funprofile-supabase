@@ -383,11 +383,16 @@ export function LuckyEnvelopeHomeBanner() {
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
+    // Mở bao từ hình/thẻ treo mà chưa chọn đợt: tự chọn đợt còn bao đầu tiên
+    // để nút Nhận tiền lì xì hiện ngay, không để màn mở bao trống nút nhận.
+    if (mode === 'hung') {
+      setSelectedRound((current) => current || rounds.find((round) => !round.isOwn && !round.direct && round.remaining > 0) || rounds[0] || null);
+    }
     // Đợt thật chỉ giảm còn lại sau claim thành công trên chain/indexer; mở xem không tự trừ bao.
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
     if (soundOn) playRichCelebration();
-  }, [markSeen, soundOn]);
+  }, [markSeen, rounds, soundOn]);
   // Bao nhỏ nằm thẳng trên thanh trên, ngay trái nút nhạc (FacebookNavbar).
   // Bấm bao nhỏ: mở danh sách đợt thật; chưa có đợt thật thì hiện danh sách trống.
   const selectRound = useCallback((round: LuckyRound) => {
@@ -404,7 +409,7 @@ export function LuckyEnvelopeHomeBanner() {
       setListOpen(true);
     };
     try {
-      if (window.sessionStorage.getItem('fun-lucky-envelope:open-list') === '1') openAllRounds();
+      if (window.sessionStorage.getItem('fun-lucky-envelope:open-list') === '1' || new URLSearchParams(window.location.search).get('luckyEnvelope') === 'list') openAllRounds();
     } catch { /* sự kiện trực tiếp vẫn mở danh sách */ }
     const onOpenMini = openAllRounds;
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
@@ -566,7 +571,7 @@ export function LuckyEnvelopeHomeBanner() {
         setClaimStatus('');
         setClaimResult(result.alreadyPaid
           ? 'Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'
-          : 'Bé đã bấm mở bao rồi ạ 🧧 Người tặng đã nhận thông báo; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
+          : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
         if (soundOn) playRichCelebration();
       } catch (error) {
         setClaimStatus('');
@@ -600,6 +605,7 @@ export function LuckyEnvelopeHomeBanner() {
 
 
   const ownRounds = rounds.filter((r) => r.isOwn);
+  const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || []).map((request) => ({ round, request })));
   const settledBlock = rounds.length ? (
     <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
       {ownRounds.length > 0 && (
@@ -611,7 +617,7 @@ export function LuckyEnvelopeHomeBanner() {
       )}
       <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt Bao Lì Xì thật{ownRounds.some((r) => r.pendingRequests?.length) ? ` · 🔔 ${ownRounds.reduce((sum, r) => sum + (r.pendingRequests?.length || 0), 0)} yêu cầu mở bao chờ bé xác nhận` : ''}</div>
       <div className="leh-hung-actions">
-        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
+        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>{pendingApprovals.length ? `🔔 ${pendingApprovals.length} chờ duyệt` : 'Xem bao 🧧'}</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
       </div>
     </section>
@@ -709,6 +715,17 @@ export function LuckyEnvelopeHomeBanner() {
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
             <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
+            {pendingApprovals.length > 0 && (
+              <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 8, marginBottom: 12, padding: 12, borderRadius: 18, border: '3px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
+                <div style={{ color: '#991b1b', fontWeight: 1000, fontSize: 18 }}>🔔 {pendingApprovals.length} yêu cầu chờ bé duyệt</div>
+                {pendingApprovals.map(({ round, request }) => (
+                  <button key={`${round.id}-${request.requestId}`} type="button" className="leh-send" style={{ marginTop: 0 }}
+                    onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
+                    ✅ Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
+                  </button>
+                ))}
+              </section>
+            )}
             <div className="leh-list-scroll">
               <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
             </div>

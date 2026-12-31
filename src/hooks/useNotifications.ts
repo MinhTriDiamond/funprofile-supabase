@@ -5,6 +5,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { toast } from 'sonner';
 import type { NotificationWithDetails, FilterTab, NotificationGroups } from '@/components/layout/notifications/types';
 import { groupNotificationsByTime } from '@/components/layout/notifications/utils';
+import { notificationRoute } from '@/components/layout/notifications/systemNotifications';
 
 const FRAUD_TYPES = ['admin_shared_device', 'admin_email_farm', 'admin_blacklisted_ip', 'admin_fraud_daily'];
 
@@ -111,6 +112,11 @@ export function useNotifications() {
     await markAsRead(notification.id);
     closePopover();
 
+    if (notification.type.startsWith('lucky_envelope_')) {
+      const route = notificationRoute(notification);
+      if (route) navigate(route);
+      return;
+    }
     if (notification.type === 'live_started' && notification.post_id) {
       const { data: session } = await supabase
         .from('live_sessions').select('id, status').eq('post_id', notification.post_id).single();

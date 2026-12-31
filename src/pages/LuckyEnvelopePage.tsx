@@ -514,7 +514,7 @@ export default function LuckyEnvelopePage() {
         });
         notifyPeople = Array.from(unique.values());
       }
-      await createLuckyRequestRound({
+      const createdRoundId = await createLuckyRequestRound({
         senderId,
         scope: scopeKey,
         split: split === "Ngẫu nhiên may mắn" ? "lucky" : "equal",
@@ -530,8 +530,8 @@ export default function LuckyEnvelopePage() {
       // createLuckyRequestRound tự thông báo preselected; LoveHUB thông báo thêm tại đây.
       if (scope === "Nhóm LoveHUB" && notifyPeople.length) {
         await (supabase as any).from("notifications").insert(notifyPeople.map((person) => ({
-          user_id: person.id, actor_id: senderId, type: "lucky_envelope_available",
-          metadata: { kind: "lucky_envelope_open_request_round_v1", scope: "lovehub" },
+          user_id: person.id, actor_id: senderId, post_id: createdRoundId, type: "lucky_envelope_available",
+          metadata: { kind: "lucky_envelope_open_request_round_v1", round_id: createdRoundId, scope: "lovehub", wish: wish.trim() },
         }))).then(() => undefined, () => undefined);
       }
       setTxDone(true);

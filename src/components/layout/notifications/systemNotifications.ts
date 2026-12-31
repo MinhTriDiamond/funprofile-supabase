@@ -103,10 +103,26 @@ export type SystemNotifFormatter = (v: unknown) => string;
  * Nội dung cho các loại thông báo hệ thống (tiếng Việt — nhất quán với các case
  * mint/live đã có sẵn trong utils.ts).
  */
+export const LUCKY_ENVELOPE_NOTIFICATION_TYPES = [
+  'lucky_envelope_open_request',
+  'lucky_envelope_available',
+] as const;
+
 export const SYSTEM_NOTIF_TEXT: Record<
   string,
   (m: Meta, t: SystemNotifTranslator, fmt: SystemNotifFormatter) => SystemNotifText
 > = {
+  // ─── Bao Lì Xì ───
+  lucky_envelope_open_request: (m) => ({
+    tone: 'warning',
+    title: '🧧 Có bé bấm nhận Bao Lì Xì của bé',
+    desc: `${str(m?.requester_name) || str(m?.requester_username) || 'Một bé'} đang chờ bé bấm xác nhận và ký MetaMask để chuyển tiền thẳng vào ví. Bấm thông báo này để mở danh sách chờ duyệt.`,
+  }),
+  lucky_envelope_available: (m) => ({
+    tone: 'success',
+    title: '🧧 Có Bao Lì Xì đang treo cho bé',
+    desc: `${str(m?.wish) || 'Bé bấm vào để xem bao và nhận tiền lì xì.'}`,
+  }),
   // ─── Ví BTC ───
   btc_address_cleared: (_m, t) => ({
     tone: 'warning',
@@ -318,6 +334,15 @@ export function notificationRoute(n: {
   const { type } = n;
   const actorId = n.actor?.id;
 
+  if (type === 'lucky_envelope_open_request') {
+    const md = (n.metadata ?? {}) as { round_id?: string; recipient_id?: string; requester_id?: string };
+    const roundId = md.round_id || n.post_id;
+    const requesterId = md.recipient_id || md.requester_id || actorId;
+    return roundId && requesterId
+      ? `/lucky-envelope?tab=send&requestRound=${encodeURIComponent(roundId)}&requester=${encodeURIComponent(requesterId)}`
+      : '/lucky-envelope?tab=send&pending=1';
+  }
+  if (type === 'lucky_envelope_available') return '/?luckyEnvelope=list';
   if ((FRAUD_TYPES as readonly string[]).includes(type)) return '/notifications';
   if (type === 'wallet_reconciliation_alert') return '/admin?tab=reconciliation';
   if (type === 'impersonation_alert') {
