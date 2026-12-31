@@ -109,6 +109,28 @@ export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] 
   return order.map((key) => byKey.get(key)!).filter(Boolean);
 }
 
+/**
+ * Đợt chính user đã bấm nhận/chờ duyệt/đã nhận thì ẩn khỏi danh sách và
+ * badge của user đó. Dữ liệu đợt không đổi nên người khác vẫn thấy nếu còn
+ * bao; đợt của chính người tặng vẫn hiện để duyệt các yêu cầu đang chờ.
+ */
+export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: string[] = [], deletedIds: string[] = []): LuckyRound[] {
+  return rounds.filter((round) => {
+    const alreadyClaimedByViewer = Boolean(
+      round.myRequest
+      || round.myPaid
+      || ['pending', 'requested', 'claimed', 'recorded', 'paid'].includes(round.myClaimStatus || ''),
+    );
+    if (alreadyClaimedByViewer || claimedIds.includes(round.id) || deletedIds.includes(round.id)) return false;
+    return Boolean(
+      round.direct
+      || round.remaining > 0
+      || (round.requestRound && round.isOwn)
+      || (round.escrowRound && round.isOwn),
+    );
+  });
+}
+
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
 const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -169,9 +191,9 @@ const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null,
   return {
     id: `request-${round.id}`,
     senderId: round.senderId,
-    senderName: sender?.full_name || sender?.display_name || sender?.username || (round.senderId === userId ? 'Đợt của bé' : 'Người tặng yêu thương'),
-    senderUsername: sender?.username,
-    senderAvatarUrl: sender?.avatar_url ?? null,
+    senderName: round.senderName || sender?.full_name || sender?.display_name || round.senderUsername || sender?.username || (round.senderId === userId ? 'Đợt của bé' : 'Người tặng yêu thương'),
+    senderUsername: round.senderUsername || sender?.username,
+    senderAvatarUrl: round.senderAvatarUrl || sender?.avatar_url || null,
     totalUsdtRaw: round.totalUsdtRaw,
     totalCamlyRaw: round.totalCamlyRaw,
     totalUsdt: 0,
@@ -244,19 +266,12 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
     if (cached && Date.now() - cached.at < 5 * 60_000) result.set(id, cached.value);
     else missing.push(id);
   });
-  const missingChunks: string[][] = [];
-  for (let i = 0; i < missing.length; i += 100) missingChunks.push(missing.slice(i, i + 100));
-  await Promise.all(missingChunks.map(async (chunk) => {
-    const fields = 'id,username,full_name,display_name,avatar_url';
-    const [publicRes, profileRes] = await Promise.all([
-      withTimeout(supabase.from('public_profiles').select(fields).in('id', chunk), { data: [] } as any),
-      withTimeout((supabase as any).from('profiles').select(fields).in('id', chunk), { data: [] } as any),
-    ]);
-    const merged = new Map<string, SenderIdentity>();
-    [...((publicRes as any)?.data ?? []), ...((profileRes as any)?.data ?? [])].forEach((row: any) => {
+  const fields = 'id,username,full_name,display_name,avatar_url';
+  const mergeRows = (rows: any[]) => {
+    rows.forEach((row: any) => {
       if (!row?.id) return;
-      const prev = merged.get(row.id) || { id: row.id };
-      merged.set(row.id, {
+      const prev = result.get(row.id) || { id: row.id };
+      result.set(row.id, {
         id: row.id,
         username: prev.username || row.username || null,
         full_name: prev.full_name || row.full_name || null,
@@ -264,13 +279,45 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
         avatar_url: prev.avatar_url || row.avatar_url || null,
       });
     });
-    merged.forEach((value, id) => {
-      result.set(id, value);
-      if (value.username || value.full_name || value.display_name || value.avatar_url) {
-        senderIdentityCache.set(id, { at: Date.now(), value });
-      }
+  };
+  // Cụm nhỏ + chờ lâu hơn + thử lại một lần: khi nhiều đợt cùng treo, truy
+  // vấn hồ sơ từng bị timeout 4 giây và cả danh sách rơi về tên chung.
+  const loadChunk = async (chunk: string[], attempt = 0): Promise<void> => {
+    const publicRes = await withTimeout(
+      supabase.from('public_profiles').select(fields).in('id', chunk),
+      { data: [], error: true } as any,
+      8000,
+    );
+    mergeRows(((publicRes as any)?.data ?? []) as any[]);
+    const incomplete = chunk.filter((id) => {
+      const value = result.get(id);
+      return !value?.username || !(value.full_name || value.display_name) || !value.avatar_url;
     });
-  }));
+    if (incomplete.length) {
+      const profileRes = await withTimeout(
+        (supabase as any).from('profiles').select(fields).in('id', incomplete),
+        { data: [], error: true } as any,
+        8000,
+      );
+      mergeRows(((profileRes as any)?.data ?? []) as any[]);
+    }
+    const stillMissing = chunk.filter((id) => !result.get(id)?.username);
+    if (stillMissing.length && attempt === 0) {
+      for (let i = 0; i < stillMissing.length; i += 25) {
+        await loadChunk(stillMissing.slice(i, i + 25), 1);
+      }
+    }
+  };
+  const missingChunks: string[][] = [];
+  for (let i = 0; i < missing.length; i += 50) missingChunks.push(missing.slice(i, i + 50));
+  await Promise.all(missingChunks.map((chunk) => loadChunk(chunk)));
+  result.forEach((value, id) => {
+    // Chỉ nhớ hồ sơ đủ tên/username/avatar; hồ sơ thiếu sẽ đọc lại lần sau
+    // thay vì bị kẹt tên chung trong cache.
+    if (value.username && (value.full_name || value.display_name) && value.avatar_url) {
+      senderIdentityCache.set(id, { at: Date.now(), value });
+    }
+  });
   return result;
 }
 
@@ -420,6 +467,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
               recipients: recipientIds.size, remaining: 0, wish: first._wish,
               scope, split: 'Tặng thẳng MetaMask', direct: true,
               isOwn: Boolean(userId) && first.sender_id === userId,
+              myPaid: Boolean(userId) && recipientIds.has(userId),
             });
           });
           visible.push(...directRounds);
@@ -460,6 +508,7 @@ function subscribeLuckyRoundsRealtime(listener: () => void) {
 export function useLuckyEnvelopeRounds(userId?: string | null) {
   const queryClient = useQueryClient();
   const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
+  const [claimed, setClaimed] = useState<string[]>(() => readClaimedRounds());
   const query = useQuery({
     queryKey: ['lucky-envelope-rounds', userId || 'guest'],
     queryFn: () => loadVisibleLuckyRounds(userId),
@@ -520,6 +569,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         return;
       }
       setDeleted(readDeletedRounds());
+      setClaimed(readClaimedRounds());
       void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
       scheduleReload();
     };
@@ -545,11 +595,10 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     };
   }, [queryClient, userId]);
   const rounds = useMemo(() => {
-    const claimed = readClaimedRounds();
-    const visible = (query.data || []).filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid)) || Boolean(r.escrowRound && (r.isOwn || r.myPaid || r.myClaimStatus))) && !claimed.includes(r.id) && !deleted.includes(r.id));
+    const visible = filterLuckyRoundsForViewer(query.data || [], claimed, deleted);
     // Badge và mọi danh sách dùng chung rounds đã lọc trùng này.
     return dedupeLuckyRoundsForDisplay(visible);
-  }, [query.data, deleted]);
+  }, [query.data, claimed, deleted]);
   const activeCount = rounds.filter((r) => (Boolean(r.requestRound) && (r.remaining > 0 || Boolean(r.pendingRequests?.length))) || (Boolean(r.escrowRound) && r.remaining > 0)).length;
   return { rounds, activeCount, isSample: false };
 }

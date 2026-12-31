@@ -20,8 +20,8 @@ import {
   LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS,
   LUCKY_ENVELOPE_TOKENS, formatRawAmount,
 } from '@/lib/luckyEnvelopeReal';
-import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
-import { requestOpenLuckyEnvelope } from '@/lib/luckyEnvelopeRequests';
+import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { cancelLuckyOpenRequest, requestOpenLuckyEnvelope, type LuckyOpenRequest } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ .
@@ -259,11 +259,16 @@ export function LuckyEnvelopeHomeBanner() {
   });
   const [openMode, setOpenMode] = useState<OpenMode | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [listTab, setListTab] = useState<'rounds' | 'pending'>('rounds');
   const [selectedRound, setSelectedRound] = useState<LuckyRound | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimStatus, setClaimStatus] = useState('');
   const [claimError, setClaimError] = useState('');
   const [claimResult, setClaimResult] = useState('');
+  const [deletingRequestId, setDeletingRequestId] = useState('');
+  const [deletedPendingIds, setDeletedPendingIds] = useState<Set<string>>(new Set());
+  const [pendingDeleteMessage, setPendingDeleteMessage] = useState('');
+  const [pendingDeleteError, setPendingDeleteError] = useState('');
   const { userId } = useCurrentUser();
   const { address, isConnected, chainId } = useAccount();
   const { connectAsync } = useConnect();
@@ -469,7 +474,7 @@ export function LuckyEnvelopeHomeBanner() {
         throw new Error(data?.message || 'Chưa mở được bao tự động lúc này, bé thử lại giúp Muse nhé.');
       }
       if (data.already_claimed) {
-        setClaimStatus(''); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return;
+        markRoundClaimed(round.id); setClaimStatus(''); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return;
       }
       const wallet = await connectEscrowWallet();
       if (String(data.recipient_wallet).toLowerCase() !== wallet.toLowerCase()) {
@@ -520,6 +525,7 @@ export function LuckyEnvelopeHomeBanner() {
       setClaimResult(recorded
         ? `Bé đã mở bao và nhận ${amountText} rồi ạ 🧧🎊 Biên nhận đã ghi.`
         : `Bé đã nhận ${amountText} vào ví rồi ạ 🧧 Biên nhận đang chờ ghi lại, bé không mở lại đợt này nhé.`);
+      markRoundClaimed(round.id);
       if (soundOn) playRichCelebration();
       window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
     } catch (error) {
@@ -575,6 +581,7 @@ export function LuckyEnvelopeHomeBanner() {
         setClaimResult(result.alreadyPaid
           ? 'Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'
           : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
+        markRoundClaimed(round.id);
         if (soundOn) playRichCelebration();
       } catch (error) {
         setClaimStatus('');
@@ -607,8 +614,56 @@ export function LuckyEnvelopeHomeBanner() {
   );
 
 
+  const deletePendingRequest = async (round: LuckyRound, request: LuckyOpenRequest) => {
+    if (!round.requestRound || deletingRequestId) return;
+    const amount = [BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ');
+    if (!window.confirm(`Xoá yêu cầu chờ duyệt của ${request.name} (@${request.username})${amount ? ` · ${amount}` : ''}?\n\nYêu cầu này chưa chuyển tiền. Xoá chỉ bỏ yêu cầu chờ, không xoá giao dịch hay tiền đã chuyển ạ.`)) return;
+    setDeletingRequestId(request.requestId);
+    setPendingDeleteMessage(''); setPendingDeleteError('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const senderId = session?.user.id || userId;
+      if (!senderId) throw new Error('Bé đăng nhập FUN Profile trước giúp Muse nhé.');
+      await cancelLuckyOpenRequest(round.requestRound, request, senderId);
+      setDeletedPendingIds((prev) => new Set(prev).add(request.requestId));
+      setSelectedRound((current) => current?.id === round.id ? {
+        ...current,
+        remaining: Math.min(current.recipients, current.remaining + 1),
+        pendingRequests: (current.pendingRequests || []).filter((item) => item.requestId !== request.requestId),
+        requestRound: current.requestRound ? {
+          ...current.requestRound,
+          requests: current.requestRound.requests.filter((item) => item.requestId !== request.requestId),
+        } : current.requestRound,
+      } : current);
+      setPendingDeleteMessage(`Đã xoá yêu cầu chờ duyệt của ${request.name} (@${request.username}) ạ 🧧`);
+    } catch (error) {
+      setPendingDeleteError(error instanceof Error ? error.message : 'Chưa xoá được yêu cầu chờ duyệt, bé thử lại giúp Muse nhé.');
+    } finally { setDeletingRequestId(''); }
+  };
+  const pendingApprovalRow = (round: LuckyRound, request: LuckyOpenRequest, prefix: string) => (
+    <div key={`${round.id}-${request.requestId}`} style={{ display: 'flex', gap: 8, alignItems: 'stretch', width: '100%' }}>
+      <button type="button" className="leh-send" style={{ marginTop: 0, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', padding: '7px 12px', fontSize: 13, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden' }}
+        onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
+        {request.avatarUrl
+          ? <img src={request.avatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365', background: '#fff' }} />
+          : <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: '#fff7cc', fontSize: 19 }}>🧧</span>}
+        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {prefix} {request.name} (@{request.username}) · <span style={{ color: '#fef3c7' }}>{[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}</span>
+        </span>
+      </button>
+      <button type="button" aria-label={`Xoá yêu cầu chờ duyệt của ${request.name}`} title="Xoá yêu cầu chờ duyệt"
+        disabled={deletingRequestId === request.requestId}
+        onClick={(event) => { event.stopPropagation(); void deletePendingRequest(round, request); }}
+        style={{ flex: '0 0 42px', border: '2px solid #fecaca', borderRadius: 999, background: '#fff1f2', color: '#be123c', fontSize: 20, fontWeight: 1000, cursor: deletingRequestId === request.requestId ? 'wait' : 'pointer', boxShadow: '0 6px 16px rgba(190,18,60,.22)' }}>
+        {deletingRequestId === request.requestId ? '…' : '×'}
+      </button>
+    </div>
+  );
+
   const ownRounds = rounds.filter((r) => r.isOwn);
-  const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || []).map((request) => ({ round, request })));
+  const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || [])
+    .filter((request) => !deletedPendingIds.has(request.requestId))
+    .map((request) => ({ round, request })));
   const settledBlock = rounds.length ? (
     <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
       {ownRounds.length > 0 && (
@@ -718,20 +773,31 @@ export function LuckyEnvelopeHomeBanner() {
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
             <div className="leh-wish" style={{ marginBottom: 4 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
-            {pendingApprovals.length > 0 && (
-              <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 8, marginBottom: 8, padding: 10, borderRadius: 18, border: '3px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
-                <div style={{ color: '#991b1b', fontWeight: 1000, fontSize: 18 }}>🔔 {pendingApprovals.length} yêu cầu chờ bé duyệt</div>
-                {pendingApprovals.map(({ round, request }) => (
-                  <button key={`${round.id}-${request.requestId}`} type="button" className="leh-send" style={{ marginTop: 0 }}
-                    onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
-                    ✅ Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
-                  </button>
-                ))}
-              </section>
-            )}
-            <div className="leh-list-scroll">
-              <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
+            <div role="tablist" aria-label="Chuyển danh sách Bao Lì Xì" style={{ display: 'flex', gap: 6, width: '100%', margin: '4px 0 8px', padding: 4, borderRadius: 999, background: 'rgba(255,247,204,.22)', boxSizing: 'border-box' }}>
+              <button type="button" role="tab" aria-selected={listTab === 'pending'} onClick={() => setListTab('pending')}
+                style={{ flex: 1, border: listTab === 'pending' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'pending' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'pending' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                🔔 {pendingApprovals.length} chờ duyệt
+              </button>
+              <button type="button" role="tab" aria-selected={listTab === 'rounds'} onClick={() => setListTab('rounds')}
+                style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                🧧 {rounds.length} Bao đang treo
+              </button>
             </div>
+            {listTab === 'pending' ? (
+              <div className="leh-list-scroll">
+                <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 6, padding: 8, borderRadius: 16, border: '2px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
+                  {pendingApprovals.length
+                    ? pendingApprovals.map(({ round, request }) => pendingApprovalRow(round, request, '✅'))
+                    : <div style={{ color: '#065f46', fontWeight: 900, padding: '14px 8px' }}>Chưa có yêu cầu nào chờ bé duyệt ạ 🧧</div>}
+                  {pendingDeleteMessage && <div style={{ color: '#065f46', fontWeight: 900 }}>{pendingDeleteMessage}</div>}
+                  {pendingDeleteError && <div style={{ color: '#b91c1c', fontWeight: 900 }}>{pendingDeleteError}</div>}
+                </section>
+              </div>
+            ) : (
+              <div className="leh-list-scroll">
+                <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
+              </div>
+            )}
             <div className="leh-list-actions">
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
             </div>
@@ -786,12 +852,11 @@ export function LuckyEnvelopeHomeBanner() {
               </button>
               {selectedRound?.requestRound && selectedRound.isOwn && (
                 <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 8, marginTop: 8 }}>
-                  {selectedRound.pendingRequests?.length ? selectedRound.pendingRequests.map((request) => (
-                    <button key={request.requestId} type="button" className="leh-send" style={{ marginTop: 0 }}
-                      onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(selectedRound.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(selectedRound.scope))}&wish=${encodeURIComponent(selectedRound.wish)}`)}>
-                      🔔 Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
-                    </button>
-                  )) : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
+                  {(selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).length
+                    ? (selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).map((request) => pendingApprovalRow(selectedRound, request, '🔔'))
+                    : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
+                  {pendingDeleteMessage && <div className="leh-wish" style={{ fontWeight: 1000 }}>{pendingDeleteMessage}</div>}
+                  {pendingDeleteError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{pendingDeleteError}</div>}
                 </div>
               )}
               {selectedRound?.escrowRound && selectedRound.isOwn && (
