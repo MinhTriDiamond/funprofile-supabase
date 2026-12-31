@@ -199,6 +199,31 @@ const withTimeout = async <T,>(task: PromiseLike<T>, fallback: T, ms = 4000): Pr
   } catch { return fallback; } finally { if (timer) clearTimeout(timer); }
 };
 
+// Không đặt trần tổng số đợt: đọc theo trang 1.000 dòng cho đến khi hết,
+// để danh sách cuộn/tải thêm và badge sau lọc trùng phản ánh đủ đợt còn bao.
+const LUCKY_ROUND_PAGE_SIZE = 1000;
+async function loadAllRoundPages(build: (from: number, to: number) => PromiseLike<any>): Promise<any[]> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += LUCKY_ROUND_PAGE_SIZE) {
+    const result = await withTimeout(build(from, from + LUCKY_ROUND_PAGE_SIZE - 1), { data: null, error: true } as any, 8000);
+    if ((result as any)?.error) break;
+    const page = Array.isArray((result as any)?.data) ? (result as any).data : [];
+    rows.push(...page);
+    if (page.length < LUCKY_ROUND_PAGE_SIZE) break;
+  }
+  return rows;
+}
+async function loadAllRoundPagesForChunks(
+  ids: string[],
+  build: (chunk: string[], from: number, to: number) => PromiseLike<any>,
+): Promise<any[]> {
+  const rows: any[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    rows.push(...await loadAllRoundPages((from, to) => build(ids.slice(i, i + 100), from, to)));
+  }
+  return rows;
+}
+
 type SenderIdentity = { id: string; username?: string | null; full_name?: string | null; display_name?: string | null; avatar_url?: string | null };
 const senderIdentityCache = new Map<string, { at: number; value: SenderIdentity }>();
 async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderIdentity>> {
@@ -284,19 +309,21 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // đợt on-chain. RLS/column grant không lộ split_seed hay danh sách
         // người được chọn của người khác.
         try {
-          const { data: escrowRows } = await withTimeout(supabase.from('lucky_envelope_rounds')
+          const escrowRows = await loadAllRoundPages((from, to) => supabase.from('lucky_envelope_rounds')
             .select('id,sender_id,scope,split_mode,total_usdt_raw,total_camly_raw,envelope_count,claimed_count,allocated_count,wish,expires_at,status,onchain_round_id,escrow_address,created_at')
             .in('status', ['open', 'exhausted', 'expired'])
-            .order('created_at', { ascending: false }).limit(40), { data: [] } as any);
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, to));
           const escrowIds = (escrowRows ?? []).map((r: any) => r.id);
-          const [{ data: myClaims }, { data: myRecipientRows }] = userId && escrowIds.length
+          const [myClaims, myRecipientRows] = userId && escrowIds.length
             ? await Promise.all([
-                supabase.from('lucky_envelope_claims')
-                  .select('round_id,status').eq('recipient_id', userId).in('round_id', escrowIds),
-                supabase.from('lucky_envelope_recipients')
-                  .select('round_id').eq('recipient_id', userId).in('round_id', escrowIds),
+                loadAllRoundPagesForChunks(escrowIds, (chunk, from, to) => supabase.from('lucky_envelope_claims')
+                  .select('round_id,status').eq('recipient_id', userId).in('round_id', chunk).range(from, to)),
+                loadAllRoundPagesForChunks(escrowIds, (chunk, from, to) => supabase.from('lucky_envelope_recipients')
+                  .select('round_id').eq('recipient_id', userId).in('round_id', chunk).range(from, to)),
               ])
-            : [{ data: [] }, { data: [] }];
+            : [[], []];
           const claimByRound = new Map((myClaims ?? []).map((c: any) => [c.round_id, c.status]));
           const recipientRoundIds = new Set((myRecipientRows ?? []).map((r: any) => r.round_id));
           const escrowSenderIds = Array.from(new Set((escrowRows ?? []).map((r: any) => r.sender_id)));
@@ -338,10 +365,12 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
         try {
-          const { data: directRows } = await withTimeout(supabase.from('donations')
-            .select('sender_id,recipient_id,amount,token_symbol,message,created_at,status')
+          const directRows = await loadAllRoundPages((from, to) => supabase.from('donations')
+            .select('id,sender_id,recipient_id,amount,token_symbol,message,created_at,status')
             .ilike('message', '🧧 Bao Lì Xì Yêu Thương ·%')
-            .order('created_at', { ascending: false }).limit(150), { data: [] } as any);
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, to));
           const groups = new Map<string, any[]>();
           (directRows ?? []).forEach((row: any) => {
             const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
