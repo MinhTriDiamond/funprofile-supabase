@@ -139,8 +139,12 @@ const styles = `
   .leh-send:active{transform:scale(.97)}
   .leh-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
   .leh-close{position:absolute;right:10px;top:10px;z-index:5;display:inline-flex;height:40px;width:40px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#064e3b;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
-  .leh-hung{margin-top:12px;border:3px solid #fbbf24;border-radius:20px;padding:10px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.75),transparent 55%),linear-gradient(165deg,#7f1d1d,#dc2626 55%,#991b1b);box-shadow:0 16px 36px rgba(153,27,27,.42),0 0 28px rgba(251,191,36,.5);animation:leh-breathe 2s ease-in-out infinite;text-align:center}
-  .leh-hung-info{color:#fff7cc;font-weight:1000;line-height:1.55;margin-top:8px;font-size:14px}
+  .leh-hung{margin-top:10px;border:2px solid #fbbf24;border-radius:16px;padding:8px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.75),transparent 55%),linear-gradient(165deg,#7f1d1d,#dc2626 55%,#991b1b);box-shadow:0 10px 24px rgba(153,27,27,.38),0 0 18px rgba(251,191,36,.45);animation:leh-breathe 2s ease-in-out infinite;text-align:center}
+  .leh-hung .leh-art{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+  .leh-hung .leh-art img{display:block;width:100%;height:104px;object-fit:cover;object-position:center 38%;border-radius:12px}
+  .leh-hung-info{color:#fff7cc;font-weight:1000;line-height:1.4;margin-top:6px;font-size:12.5px}
+  .leh-hung-actions{display:flex;gap:6px;margin-top:7px}
+  .leh-hung-actions button{flex:1;margin-top:0;padding:8px 4px;font-size:13px;white-space:nowrap}
   .leh-hny{margin-top:14px;font-size:clamp(26px,6vw,40px);font-weight:1000;color:#fde68a;text-shadow:0 3px 14px rgba(0,0,0,.4)}
   .leh-amount{margin-top:14px;font-size:clamp(30px,7vw,44px);font-weight:1000;color:#fde68a;text-shadow:0 3px 12px rgba(0,0,0,.35)}
   .leh-wish{margin-top:6px;color:#ecfdf5;font-size:15px;line-height:1.55}
@@ -366,7 +370,7 @@ export function LuckyEnvelopeHomeBanner() {
 
   const settledBlock = hung && hung.remaining <= 0 ? (
     <section aria-label="Đợt lì xì mẫu đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
-      <div className="leh-hung-info" style={{ fontSize: 17 }}>
+      <div className="leh-hung-info" style={{ fontSize: 13 }}>
         🧧 Đợt lì xì đã hết · Mẫu
         <br />Đã nhận đủ {hung.recipients}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}
         <br />Bao không treo mãi — hết bao là đợt kết thúc.
@@ -382,12 +386,14 @@ export function LuckyEnvelopeHomeBanner() {
         🧧 Bao lì xì đang treo · Tổng {hungTotal}
         <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''} · Mẫu
       </div>
-      <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
-        Mở Bao Ngay! 🧧
-      </button>
-      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
-        Phát lì xì tiếp 🧧
-      </button>
+      <div className="leh-hung-actions">
+        <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
+          Mở Bao Ngay! 🧧
+        </button>
+        <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
+          Phát lì xì tiếp 🧧
+        </button>
+      </div>
     </section>
   ) : (
     <section aria-label="Bao Lì Xì Yêu Thương" data-testid="lucky-envelope-home-settled" className="leh-settled">
