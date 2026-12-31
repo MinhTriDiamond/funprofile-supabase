@@ -5,8 +5,8 @@ import { X } from 'lucide-react';
 import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
 import { camlyCoinLuckyImage as camlyCoinImage } from '@/assets/camly-coin-lucky';
-import bitcoinCoinImage from '@/assets/tokens/btc-logo.png';
-import usdtCoinImage from '@/assets/tokens/usdt-logo.webp';
+import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin-lucky';
+import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 
 /**
@@ -156,10 +156,8 @@ const styles = `
   .leh-placeholder div:first-child{aspect-ratio:1952/1088;border-radius:16px;background:rgba(6,78,59,.12)}
   .leh-placeholder div:last-child{height:42px;margin-top:8px;border-radius:999px;background:rgba(220,38,38,.12)}
   .leh-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
-  .leh-coin{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:leh-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
-  .leh-coin-camly{background:radial-gradient(circle at 32% 28%,#fff7cc,#f59e0b 62%,#b45309);color:#7c2d12}
-  .leh-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
-  .leh-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
+  .leh-coin{position:absolute;background:transparent;animation:leh-coin-fly 1.55s cubic-bezier(.15,.75,.3,1) forwards}
+  .leh-coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(251,191,36,.75))}
   @keyframes leh-pop{from{transform:scale(.72) translateY(36px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
   @keyframes leh-breathe{0%,100%{border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
   @keyframes leh-send-breathe{0%,100%{box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
@@ -180,37 +178,33 @@ function matchMediaSafe(query: string): boolean {
 
 function CoinBurst({ asset, burstKey, mixed = false }: { asset: Asset; burstKey: number; mixed?: boolean }) {
   if (!burstKey) return null;
-  const coins = Array.from({ length: 30 }, (_, index) => {
-    const angle = (index / 30) * Math.PI * 2 + (index % 5) * 0.13;
-    const distance = 105 + (index % 6) * 24;
+  const coins = Array.from({ length: 24 }, (_, index) => {
+    const angle = (index / 24) * Math.PI * 2 + (index % 4) * 0.09;
+    const distance = 118 + (index % 4) * 30;
     return {
       x: `${Math.cos(angle) * distance}px`,
       y: `${Math.sin(angle) * distance - 46}px`,
-      r: `${(index % 2 ? 1 : -1) * (220 + index * 17)}deg`,
+      r: `${(index % 2 ? 1 : -1) * (120 + (index % 5) * 18)}deg`,
       delay: `${(index % 7) * 28}ms`,
     };
   });
-  const coinImages = mixed
-    ? [camlyCoinImage, usdtCoinImage, funMoneyCoinImage, bitcoinCoinImage]
-    : asset === 'CAMLY'
-      ? [camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, camlyCoinImage]
-      : [usdtCoinImage, camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage];
+  const coinImages = [bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, usdtCoinImage];
   return (
     <span className="leh-burst" key={burstKey} aria-hidden="true">
       {coins.map((coin, index) => (
         <span
           key={index}
-          className={`leh-coin ${asset === 'CAMLY' ? 'leh-coin-camly' : 'leh-coin-usdt'}`}
+          className="leh-coin"
           style={
             {
               '--leh-x': coin.x,
               '--leh-y': coin.y,
               '--leh-r': coin.r,
               animationDelay: coin.delay,
-              width: 38 + (index % 4) * 5,
-              height: 38 + (index % 4) * 5,
-              marginLeft: -(19 + (index % 4) * 2.5),
-              marginTop: -(19 + (index % 4) * 2.5),
+              width: 46 + (index % 4) * 6,
+              height: 46 + (index % 4) * 6,
+              marginLeft: -(23 + (index % 4) * 3),
+              marginTop: -(23 + (index % 4) * 3),
               left: 0,
               top: 0,
             } as CSSProperties

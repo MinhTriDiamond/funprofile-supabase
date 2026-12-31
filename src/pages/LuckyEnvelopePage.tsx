@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
 import { camlyCoinLuckyImage as camlyCoinImage } from "../assets/camly-coin-lucky";
-import bitcoinCoinImage from "../assets/tokens/btc-logo.png";
-import usdtCoinImage from "../assets/tokens/usdt-logo.webp";
+import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coin-lucky";
+import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 
 /**
@@ -75,8 +75,8 @@ const styles = `
   .le-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
   .le-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:le-glow 1.8s ease-in-out infinite}@keyframes le-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .le-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
-  .le-coin{position:absolute;border-radius:50%;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
-  .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
+  .le-coin{position:absolute;background:transparent;animation:le-coin-fly 1.55s cubic-bezier(.15,.75,.3,1) forwards}
+  .le-coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(251,191,36,.75))}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
   .le-give{margin-top:6px;background:#fff;color:#12352a;border:2px solid #e7c66a;border-radius:18px;padding:11px 13px 10px;box-shadow:0 10px 24px rgba(4,47,46,.22);animation:none;transform:none;filter:none}
   .le-give h1{margin:0;font-size:20px;font-weight:1000;color:#065f46;text-align:center}
@@ -108,14 +108,14 @@ const styles = `
 
 function CoinBurst({ burstKey }: { burstKey: number }) {
   if (!burstKey) return null;
-  const coinImages = [camlyCoinImage, usdtCoinImage, funMoneyCoinImage, bitcoinCoinImage];
-  const coins = Array.from({ length: 30 }, (_, index) => {
-    const angle = (index / 30) * Math.PI * 2 + (index % 5) * 0.13;
-    const distance = 105 + (index % 6) * 24;
+  const coinImages = [bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, usdtCoinImage];
+  const coins = Array.from({ length: 24 }, (_, index) => {
+    const angle = (index / 24) * Math.PI * 2 + (index % 4) * 0.09;
+    const distance = 118 + (index % 4) * 30;
     return {
       x: `${Math.cos(angle) * distance}px`,
       y: `${Math.sin(angle) * distance - 46}px`,
-      r: `${(index % 2 ? 1 : -1) * (220 + index * 17)}deg`,
+      r: `${(index % 2 ? 1 : -1) * (120 + (index % 5) * 18)}deg`,
       delay: `${(index % 7) * 28}ms`,
     };
   });
@@ -131,10 +131,10 @@ function CoinBurst({ burstKey }: { burstKey: number }) {
               "--le-y": coin.y,
               "--le-r": coin.r,
               animationDelay: coin.delay,
-              width: 38 + (index % 4) * 5,
-              height: 38 + (index % 4) * 5,
-              marginLeft: -(19 + (index % 4) * 2.5),
-              marginTop: -(19 + (index % 4) * 2.5),
+              width: 46 + (index % 4) * 6,
+              height: 46 + (index % 4) * 6,
+              marginLeft: -(23 + (index % 4) * 3),
+              marginTop: -(23 + (index % 4) * 3),
               left: 0,
               top: 0,
             } as React.CSSProperties
