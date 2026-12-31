@@ -282,14 +282,39 @@
 - Ái Vân chốt thêm: mỗi user chỉ nhận 1 lần cho mỗi đợt bao; bấm lại không tạo yêu cầu và không trả tiền trùng. Sửa lên chính khẩn.
 - Phạm vi: khóa bấm đúp/hai tab ở yêu cầu mở bao, kiểm tra tươi comments/donations trước khi tạo yêu cầu và trước khi người tặng ký, dedupe danh sách theo user/đợt, khóa xác nhận trả tiền theo đợt+người nhận. Không đổi số tiền/luồng MetaMask.
 
-## 2026-12-31 23:18–23:21 KL — fun.rich treo khi tặng hàng loạt + chốt hiển thị đợt bao
+### Kết quả mỗi user một bao mỗi đợt
+- PR #436 merge `main` commit `6d09c4b40115a8596032c1927cc97a410b85d7c5`.
+- Người nhận: khóa bấm đúp cùng tab theo đợt+user; kiểm tra tươi comments/donations ngay trước insert; đã yêu cầu/đã nhận thì trả trạng thái cũ, không insert/thông báo thêm; danh sách dedupe theo user, chỉ yêu cầu sớm nhất được tính một bao.
+- Người tặng: khóa xác nhận theo đợt+người nhận (hai tab xếp hàng), kiểm tra donations tươi trước ký; đã ghi biên nhận thì dừng, không ký/trả lần hai. Fingerprint/intent/hash theo đợt vẫn khóa giao dịch dở dang.
+- Migration `20261231231200_lucky_envelope_one_request_per_user_round.sql`: dedupe yêu cầu cũ giữ sớm nhất + unique index `(post_id,user_id)` cho yêu cầu Bao Lì Xì. Migration cần chạy production Supabase để khóa cứng hai thiết bị cùng insert; frontend đã chặn bấm lại/kiểm tra tươi ngay.
+- Kiểm tra cú pháp Bun 2 file chính đạt. Cloudflare check PR #436 có một run failure tức thời 15:18:44Z; thư kết quả này kích hoạt deploy main mới để xác minh lại, chưa gọi live cho tới khi deploy success và Ái Vân test bấm lại.
 
-- Ái Vân báo mỗi lần tặng tiền hàng loạt fun.rich bị treo, không thấy gì; yêu cầu khắc phục để fun.rich luôn hoạt động tốt.
-- Chốt hiển thị: tặng hàng loạt và LoveHUB đều treo đợt lên chỗ bao nhỏ/danh sách bao để mọi người đủ điều kiện vào bấm nhận quà; badge/còn bao cập nhật; mỗi user chỉ nhận 1 lần/đợt.
-- Phạm vi branch `fix/aivan-bulk-gift-performance`: audit query/RPC/realtime/render/cache; phân trang/giới hạn dữ liệu, gộp request, chống refetch dồn dập, cache dùng chung cho danh sách bao, giảm polling; không đổi luật tiền, không tự ký MetaMask, không mở escrow tiền thật trong đợt sửa hiệu năng này.
+## 31/12/2026 23:24 KL — treo bao xong không hiển thị badge/danh sách
+- Ái Vân báo treo bao xong nhưng không hiển thị trên bao/badge/danh sách. Kiểm tra query/cache/RLS và sửa hiển thị ngay, lên chính khẩn.
+- Phạm vi: query đợt treo nhiều đường dự phòng, cache đợt vừa treo để badge/danh sách hiện ngay cùng trình duyệt, tự lấy userId từ session khi hook chưa có, refresh khi focus/đổi tab/sự kiện treo bao. Không đổi tiền/luồng xác nhận.
 
-## 2026-12-31 23:25–23:26 KL — treo bao không hiện + căn bao nhỏ trên thanh trên
+### Kết quả treo bao hiển thị badge/danh sách
+- PR #442 merge `main` commit `ab9dff3e350e36fc6e92802db7bf02bf722b7ffc`.
+- Query đợt treo chạy 3 đường dự phòng (metadata kind / post_type lucky_envelope / content prefix), dedupe theo post id; một đường bị RLS/PostgREST chặn không còn làm mất toàn bộ danh sách.
+- Đợt vừa treo được cache local 7 ngày (tối đa 50, dedupe id) để badge cạnh nút nhạc + thẻ/danh sách hiện ngay cùng trình duyệt; DB vẫn nguồn chính. Storage event đồng bộ tab khác.
+- Hook tự đọc session userId khi auth fallback chưa cấp, tránh lọc mất đợt LoveHUB/tặng riêng của chính người treo. Refresh khi rounds-changed/focus/visibility/storage, retry 0,8s/2,5s, poll 10s.
+- Kiểm tra cú pháp Bun 2 file chính đạt. Chờ Cloudflare deploy success + Ái Vân treo thử xác nhận badge/danh sách trên máy thật.
 
-- Ái Vân báo khẩn: bấm treo bao rồi không thấy hiển thị trên bao/badge/danh sách; yêu cầu sửa hiển thị ngay sau treo, refresh realtime/cache, lên chính báo test.
-- Đồng thời chỉnh bao nhỏ trên thanh trên nằm giữa rõ đẹp, không lệch/chồng nút nhạc, badge số đợt rõ.
-- Phạm vi gộp vào PR #440: đợt vừa treo hiện ngay (optimistic + cache), force reload không trả snapshot cũ, realtime dùng chung một kênh cho đợt/yêu cầu mới, bao nhỏ căn giữa không margin âm chồng nút nhạc.
+### 2026-12-31 23:13 +08 — Thêm Tự động qua hộp giữ tiền (Ái Vân yêu cầu)
+
+- Phạm vi: thêm lựa chọn **Tự động qua hộp** bên cạnh **Thủ công**; người tặng
+  nạp hộp một lần, đợt hàng loạt Trang chủ/LoveHUB treo lên chỗ bao để mọi
+  người đủ điều kiện bấm nhận, hộp tự trả, không duyệt thủ công.
+  Mỗi profile/ví chỉ nhận một lần cho mỗi đợt bao.
+- An toàn: không bật tiền thật khi chưa deploy/test; thiếu cấu hình hộp thì
+  giao diện khóa, không ký, không trừ tiền. Contract token CAMLY/USDT cố
+  định, chống gọi lại, chống token thu phí, voucher chống ký lại.
+- Cần ví đội: deployer/guardian + voucher signer riêng, deploy/verify hộp,
+  migration + edge functions + secret + cron indexer, test khoản nhỏ ba
+  phạm vi, rồi mới bật cấu hình frontend.
+
+## 2026-12-31 23:18–23:35 KL — chống treo khi tặng hàng loạt + hiển thị đợt ngay
+
+- Ái Vân báo tặng hàng loạt fun.rich bị treo; chốt tặng hàng loạt/LoveHUB treo đợt lên bao nhỏ/danh sách, badge/còn bao cập nhật, mỗi user 1 lần/đợt. Nhiều bé đang treo bao lúc này nên ưu tiên hiển thị đợt + không treo trang, lên chính ngay.
+- PR #440 gộp với bản hiển thị PR #442 đã lên chính: giữ query dự phòng/local cache đợt vừa treo + đợt tự động qua hộp, thêm cache dùng chung navbar/banner, optimistic hiện ngay, realtime một kênh, phân trang danh sách 30, badge chỉ đếm đợt còn bao/chờ xác nhận, bao nhỏ căn giữa không chồng nút nhạc.
+- Giảm tải: highlighted gifts 500→60 cột cần thiết, gom realtime 2,5s, gift history 1000→60, giảm polling, ghi biên nhận tối đa 2 đồng thời/không invoke trùng khi timeout. Migration index trong repo, cần chạy production mới có tác dụng DB.
