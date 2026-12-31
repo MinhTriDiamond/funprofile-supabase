@@ -26,7 +26,7 @@ interface AvatarImageProps extends React.ComponentPropsWithoutRef<typeof AvatarP
 const AvatarImage = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Image>,
   AvatarImageProps
->(({ className, src, sizeHint = 'md', skipTransform = false, onError, referrerPolicy, ...props }, ref) => {
+>(({ className, src, sizeHint = 'md', skipTransform = false, onError, referrerPolicy, loading, decoding, ...props }, ref) => {
   const optimizedSrc = React.useMemo(() => {
     if (!src || skipTransform) return src;
     return getAvatarUrl(src, sizeHint);
@@ -43,6 +43,8 @@ const AvatarImage = React.forwardRef<
       src={currentSrc}
       // media.fun.rich blocks hotlinking by Referer on some surfaces.
       referrerPolicy={referrerPolicy ?? "no-referrer"}
+      loading={loading ?? "lazy"}
+      decoding={decoding ?? "async"}
       onError={(event) => {
         // If the transformed image fails, retry the original avatar once
         // before Radix falls back to initials.

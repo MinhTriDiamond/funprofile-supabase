@@ -181,11 +181,21 @@ async function loadAllLuckyForChunks(
   ids: string[],
   build: (chunk: string[], from: number, to: number) => PromiseLike<any>,
 ): Promise<any[]> {
-  const rows: any[] = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    rows.push(...await loadAllLuckyPages((from, to) => build(ids.slice(i, i + 100), from, to)));
-  }
-  return rows;
+  // Các cụm độc lập chạy song song có giới hạn (tối đa 4) thay vì nối tiếp:
+  // danh sách bao hiện nhanh hơn khi nhiều đợt, vẫn giữ nguyên thứ tự kết quả
+  // và không dồn quá nhiều truy vấn cùng lúc lên Supabase.
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+  const pages: any[][] = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const index = next++;
+      pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  return pages.flat();
 }
 async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   // Một query chính duy nhất để không quét posts ba lần khi nhiều bé treo
