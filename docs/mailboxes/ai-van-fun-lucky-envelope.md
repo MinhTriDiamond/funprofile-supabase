@@ -342,6 +342,11 @@
 - Ái Vân báo khẩn nhất treo bao xong vẫn không hiển thị. Sửa query/cache/RLS/badge/list, lên chính báo ngay.
 - Rà soát: deploy main đang xếp hàng nhiều PR, bản sửa hiển thị chưa chắc đã tới máy; đồng thời khóa nốt optimistic khi userId hook đang guest/auth fallback, invalidate mọi cache key đợt, timeout truy vấn phụ escrow/direct/profile để không chặn đợt treo thủ công.
 
-### 2026-12-31 23:44–23:46 KL — bao chính giữa thanh trên + giảm quét đợt treo
-- Ái Vân: bao vẫn sát nút nhạc chưa ra giữa; đưa bao vào chính giữa thanh trên, badge rõ, không chồng nhạc. Đồng thời treo bao vẫn chưa thấy chỗ hiển thị.
-- Kiểm tra dữ liệu thật: 61 đợt treo trong 200 bài mới nhất (15:26–15:43 UTC), dữ liệu có thật; query posts chậm 15–33 giây khi nhiều bé treo cùng lúc nên badge/danh sách trống lâu. Giảm 3 query quét song song thành 1 query chính + dự phòng khi lỗi.
+### Kết quả hiển thị đợt treo v2
+- PR #449 merge `main` commit `f71122fb3fac4e939bc1fea3f6bf6471214f27f2`; thư kết quả này kích hoạt deploy main mới nhất.
+- Đợt vừa treo optimistic cập nhật cả cache guest + userId, tự đọc session khi auth fallback, đợt LoveHUB của người treo hiện ngay, bỏ deleted cũ trùng id, invalidate mọi key `lucky-envelope-rounds`.
+- Query phụ escrow/direct/profile timeout 4 giây, không chặn đợt treo thủ công/badge/list. Query đợt chính vẫn 3 đường metadata/post_type/content + local cache + realtime/poll.
+- Kiểm tra cú pháp Bun đạt. Chỉ gọi live khi Cloudflare deploy main mới nhất success và Ái Vân treo thử thấy badge/list; deploy các PR trước xếp hàng/superseded không đủ bằng chứng.
+
+### 2026-12-31 23:46 KL — bao chính giữa thanh trên
+- Ái Vân: bao vẫn sát nút nhạc chưa ra giữa; đưa bao absolute chính giữa thanh trên, badge lớn rõ, không chồng nhạc. Query đợt treo giảm còn 1 query chính + dự phòng khi lỗi (61 đợt thật/200 bài mới nhất, query chậm 15–33 giây lúc nhiều bé treo).
