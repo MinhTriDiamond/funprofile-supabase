@@ -59,6 +59,57 @@ function playCelebrationSound() {
     noise.connect(filter).connect(ng).connect(ctx.destination); noise.start();
   } catch { /* Không phát được âm thanh mẫu thì bao vẫn mở bình thường. */ }
 }
+
+function playRichCelebration() {
+  // Tiếng xu leng keng rich rich rich nhiều lớp như nhận quà + đọc Happy New Year sang, năng lượng.
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    // Lớp xu: nhiều tiếng leng keng cao, rơi như mưa tiền
+    for (let i = 0; i < 42; i++) {
+      const t = ctx.currentTime + i * 0.045 + Math.random() * 0.03;
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 2400 + Math.random() * 2600;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.07 + Math.random() * 0.06, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + Math.random() * 0.18);
+      osc.connect(gain).connect(master); osc.start(t); osc.stop(t + 0.45);
+    }
+    // Lớp chuông vàng ngân vang
+    [1318.5, 1568, 2093, 2637].forEach((freq, i) => {
+      const t = ctx.currentTime + 0.08 + i * 0.13;
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      osc.connect(gain).connect(master); osc.start(t); osc.stop(t + 1.15);
+    });
+    // Lớp pháo giấy pop
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const ng = ctx.createGain(); ng.gain.value = 0.1;
+    const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1600;
+    noise.connect(filter).connect(ng).connect(master); noise.start();
+  } catch { /* Không phát được thì bao vẫn mở bình thường. */ }
+  try {
+    const synth = window.speechSynthesis;
+    if (synth) {
+      synth.cancel();
+      const utter = new SpeechSynthesisUtterance('Happy New Year 2027!');
+      utter.lang = 'en-US'; utter.rate = 0.92; utter.pitch = 1.12; utter.volume = 1;
+      const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
+      const best = voices.find((v) => /samantha|zira|aria|jenny|google us english/i.test(v.name)) || voices[0];
+      if (best) utter.voice = best;
+      window.setTimeout(() => synth.speak(utter), 650);
+    }
+  } catch { /* Không có giọng đọc thì vẫn có tiếng xu. */ }
+}
+
 const SAMPLE_RESULT: Record<Asset, string> = {
   CAMLY: '88.888 CAMLY',
   USDT: '8,88 USDT',
@@ -77,7 +128,7 @@ const styles = `
   .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
-  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-float-hung{position:fixed;top:74px;right:14px;z-index:180;display:flex;align-items:center;gap:6px;border:2px solid #fde68a;border-radius:999px;padding:9px 14px;background:linear-gradient(180deg,#ef4444,#991b1b);color:#fff7cc;font-size:15px;font-weight:1000;cursor:pointer;box-shadow:0 10px 24px rgba(153,27,27,.45),0 0 22px rgba(251,191,36,.65);animation:leh-glow 1.8s ease-in-out infinite}@media(max-width:640px){.leh-float-hung{top:66px;right:10px;padding:8px 11px;font-size:13px}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
   .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
   .leh-assets button.leh-on{background:linear-gradient(180deg,#fde68a,#d9a441);color:#713f12}
@@ -282,7 +333,7 @@ export function LuckyEnvelopeHomeBanner() {
     setPhase('settled');
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
-    if (soundOn) playCelebrationSound();
+    if (soundOn) { if (mode === 'hung') playRichCelebration(); else playCelebrationSound(); }
   }, [markSeen, soundOn]);
   const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
   const hungPer = hung ? (() => {
@@ -382,6 +433,12 @@ export function LuckyEnvelopeHomeBanner() {
             style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#064e3b' }}
           />
         </section>
+      )}
+
+      {hung && phase === 'settled' && !openMode && (
+        <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" onClick={() => openEnvelope('hung')}>
+          🧧 Mở bao lì xì
+        </button>
       )}
 
       {openMode && (
