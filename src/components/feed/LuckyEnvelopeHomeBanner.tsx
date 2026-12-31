@@ -132,7 +132,7 @@ const styles = `
   .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
   .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
   .leh-open-art img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}
-  .leh-open-art .leh-reveal-send{left:35.4%;bottom:6.8%;width:29.2%;min-height:9.4%}
+  .leh-open-art .leh-reveal-send{left:40.4%;bottom:24.2%;width:19.2%;min-height:7.6%}
   .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
   .leh-open-send{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(340px,62%);padding:13px 20px;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#b91c1c;font-size:clamp(20px,4vw,28px);font-weight:1000;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 24px rgba(255,205,46,.8);animation:leh-send-breathe 1.8s ease-in-out infinite}
   .leh-open-send:active{transform:translateX(-50%) scale(.97)}
@@ -745,13 +745,13 @@ export function LuckyEnvelopeHomeBanner() {
             <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
-                  <img src={luckyEnvelopeOpenImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} />
+                  <img src={luckyEnvelopeOpenImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1672} height={941} draggable={false} />
                   <CoinBurst asset={asset} burstKey={burstKey} mixed />
                   <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
                     Phát lì xì 🧧
                   <span className="leh-tap-hand" aria-hidden="true">👆</span></button>
                 </div>
-              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
+              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1672} height={941} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
               <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>

@@ -988,7 +988,7 @@ export default function LuckyEnvelopePage() {
               <img
                 src={luckyEnvelopeOpenImage}
                 alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT"
-                width={1671}
+                width={1672}
                 height={941}
                 draggable={false}
               />

@@ -88,7 +88,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
     <img
       src={luckyEnvelopeOpenImage}
       alt=""
-      width={1671}
+      width={1672}
       height={941}
       draggable={false}
       className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
@@ -117,7 +117,7 @@ function LuckyEnvelopeNavFallback() {
       <img
         src={luckyEnvelopeOpenImage}
         alt=""
-        width={1671}
+        width={1672}
         height={941}
         draggable={false}
         className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
