@@ -261,3 +261,8 @@
 - Treo đợt Trang chủ/LoveHUB/Chọn người nhận chưa trừ tiền; người nhận bấm mở bao tạo yêu cầu + thông báo cho người tặng; danh sách hiện số bao còn lại và số yêu cầu chờ xác nhận.
 - Người tặng mở đợt của mình, bấm xác nhận từng người, ký MetaMask chuyển thẳng từng khoản; biên nhận qua record-donation, chống nhận/xác nhận trùng theo user/đợt và donations đã ghi.
 - Dữ liệu đợt/yêu cầu dùng posts/comments/notifications/donations production sẵn có, không cần hộp giữ tiền/migration mới để test. Bun transpile 4 file đạt; chưa xác minh giao dịch thật trên thiết bị Ái Vân.
+
+## 31/12/2026 22:54 KL — tặng lần 2 không hiện gì / kẹt tải
+- Ái Vân báo tặng lần 1 rồi vào lần 2 bấm tặng không được, không hiện gì; ảnh sau đó fun.rich kẹt “Đang kiểm tra...” trắng trang.
+- Nguyên nhân state/khóa cũ: lượt đã xong vẫn giữ txDone/requestContext; khóa chống trùng theo người nhận+số tiền trong 24 giờ và quét giao dịch giống hệt gần đây có thể nhận nhầm lượt trước là lượt mới.
+- Sửa: mỗi lượt tặng mới có giftAttemptId riêng; vào lại ?tab=send luôn reset form/modal/ngữ cảnh cũ; nút sau thành công là “Phát lì xì tiếp” reset tại chỗ; bỏ khóa 24 giờ theo người+số tiền; quét giao dịch cũ chỉ cho yêu cầu mở bao cụ thể. Chống trùng vẫn giữ trong đúng lượt đang ký/dở dang bằng fingerprint+intent+hash.

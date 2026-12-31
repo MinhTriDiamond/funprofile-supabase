@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from "@/lib/profileSearch";
 import { ERC20_TRANSFER_ABI, LUCKY_ENVELOPE_DIRECT_CHAIN_ID, LUCKY_ENVELOPE_TOKENS, formatRawAmount, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from "@/lib/luckyEnvelopeReal";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
 import { camlyCoinLuckyImage as camlyCoinImage } from "../assets/camly-coin-lucky";
@@ -192,6 +192,7 @@ const DEFAULT_GIVE = {
 
 export default function LuckyEnvelopePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialStep: Step =
     searchParams.get("tab") === "send" ? "give" : searchParams.get("tab") === "open" ? "reveal" : "welcome";
@@ -231,6 +232,9 @@ export default function LuckyEnvelopePage() {
   const [formError, setFormError] = useState("");
   const [requestContext, setRequestContext] = useState<{ roundId: string; requesterId: string; scopeLabel: string } | null>(null);
   const [creatingRound, setCreatingRound] = useState(false);
+  // Mỗi lượt tặng mới có mã riêng. Khóa chống trùng chỉ bảo vệ đúng lượt
+  // đang ký/dở dang, không khóa lượt tặng tiếp theo dù cùng người/cùng số tiền.
+  const [giftAttemptId, setGiftAttemptId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -243,8 +247,17 @@ export default function LuckyEnvelopePage() {
     setPeopleSearch(""); setPeopleOpen(false);
     setShowApprove(false);
     setTxStatus(""); setTxError(""); setTxResults([]); setTxDone(false);
+    setRequestContext(null); setDirectUncertain(null); setCreatingRound(false);
+    setGiftAttemptId(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
     setStep("give");
   };
+
+  // Vào lại chỗ tặng lần 2/3... (kể cả cùng URL ?tab=send) luôn mở form mới,
+  // không giữ modal/state/khóa của lượt trước làm bấm tặng không hiện gì.
+  useEffect(() => {
+    if (searchParams.get("tab") === "send" && !searchParams.get("requestRound")) openGiveDefault();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   useEffect(() => {
     const roundId = searchParams.get("requestRound");
@@ -392,7 +405,14 @@ export default function LuckyEnvelopePage() {
   };
   const directSelectionKey = () => `lucky-direct-selection-${userId || "guest"}-${scope}-${recipientCount}-${totalUsdtRaw}-${totalCamlyRaw}-${split}-${wish.trim()}`;
   const prepareApprove = async () => {
-    setFormError(""); setPeopleOpen(false); setTxError(""); setTxStatus(""); setTxResults([]); setTxDone(false);
+    // Sau một lượt đã xong, lần bấm Xác nhận kế tiếp luôn là lượt tặng mới:
+    // xóa ngữ cảnh yêu cầu cũ và cấp mã lượt mới để không bị khóa chống trùng
+    // của lượt trước chặn (kể cả tặng lại đúng người/đúng số tiền).
+    if (txDone) {
+      setRequestContext(null);
+      setGiftAttemptId(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    }
+    setFormError(""); setPeopleOpen(false); setTxError(""); setTxStatus(""); setTxResults([]); setTxDone(false); setDirectUncertain(null);
     setDirectSeed(Math.floor(Math.random() * 0xffffffff) >>> 0);
     setShowApprove(true);
   };
@@ -504,7 +524,7 @@ export default function LuckyEnvelopePage() {
       if (camlyAmounts[i] > 0n) jobs.push({key:`${person.id}:CAMLY:${camlyAmounts[i]}`,person,symbol:"CAMLY",token:LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet,decimals:3,raw:camlyAmounts[i],label:`${formatRawAmount(camlyAmounts[i],3)} CAMLY → ${person.name} (@${person.username})`});
     });
     if (!jobs.length) { setTxError("Chưa có khoản tặng hợp lệ."); return; }
-    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,scope,wish,split,requestRound:requestContext?.roundId,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
+    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,scope,wish,split,requestRound:requestContext?.roundId,attempt:requestContext ? undefined : giftAttemptId,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
     const roundMessage = requestContext ? `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}: ${wish}` : `🧧 Bao Lì Xì Yêu Thương · ${scope} · Đợt ${fingerprint.slice(2, 10)}: ${wish}`;
     if (requestContext) {
       const { data: paidRows } = await (supabase as any).from("donations")
@@ -523,13 +543,9 @@ export default function LuckyEnvelopePage() {
     type Intent = { startBlock:string; at:number; wallet:string };
     let intents: Record<string,Intent> = readRecord(intentKey, {});
     const globalKey = (job:Job) => `lucky-direct-sent-${senderId}-${job.person.id}-${job.symbol}-${job.raw.toString()}`;
-    // Nhận diện khoản đã phát dù bé tải lại trang/đổi thứ tự chọn người:
-    // khóa theo người tặng + người nhận + token + đúng số tiền trong 24 giờ.
-    jobs.forEach((job)=>{
-      if (hashes[job.key] || completed[job.key]) return;
-      const saved = readRecord<{hash:string;at:number}|null>(globalKey(job), null);
-      if (saved?.hash && Date.now() - saved.at < 24*60*60*1000) hashes[job.key] = saved.hash;
-    });
+    // Không tái dùng khóa theo người nhận+số tiền của lượt trước: tặng lại
+    // cùng người/cùng số tiền là lượt mới hợp lệ. Chống trùng nằm ở
+    // fingerprint của đúng lượt (giftAttemptId) + intent/hash đã lưu.
     const updateJob = (job:Job, patch:{hash?:string;status:string}) =>
       setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,...patch}:r));
     setTxResults(jobs.map(j=>({label:j.label,hash:completed[j.key]||hashes[j.key],status:completed[j.key]?"Thành công · đã ghi biên nhận":hashes[j.key]?"Đã phát giao dịch · đang xác nhận trên BSC":intents[j.key]?"Đang kiểm tra giao dịch đã ký, không gửi lại":"Chờ ký"})));
@@ -589,7 +605,7 @@ export default function LuckyEnvelopePage() {
       // Cứu giao dịch đã thành công ở bản cũ trước khi trang lưu được mã:
       // quét Transfer gần đây từ ví người tặng, khớp đúng người nhận + số tiền
       // thì khóa khoản đó và chỉ tiếp tục phần còn lại.
-      {
+      if (requestContext) {
         const unresolved = jobs.filter(j=>!completed[j.key] && !hashes[j.key]);
         if (unresolved.length) {
           setTxStatus("Muse đang kiểm tra BSC để nhận diện khoản đã gửi thành công, tránh gửi trùng…");
@@ -925,9 +941,10 @@ export default function LuckyEnvelopePage() {
                     {split === "Chia đều" && <><br />Mỗi bao: {perText}.</>}
                   </p>
                   <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao, không qua hộp giữ tiền. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
-                  <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : requestContext ? confirmRealGift : createOpenRequestRound}>
-                    {txDone ? "Hoàn tất" : creatingRound ? "Đang treo bao…" : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : "Treo bao 🧧"}
+                  <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { openGiveDefault(); navigate("/lucky-envelope?tab=send", { replace: true }); } : requestContext ? confirmRealGift : createOpenRequestRound}>
+                    {txDone ? "Phát lì xì tiếp 🧧" : creatingRound ? "Đang treo bao…" : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : "Treo bao 🧧"}
                   </button>
+                  {txDone && <button type="button" className="le-later" onClick={() => { setShowApprove(false); navigate("/"); }}>Hoàn tất, về Trang chủ</button>}
                   {directUncertain && !isSigning && <button type="button" className="le-later" style={{ color: "#92400e", borderColor: "#f59e0b" }} onClick={() => {
                     try {
                       const key = `${directUncertain.lockKey}-intents`;
