@@ -34,7 +34,7 @@ const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:16px;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
   .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:leh-pop .55s cubic-bezier(.2,1.4,.4,1)}
   .leh-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
-  .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
+  .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
   .leh-open-art img{aspect-ratio:946/594}
   .leh-open-art .leh-burst{top:42%}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
@@ -54,7 +54,7 @@ const styles = `
   .leh-settled .leh-art{border-radius:16px}
   .leh-settled-cta{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:10px 8px;background:linear-gradient(180deg,#f87171,#991b1b);color:#fff;font-size:14px;font-weight:1000;cursor:pointer;animation:leh-breathe 2.2s ease-in-out infinite}
   .leh-placeholder{margin-top:12px}
-  .leh-placeholder div:first-child{aspect-ratio:1671/941;border-radius:16px;background:rgba(6,78,59,.12)}
+  .leh-placeholder div:first-child{aspect-ratio:1952/1088;border-radius:16px;background:rgba(6,78,59,.12)}
   .leh-placeholder div:last-child{height:42px;margin-top:8px;border-radius:999px;background:rgba(220,38,38,.12)}
   .leh-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
   .leh-coin{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:leh-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
@@ -242,8 +242,8 @@ export function LuckyEnvelopeHomeBanner() {
       <img
         src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
         alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
-        width={openArt ? 946 : 1671}
-        height={openArt ? 594 : 941}
+        width={openArt ? 946 : 1952}
+        height={openArt ? 594 : 1088}
         draggable={false}
       />
       {withBurst && <CoinBurst asset={asset} burstKey={burstKey} />}
@@ -326,8 +326,8 @@ export function LuckyEnvelopeHomeBanner() {
           <img
             src={luckyEnvelopeWelcomeImage}
             alt=""
-            width={1671}
-            height={941}
+            width={1952}
+            height={1088}
             draggable={false}
             style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
           />

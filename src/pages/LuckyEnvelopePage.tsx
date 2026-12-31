@@ -82,7 +82,7 @@ const styles = `
   .le-welcome{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72);backdrop-filter:blur(3px)}
   .le-welcome-card{width:min(980px,100%);max-height:94vh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:28px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
   .le-welcome-art{position:relative;width:100%;padding:0;cursor:pointer;text-align:left;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
-  .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
+  .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
   .le-welcome-art .le-burst{top:60%}
   .le-open-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d}
   .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:946/594;object-fit:contain}
