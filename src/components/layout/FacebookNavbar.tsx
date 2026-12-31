@@ -58,7 +58,7 @@ import {
 import { forceAppUpdate } from '@/hooks/useVersionCheck';
 
 const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14";
-const luckyNavButtonStyle = { filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' } as const;
+const luckyNavButtonStyle = {} as const;
 
 /**
  * Bao là lớp phủ tuyệt đối, KHÔNG tham gia flex layout: thanh trên giữ nguyên
@@ -91,7 +91,8 @@ function useLuckyEnvelopeGapLeft() {
         }
         const next = (petRect.right + musicRect.left) / 2 - containerRect.left;
         setLeft((prev) => (prev !== null && Math.abs(prev - next) < 0.5 ? prev : next));
-        setCompact(musicRect.left - petRect.right < 64);
+        const nextCompact = musicRect.left - petRect.right < 64;
+        setCompact((prev) => prev === nextCompact ? prev : nextCompact);
       });
     };
 
@@ -99,16 +100,11 @@ function useLuckyEnvelopeGapLeft() {
     const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     resizeObserver?.observe(container);
     document.querySelectorAll('[data-lucky-nav-anchor]').forEach((el) => resizeObserver?.observe(el));
-    const mutationObserver = typeof MutationObserver !== 'undefined'
-      ? new MutationObserver(measure)
-      : null;
-    mutationObserver?.observe(container, { childList: true, subtree: true });
     window.addEventListener('resize', measure);
     const timers = [300, 900, 1800].map((delay) => window.setTimeout(measure, delay));
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
-      mutationObserver?.disconnect();
       window.removeEventListener('resize', measure);
       timers.forEach((timer) => window.clearTimeout(timer));
     };
@@ -151,7 +147,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       height={941}
       draggable={false}
       className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
-      style={{ objectPosition: 'center center', borderRadius: 8 }}
+      style={{ objectPosition: 'center center', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
     />
     {luckyActiveCount > 0 && (
       <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
@@ -182,7 +178,7 @@ function LuckyEnvelopeNavFallback() {
         height={941}
         draggable={false}
         className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
-        style={{ objectPosition: 'center center', borderRadius: 8 }}
+        style={{ objectPosition: 'center center', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
       />
     </button>
   );

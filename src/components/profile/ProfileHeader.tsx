@@ -143,7 +143,7 @@ export const ProfileHeader = ({
 
       {/* Profile Info */}
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-card/80 border-b border-border shadow-sm md:rounded-b-xl">
+        <div className="bg-card border-b border-border shadow-sm md:rounded-b-xl">
           <div className="px-4 md:px-8 py-4 md:py-6">
             <div className="relative grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:gap-x-8 lg:items-start">
               {/* Avatar — on md+ pulled up so the 176px avatar block's centre
