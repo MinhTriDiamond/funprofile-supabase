@@ -41,6 +41,45 @@ export const LOVEHUB_MEMBER_USERNAMES = [
   'votiphucoin3gyj',
 ] as const;
 
+/** Tên hiển thị đúng sheet Điểm danh Love House, khớp từng username (Ái Vân chốt 01/01/2027). */
+export const LOVEHUB_MEMBER_NAMES: Record<string, string> = {
+  leminhtri: 'Minh Trí',
+  angelquangvu: 'Quang Vũ',
+  angeltotam: 'Tố Tâm',
+  angelquan: 'Minh Quân',
+  angelthuongchieu: 'Thượng Chiêu',
+  angelthanhtien: 'Thanh Tiên',
+  angeldieungoc: 'Diệu Ngọc',
+  angellam: 'Ngọc Lắm',
+  khanhvy: 'Bé Khánh Vy',
+  angelanhnguyet: 'Ánh Nguyệt',
+  angelhappy: 'Bé Happy',
+  angelqueanh: 'Quế Anh',
+  angelhoangtydo: 'Hoàng Tỷ Đô',
+  angelkim: 'Cô Kim',
+  angelhuynhtydo: 'Bé Ruby',
+  angelgiau: 'Ngọc Giàu',
+  angelthanhtinh: 'Thành Tính',
+  angelthuha: 'Thu Hà',
+  angelhuukiet: 'Bé Gấu',
+  angelnguyenhoa: 'Nguyễn Hoa',
+  angelhoaian: 'Hoài An',
+  angelkimngan: 'Kim Ngân',
+  angelkhanhi: 'Khả Nhi',
+  angelaivan: 'Ái Vân',
+  angel_thuytram: 'Thùy Trâm',
+  angelthutrang: 'Thu Trang',
+  kieuphias: 'Kiều Phi',
+  angelutopia: 'Utopia Thuỳ',
+  angelthuhuyen: 'Thu Huyền',
+  angelnguyenloan: 'Bé Loan',
+  angeltriduc: 'Trí Đức',
+  caodinhlam: 'Cao Lâm',
+  thanhnghiado: 'Thanh Nghĩa',
+  angelbachviet: 'Bách Việt',
+  votiphucoin3gyj: 'Ôn Võ',
+};
+
 const LOVEHUB_MEMBER_SET = new Set<string>(LOVEHUB_MEMBER_USERNAMES);
 
 export const normalizeLoveHubUsername = (value?: string | null) =>
