@@ -15,6 +15,7 @@ export type LuckyRound = {
   senderId?: string;
   senderName: string;
   senderUsername?: string;
+  senderAvatarUrl?: string | null;
   totalUsdtRaw?: string;
   totalCamlyRaw?: string;
   onchainRoundId?: string;
@@ -57,8 +58,9 @@ export function deleteOwnRound(id: string) {
     window.localStorage.setItem(DELETED_KEY, JSON.stringify(next));
   } catch { /* vẫn phát sự kiện để giao diện cập nhật ngay */ }
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  void supabase.from('lucky_envelope_rounds').update({ status: 'cancelled' }).eq('id', id)
-    .then(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed')));
+  // Không ghi status='cancelled': schema escrow không có trạng thái này và
+  // xoá ô không được huỷ tiền đang giữ. Đây chỉ ẩn đợt của chính người tạo
+  // trên trình duyệt này; tiền chưa nhận vẫn hoàn sau hết hạn.
 }
 export function readClaimedRounds(): string[] {
   try { return JSON.parse(window.sessionStorage.getItem(CLAIMED_KEY) || '[]') as string[]; } catch { return []; }
@@ -107,7 +109,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         }
         const senderIds = Array.from(new Set(data.map((r: { sender_id: string }) => r.sender_id)));
         const { data: senders } = await supabase.from('public_profiles')
-          .select('id,username,full_name,display_name').in('id', senderIds);
+          .select('id,username,full_name,display_name,avatar_url').in('id', senderIds);
         const senderById = new Map((senders ?? []).map((s: { id: string }) => [s.id, s]));
         const visible = data
           .filter((r: { id: string; scope: string; envelope_count: number; claimed_count: number; sender_id: string }) =>
@@ -116,7 +118,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)) &&
             (r.scope !== 'lovehub' || isLoveHubMember(currentUsername)))
           .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; total_usdt_raw: string | null; total_camly_raw: string | null; onchain_round_id: string | number | null; escrow_address: string | null; envelope_count: number; claimed_count: number; wish: string | null; expires_at: string }) => {
-            const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string } | undefined;
+            const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string; avatar_url?: string | null } | undefined;
             return {
               id: r.id,
               senderId: r.sender_id,
@@ -127,6 +129,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               expiresAt: r.expires_at,
               senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
               senderUsername: sender?.username,
+              senderAvatarUrl: sender?.avatar_url ?? null,
               totalUsdt: Number(r.total_usdt) || 0,
               totalCamly: Number(r.total_camly) || 0,
               recipients: r.envelope_count,
@@ -170,6 +173,7 @@ export const scopeLabel = (s: LuckyRound['scope']) =>
 export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: {
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
 }) {
+  const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const shown = compact ? rounds.slice(0, 3) : rounds;
   if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có bao nào đang treo ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để treo đợt đầu tiên nhé</span></div>;
   return (
@@ -178,12 +182,14 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
         <div key={r.id} style={{ position: 'relative' }}>
         <button type="button" onClick={() => onSelect(r)}
           style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 92px 8px 10px' : '12px 96px 12px 14px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
-          <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>
+          {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
+            ? <img src={r.senderAvatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
+            : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
           <span style={{ flex: 1, minWidth: 0 }}>
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
             {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800 }}> @{r.senderUsername}</span> : null}
             <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · Còn {r.remaining}/{r.recipients} người nhận</span>
-            <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}</span>
+            <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
           <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>Mở bao ›</b>
