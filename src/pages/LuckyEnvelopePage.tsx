@@ -52,8 +52,8 @@ function playCelebrationSound() {
 }
 
 const styles = `
-  .le-page{min-height:100vh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:20px 14px 40px;font-family:inherit}
-  .le-shell{max-width:760px;margin:0 auto}
+  .le-page{min-height:100dvh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:10px 12px 16px;font-family:inherit}
+  .le-shell{max-width:680px;margin:0 auto}
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
   .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
   .le-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
@@ -77,24 +77,25 @@ const styles = `
   .le-coin{position:absolute;border-radius:50%;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
   .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
-  .le-give{margin-top:14px;background:rgba(255,255,255,.97);color:#12352a;border:2px solid #e7c66a;border-radius:24px;padding:20px;box-shadow:0 18px 38px rgba(4,47,46,.28)}
-  .le-give h1{margin:0 0 4px;font-size:24px;font-weight:1000;color:#065f46;text-align:center}
-  .le-give-sub{text-align:center;color:#5b6b63;font-size:13px;font-weight:700;margin-bottom:6px}
-  .le-field{margin:14px 0}
-  .le-field label{display:block;font-size:15px;font-weight:1000;color:#065f46;margin-bottom:6px}
-  .le-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:14px;padding:14px;background:#fff;font-weight:800;color:#12352a;font-size:17px}
-  textarea.le-input{min-height:64px;resize:vertical;line-height:1.5;font-size:15px}
+  .le-give{margin-top:8px;background:#fff;color:#12352a;border:2px solid #e7c66a;border-radius:20px;padding:14px 16px 12px;box-shadow:0 10px 24px rgba(4,47,46,.22);animation:none;transform:none;filter:none}
+  .le-give h1{margin:0;font-size:22px;font-weight:1000;color:#065f46;text-align:center}
+  .le-give-sub{text-align:center;color:#5b6b63;font-size:12px;font-weight:700;margin:2px 0 2px}
+  .le-field{margin:8px 0}
+  .le-field label{display:block;font-size:14px;font-weight:1000;color:#065f46;margin-bottom:4px}
+  .le-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;background:#fff;font-weight:800;color:#12352a;font-size:16px;animation:none;transform:none;filter:none}
+  textarea.le-input{min-height:44px;resize:vertical;line-height:1.4;font-size:14px;padding:9px 12px}
   .le-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .le-pills{display:flex;gap:8px;flex-wrap:wrap}
-  .le-pill{border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;font-size:15px}
+  .le-pill{border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer;font-size:14px;animation:none;transform:none}
   .le-pill-on{background:#065f46;color:#fff}
-  .le-per{margin-top:12px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:14px;padding:13px;line-height:1.6;font-weight:800;color:#065f46;text-align:center;font-size:16px}
+  .le-per{margin-top:8px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:12px;padding:9px;line-height:1.45;font-weight:800;color:#065f46;text-align:center;font-size:15px}
   .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
-  .le-note{font-size:13px;line-height:1.5;color:#5b6b63;margin-top:12px;text-align:center}
+  .le-note{font-size:12px;line-height:1.4;color:#5b6b63;margin-top:8px;text-align:center}
   .le-approve{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72)}
   .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
-  @media(max-width:560px){.le-two{grid-template-columns:1fr}.le-give{padding:16px}}
+  .le-confirm{width:100%;margin-top:10px;border:2px solid #fde68a;border-radius:999px;padding:13px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
+  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-give{padding:12px 12px 10px}.le-two{gap:8px}.le-pill{padding:8px 11px;font-size:13px}}
   @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send{animation:none}.le-burst{display:none}}
 `;
 
@@ -300,7 +301,7 @@ export default function LuckyEnvelopePage() {
             {!sendValid && <div className="le-error">Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé.</div>}
             <button
               type="button"
-              className="le-cta"
+              className="le-confirm"
               disabled={!sendValid}
               style={!sendValid ? { opacity: 0.55 } : undefined}
               onClick={() => sendValid && setShowApprove(true)}
@@ -319,7 +320,7 @@ export default function LuckyEnvelopePage() {
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
                   <p className="le-approve-sample">Bản xem trước — chưa ký ví thật</p>
-                  <button type="button" className="le-cta" onClick={confirmApproveSample}>
+                  <button type="button" className="le-confirm" onClick={confirmApproveSample}>
                     Ký Approve mẫu
                   </button>
                   <button type="button" className="le-later" style={{ color: "#065f46", borderColor: "#059669" }} onClick={() => setShowApprove(false)}>Hủy</button>
