@@ -51,7 +51,11 @@ export const ERC20_APPROVE_ABI = [
 ] as const;
 
 export function parseTokenAmount(value: string, decimals: number): bigint {
-  const clean = value.trim().replace(/\s/g,'').replace(',','.');
+  let clean = value.trim().replace(/\s/g,'');
+  // 10.000 / 1.000.000 là dấu phân cách nghìn kiểu Việt Nam, không phải số thập phân.
+  if (/^\d{1,3}([.,]\d{3})+$/.test(clean)) clean = clean.replace(/[.,]/g,'');
+  else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(clean)) clean = clean.replace(/\./g,'').replace(',','.');
+  else clean = clean.replace(',','.');
   if (!/^\d+(\.\d+)?$/.test(clean)) return 0n;
   try { return parseUnits(clean, decimals); } catch { return 0n; }
 }

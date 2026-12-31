@@ -158,3 +158,10 @@
 - Kiểm chứng preview bundle: thẻ thu gọn, Xem bao, chữ hộp giữ tiền và tặng trực tiếp MetaMask đều có; không mất tặng thật trực tiếp.
 - Đợt thật Trang chủ/LoveHUB vẫn phụ thuộc hộp giữ tiền/indexer ghi đợt open sau finality; chưa có đợt thật thì danh sách mẫu ghi rõ Mẫu, không trừ tiền/không ghi nhận quà thật. Bao tặng riêng chỉ người được chọn thấy; 1 user 1 bao/đợt; hết/hết hạn tự mất.
 - Khôi phục nếu cần: revert PR #397 (không force-push).
+
+## Đang làm 2026-12-31 20:21 KL — Sửa tìm người nhận và toàn luồng tặng thật
+- Ái Vân chụp lỗi gõ “trang” báo “Chưa tìm được user thật”, nói còn lỗi nhiều, bấm chọn chưa tặng được; dặn đưa lên chính nhanh và gộp nút xoá PR #401 nếu sạch.
+- Nhánh: `fix/aivan-lucky-envelope-search-gift-flow` từ `main` mới nhất (`1496f66`).
+- Phạm vi: tìm người nhận dùng `public_profiles` như tìm kiếm FUN Profile, không dấu; “trang”, “thuy tram”, “angel_thuytram” ra user; dropdown không đè lời chúc, bấm chọn không bị đóng trước khi chọn; rà Chọn người nhận → Xác nhận → MetaMask BSC → receipt → record-donation/biên nhận, chống gửi trùng, báo lỗi dễ hiểu.
+- Nhóm LoveHUB: hiện rõ chỉ thành viên thấy/nhận và nhận thông báo; dữ liệu thành viên/điều kiện chưa xác định trong hệ thống hiện tại thì ghi rõ chưa xác định, không bịa số/danh sách.
+- Không tự ký/trừ tiền thay Ái Vân. Trang chủ/LoveHUB vẫn chờ hộp giữ tiền.
