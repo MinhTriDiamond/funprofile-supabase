@@ -27,7 +27,7 @@ type OpenMode = 'reveal' | 'hung';
 
 const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
 const FLY_MS = 820;
-type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[] };
+type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[]; txHash?: string };
 const HUNG_KEY = 'fun-lucky-envelope-hung-v1';
 const fmtNum = (n: number, max = 2) => n.toLocaleString('vi-VN', { maximumFractionDigits: max });
 function readHung(): HungEnvelope | null {
@@ -35,7 +35,7 @@ function readHung(): HungEnvelope | null {
     const raw = window.sessionStorage.getItem(HUNG_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as HungEnvelope;
-    return v && (v.usdt > 0 || v.camly > 0) && v.recipients > 0 ? v : null;
+    return v && /^0x[a-fA-F0-9]{64}$/.test(v.txHash || '') && (v.usdt > 0 || v.camly > 0) && v.recipients > 0 ? v : null;
   } catch { return null; }
 }
 function playCelebrationSound() {
@@ -345,14 +345,7 @@ export function LuckyEnvelopeHomeBanner() {
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
-    if (mode === 'hung') {
-      setHung((prev) => {
-        if (!prev || prev.remaining <= 0) return prev;
-        const next = { ...prev, remaining: prev.remaining - 1 };
-        try { window.sessionStorage.setItem(HUNG_KEY, JSON.stringify(next)); } catch { /* Mẫu vẫn giảm trong phiên này. */ }
-        return next;
-      });
-    }
+    // Đợt thật chỉ giảm còn lại sau claim thành công trên chain/indexer; mở xem không tự trừ bao.
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
     if (soundOn) playRichCelebration();
@@ -387,9 +380,9 @@ export function LuckyEnvelopeHomeBanner() {
 
 
   const settledBlock = hung && hung.remaining <= 0 ? (
-    <section aria-label="Đợt lì xì mẫu đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
+    <section aria-label="Đợt lì xì đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
       <div className="leh-hung-info" style={{ fontSize: 13 }}>
-        🧧 Đợt lì xì đã hết · Mẫu
+        🧧 Đợt lì xì đã hết
         <br />Đã nhận đủ {hung.recipients}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}
         <br />Bao không treo mãi — hết bao là đợt kết thúc.
       </div>
@@ -402,8 +395,7 @@ export function LuckyEnvelopeHomeBanner() {
       {artButton(() => openEnvelope('hung'), 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
       <div className="leh-hung-info">
         🧧 Bao lì xì đang treo · Tổng {hungTotal}
-        <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''} · Mẫu
-      </div>
+        <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}</div>
       <div className="leh-hung-actions">
         <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
           Mở Bao Ngay! 🧧
@@ -499,7 +491,7 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-wish">
   {hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì mẫu đã hết') : 'Số tiền mẫu'} · Chưa dùng tiền thật
+                {hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì đã hết') : 'Số tiền mẫu'} · Chưa dùng tiền thật
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}

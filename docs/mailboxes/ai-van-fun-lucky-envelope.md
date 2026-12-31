@@ -107,3 +107,11 @@
 - Đã làm: **Mở Bao Ngay!** và **Phát lì xì** phát sáng vàng mạnh, trồi lên trụt xuống rõ, bàn tay chỉ nhấp như đang nhấn theo nhịp; ảnh nền đứng yên nét. Hình chào đón hiện 4,5 giây rồi tự chạy xuống dưới vòng FUN Ecosystem nếu không bấm; bấm Mở Bao Ngay trước thì mở bao ngay.
 - Kiểm chứng nhánh: Cloudflare Pages success, preview HTTP 200, bundle chứa hiệu ứng tay nhấn và hẹn giờ tự chạy xuống.
 - Chỉ giao diện mẫu: không tiền thật, không ví thật, không Mainnet, không database, không tính Connector.
+
+## Đang làm 31/12/2026 — làm thật Bao Lì Xì CAMLY/USDT
+
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 19:21 KL 31/12/2026.
+- Nhánh: `feat/aivan-lucky-envelope-real-gift`, từ `main` mới nhất sau nút sáng lên chính (`2a980cf`).
+- Phạm vi: tìm chọn user thật theo tên/username; Xác nhận mở MetaMask duyệt CAMLY/USDT; chỉ treo/hiện quà sau giao dịch thành công; người nhận mở nhận tiền ví thật; biên nhận/Honor sau finality; không tính Connector.
+- An toàn: escrow/claim/refund, chống trùng/bot, 1 profile + 1 wallet mỗi đợt, tối đa 3 đợt/ngày UTC, không tự nhận.
+- Ranh giới: không tự deploy Mainnet, không chuyển tiền thật, không mở rộng khi chưa test nhỏ và bé Trí nghiệm thu duyệt. Không ghi secret.
