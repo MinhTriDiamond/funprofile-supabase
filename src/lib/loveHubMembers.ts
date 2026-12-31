@@ -17,7 +17,7 @@ export const LOVEHUB_MEMBER_USERNAMES = [
   'angelhappy',
   'angelqueanh',
   'angelhoangtydo',
-  'angelkim',
+  'angelhoangkim',
   'angelhuynhtydo',
   'angelgiau',
   'angelthanhtinh',
@@ -38,7 +38,7 @@ export const LOVEHUB_MEMBER_USERNAMES = [
   'caodinhlam',
   'thanhnghiado',
   'angelbachviet',
-  'votiphucoin3gyj',
+  'votiphucoin',
 ] as const;
 
 /** Tên hiển thị đúng sheet Điểm danh Love House, khớp từng username (Ái Vân chốt 01/01/2027). */
@@ -56,7 +56,7 @@ export const LOVEHUB_MEMBER_NAMES: Record<string, string> = {
   angelhappy: 'Bé Happy',
   angelqueanh: 'Quế Anh',
   angelhoangtydo: 'Hoàng Tỷ Đô',
-  angelkim: 'Cô Kim',
+  angelhoangkim: 'Cô Kim',
   angelhuynhtydo: 'Bé Ruby',
   angelgiau: 'Ngọc Giàu',
   angelthanhtinh: 'Thành Tính',
@@ -77,7 +77,7 @@ export const LOVEHUB_MEMBER_NAMES: Record<string, string> = {
   caodinhlam: 'Cao Lâm',
   thanhnghiado: 'Thanh Nghĩa',
   angelbachviet: 'Bách Việt',
-  votiphucoin3gyj: 'Ôn Võ',
+  votiphucoin: 'Ôn Võ',
 };
 
 const LOVEHUB_MEMBER_SET = new Set<string>(LOVEHUB_MEMBER_USERNAMES);
