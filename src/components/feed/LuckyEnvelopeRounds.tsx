@@ -4,11 +4,9 @@ import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 
 /**
- * Danh sách nhiều đợt Bao Lì Xì đang treo.
- * Chỉ hiện đợt thật khi migration/indexer/escrow đã ghi đợt `open`
- * sau finality. Chưa có đợt thật thì danh sách trống, không dùng đợt mẫu.
- * Bao `preselected` chỉ hiện với user có dòng recipient của chính mình
- * (RLS lucky_recipients_own_read); bao đã claim/hết/hết hạn tự mất.
+ * Danh sách đợt Bao Lì Xì thật.
+ * Tặng thẳng MetaMask: đợt thật đọc từ donations đã ghi biên nhận,
+ * gom theo mã đợt trong lời chúc. Không hộp giữ tiền, không đợt mẫu.
  */
 export type LuckyRound = {
   id: string;
@@ -29,6 +27,7 @@ export type LuckyRound = {
   scope: 'homepage' | 'lovehub' | 'preselected';
   split: string;
   sample?: boolean;
+  direct?: boolean;
   isOwn?: boolean;
 };
 
@@ -141,6 +140,47 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
                 currentUsernames.some((u) => normalizeUsername(u) && normalizeUsername(sender?.username) === normalizeUsername(u)),
             } satisfies LuckyRound;
           });
+        // Đợt tặng thẳng thật: record-donation đã ghi biên nhận + thông báo.
+        // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
+        // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
+        try {
+          const { data: directRows } = await supabase.from('donations')
+            .select('sender_id,recipient_id,amount,token_symbol,message,created_at,status')
+            .ilike('message', '🧧 Bao Lì Xì Yêu Thương ·%')
+            .order('created_at', { ascending: false }).limit(500);
+          const groups = new Map<string, any[]>();
+          (directRows ?? []).forEach((row: any) => {
+            const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
+            if (!match || !row.sender_id) return;
+            const key = `${row.sender_id}:${match[2]}`;
+            groups.set(key, [...(groups.get(key) || []), { ...row, _scopeLabel: match[1], _wish: match[3] }]);
+          });
+          const directSenderIds = Array.from(new Set(Array.from(groups.values()).flat().map((r: any) => r.sender_id)));
+          const { data: directSenders } = directSenderIds.length ? await supabase.from('public_profiles')
+            .select('id,username,full_name,display_name,avatar_url').in('id', directSenderIds) : { data: [] };
+          const directSenderById = new Map((directSenders ?? []).map((x: any) => [x.id, x]));
+          const directRounds: LuckyRound[] = [];
+          groups.forEach((rows, key) => {
+            const first = rows[0];
+            const scope: LuckyRound['scope'] = first._scopeLabel === 'Nhóm LoveHUB' ? 'lovehub' : first._scopeLabel === 'Chọn người nhận' ? 'preselected' : 'homepage';
+            const recipientIds = new Set(rows.map((r: any) => r.recipient_id).filter(Boolean));
+            const related = Boolean(userId) && (first.sender_id === userId || recipientIds.has(userId));
+            if (scope === 'preselected' && !related) return;
+            if (scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            const sender = directSenderById.get(first.sender_id) as any;
+            directRounds.push({
+              id: `direct-${key}`, senderId: first.sender_id,
+              senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
+              senderUsername: sender?.username, senderAvatarUrl: sender?.avatar_url ?? null,
+              totalUsdt: rows.filter((r: any) => r.token_symbol === 'USDT').reduce((sum: number, r: any) => sum + (Number(r.amount) || 0), 0),
+              totalCamly: rows.filter((r: any) => r.token_symbol === 'CAMLY').reduce((sum: number, r: any) => sum + (Number(r.amount) || 0), 0),
+              recipients: recipientIds.size, remaining: 0, wish: first._wish,
+              scope, split: 'Tặng thẳng MetaMask', direct: true,
+              isOwn: Boolean(userId) && first.sender_id === userId,
+            });
+          });
+          visible.push(...directRounds);
+        } catch { /* donations chưa đọc được thì vẫn hiện đợt cũ nếu có */ }
         if (!cancelled) { setRounds(visible); setIsSample(false); }
       } catch {
         // Chưa có đợt thật/migration chưa sẵn sàng: danh sách trống, không hiện mẫu.
@@ -157,7 +197,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
-  return { rounds: rounds.filter((r) => r.remaining > 0 && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
+  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -176,7 +216,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const shown = compact ? rounds.slice(0, 3) : rounds;
-  if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có bao nào đang treo ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để treo đợt đầu tiên nhé</span></div>;
+  if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
       {shown.map((r) => (
@@ -189,11 +229,11 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
           <span style={{ flex: 1, minWidth: 0 }}>
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
             {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800 }}> @{r.senderUsername}</span> : null}
-            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · Còn {r.remaining}/{r.recipients} người nhận</span>
+            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>Mở bao ›</b>
+          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : 'Mở bao ›'}</b>
         </button>
         {r.isOwn && (
           <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"

@@ -594,7 +594,7 @@ export function LuckyEnvelopeHomeBanner() {
           Xoá ×
         </button>
       )}
-      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt lì xì đang treo</div>
+      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt Bao Lì Xì thật</div>
       <div className="leh-hung-actions">
         <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
@@ -692,8 +692,8 @@ export function LuckyEnvelopeHomeBanner() {
       {listOpen && createPortal(
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo" onClick={() => setListOpen(false)}>
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
-            <div className="leh-hny">🧧 Bao Lì Xì đang treo ({rounds.length})</div>
-            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một bao để mở nhận ạ</div>
+            <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
+            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một đợt để xem bao và lời chúc ạ</div>
             <div className="leh-list-scroll">
               <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
             </div>
@@ -731,12 +731,12 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-wish">
   {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {selectedRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật đang treo'} · {selectedRound ? 'Nhận tiền thật chỉ sau claim thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
+                {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
-              {selectedRound && !claimResult && (
+              {selectedRound && !selectedRound.direct && !claimResult && (
                 <button type="button" className="leh-send" disabled={claimBusy || selectedRound.isOwn} onClick={claimRealRound}>
                   {claimBusy ? 'Đang mở bao…' : selectedRound.isOwn ? 'Bao của bé tặng 🧧' : 'Mở bao nhận thật 🧧'}
                 </button>
