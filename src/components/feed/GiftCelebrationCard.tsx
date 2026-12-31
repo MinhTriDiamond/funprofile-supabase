@@ -449,8 +449,6 @@ const GiftCelebrationCardComponent = ({
         // tính theo bề rộng thẻ, không theo màn hình/zoom trình duyệt.
         border: 'none',
         boxShadow: 'none',
-        transform: 'translateZ(0)',
-        backfaceVisibility: 'hidden',
       }}
     >
       <div data-spotlight-scroll className={showComments ? 'relative h-full overflow-y-auto overscroll-contain [overflow-anchor:none]' : undefined}>
@@ -634,7 +632,7 @@ const GiftCelebrationCardComponent = ({
             and keep their size, so the two users stand out
             first. */}
         {/* Ai Van 25/12 22:53: canh tren dau full tran sat vien ngoai, 2 goc trai phai - plate spans the full card width edge to edge (no side fade), gently compressed vertically so the baked gift box stays small and both glowing users stand out first. */}
-        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none" />
+        <img src={GIFT_CARD_TOP} alt="" aria-hidden draggable={false} loading="eager" fetchPriority="high" decoding="async" className="absolute left-0 top-0 h-auto w-full origin-top select-none" />
         {/* Emerald scene continuation over the plate's baked banner band:
             the real banner sits in the scene like the mẫu, with no pale
             empty strip above or below it */}

@@ -235,7 +235,7 @@ const Feed = () => {
                 <LuckyEnvelopeErrorBoundary label="home-banner"><LuckyEnvelopeHomeBanner /></LuckyEnvelopeErrorBoundary>
 
                 {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
-                <div className="-mx-3 px-3 bg-background/95 border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
+                <div className="-mx-3 px-3 bg-background border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
                   {currentUserId && (
                     <FeedCollapsible collapsed={false} reducedMotion={reducedMotion}>
                       <div className={

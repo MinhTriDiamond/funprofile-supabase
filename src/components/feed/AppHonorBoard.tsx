@@ -152,7 +152,7 @@ export const AppHonorBoard = memo(() => {
   ], [t, stats, pricesUnavailable]);
 
   return (
-    <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card/70 shadow-lg">
+    <div className="rounded-2xl overflow-hidden border-2 border-gold bg-card shadow-lg">
       <div className="relative p-3 space-y-3">
         {/* Header */}
         <div className="text-center">
@@ -184,7 +184,7 @@ export const AppHonorBoard = memo(() => {
           {statItems.map((item, index) => (
             <div 
               key={item.label} 
-              className="flex items-center gap-3 py-2.5 px-4 rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] border-[3px] border-[#D4AF37] transition-[transform,box-shadow] duration-300 hover:scale-[1.02] cursor-pointer ring-2 ring-transparent hover:ring-[#FFD700]/50"
+              className="flex items-center gap-3 py-2.5 px-4 rounded-full bg-gradient-to-b from-[#22b45e] via-[#0b9b4d] to-[#07833f] border-[3px] border-[#D4AF37] transition-[transform,box-shadow] duration-300 hover:scale-[1.02] cursor-pointer ring-2 ring-transparent hover:ring-[#FFD700]/50"
               onClick={() => item.modalType && setActiveModal(item.modalType)}
             >
               <div className="p-1.5 rounded-full bg-white/10 shrink-0">

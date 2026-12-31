@@ -21,19 +21,21 @@ interface LightCommunityMember {
 
 const getLevelStyle = (level: string) => {
   switch (level) {
-    case "Light Architect": return "border-yellow-400 text-yellow-600 bg-yellow-50/60";
-    case "Light Guardian": return "border-rose-400 text-rose-600 bg-rose-50/50";
-    case "Light Builder": return "border-emerald-400 text-emerald-600 bg-emerald-50/50";
-    case "Light Sprout": return "border-sky-400 text-sky-600 bg-sky-50/50";
-    default: return "border-stone-300 text-stone-500 bg-stone-50/50";
+    case "Light Architect": return "border-yellow-400 text-yellow-600 bg-yellow-50";
+    case "Light Guardian": return "border-rose-400 text-rose-600 bg-rose-50";
+    case "Light Builder": return "border-emerald-400 text-emerald-600 bg-emerald-50";
+    case "Light Sprout": return "border-sky-400 text-sky-600 bg-sky-50";
+    default: return "border-stone-300 text-stone-500 bg-stone-50";
   }
 };
+
+let cachedMembers: LightCommunityMember[] | null = null;
 
 export const TopRanking = memo(() => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [members, setMembers] = useState<LightCommunityMember[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [members, setMembers] = useState<LightCommunityMember[]>(cachedMembers ?? []);
+  const [loading, setLoading] = useState(cachedMembers === null);
 
   useEffect(() => {
     fetchLightCommunity();
@@ -44,7 +46,8 @@ export const TopRanking = memo(() => {
       const { data, error } = await supabase.rpc("get_light_community", { p_limit: 10 });
       if (error) throw error;
       if (data) {
-        setMembers(data as LightCommunityMember[]);
+        const next = data as LightCommunityMember[];
+        if (JSON.stringify(next) !== JSON.stringify(cachedMembers)) { cachedMembers = next; setMembers(next); }
       }
     } catch (error) {
       console.error("Error fetching light community:", error);
@@ -94,7 +97,7 @@ export const TopRanking = memo(() => {
             <div
               key={member.user_id}
               onClick={() => handleUserClick(member.user_id)}
-              className="flex items-center gap-2.5 p-3 bg-card rounded-xl border shadow-sm hover:shadow-md transition-all cursor-pointer"
+              className="flex items-center gap-2.5 p-3 bg-card rounded-xl border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
             >
               {/* Light emoji */}
               <div className="w-8 h-8 flex items-center justify-center text-sm shrink-0">
@@ -143,7 +146,7 @@ export const TopRanking = memo(() => {
         <Button
           onClick={() => navigate("/leaderboard")}
           variant="outline"
-          className="w-full mt-1 font-semibold transition-all group"
+          className="w-full mt-1 font-semibold transition-colors group"
         >
           {t('trkExploreCommunity')}
           <ChevronRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
