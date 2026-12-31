@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAccount, useConnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
+import { injected } from "wagmi/connectors";
+import { keccak256, stringToBytes } from "viem";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from "@/lib/profileSearch";
+import { ERC20_APPROVE_ABI, LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_TOKENS, parseTokenAmount, splitExact } from "@/lib/luckyEnvelopeReal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
@@ -13,31 +20,14 @@ import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
  * 1) Hình chào đón Cha Vũ Trụ + bé Ly, nút "Mở Bao Ngay!" thở.
  * 2) Bao rực rỡ, nút vàng sáng "Phát lì xì" trên bao.
  * 3) Chỗ tặng quà một màn hình gọn: tổng USDT + CAMLY, số người nhận,
- *    chia đều/ngẫu nhiên, Xác nhận → Approve mẫu → bao treo trang chủ.
- * Không thanh tab, không màn hình trung gian. Số liệu mẫu, chưa tiền thật.
+ *    chia đều/ngẫu nhiên, Xác nhận → MetaMask duyệt escrow → giao dịch thành công mới treo bao.
+ * Không thanh tab, không màn hình trung gian. Tiền thật mặc định khóa tới khi escrow testnet + bé Trí duyệt.
  */
 
 type Step = "welcome" | "reveal" | "give";
 type Scope = "Trang chủ" | "Nhóm LoveHUB" | "Chọn người nhận";
 type Split = "Ngẫu nhiên may mắn" | "Chia đều";
-const SAMPLE_PEOPLE = [
-  { name: "Angel Ái Vân", username: "angelaivan" },
-  { name: "Bé Angel Camly Dương", username: "camlyd" },
-  { name: "Bé Diệu Ngọc", username: "dieungoc" },
-  { name: "Angel Nguyễn Hoa", username: "nguyenhoa" },
-  { name: "Bé Thu Huyền", username: "thuhuyen" },
-  { name: "Bé Thùy Trâm", username: "angel_thuytram" },
-  { name: "Bé Kim", username: "kim" },
-  { name: "Bé Utopia", username: "utopia" },
-  { name: "Bé Nhật Tú", username: "nhattu" },
-  { name: "Bé Quang Vũ", username: "quangvu" },
-  { name: "Bé Hữu Cường", username: "huucuong" },
-  { name: "Bé Trí", username: "tri" },
-];
-// Tìm không dấu: "ai van", "angelaivan", "@angel_thuytram" đều ra đúng người.
-const normalizeSearch = (value: string) =>
-  value.toLowerCase().replace(/^@/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
-
+type RealPerson = { id: string; name: string; username: string; avatarUrl: string | null; walletAddress: string | null };
 export const HUNG_ENVELOPE_KEY = "fun-lucky-envelope-hung-v1";
 const parseAmount = (value: string) => {
   const n = Number(String(value).replace(/[^0-9.,]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
@@ -205,7 +195,19 @@ export default function LuckyEnvelopePage() {
   const [recipients, setRecipients] = useState(DEFAULT_GIVE.recipients);
   const [showApprove, setShowApprove] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [selectedPeople, setSelectedPeople] = useState<RealPerson[]>([]);
+  const [peopleResults, setPeopleResults] = useState<RealPerson[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleError, setPeopleError] = useState("");
+  const [txStatus, setTxStatus] = useState("");
+  const [txError, setTxError] = useState("");
+  const [isSigning, setIsSigning] = useState(false);
+  const { userId } = useCurrentUser();
+  const { address, isConnected, chainId } = useAccount();
+  const { connectAsync } = useConnect();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
+  const publicClient = usePublicClient({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
   const [peopleSearch, setPeopleSearch] = useState("");
 
   const openGiveDefault = () => {
@@ -218,8 +220,40 @@ export default function LuckyEnvelopePage() {
     setSelectedPeople([]);
     setPeopleSearch("");
     setShowApprove(false);
+    setTxStatus(""); setTxError("");
     setStep("give");
   };
+
+  useEffect(() => {
+    if (scope !== "Chọn người nhận") return;
+    const query = peopleSearch.trim().replace(/^@/, "");
+    if (query.length < 2) { setPeopleResults([]); setPeopleError(""); setPeopleLoading(false); return; }
+    let cancelled = false;
+    setPeopleLoading(true); setPeopleError("");
+    const timer = window.setTimeout(async () => {
+      try {
+        const fields = "id, username, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address";
+        const groups = await Promise.all(buildProfileSearchOrSets(query).map(async (or) => {
+          const { data, error } = await supabase.from("profiles").select(fields).or(or).limit(30);
+          if (error) throw error;
+          return data ?? [];
+        }));
+        if (cancelled) return;
+        const ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
+          (row: any) => [row.username, row.full_name, row.display_name], 30) as any[];
+        setPeopleResults(ranked.filter((row) => row.id !== userId).map((row) => ({
+          id: row.id,
+          name: row.full_name || row.display_name || row.username,
+          username: row.username,
+          avatarUrl: row.avatar_url ?? null,
+          walletAddress: row.public_wallet_address || row.external_wallet_address || row.wallet_address || null,
+        })));
+      } catch {
+        if (!cancelled) { setPeopleResults([]); setPeopleError("Chưa tìm được user thật lúc này, bé thử lại giúp Muse nhé."); }
+      } finally { if (!cancelled) setPeopleLoading(false); }
+    }, 300);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [peopleSearch, scope, userId]);
 
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
@@ -236,16 +270,67 @@ export default function LuckyEnvelopePage() {
     camlyTotal > 0 ? `${fmt(camlyTotal, 0)} CAMLY` : "",
   ].filter(Boolean).join(" + ");
 
-  const confirmApproveSample = () => {
+  const confirmRealGift = async () => {
+    setTxError(""); setTxStatus("");
+    if (!userId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (scope === "Chọn người nhận" && selectedPeople.some((p) => !p.walletAddress)) {
+      setTxError("Có người nhận chưa có ví nhận tiền, bé chọn người đã có ví giúp Muse nhé."); return;
+    }
+    if (!LUCKY_ENVELOPE_ESCROW_ADDRESS || !LUCKY_ENVELOPE_TOKENS.USDT.testnet || !LUCKY_ENVELOPE_TOKENS.CAMLY.testnet) {
+      setTxError("Chưa mở tiền thật: contract escrow và token testnet chưa sẵn sàng, cần test số tiền nhỏ và bé Trí nghiệm thu duyệt. Bao chưa treo và chưa trừ tiền của bé.");
+      return;
+    }
+    setIsSigning(true);
     try {
-      window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({
-        usdt: usdtTotal, camly: camlyTotal, recipients: recipientCount,
-        remaining: recipientCount, split, scope, wish, selectedPeople: scope === "Chọn người nhận" ? selectedPeople : undefined, createdAt: Date.now(),
-      }));
-      window.sessionStorage.setItem("fun-lucky-envelope-home-seen-v1", "1");
-    } catch { /* Vẫn chuyển về trang chủ xem bao treo mẫu. */ }
-    setShowApprove(false);
-    navigate("/");
+      let wallet = address;
+      if (!isConnected || !wallet) {
+        setTxStatus("Đang mở MetaMask để kết nối ví…");
+        const connected = await connectAsync({ connector: injected(), chainId: LUCKY_ENVELOPE_CHAIN_ID });
+        wallet = connected.accounts[0];
+      }
+      if (chainId !== LUCKY_ENVELOPE_CHAIN_ID) {
+        setTxStatus("Đang chuyển MetaMask sang mạng thử nghiệm…");
+        await switchChainAsync({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
+      }
+      const totalUsdtRaw = parseTokenAmount(totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
+      const totalCamlyRaw = parseTokenAmount(totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
+      const lucky = split === "Ngẫu nhiên may mắn";
+      const usdtAmounts = splitExact(totalUsdtRaw, recipientCount, lucky, Date.now());
+      const camlyAmounts = splitExact(totalCamlyRaw, recipientCount, lucky, Date.now() + 1);
+      const approvals = [
+        { token: LUCKY_ENVELOPE_TOKENS.USDT.testnet, amount: totalUsdtRaw, label: "USDT" },
+        { token: LUCKY_ENVELOPE_TOKENS.CAMLY.testnet, amount: totalCamlyRaw, label: "CAMLY" },
+      ].filter((x) => x.amount > 0n && x.token);
+      for (const item of approvals) {
+        setTxStatus(`Mở MetaMask duyệt đúng số ${item.label} vào escrow…`);
+        const hash = await writeContractAsync({ address: item.token as `0x${string}`, abi: ERC20_APPROVE_ABI, functionName: "approve", args: [LUCKY_ENVELOPE_ESCROW_ADDRESS, item.amount], chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet });
+        const receipt = await publicClient?.waitForTransactionReceipt({ hash, confirmations: 1 });
+        if (!receipt || receipt.status !== "success") throw new Error(`Duyệt ${item.label} chưa thành công.`);
+      }
+      setTxStatus("Mở MetaMask ký tạo đợt lì xì vào escrow…");
+      const scopeCode = scope === "Trang chủ" ? 0 : scope === "Nhóm LoveHUB" ? 1 : 2;
+      const metadataHash = keccak256(stringToBytes(JSON.stringify({ senderId: userId, scope, split, wish, recipientIds: selectedPeople.map((p) => p.id) })));
+      const hash = await writeContractAsync({
+        address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: "createRound",
+        args: [LUCKY_ENVELOPE_TOKENS.USDT.testnet as `0x${string}`, LUCKY_ENVELOPE_TOKENS.CAMLY.testnet as `0x${string}`,
+          totalUsdtRaw, totalCamlyRaw, recipientCount, BigInt(Math.floor(Date.now()/1000) + 7*24*3600), scopeCode, metadataHash,
+          scope === "Chọn người nhận" ? selectedPeople.map((p) => p.walletAddress as `0x${string}`) : [],
+          scope === "Chọn người nhận" ? usdtAmounts : [], scope === "Chọn người nhận" ? camlyAmounts : []],
+        chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+      });
+      setTxStatus("Đã ký, đang chờ giao dịch thành công trên chain…");
+      const receipt = await publicClient?.waitForTransactionReceipt({ hash, confirmations: 1 });
+      if (!receipt || receipt.status !== "success") throw new Error("Giao dịch tạo đợt chưa thành công, bao chưa treo.");
+      try {
+        window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({
+          usdt: usdtTotal, camly: camlyTotal, recipients: recipientCount, remaining: recipientCount,
+          split, scope, wish, selectedPeople: selectedPeople.map((p) => p.name), txHash: hash, createdAt: Date.now(),
+        }));
+      } catch { /* Giao dịch đã thành công; trang chủ sẽ đọc từ indexer khi backend hoàn thiện. */ }
+      setShowApprove(false); navigate("/");
+    } catch (error) {
+      setTxError(error instanceof Error ? error.message : "MetaMask chưa hoàn tất, bao chưa treo và chưa hiện quà.");
+    } finally { setIsSigning(false); }
   };
 
   const openBao = () => {
@@ -307,7 +392,7 @@ export default function LuckyEnvelopePage() {
         {step === "give" && (
           <section className="le-give" aria-label="Phát bao lì xì yêu thương">
             <h1>Phát lì xì 🧧</h1>
-            <div className="le-give-sub">Bản xem trước · Số liệu mẫu · Chưa ký ví thật</div>
+            <div className="le-give-sub">Tìm user thật · MetaMask duyệt escrow · Chỉ treo bao sau giao dịch thành công</div>
 
             <div className="le-two">
               <div className="le-field">
@@ -353,20 +438,23 @@ export default function LuckyEnvelopePage() {
               {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Chỉ thành viên Nhóm LoveHUB mới thấy và mở được bao này. {recipientCount} bao cho {recipientCount} thành viên LoveHUB.</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people">
-                  <input className="le-input" placeholder="Tìm người nhận mẫu…" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} aria-label="Tìm người nhận" />
+                  <input className="le-input" placeholder="Gõ tên hoặc username thật…" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} aria-label="Tìm người nhận" />
                   <div className="le-people-list">
-                    {SAMPLE_PEOPLE.filter((person) => { const q = normalizeSearch(peopleSearch); return !q || normalizeSearch(person.name).includes(q) || normalizeSearch(person.username).includes(q); }).map(({ name }) => {
-                      const on = selectedPeople.includes(name);
+                    {peopleResults.map((person) => {
+                      const on = selectedPeople.some((p) => p.id === person.id);
                       return (
-                        <label key={name} className={`le-person ${on ? "le-person-on" : ""}`}>
-                          <input type="checkbox" checked={on} onChange={() => setSelectedPeople((prev) => on ? prev.filter((n) => n !== name) : [...prev, name])} />
-                          {name}
+                        <label key={person.id} className={`le-person ${on ? "le-person-on" : ""}`} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`}>
+                          <input type="checkbox" checked={on} disabled={!person.walletAddress} onChange={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])} />
+                          <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví"}</small></span>
                         </label>
                       );
                     })}
                   </div>
-                  {peopleSearch.trim() && !SAMPLE_PEOPLE.some((person) => { const q = normalizeSearch(peopleSearch); return normalizeSearch(person.name).includes(q) || normalizeSearch(person.username).includes(q); }) && <div className="le-note" style={{ textAlign: "left" }}>Không thấy người này trong danh sách mẫu, bé thử gõ tên hoặc username khác nhé.</div>}
-                  <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? `: ${selectedPeople.join(", ")}` : " — bé tick chọn người nhận giúp Muse nhé."} Danh sách mẫu trong bản xem trước.</div>
+                  {peopleLoading && <div className="le-note" style={{ textAlign: "left" }}>Đang tìm user thật…</div>}
+                  {peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}
+                  {!peopleLoading && peopleSearch.trim().length >= 2 && peopleResults.length === 0 && !peopleError && <div className="le-note" style={{ textAlign: "left" }}>Không thấy user thật này, bé thử gõ tên hoặc username khác nhé.</div>}
+                  {peopleSearch.trim().length < 2 && <div className="le-note" style={{ textAlign: "left" }}>Bé gõ ít nhất 2 ký tự tên hoặc username để tìm user thật nhé.</div>}
+                  <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? `: ${selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}` : " — bé tick chọn người nhận giúp Muse nhé."}</div>
                 </div>
               )}
             </div>
@@ -386,20 +474,20 @@ export default function LuckyEnvelopePage() {
             >
               Xác nhận
             </button>
-            <div className="le-note">{scope} · Tổng mẫu {totalText || "0"} · {recipientCount} người nhận · {split}</div>
+            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split}</div>
 
             {showApprove && (
-              <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask ký Approve mẫu">
+              <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì">
                 <div className="le-approve-card">
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
                   <h2 style={{ margin: "8px 0" }}>Mở MetaMask ký Approve</h2>
                   <p style={{ lineHeight: 1.6 }}>
-                    Tóm tắt mẫu: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.join(", ")}.</>}
+                    Tóm tắt thật: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">Bản xem trước — chưa ký ví thật</p>
-                  <button type="button" className="le-confirm" onClick={confirmApproveSample}>
-                    Ký Approve mẫu
+                  <p className="le-approve-sample">{LUCKY_ENVELOPE_ESCROW_ADDRESS ? "MetaMask sẽ mở để duyệt đúng số tiền vào escrow." : "Chưa mở tiền thật: chờ escrow testnet, test nhỏ và bé Trí duyệt."}</p>{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <button type="button" className="le-confirm" onClick={confirmRealGift} disabled={isSigning}>
+                    Mở MetaMask duyệt
                   </button>
                   <button type="button" className="le-later" style={{ color: "#065f46", borderColor: "#059669" }} onClick={() => setShowApprove(false)}>Hủy</button>
                 </div>
