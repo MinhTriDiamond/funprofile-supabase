@@ -110,28 +110,26 @@ export const AppNavbar = () => {
             aria-label={`Bao lì xì chính giữa thanh trên, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
             title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
             onClick={() => {
+              try { window.sessionStorage.setItem('fun-lucky-envelope:open-list', '1'); } catch { /* vẫn gửi sự kiện trực tiếp bên dưới */ }
+              const openList = () => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
               if (window.location.pathname === '/') {
-                window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
+                openList();
               } else {
                 navigate('/');
-                window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
+                [300, 900, 1800].forEach((delay) => window.setTimeout(openList, delay));
               }
             }}
-            className="absolute left-1/2 top-1/2 z-30 flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
+            className="absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
             style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
           >
             <img
               src={luckyEnvelopeOpenImage}
               alt=""
-              width={1600}
-              height={975}
+              width={1671}
+              height={941}
               draggable={false}
               className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
-              style={{
-                objectPosition: 'center center',
-                WebkitMaskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
-                maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
-              }}
+              style={{ objectPosition: 'center center', borderRadius: 8 }}
             />
             {luckyActiveCount > 0 && (
               <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
@@ -260,9 +258,6 @@ export const AppNavbar = () => {
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
-          {/* Bao lì xì nhỏ: nằm thẳng trên thanh trên, ngay bên trái nút nhạc,
-              trước Đăng nhập, ở mọi bề ngang kể cả cửa sổ hẹp/điện thoại.
-              Nền trong suốt, chỉ thấy bao, phát sáng nhẹ. Bấm mở bao trên trang chủ. */}
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
           {isMobileOrTablet && <ValentineMusicButton variant="mobile" />}
 

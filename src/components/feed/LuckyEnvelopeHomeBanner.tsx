@@ -132,7 +132,7 @@ const styles = `
   .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
   .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
   .leh-open-art img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}
-  .leh-open-art .leh-reveal-send{left:26%;bottom:1.8%;width:45%;min-height:11.5%}
+  .leh-open-art .leh-reveal-send{left:35.4%;bottom:6.8%;width:29.2%;min-height:9.4%}
   .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
   .leh-open-send{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(340px,62%);padding:13px 20px;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#b91c1c;font-size:clamp(20px,4vw,28px);font-weight:1000;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 24px rgba(255,205,46,.8);animation:leh-send-breathe 1.8s ease-in-out infinite}
   .leh-open-send:active{transform:translateX(-50%) scale(.97)}
@@ -147,7 +147,7 @@ const styles = `
   .leh-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.leh-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .leh-art-wrap .leh-burst{top:42%}
   @keyframes leh-reveal-breathe{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 30px 10px rgba(255,205,46,.98),0 0 76px 26px rgba(255,150,0,.72),inset 0 0 26px rgba(255,255,210,.9)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 50px 18px rgba(255,240,140,1),0 0 110px 42px rgba(255,150,0,.95),inset 0 0 40px rgba(255,255,230,1)}}
-  .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.05s ease-in-out infinite}
+  .leh-reveal-send{position:absolute;left:35.4%;bottom:6.8%;z-index:9;width:29.2%;min-height:9.4%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.05s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
   .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.05s ease-in-out infinite}@keyframes leh-glow{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 26px 8px rgba(255,205,46,.95),0 0 64px 22px rgba(255,150,0,.65),inset 0 0 22px rgba(255,255,210,.85)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 44px 16px rgba(255,240,140,1),0 0 96px 36px rgba(255,150,0,.9),inset 0 0 34px rgba(255,255,230,1)}}.leh-tap-hand{position:absolute;right:-4%;top:38%;z-index:10;font-size:clamp(26px,4.5vw,46px);line-height:1;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,220,90,.95));animation:leh-tap-press 1.05s ease-in-out infinite}@keyframes leh-tap-press{0%,100%{transform:translate(6px,-4px) rotate(-18deg) scale(1)}45%{transform:translate(-3px,4px) rotate(-18deg) scale(.86)}60%{transform:translate(-3px,4px) rotate(-18deg) scale(.9)}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
@@ -159,11 +159,16 @@ const styles = `
   .leh-cta:active{transform:scale(.97)}
   .leh-send{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#059669,#065f46);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 2.4s ease-in-out infinite}
   .leh-send:active{transform:scale(.97)}
+  .leh-claim-cta{position:relative;overflow:hidden;width:min(560px,94%);margin-top:12px;border:3px solid #fff7cc;border-radius:999px;padding:16px 20px;background:linear-gradient(180deg,#fff3b0,#ffd93b 48%,#f59e0b);color:#991b1b;font-size:clamp(20px,4.5vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 0 24px 6px rgba(255,205,46,.95),0 0 58px 16px rgba(255,150,0,.65),inset 0 2px 0 #fff;animation:leh-claim-glow 1.05s ease-in-out infinite}
+  .leh-claim-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.95),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
+  .leh-claim-cta:active{transform:scale(.97)}
+  .leh-claim-cta:disabled{cursor:default;filter:saturate(.75);animation:none}
+  @keyframes leh-claim-glow{0%,100%{transform:translateY(2px) scale(.99);box-shadow:0 0 22px 5px rgba(255,205,46,.9),0 0 48px 12px rgba(255,150,0,.55),inset 0 2px 0 #fff}50%{transform:translateY(-3px) scale(1.025);box-shadow:0 0 38px 12px rgba(255,240,140,1),0 0 78px 24px rgba(255,150,0,.85),inset 0 2px 0 #fff}}
   .leh-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
   .leh-close{position:absolute;right:10px;top:10px;z-index:5;display:inline-flex;height:40px;width:40px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#064e3b;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
   .leh-hung{margin-top:10px;border:2px solid #fbbf24;border-radius:16px;padding:8px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.75),transparent 55%),linear-gradient(165deg,#7f1d1d,#dc2626 55%,#991b1b);box-shadow:0 10px 24px rgba(153,27,27,.38),0 0 18px rgba(251,191,36,.45);animation:leh-breathe 2s ease-in-out infinite;text-align:center}
   .leh-hung .leh-art{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
-  .leh-hung .leh-art img{display:block;width:100%;height:104px;object-fit:cover;object-position:center 38%;border-radius:12px}
+  .leh-hung .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain;object-position:center;border-radius:12px}
   .leh-hung-info{color:#fff7cc;font-weight:1000;line-height:1.4;margin-top:6px;font-size:12.5px}
   .leh-hung-actions{display:flex;gap:6px;margin-top:7px}
   .leh-hung-actions button{flex:1;margin-top:0;padding:8px 4px;font-size:13px;white-space:nowrap}
@@ -391,10 +396,17 @@ export function LuckyEnvelopeHomeBanner() {
     openEnvelope('hung');
   }, [openEnvelope]);
   useEffect(() => {
-    const onOpenMini = () => {
+    const openAllRounds = () => {
+      try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
       markSeen(); setPhase('settled');
+      setOpenMode(null); setSelectedRound(null);
+      setClaimStatus(''); setClaimError(''); setClaimResult('');
       setListOpen(true);
     };
+    try {
+      if (window.sessionStorage.getItem('fun-lucky-envelope:open-list') === '1') openAllRounds();
+    } catch { /* sự kiện trực tiếp vẫn mở danh sách */ }
+    const onOpenMini = openAllRounds;
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
     return () => window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
   }, [hung, openEnvelope, rounds.length, markSeen]);
@@ -578,8 +590,8 @@ export function LuckyEnvelopeHomeBanner() {
       <img
         src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
         alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
-        width={openArt ? 1600 : 1952}
-        height={openArt ? 975 : 1088}
+        width={openArt ? 1671 : 1952}
+        height={openArt ? 941 : 1088}
         draggable={false}
       />
       {withBurst && <CoinBurst asset={asset} burstKey={burstKey} mixed={mixedBurst || Boolean(hung)} />}
@@ -696,7 +708,7 @@ export function LuckyEnvelopeHomeBanner() {
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo" onClick={() => setListOpen(false)}>
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
-            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một đợt để xem bao và lời chúc ạ</div>
+            <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
             <div className="leh-list-scroll">
               <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
             </div>
@@ -716,13 +728,13 @@ export function LuckyEnvelopeHomeBanner() {
             <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
-                  <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1600} height={975} draggable={false} />
+                  <img src={luckyEnvelopeOpenImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} />
                   <CoinBurst asset={asset} burstKey={burstKey} mixed />
                   <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
                     Phát lì xì 🧧
                   <span className="leh-tap-hand" aria-hidden="true">👆</span></button>
                 </div>
-              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Bao Lì Xì Yêu Thương, logo FUN Profile WEB3, đồng tiền tung tóe, lâu đài thác nước" width={1238} height={705} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
+              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT" width={1671} height={941} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì<span className="leh-tap-hand" aria-hidden="true">👆</span></button></div>)}
               <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
                 <X size={20} aria-hidden="true" />
               </button>
@@ -736,6 +748,20 @@ export function LuckyEnvelopeHomeBanner() {
                 <br />
                 {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : selectedRound.requestRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao · ${selectedRound.pendingRequests?.length || 0} yêu cầu chờ người tặng xác nhận · ${selectedRound.split}` : selectedRound.escrowRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao tự động · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound?.requestRound ? 'Bé bấm mở bao, người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
+              {selectedRound && !selectedRound.isOwn && !selectedRound.direct && (
+                <>
+                  <button type="button" className="leh-claim-cta" disabled={claimBusy || selectedRound.myPaid || Boolean(selectedRound.myRequest) || Boolean(claimResult)} onClick={claimRealRound}>
+                    {claimBusy ? 'Đang gửi yêu cầu nhận tiền…' : selectedRound.myPaid || claimResult.includes('đã nhận') ? 'Đã nhận tiền lì xì rồi 🧧' : selectedRound.myRequest || claimResult ? 'Đang chờ người tặng xác nhận 🧧' : selectedRound.escrowRound ? 'Nhận tiền lì xì tự động 🧧' : 'Nhận tiền lì xì 🧧'}
+                  </button>
+                  <div className="leh-wish" style={{ fontWeight: 900 }}>
+                    {selectedRound.myPaid || claimResult.includes('đã nhận') ? 'Bé đã nhận đợt này rồi ạ, mỗi bé chỉ nhận một lần cho mỗi đợt.' : selectedRound.myRequest || claimResult ? 'Yêu cầu đã gửi tới người tặng. Khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : selectedRound.escrowRound ? 'Bấm nút vàng để mở bao tự động, hộp sẽ chuyển tiền vào ví của bé.' : 'Bấm nút vàng để gửi thông báo cho người tặng; người tặng bấm xác nhận MetaMask là tiền chuyển thẳng vào ví của bé.'}
+                  </div>
+                </>
+              )}
+              {selectedRound?.direct && <div className="leh-wish" style={{ fontWeight: 1000 }}>Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé chọn đợt khác để nhận tiền lì xì nhé.</div>}
+              {claimStatus && <div className="leh-wish">{claimStatus}</div>}
+              {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
+              {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
@@ -756,15 +782,10 @@ export function LuckyEnvelopeHomeBanner() {
                   </button>
                 ) : <div className="leh-wish">Bao tự động của bé đang treo trong hộp giữ tiền ạ 🧧 Người nhận mở bao là hộp tự trả, bé không cần duyệt từng người.</div>
               )}
-              {selectedRound && !selectedRound.direct && !claimResult && !selectedRound.isOwn && (
-                <button type="button" className="leh-send" disabled={claimBusy || selectedRound.myPaid || Boolean(selectedRound.myRequest)} onClick={claimRealRound}>
-                  {claimBusy ? (selectedRound.escrowRound ? 'Đang mở bao tự động…' : 'Đang gửi yêu cầu mở bao…') : selectedRound.myPaid ? 'Bé đã nhận bao rồi 🧧' : selectedRound.myRequest ? 'Đang chờ người tặng xác nhận 🧧' : selectedRound.escrowRound ? 'Mở bao tự động 🧧' : 'Mở bao 🧧'}
-                </button>
-              )}
-              {claimStatus && <div className="leh-wish">{claimStatus}</div>}
-              {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
-              {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
-                            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
+              <button type="button" className="leh-send" onClick={() => { setOpenMode(null); setSelectedRound(null); setListOpen(true); }}>
+                Xem tất cả đợt 🧧
+              </button>
+              <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
                 Phát lì xì tiếp 🧧
               </button>
               <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
