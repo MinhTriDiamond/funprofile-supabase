@@ -393,10 +393,12 @@ export function LuckyEnvelopeHomeBanner() {
 
 
   const settledBlock = rounds.length ? (
-    <section aria-label="Danh sách Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-list" className="leh-hung">
-      <div className="leh-hung-info" style={{ fontSize: 14 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}<br />Bấm một bao để chọn nhận ạ</div>
-      <div style={{ marginTop: 8 }}><LuckyRoundList rounds={rounds} isSample={roundsAreSample} compact onSelect={selectRound} /></div>
-      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
+    <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung">
+      <div className="leh-hung-info" style={{ fontSize: 14 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}</div>
+      <div className="leh-hung-actions">
+        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
+        <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
+      </div>
     </section>
   ) : hung && hung.remaining <= 0 ? (
     <section aria-label="Đợt lì xì đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">

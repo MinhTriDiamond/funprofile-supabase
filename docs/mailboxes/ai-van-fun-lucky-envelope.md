@@ -123,10 +123,29 @@
 - Khóa tiền thật mặc định vẫn giữ: chưa deploy escrow, chưa token testnet chính thức, chưa chạy migration/indexer/edge function production, chưa mở Mainnet/tiền thật. Thiếu cấu hình thì báo rõ, không ký, không trừ tiền, không treo bao.
 - Còn cần trước tiền thật: deploy testnet, test số tiền rất nhỏ claim/refund/finality, audit contract, chốt chống bot/eligibility và bé Trí nghiệm thu duyệt.
 - Khôi phục nếu cần: revert PR #393 (không force-push).
-
+## Đang làm 2026-12-31 19:40 KL — Danh sách user xổ xuống chọn luôn
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 19:40 KL 31/12/2026.
+- Nhánh: `fix/aivan-lucky-envelope-user-dropdown` từ `main` mới nhất (`8407533`).
+- Phạm vi: nhấp/gõ ô tìm tên user thì danh sách user thật xổ xuống ngay dưới ô tìm để chọn luôn; bỏ ô danh sách bên dưới; chọn nhiều người, người đã chọn hiện gọn, số người nhận tự khớp.
+- Preview trước, chưa merge/live. Giữ khóa tiền thật mặc định, không Mainnet/tiền thật/database/Connector.
+## Đang làm 2026-12-31 19:48 KL — Tặng thật trực tiếp Chọn người nhận
+- Ái Vân: “muse làm luôn đi”; đã gộp dropdown PR #395.
+- Nhánh: `feat/aivan-lucky-envelope-direct-gift`.
+- Phạm vi: Chọn người nhận chuyển trực tiếp MetaMask BSC CAMLY/USDT tới ví người nhận, tái dùng record-donation/biên nhận; chỉ thành công sau receipt, chống gửi trùng, hiện từng giao dịch.
+- Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Không tự ký/trừ tiền thay bé.
+## Hoàn thành 2026-12-31 19:48 KL — Tặng thật trực tiếp Chọn người nhận
+- Đã gộp dropdown PR #395 (merge `8072e04`) và PR #398 (merge `ecf0062`) lên chính.
+- Chọn người nhận: MetaMask BSC chuyển trực tiếp CAMLY/USDT tới ví người nhận; receipt success mới báo thành công; record-donation ghi biên nhận; khóa chống gửi trùng; hiện từng giao dịch + BscScan.
+- Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Chưa tự ký/trừ tiền; chờ Ái Vân test 10.000 CAMLY cho Thùy Trâm.
+- Khôi phục nếu cần: revert PR #398 (không force-push).
 ## Đang làm 2026-12-31 19:44 KL — Danh sách nhiều Bao Lì Xì đang treo
 - Telegram Coordinator: Ái Vân xác nhận đã gửi 19:44 KL 31/12/2026.
 - Nhánh: `feat/aivan-lucky-envelope-round-list` từ `main` mới nhất (`8407533`).
 - Phạm vi: bao nhỏ cạnh nút nhạc hiện số đợt; bấm hiện danh sách bao đang treo gồm người tặng, tổng CAMLY/USDT, còn bao nhiêu người nhận và lời chúc để chọn nhận; bao tặng riêng chỉ người được chọn thấy; dưới FUN Ecosystem hiện danh sách gọn; 1 user chỉ 1 bao mỗi đợt; hết bao/hết hạn tự mất khỏi danh sách.
 - Preview trước, chưa merge/live. Tránh xung đột dropdown chọn người nhận (PR #395) và phần mở tiền thật đang làm; không tự mở Mainnet/tiền thật.
 - Phụ thuộc dữ liệu thật: danh sách thật cần migration/indexer/escrow của phần tiền thật chạy và ghi đợt `open` sau finality; khi chưa có đợt thật, bản xem trước dùng đợt mẫu ghi rõ mẫu để Ái Vân duyệt giao diện, không trừ tiền và không ghi nhận quà thật.
+
+## Cập nhật 2026-12-31 19:56 KL — Thu gọn danh sách Bao Lì Xì và đưa lên chính
+- Ái Vân xem preview, thấy danh sách 3 bao ở cột trái dài/nặng và dặn thu gọn: cột trái chỉ một thẻ nhỏ hiện số đợt + nút **Xem bao / Phát lì xì tiếp**; bấm Xem bao hoặc bao nhỏ cạnh nút nhạc mới hiện danh sách đầy đủ để chọn nhận.
+- Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt đang treo.
+- Ái Vân dặn làm lên chính luôn: thu gọn xong tự kiểm tra, cập nhật `main` mới nhất để không mất tặng thật trực tiếp, rồi merge PR #397 lên fun.rich, ghi thư kết quả và soạn Telegram hoàn tất.
