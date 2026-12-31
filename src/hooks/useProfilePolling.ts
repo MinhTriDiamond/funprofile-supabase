@@ -71,7 +71,29 @@ export function useProfilePolling(postIds: string[]) {
         };
       }
 
-      setStatsMap((prev) => ({ ...prev, ...newMap }));
+      setStatsMap((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [id, stats] of Object.entries(newMap)) {
+          const old = prev[id];
+          const same = old
+            && old.commentCount === stats.commentCount
+            && old.shareCount === stats.shareCount
+            && old.reactions.length === stats.reactions.length
+            && old.reactions.every((reaction, index) => {
+              const candidate = stats.reactions[index];
+              return candidate
+                && reaction.id === candidate.id
+                && reaction.user_id === candidate.user_id
+                && reaction.type === candidate.type;
+            });
+          if (!same) {
+            next[id] = stats;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
     } catch (err) {
       console.error('useProfilePolling fetch error:', err);
     }

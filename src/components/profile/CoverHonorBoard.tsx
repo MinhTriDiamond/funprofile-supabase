@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,6 +13,55 @@ interface CoverHonorBoardProps {
   username: string;
   avatarUrl?: string;
 }
+
+const formatHonorNumber = (num: number, language: string): string =>
+  num.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US');
+const capitalizeFirst = (str: string) => str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+const getHonorValueFontSize = (value: number, language: string): string => {
+  const digits = formatHonorNumber(value, language).length;
+  if (digits <= 4) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[13px] lg:text-base';
+  if (digits <= 6) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-xs lg:text-sm';
+  if (digits <= 8) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[11px] lg:text-[13px]';
+  return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[10px] lg:text-xs';
+};
+
+// Component hàng Honor phải nằm ngoài CoverHonorBoard. Định nghĩa trong thân
+// component tạo type mới mỗi render, khiến React tháo/dựng lại toàn bộ ô Honor.
+const StatRow = memo(({ icon, label, value, displayValue, onClick, language }: {
+  icon: ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void; language: string;
+}) => (
+  <div
+    onClick={onClick}
+    className="flex w-full h-full min-w-0 min-h-0 box-border items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-transform duration-300 hover:scale-[1.02] cursor-pointer"
+  >
+    <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 overflow-hidden">
+      <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
+      <span className="text-[#F5E6C8] text-[20px] min-[420px]:max-[639px]:text-[19px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium">
+        {capitalizeFirst(label)}
+      </span>
+    </div>
+    <span className={`text-[#FFD700] ${getHonorValueFontSize(value, language)} tabular-nums flex-shrink-0 ml-1 lg:ml-2 font-bold whitespace-nowrap`}>
+      {displayValue ?? formatHonorNumber(value, language)}
+    </span>
+  </div>
+));
+
+const MobileTotalRow = memo(({ icon, label, value, displayValue, onClick, language }: {
+  icon: ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void; language: string;
+}) => (
+  <div
+    onClick={onClick}
+    className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-0.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-row items-center justify-between gap-1 overflow-hidden transition-transform duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+  >
+    <div className="flex items-center gap-1 min-w-0">
+      <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
+      <span className="text-[#F5E6C8] text-[11px] leading-none whitespace-nowrap font-semibold">{label}</span>
+    </div>
+    <span className="text-[#FFD700] text-[13px] tabular-nums font-extrabold leading-none whitespace-nowrap">
+      {displayValue ?? formatHonorNumber(value, language)}
+    </span>
+  </div>
+));
 
 export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoardProps) => {
   const { t, language } = useLanguage();
@@ -33,6 +82,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     placeholderData: (prev) => prev,
   });
 
@@ -60,41 +110,6 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
       </div>
     );
   }
-
-  // Helper to get font size based on number of digits
-  const getValueFontSize = (value: number): string => {
-    const digits = formatNumber(value).length;
-    if (digits <= 4) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[13px] lg:text-base';
-    if (digits <= 6) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-xs lg:text-sm';
-    if (digits <= 8) return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[11px] lg:text-[13px]';
-    return 'text-[19px] min-[420px]:max-[639px]:text-[18px] sm:text-[10px] lg:text-xs';
-  };
-
-  // Helper to capitalize first letter only
-  const capitalizeFirst = (str: string) => str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-
-  const StatRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
-    <div
-      onClick={onClick}
-      className="flex w-full h-full min-w-0 min-h-0 box-border items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02] cursor-pointer"
-    >
-      <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 overflow-hidden">
-        <div className="text-[#F5E6C8] flex-shrink-0">
-          {icon}
-        </div>
-        <span 
-          className="text-[#F5E6C8] text-[20px] min-[420px]:max-[639px]:text-[19px] sm:text-[10px] lg:text-[13px] leading-none tracking-tight lg:tracking-wide whitespace-nowrap font-semibold sm:font-medium"
-        >
-          {capitalizeFirst(label)}
-        </span>
-      </div>
-      <span 
-        className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums flex-shrink-0 ml-1 lg:ml-2 font-bold whitespace-nowrap`}
-      >
-        {displayValue ?? formatNumber(value)}
-      </span>
-    </div>
-  );
 
   const formatUsd = (n: number) =>
     '$' + n.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
@@ -151,9 +166,9 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 Thứ tự cột như mẫu Ái Vân chốt: trái Bài viết/Bạn bè/Hôm nay/Tổng tặng,
                 phải Còn claim được/Đã claim/Tổng thưởng/Tổng nhận. */}
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(4,minmax(0,1fr))] grid-flow-col [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border gap-x-1 sm:gap-x-1.5 lg:gap-x-2.5 gap-y-0.5 sm:gap-y-1 lg:gap-y-2 flex-1 min-h-0 max-sm:flex-none max-sm:[grid-template-columns:calc(min(128px,36vw)/0.54)_calc(min(128px,36vw)/0.54)] max-sm:[grid-template-rows:repeat(4,calc(30px/0.54))] min-[420px]:max-[639px]:[grid-template-columns:calc(min(128px,36vw)/0.6)_calc(min(128px,36vw)/0.6)] min-[420px]:max-[639px]:[grid-template-rows:repeat(4,calc(30px/0.6))] sm:[grid-template-columns:repeat(2,minmax(0,1fr))] sm:[grid-template-rows:repeat(4,minmax(0,1fr))]">
-              <StatRow icon={<ArrowUp className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
-              <StatRow icon={<Users className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
-              <StatRow icon={<Calendar className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
+              <StatRow language={language} icon={<ArrowUp className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('posts')} value={stats.posts_count} />
+              <StatRow language={language} icon={<Users className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('friends')} value={stats.friends_count} />
+              <StatRow language={language} icon={<Calendar className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletToday')} value={stats.today_reward} />
               <StatRow
                 icon={<Send className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalSent')}
@@ -161,9 +176,9 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                 displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
                 onClick={() => setBreakdownDir('sent')}
               />
-              <StatRow icon={<Gift className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
-              <StatRow icon={<Coins className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
-              <StatRow icon={<BadgeDollarSign className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
+              <StatRow language={language} icon={<Gift className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimable')} value={stats.claimable} />
+              <StatRow language={language} icon={<Coins className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('walletClaimed')} value={stats.claimed} />
+              <StatRow language={language} icon={<BadgeDollarSign className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />} label={t('totalReward')} value={stats.total_reward} />
               <StatRow
                 icon={<Heart className="w-5 h-5 min-[420px]:max-[639px]:w-[18px] min-[420px]:max-[639px]:h-[18px] sm:w-3 sm:h-3 lg:w-[18px] lg:h-[18px]" />}
                 label={t('totalReceived')}
@@ -212,6 +227,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     placeholderData: (prev) => prev,
   });
 
@@ -230,35 +246,6 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
 
   const formatNumber = (num: number): string => num.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US');
   
-  // Helper to get font size based on number of digits for mobile
-  const getValueFontSize = (value: number): string => {
-    const digits = formatNumber(value).length;
-    return 'text-[13px]';
-  };
-
-  // Mobile stat cell with auto-scaling font - matching homepage green style
-  const MobileStatCell = ({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) => (
-    <div className="w-full h-full min-w-0 box-border bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-1 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-all duration-300 hover:scale-[1.02]">
-      <div className="mx-auto text-[#F5E6C8] mb-0.5 flex justify-center">{icon}</div>
-      <div className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums whitespace-nowrap font-extrabold`}>{formatNumber(value)}</div>
-      <div className="text-[#F5E6C8]/90 text-[10px] uppercase leading-none whitespace-nowrap font-bold">{label}</div>
-    </div>
-  );
-
-  // Mobile total row with auto-scaling font - matching homepage green style
-  const MobileTotalRow = ({ icon, label, value, displayValue, onClick }: { icon: React.ReactNode; label: string; value: number; displayValue?: string; onClick?: () => void }) => (
-    <div
-      onClick={onClick}
-      className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-0.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-row items-center justify-between gap-1 overflow-hidden transition-all duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
-    >
-      <div className="flex items-center gap-1 min-w-0">
-        <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
-        <span className="text-[#F5E6C8] text-[11px] leading-none whitespace-nowrap font-semibold">{label}</span>
-      </div>
-      <span className={`text-[#FFD700] ${getValueFontSize(value)} tabular-nums font-extrabold leading-none whitespace-nowrap`}>{displayValue ?? formatNumber(value)}</span>
-    </div>
-  );
-
   const formatUsd = (n: number) =>
     '$' + n.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
 
@@ -316,9 +303,9 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
           {/* Bốn hàng ô gọn, dàn đều hết chiều cao bảng trên ảnh bìa,
               thứ tự cột như máy tính */}
           <div className="grid grid-cols-[min(128px,36vw)_min(128px,36vw)] grid-rows-[repeat(4,30px)] grid-flow-col gap-x-1 gap-y-1 min-h-0 [&>*]:w-full [&>*]:h-full [&>*]:min-w-0 [&>*]:box-border mx-auto">
-            <MobileTotalRow icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
-            <MobileTotalRow icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
-            <MobileTotalRow icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
+            <MobileTotalRow language={language} icon={<ArrowUp className="w-3 h-3" />} label={t('posts')} value={stats.posts_count} />
+            <MobileTotalRow language={language} icon={<Users className="w-3 h-3" />} label={t('friends')} value={stats.friends_count} />
+            <MobileTotalRow language={language} icon={<Calendar className="w-3 h-3" />} label={t('walletToday')} value={stats.today_reward} />
             <MobileTotalRow
               icon={<Send className="w-3 h-3" />}
               label={t('totalSent')}
@@ -326,9 +313,9 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
               displayValue={sentBreakdown?.pricesUnavailable ? 'Chưa có giá' : formatUsd(sentBreakdown?.totalUsd || 0)}
               onClick={() => setBreakdownDir('sent')}
             />
-            <MobileTotalRow icon={<Gift className="w-3 h-3" />} label={t('walletClaimable')} value={stats.claimable} />
-            <MobileTotalRow icon={<Coins className="w-3 h-3" />} label={t('walletClaimed')} value={stats.claimed} />
-            <MobileTotalRow icon={<BadgeDollarSign className="w-3 h-3" />} label={t('totalReward')} value={stats.total_reward} />
+            <MobileTotalRow language={language} icon={<Gift className="w-3 h-3" />} label={t('walletClaimable')} value={stats.claimable} />
+            <MobileTotalRow language={language} icon={<Coins className="w-3 h-3" />} label={t('walletClaimed')} value={stats.claimed} />
+            <MobileTotalRow language={language} icon={<BadgeDollarSign className="w-3 h-3" />} label={t('totalReward')} value={stats.total_reward} />
             <MobileTotalRow
               icon={<Heart className="w-3 h-3" />}
               label={t('totalReceived')}

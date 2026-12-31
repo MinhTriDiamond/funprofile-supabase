@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LazyImage } from '@/components/ui/LazyImage';
@@ -38,6 +38,7 @@ import { getProfileLiveState } from '@/components/live/getProfileLiveState';
  * database, so reverting is a one-line change back to profile.cover_url.
  */
 const FIXED_PROFILE_COVER = `data:image/webp;base64,${coverParadiseB64.trim()}`;
+const EMPTY_SOCIAL_LINKS: never[] = [];
 
 
 interface ProfileHeaderProps {
@@ -152,7 +153,7 @@ export const ProfileHeader = ({
               <div className="order-1 -mt-[56px] -mb-[62px] md:mb-0 md:-mt-[112px] relative z-20 flex justify-start ml-2 md:ml-6 lg:ml-10 flex-shrink-0 origin-top-left scale-[0.64] md:scale-100" style={{ overflow: 'visible' }}>
                 <AvatarOrbit
                   key={profile?.id}
-                  socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : []}
+                  socialLinks={Array.isArray(profile?.social_links) ? profile.social_links : EMPTY_SOCIAL_LINKS}
                   isOwner={isOwnProfile}
                   userId={profile?.id}
                   onLinksChanged={(links) => onSetProfile(prev => prev && prev.id === profile.id ? { ...prev, social_links: links } : prev)}

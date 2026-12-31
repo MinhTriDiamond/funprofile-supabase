@@ -34,7 +34,7 @@ function useTransparentDiamond(src: string) {
   const [dataUrl, setDataUrl] = useState<string>(_cachedDiamondUrl ?? src);
   useEffect(() => {
     if (_cachedDiamondUrl) {
-      setDataUrl(_cachedDiamondUrl);
+      setDataUrl((prev) => prev === _cachedDiamondUrl ? prev : _cachedDiamondUrl!);
       return;
     }
     const img = new Image();
@@ -162,6 +162,7 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
 
   const applyLinksUpdate = useCallback((targetUserId: string, links: SocialLink[]) => {
     if (!isCurrentProfileActive(targetUserId)) return;
+    if (JSON.stringify(localLinksRef.current) === JSON.stringify(links)) return;
     localLinksRef.current = links;
     setLocalLinks(links);
     onLinksChangedRef.current?.(links);
@@ -170,8 +171,10 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
   // Reset ALL state when userId changes to prevent cross-user data leaks
   useEffect(() => {
     currentUserIdRef.current = userId;
-    localLinksRef.current = socialLinks;
-    setLocalLinks(socialLinks);
+    if (JSON.stringify(localLinksRef.current) !== JSON.stringify(socialLinks)) {
+      localLinksRef.current = socialLinks;
+      setLocalLinks(socialLinks);
+    }
     setSaving(false);
     // Reset all edit/popup states
     setEditingPlatform(null);
@@ -188,10 +191,12 @@ export function AvatarOrbit({ children, socialLinks = [], isOwner = false, userI
 
   // Sync localLinks when props change (but only if userId hasn't changed)
   useEffect(() => {
-    if (currentUserIdRef.current === userId) {
-      localLinksRef.current = socialLinks;
-      setLocalLinks(socialLinks);
-    }
+    if (currentUserIdRef.current !== userId) return;
+    // Profile cha có thể truyền mảng mới dù nội dung không đổi (đặc biệt []
+    // khi social_links trống). Không setState lại để tránh vòng render avatar.
+    if (JSON.stringify(localLinksRef.current) === JSON.stringify(socialLinks)) return;
+    localLinksRef.current = socialLinks;
+    setLocalLinks(socialLinks);
   }, [socialLinks, userId]);
 
   useEffect(() => {

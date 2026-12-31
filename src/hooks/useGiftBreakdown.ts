@@ -42,9 +42,12 @@ export function useGiftBreakdown(userId: string | undefined, direction: 'sent' |
   return useQuery<GiftBreakdownResult>({
     queryKey: ['gift-breakdown-v3', userId, direction, !!prices],
     enabled: !!userId,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    // Khi bảng giá về, queryKey đổi; giữ số Honor cũ thay vì chớp về trống.
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       // Bảng giá client (nếu có) chỉ là override; server tự chuẩn hoá + khử alias trùng.
       const priceMap: Record<string, number> = {};
