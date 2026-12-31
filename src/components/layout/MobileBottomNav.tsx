@@ -147,7 +147,7 @@ export const MobileBottomNav = memo(() => {
 
       {/* Honor Board Bottom Drawer - Shows Profile Honor Board on Profile page, Top Ranking on Feed */}
       <Drawer open={honorBoardOpen} onOpenChange={setHonorBoardOpen}>
-        <DrawerContent className="max-h-[85vh] bg-background/80 backdrop-blur-xl border-t-2 border-amber-500/30">
+        <DrawerContent className="max-h-[85dvh] bg-background/80 backdrop-blur-xl border-t-2 border-amber-500/30">
           <DrawerHeader className="text-center pb-2">
             <div className="flex items-center justify-center gap-2 mt-2">
               <Award className="w-6 h-6 text-amber-500" />
@@ -157,7 +157,7 @@ export const MobileBottomNav = memo(() => {
               <Award className="w-6 h-6 text-amber-500" />
             </div>
           </DrawerHeader>
-          <div className="px-4 pb-8 overflow-y-auto max-h-[70vh]">
+          <div className="px-4 pb-8 overflow-y-auto max-h-[70dvh]">
             {isProfilePage && profileUserId ? (
               // Profile Page: Show individual user's honor board stats
               <MobileStats 

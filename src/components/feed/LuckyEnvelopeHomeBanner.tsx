@@ -167,7 +167,7 @@ const styles = `
   .leh-back-choose:active{transform:scale(.97)}
   @keyframes leh-claim-glow{0%,100%{transform:translateY(2px) scale(.99);box-shadow:0 0 22px 5px rgba(255,205,46,.9),0 0 48px 12px rgba(255,150,0,.55),inset 0 2px 0 #fff}50%{transform:translateY(-3px) scale(1.025);box-shadow:0 0 38px 12px rgba(255,240,140,1),0 0 78px 24px rgba(255,150,0,.85),inset 0 2px 0 #fff}}
   .leh-card-opened>div{flex-basis:100%}.leh-card-opened>.leh-open-art{flex-basis:auto}.leh-list-card>div,.leh-list-card .leh-hny,.leh-list-card .leh-wish{flex-basis:auto}.leh-list-card>.leh-list-scroll{flex:1 1 auto;min-height:0}
-  @media(max-width:640px){.leh-card-opened:not(.leh-list-card){padding:6px 10px 8px;border-radius:20px}.leh-open-art{width:min(100%,calc(23dvh*16/9))}.leh-card-opened:not(.leh-list-card) .leh-hny{font-size:clamp(19px,3.4dvh,24px)}.leh-card-opened:not(.leh-list-card) .leh-amount{font-size:clamp(22px,4.2dvh,28px)}.leh-card-opened:not(.leh-list-card) .leh-wish{font-size:12px;line-height:1.3}.leh-claim-cta{padding:9px 14px;font-size:20px}.leh-card-opened:not(.leh-list-card)>.leh-later,.leh-card-opened:not(.leh-list-card)>.leh-send{padding:7px 6px;font-size:13px}}
+  @media(max-width:640px){.leh-overlay{padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}.leh-card-opened:not(.leh-list-card){width:calc(100vw - 12px);max-height:calc(100dvh - 12px);padding:6px 8px 8px;border-radius:20px}.leh-open-art{width:min(100%,calc(19dvh*16/9))}.leh-card-opened:not(.leh-list-card) .leh-hny{font-size:clamp(18px,3.1dvh,23px)}.leh-card-opened:not(.leh-list-card) .leh-amount{font-size:clamp(21px,3.9dvh,27px);overflow-wrap:anywhere}.leh-card-opened:not(.leh-list-card) .leh-wish{font-size:11.5px;line-height:1.28;overflow-wrap:anywhere}.leh-claim-cta,.leh-back-choose{width:min(560px,100%);flex-basis:min(560px,100%);padding:8px 12px;font-size:19px}.leh-card-opened:not(.leh-list-card)>.leh-later,.leh-card-opened:not(.leh-list-card)>.leh-send{min-height:40px;padding:6px 4px;font-size:12.5px;white-space:normal}.leh-close{right:6px;top:6px;height:38px;width:38px}.leh-list-card .leh-hny{padding:0 38px}.leh-hung-actions button{white-space:normal;line-height:1.15}}
   @media(max-height:560px){.leh-card-opened:not(.leh-list-card){padding:6px 12px 8px}.leh-open-art{width:min(100%,max(140px,calc((100dvh - 300px)*16/9)))}.leh-card-opened:not(.leh-list-card) .leh-hny{font-size:20px}.leh-card-opened:not(.leh-list-card) .leh-amount{font-size:24px}.leh-card-opened:not(.leh-list-card) .leh-wish{font-size:12px;line-height:1.28}.leh-claim-cta{margin-top:6px;padding:8px 16px;font-size:19px}.leh-card-opened:not(.leh-list-card)>.leh-later,.leh-card-opened:not(.leh-list-card)>.leh-send{margin-top:5px;padding:6px 8px;font-size:13px}}
   .leh-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
   .leh-close{position:absolute;right:10px;top:10px;z-index:5;display:inline-flex;height:40px;width:40px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#064e3b;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
@@ -785,11 +785,11 @@ export function LuckyEnvelopeHomeBanner() {
             <div className="leh-wish" style={{ marginBottom: 4 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
             <div role="tablist" aria-label="Chuyển danh sách Bao Lì Xì" style={{ display: 'flex', gap: 6, width: '100%', margin: '4px 0 8px', padding: 4, borderRadius: 999, background: 'rgba(255,247,204,.22)', boxSizing: 'border-box' }}>
               <button type="button" role="tab" aria-selected={listTab === 'pending'} onClick={() => setListTab('pending')}
-                style={{ flex: 1, border: listTab === 'pending' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'pending' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'pending' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                style={{ flex: 1, border: listTab === 'pending' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'pending' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'pending' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 🔔 {pendingApprovals.length} chờ duyệt
               </button>
               <button type="button" role="tab" aria-selected={listTab === 'rounds'} onClick={() => setListTab('rounds')}
-                style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 🧧 {claimableRounds.length} Bao đang treo
               </button>
             </div>
@@ -857,11 +857,6 @@ export function LuckyEnvelopeHomeBanner() {
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}
               {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
               {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
-              {(claimResult || selectedRound?.myRequest || selectedRound?.myPaid || selectedRound?.direct) && (
-                <button type="button" className="leh-back-choose" onClick={backToChooseNext}>
-                  ← Quay về chọn tiếp 🧧
-                </button>
-              )}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>

@@ -78,14 +78,19 @@ export function useVersionCheck() {
         const signing = bodyText.includes('Đang chờ bé ký giao dịch');
         const liveActive = Boolean((window as Window & { __LIVE_ACTIVE__?: boolean }).__LIVE_ACTIVE__);
         const stuckChecking = bodyText.includes('Đang kiểm tra');
-        if ((window.location.pathname.startsWith('/lucky-envelope') || stuckChecking) && !signing && !liveActive) {
+        const isPhoneOrTablet = window.matchMedia?.('(max-width: 1023px)').matches;
+        const active = document.activeElement as HTMLElement | null;
+        const editing = Boolean(active && (
+          active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable
+        ));
+        const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [data-state="open"][role="dialog"]'));
+        const safeToAutoUpdate = !signing && !liveActive && !editing && !dialogOpen;
+        if ((window.location.pathname.startsWith('/lucky-envelope') || stuckChecking || isPhoneOrTablet) && safeToAutoUpdate) {
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
+          return;
         }
-        // Stop polling once detected
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
-        }
+        // Chưa an toàn để tự tải (đang nhập/ký/mở hộp thoại): giữ kiểm tra định kỳ,
+        // đóng hộp thoại hoặc quay lại trang là bản mới được áp dụng, không kẹt bản cũ.
         return;
       }
     } catch {

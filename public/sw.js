@@ -1,4 +1,4 @@
-// FUN.RICH app-shell Service Worker kill-switch v6 (2027-01-01 lucky-envelope crash isolation + build version).
+// FUN.RICH app-shell Service Worker kill-switch v7 (2027-01-01 mobile crash rescue + auto update).
 // Purpose: evict old Workbox/Vite PWA workers that may keep returning stale HTML/chunks.
 // This file intentionally does not cache anything and unregisters itself after activation.
 // NOTE: Không gọi client.navigate() ở activate — sẽ gây reload thừa trên iOS/PWA.

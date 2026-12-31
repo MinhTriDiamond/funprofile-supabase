@@ -134,7 +134,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
   );
 
   const popoverContent = (
-    <div className="w-[380px] max-h-[480px] flex flex-col">
+    <div className="flex max-h-[min(480px,calc(100dvh-6rem))] w-[min(380px,calc(100vw-1rem))] flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <h3 className="text-lg font-bold text-foreground">{t('notifTitle')}</h3>
@@ -287,7 +287,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
             {isActiveRoute && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary via-gold to-primary rounded-t-full" />}
           </button>
         </PopoverTrigger>
-        <PopoverContent className="p-0 border-border w-auto" align="end" sideOffset={8}>
+        <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] border-border p-0" align="end" sideOffset={8} collisionPadding={8}>
           {popoverContent}
         </PopoverContent>
       </Popover>
@@ -310,7 +310,7 @@ export const NotificationDropdown = ({ centerNavStyle = false, isActiveRoute = f
           {badge}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="p-0 border-border w-auto" align="end" sideOffset={8}>
+      <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] border-border p-0" align="end" sideOffset={8} collisionPadding={8}>
         {popoverContent}
       </PopoverContent>
     </Popover>

@@ -289,8 +289,11 @@ function GlobalAudioBootstrap() {
 
 function App() {
   return (
-    <ErrorBoundary>
-      <LanguageProvider>
+    <LanguageProvider>
+      {/* Kiểm tra bản mới nằm NGOÀI ErrorBoundary: nếu một vùng giao diện sập,
+          máy vẫn tự nhận bản sửa mới thay vì kẹt ở màn hình lỗi cũ. */}
+      <UpdateNotification />
+      <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <GiftTransactionProvider>
           <GlobalAudioBootstrap />
@@ -301,7 +304,6 @@ function App() {
             {/* Gift recovery scans and attaches found hashes even before
                 sign-in; recording itself waits for the matching session. */}
             <PendingDonationRecovery />
-            <UpdateNotification />
             <AuthSessionKeeper />
             <BrowserRouter>
               <LawOfLightGuard>
@@ -395,8 +397,8 @@ function App() {
           </TooltipProvider>
           </GiftTransactionProvider>
         </QueryClientProvider>
-      </LanguageProvider>
-    </ErrorBoundary>
+      </ErrorBoundary>
+    </LanguageProvider>
   );
 }
 

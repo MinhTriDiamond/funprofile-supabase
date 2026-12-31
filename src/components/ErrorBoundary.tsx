@@ -79,6 +79,9 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("[ErrorBoundary] Uncaught error:", error, errorInfo, getErrorDiagnostics());
+    // Điện thoại có thể đang giữ bundle cũ đã biết lỗi. Nếu máy chủ đã có bản
+    // mới hơn, tự tải bản mới ngay; cùng một bản thì không reload để tránh vòng lặp.
+    void this.recoverIfNewerBuildAvailable();
     if (isDomMutationError(error)) {
       // DOM bị sửa bên ngoài React (dịch trình duyệt / extension): tải lại
       // tại chỗ để dựng lại DOM sạch. Hết lượt tự phục hồi → giữ màn hình
@@ -101,6 +104,22 @@ class ErrorBoundaryInner extends Component<InnerProps, State> {
   componentWillUnmount() {
     this.stopAutoRetry();
   }
+
+  private recoverIfNewerBuildAvailable = async () => {
+    try {
+      const currentBuildId = import.meta.env.VITE_BUILD_ID || "dev";
+      if (!currentBuildId || currentBuildId === "dev") return;
+      const response = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!response.ok) return;
+      const version = await response.json() as { buildId?: unknown };
+      if (typeof version.buildId === "string" && version.buildId && version.buildId !== currentBuildId) {
+        this.setState({ recoveryStarted: true, isChunkError: true, autoRetryInSec: null });
+        applyHardUpdate({ resetRecovery: true, fallbackToHome: true, rescue: true, reason: 'unknown' });
+      }
+    } catch {
+      // Mất mạng: giữ màn hình lỗi và nút tải lại thủ công.
+    }
+  };
 
   private startAutoRetry = () => {
     this.stopAutoRetry();

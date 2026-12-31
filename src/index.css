@@ -1198,3 +1198,16 @@ html {
 .post-preview-card [data-post-preview-media] > div > .grid[data-photo-layout] img {
   object-fit: cover;
 }
+
+/* Điện thoại: hộp nổi không vượt mép màn hình, desktop giữ nguyên. */
+@media (max-width: 767px) {
+  [data-radix-popper-content-wrapper] {
+    max-width: calc(100vw - 16px) !important;
+  }
+  [data-radix-popper-content-wrapper] > * {
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
