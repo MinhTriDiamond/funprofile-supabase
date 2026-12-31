@@ -218,3 +218,9 @@
 ## Đang làm 2026-12-31 21:30 KL — Điện thoại vẫn mờ khi Xem bao sau PR #413
 - Ái Vân báo vẫn mờ. Kiểm tra: PR #413 merge 21:27 KL, các commit main tiếp theo tới 21:30 KL và Cloudflare còn deploy nên điện thoại có thể còn bundle cũ; đồng thời bỏ hẳn backdrop blur và khóa kích thước thẻ danh sách theo svh để iOS không render mờ/trống.
 - Kiểm tra bản mới rút xuống 30 giây và bump kill-switch service worker để ép cập nhật; lên chính ngay theo dặn của Ái Vân, chỉ báo xong sau khi xác minh deploy/bundle.
+
+## 2026-12-31 22:14 KL — Bỏ hộp giữ tiền, tặng thẳng MetaMask
+
+- Ái Vân chốt: không cần hộp giữ tiền/escrow; cá nhân bấm tặng, kết nối MetaMask, xác nhận/ký và chuyển thẳng.
+- Phạm vi: Trang chủ chọn ngẫu nhiên đủ số user thật có ví; LoveHUB chọn ngẫu nhiên trong 35 thành viên; Chọn người nhận giữ nguyên. Cả ba ký MetaMask chuyển thẳng từng người, biên nhận/thông báo qua record-donation, danh sách đợt thật từ donations, chống gửi trùng và luồng ký mượt.
+- Nhánh: `feat/aivan-lucky-envelope-direct-all-scopes`. Ái Vân đã cho đưa lên chính để test ngay.
