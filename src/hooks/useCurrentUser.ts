@@ -18,9 +18,27 @@ import type { User } from '@supabase/supabase-js';
 
 export const CURRENT_USER_QUERY_KEY = ['current-user'] as const;
 
+const SESSION_TIMEOUT_MS = 5000;
+
+async function getSessionWithTimeout() {
+  // Auth lock/token refresh treo không được giữ toàn bộ UI ở trạng thái
+  // loading. Quá hạn thì tạm coi như khách; INITIAL_SESSION/SIGNED_IN đến
+  // sau vẫn cập nhật cache ngay, không xóa phiên thật.
+  return Promise.race([
+    supabase.auth.getSession(),
+    new Promise<never>((_, reject) => {
+      window.setTimeout(() => reject(new Error('AUTH_SESSION_TIMEOUT')), SESSION_TIMEOUT_MS);
+    }),
+  ]);
+}
+
 async function fetchCurrentUser(): Promise<User | null> {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session?.user ?? null;
+  try {
+    const { data: { session } } = await getSessionWithTimeout();
+    return session?.user ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -49,7 +67,9 @@ export function useCurrentUser() {
         signOutTimer = setTimeout(async () => {
           signOutTimer = null;
           // Double-check: is the session truly gone?
-          const { data: { session: currentSession } } = await supabase.auth.getSession();
+          const currentSession = await getSessionWithTimeout()
+            .then(({ data }) => data.session)
+            .catch(() => null);
           if (!currentSession) {
             queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null);
           }

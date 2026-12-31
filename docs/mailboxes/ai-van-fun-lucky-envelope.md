@@ -267,3 +267,7 @@
 - Nguyên nhân state/khóa cũ: lượt đã xong vẫn giữ txDone/requestContext; khóa chống trùng theo người nhận+số tiền trong 24 giờ và quét giao dịch giống hệt gần đây có thể nhận nhầm lượt trước là lượt mới.
 - Sửa: mỗi lượt tặng mới có giftAttemptId riêng; vào lại ?tab=send luôn reset form/modal/ngữ cảnh cũ; nút sau thành công là “Phát lì xì tiếp” reset tại chỗ; bỏ khóa 24 giờ theo người+số tiền; quét giao dịch cũ chỉ cho yêu cầu mở bao cụ thể. Chống trùng vẫn giữ trong đúng lượt đang ký/dở dang bằng fingerprint+intent+hash.
 - Bổ sung 22:56 KL: user vẫn thấy modal cũ “Hộp giữ tiền chưa sẵn sàng”. Xóa đường claim escrow/voucher trong HomeBanner, xóa query đợt escrow trong Rounds; chỉ còn treo bao yêu cầu mở + người tặng xác nhận MetaMask chuyển thẳng. Ép cập nhật: kiểm tra bundle 10 giây, trang Bao Lì Xì tự hard-update khi có bundle mới (trừ lúc đang ký), service worker kill-switch v4.
+
+## 31/12/2026 23:01 KL — fun.rich vẫn kẹt “Đang kiểm tra...” sau PR #433
+- Ái Vân tải lại cứng vẫn trắng trang “Đang kiểm tra...”. Nhánh `fix/aivan-auth-boot-timeout` từ `main` `156c880` (PR #433), sửa lên chính khẩn theo chỉ đạo trực tiếp.
+- Phạm vi: tìm root auth/session/service worker; timeout/fallback vào trang công khai, route bảo vệ vẫn fail-closed; ép bundle mới; xác minh Cloudflare deploy success. Không xóa phiên đăng nhập/ví, không đổi luồng tặng tiền.

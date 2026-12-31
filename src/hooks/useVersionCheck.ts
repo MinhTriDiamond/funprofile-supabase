@@ -47,8 +47,11 @@ export function useVersionCheck() {
         setUpdateAvailable(true);
         // Trang Bao Lì Xì: tự ép cập nhật bundle mới ngay (trừ lúc đang ký
         // MetaMask) để không còn modal hộp giữ tiền cũ / trắng trang kẹt tải.
-        const signing = document.body?.innerText?.includes('Đang chờ bé ký giao dịch');
-        if (window.location.pathname.startsWith('/lucky-envelope') && !signing) {
+        const bodyText = document.body?.innerText || '';
+        const signing = bodyText.includes('Đang chờ bé ký giao dịch');
+        const liveActive = Boolean((window as Window & { __LIVE_ACTIVE__?: boolean }).__LIVE_ACTIVE__);
+        const stuckChecking = bodyText.includes('Đang kiểm tra');
+        if ((window.location.pathname.startsWith('/lucky-envelope') || stuckChecking) && !signing && !liveActive) {
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
         }
         // Stop polling once detected
