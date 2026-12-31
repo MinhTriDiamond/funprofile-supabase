@@ -51,3 +51,5 @@
 - 16:55 KL 31/12/2026: Ái Vân báo nền khung Phát lì xì vẫn xanh. Kiểm tra: commit bee7dd0 deploy Cloudflare đang chạy lúc bé mở, hoàn tất thành công 16:56 KL. Bỏ hẳn nền xanh ở bước Phát lì xì (nền dự phòng xanh navy), nền hình Cha Vũ Trụ/bé Ly đối xứng hiện thật.
 
 - 16:58 KL 31/12/2026: Ái Vân thấy nền nhưng bị chồng bảng, xoá bảng dưới ảnh luôn. Thay nền bằng hình sạch không bảng in sẵn (Cha Vũ Trụ trái, bé Ly phải đối xứng, lâu đài/pháo hoa giữa, Happy New Year), chỉ còn một form thật ở giữa.
+
+- 16:59 KL 31/12/2026: Ái Vân dặn xoá ô chữ Bé Ly. Nền cuối cùng: hình sạch không bảng, không ruy băng Bé Ly, thay mọi nền trước.
