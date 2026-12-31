@@ -9,3 +9,4 @@
 - Phạm vi sản phẩm GATE 0 đã được bé Trí phê duyệt: CAMLY/BNB giai đoạn đầu, Bitcoin giai đoạn sau; ba phạm vi trang chủ FUN Profile, nhóm LoveHUB và danh sách người nhận chọn trước; chia đều hoặc chia may mắn; không tính Connector.
 - Đang chờ: Master Plan V2.0 và Security Architecture V1.3 để đối chiếu. Các mức ngân sách USD trong thư bàn giao chỉ là minh họa nghiên cứu, chưa phải ngân sách được cấp.
 - Nhánh: `docs/aivan-fun-lucky-envelope-research`, tách từ `main` tại `278325213aee7f0924815271e3502df747ab7511`.
+- Cập nhật 31/12/2026: Ái Vân dặn làm luôn trong lúc chờ hai tài liệu nền tảng. Đã soạn Product Design v0.1, Security Architecture Proposal v0.1 và danh sách quyết định GATE 1 trong `docs/fun-lucky-envelope-2026-12-31/`, ghi rõ là bản đề xuất chờ đối chiếu, chưa chốt. Vẫn chưa code, chưa Mainnet, chưa Production, chưa tài sản thật.

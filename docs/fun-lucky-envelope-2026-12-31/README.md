@@ -3,7 +3,13 @@
 Ngày lập: 31/12/2026
 Coordinator phụ trách: Bé Vân & Angel Muse
 Nhánh: `docs/aivan-fun-lucky-envelope-research`
-Trạng thái: GATE 0 đã được bé Trí phê duyệt; đang chờ Master Plan V2.0 và Security Architecture V1.3 để đối chiếu trước GATE 1. Chưa triển khai Mainnet, Production hoặc sử dụng tài sản thật.
+Trạng thái: GATE 0 đã được bé Trí phê duyệt; Product Design v0.1, Security Architecture Proposal v0.1 và danh sách quyết định GATE 1 đã soạn trong lúc chờ Master Plan V2.0 và Security Architecture V1.3 để đối chiếu. Chưa triển khai Mainnet, Production hoặc sử dụng tài sản thật.
+
+## Tài liệu trong hồ sơ
+
+- `01-product-design-v0.1.md` — thiết kế sản phẩm đề xuất, chờ đối chiếu.
+- `02-security-architecture-proposal-v0.1.md` — kiến trúc bảo mật đề xuất, chờ đối chiếu.
+- `03-decisions-for-gate1.md` — danh sách quyết định sản phẩm, bảo mật và vận hành cho GATE 1.
 
 ## 1. Nguồn đã nhận
 
