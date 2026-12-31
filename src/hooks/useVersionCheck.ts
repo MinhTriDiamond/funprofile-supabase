@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { applyHardUpdate } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
-const CHECK_INTERVAL = 10 * 1000; // 10s: ép nhận bundle mới, tránh modal cũ/kẹt tải
+const CHECK_INTERVAL = 60 * 1000; // 60s: đủ nhận bundle mới, không tải index.html dồn dập khi tặng hàng loạt
 
 function extractScriptSrc(html: string): string | null {
   const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
@@ -29,8 +29,11 @@ export function useVersionCheck() {
   const initialSrc = useRef<string | null>(getCurrentScriptSrc());
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const lastCheckRef = useRef(0);
   const checkVersion = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
+    if (Date.now() - lastCheckRef.current < 30_000) return;
+    lastCheckRef.current = Date.now();
     try {
       const res = await fetch(`/index.html?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return;

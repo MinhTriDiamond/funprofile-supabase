@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
@@ -73,28 +74,30 @@ export function markRoundClaimed(id: string) {
   } catch { /* bỏ qua nếu không lưu được */ }
 }
 
-export function useLuckyEnvelopeRounds(userId?: string | null) {
-  const [rounds, setRounds] = useState<LuckyRound[]>([]);
-  const [isSample, setIsSample] = useState(false);
-  const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
+const usernameCache = new Map<string, { at: number; value: string[] }>();
+
+async function loadVisibleLuckyRounds(userId?: string | null, force = false): Promise<LuckyRound[]> {
       let currentUsernames: string[] = [];
       try {
         if (userId) {
-          const { data: currentProfile } = await supabase
-            .from('public_profiles')
-            .select('username,username_normalized')
-            .eq('id', userId)
-            .maybeSingle();
-          currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
+          const cached = usernameCache.get(userId);
+          if (cached && Date.now() - cached.at < 5 * 60_000) {
+            currentUsernames = cached.value;
+          } else {
+            const { data: currentProfile } = await supabase
+              .from('public_profiles')
+              .select('username,username_normalized')
+              .eq('id', userId)
+              .maybeSingle();
+            currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
+            usernameCache.set(userId, { at: Date.now(), value: currentUsernames });
+          }
         }
         const visible: LuckyRound[] = [];
         // Đợt yêu cầu mở bao không hộp giữ tiền: người nhận bấm mở,
         // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
         try {
-          const requestRounds = await loadLuckyRequestRounds();
+          const requestRounds = await loadLuckyRequestRounds(force);
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
           const { data: requestSenders } = requestSenderIds.length ? await supabase.from('public_profiles')
             .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds) : { data: [] };
@@ -138,7 +141,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           const { data: directRows } = await supabase.from('donations')
             .select('sender_id,recipient_id,amount,token_symbol,message,created_at,status')
             .ilike('message', '🧧 Bao Lì Xì Yêu Thương ·%')
-            .order('created_at', { ascending: false }).limit(500);
+            .order('created_at', { ascending: false }).limit(150);
           const groups = new Map<string, any[]>();
           (directRows ?? []).forEach((row: any) => {
             const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
@@ -172,23 +175,55 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           });
           visible.push(...directRounds);
         } catch { /* donations chưa đọc được thì vẫn hiện đợt cũ nếu có */ }
-        if (!cancelled) { setRounds(visible); setIsSample(false); }
+        return visible;
       } catch {
-        // Chưa có đợt thật/migration chưa sẵn sàng: danh sách trống, không hiện mẫu.
-        if (!cancelled) { setRounds([]); setIsSample(false); }
+        return [];
       }
+}
+
+export function useLuckyEnvelopeRounds(userId?: string | null) {
+  const queryClient = useQueryClient();
+  const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
+  const query = useQuery({
+    queryKey: ['lucky-envelope-rounds', userId || 'guest'],
+    queryFn: () => loadVisibleLuckyRounds(userId),
+    staleTime: 15_000,
+    gcTime: 5 * 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    retry: 1,
+    placeholderData: (prev) => prev,
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onChange = () => {
+      setDeleted(readDeletedRounds());
+      if (timer) clearTimeout(timer);
+      // Gom nhiều sự kiện tặng/mở bao liên tiếp thành một lần tải lại.
+      timer = setTimeout(() => {
+        void queryClient.fetchQuery({
+          queryKey: ['lucky-envelope-rounds', userId || 'guest'],
+          queryFn: () => loadVisibleLuckyRounds(userId, true),
+          staleTime: 0,
+        });
+      }, 1200);
     };
-    load();
-    const onChange = () => { setDeleted(readDeletedRounds()); load(); };
-    window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
-    window.addEventListener('focus', onChange);
     const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY) onChange(); };
+    window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
     window.addEventListener('storage', onStorage);
-    const poll = window.setInterval(load, 30000);
-    return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
-  }, [userId]);
-  const claimed = readClaimedRounds();
-  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid))) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [queryClient, userId]);
+  const rounds = useMemo(() => {
+    const claimed = readClaimedRounds();
+    return (query.data || []).filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid))) && !claimed.includes(r.id) && !deleted.includes(r.id));
+  }, [query.data, deleted]);
+  const activeCount = rounds.filter((r) => Boolean(r.requestRound) && (r.remaining > 0 || Boolean(r.pendingRequests?.length))).length;
+  return { rounds, activeCount, isSample: false };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -206,7 +241,8 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
-  const shown = compact ? rounds.slice(0, 3) : rounds;
+  const [visibleCount, setVisibleCount] = useState(30);
+  const shown = compact ? rounds.slice(0, 3) : rounds.slice(0, visibleCount);
   if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
@@ -237,6 +273,12 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
       ))}
       {compact && rounds.length > shown.length && (
         <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {rounds.length - shown.length} đợt nữa — bấm bao nhỏ cạnh nút nhạc để xem hết ạ</div>
+      )}
+      {!compact && rounds.length > shown.length && (
+        <button type="button" onClick={() => setVisibleCount((count) => count + 30)}
+          style={{ border: '2px solid #f6d365', borderRadius: 999, padding: '10px 16px', background: '#ecfdf5', color: '#065f46', fontWeight: 1000, cursor: 'pointer' }}>
+          Xem thêm {Math.min(30, rounds.length - shown.length)} đợt nữa
+        </button>
       )}
     </div>
   );

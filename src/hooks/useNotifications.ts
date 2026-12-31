@@ -16,11 +16,16 @@ export function useNotifications() {
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [isExpanded, setIsExpanded] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const fetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fetchInFlightRef = useRef(false);
+  const fetchQueuedRef = useRef(false);
   const unreadCountRef = useRef(0);
   const navigate = useNavigate();
 
-  const fetchNotifications = useCallback(async () => {
-    if (!userId) return;
+  const fetchNotificationsNow = useCallback(async () => {
+    if (!userId || fetchInFlightRef.current) { fetchQueuedRef.current = true; return; }
+    fetchInFlightRef.current = true;
+    try {
 
     const { data } = await supabase
       .from('notifications')
@@ -31,7 +36,7 @@ export function useNotifications() {
       `)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(50);
+      .limit(30);
 
     if (data) {
       setNotifications(data as unknown as NotificationWithDetails[]);
@@ -43,14 +48,28 @@ export function useNotifications() {
       unreadCountRef.current = newUnread;
       setUnreadCount(newUnread);
     }
+    } finally {
+      fetchInFlightRef.current = false;
+      if (fetchQueuedRef.current) {
+        fetchQueuedRef.current = false;
+        fetchTimerRef.current = setTimeout(() => { void fetchNotificationsNow(); }, 1500);
+      }
+    }
   }, [userId]);
+
+  // Tặng hàng loạt có thể tạo nhiều thông báo liên tiếp: gom 1,5 giây,
+  // tối đa một request đang chạy để navbar không refetch dồn dập.
+  const fetchNotifications = useCallback(() => {
+    if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+    fetchTimerRef.current = setTimeout(() => { void fetchNotificationsNow(); }, 1500);
+  }, [fetchNotificationsNow]);
 
   // Setup realtime
   useEffect(() => {
     if (!userId) return;
     let isMounted = true;
 
-    fetchNotifications();
+    void fetchNotificationsNow();
 
     if (channelRef.current) {
       supabase.removeChannel(channelRef.current);
@@ -69,12 +88,13 @@ export function useNotifications() {
 
     return () => {
       isMounted = false;
+      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
       }
     };
-  }, [userId, fetchNotifications]);
+  }, [userId, fetchNotifications, fetchNotificationsNow]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     await supabase.from('notifications').update({ read: true }).eq('id', notificationId);
@@ -85,7 +105,7 @@ export function useNotifications() {
     if (!userId) return;
     await supabase.from('notifications').update({ read: true }).eq('user_id', userId).eq('read', false);
     fetchNotifications();
-  }, [userId, fetchNotifications]);
+  }, [userId, fetchNotifications, fetchNotificationsNow]);
 
   const handleNotificationClick = useCallback(async (notification: NotificationWithDetails, closePopover: () => void) => {
     await markAsRead(notification.id);
