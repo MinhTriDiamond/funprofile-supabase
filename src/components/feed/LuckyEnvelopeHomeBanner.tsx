@@ -115,7 +115,7 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,90,64,.55);backdrop-filter:blur(3px)}
   .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
-  .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(167,243,208,.85),transparent 55%),linear-gradient(165deg,#34d399 0%,#10b981 34%,#059669 62%,#047857 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
+  .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
   .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
   .leh-open-art img{display:block;width:100%;aspect-ratio:1.52;object-fit:cover;object-position:center 16%}
   .leh-open-art .leh-open-send{bottom:4.5%}
@@ -125,7 +125,7 @@ const styles = `
   .leh-card-opened .leh-hny{margin-top:0;font-size:clamp(24px,5vw,38px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
   .leh-card-opened .leh-amount{margin-top:2px;font-size:clamp(28px,6vw,42px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
   .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75);max-width:620px}
-  .leh-card-opened .leh-later,.leh-card-opened .leh-send{width:min(560px,94%);margin-top:8px;padding:11px 22px;background:linear-gradient(180deg,#a7f3d0 0%,#34d399 30%,#10b981 58%,#059669 100%);border:2px solid #ffe98a;box-shadow:0 8px 22px rgba(4,80,55,.4),inset 0 2px 0 rgba(255,255,255,.85),inset 0 -4px 0 rgba(4,80,55,.5),0 0 20px rgba(52,211,153,.55)}
+  .leh-card-opened .leh-later,.leh-card-opened .leh-send{width:min(560px,94%);margin-top:8px;padding:11px 22px;background:linear-gradient(180deg,#57a85c 0%,#1a7d45 45%,#1f6230 100%);border:2px solid #ffe98a;box-shadow:0 8px 22px rgba(4,80,55,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(13,74,42,.6),0 0 18px rgba(87,168,92,.5)}
   .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
   .leh-open-art .leh-burst{top:42%}
