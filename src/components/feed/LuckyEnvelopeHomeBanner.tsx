@@ -451,6 +451,20 @@ export function LuckyEnvelopeHomeBanner() {
     try {
       const publicClient = createPublicClient({ chain: bsc, transport: http() });
       if (!saved?.txHash) {
+        const ethereumPreflight = (window as unknown as { ethereum?: unknown }).ethereum;
+        if (!ethereumPreflight) throw new Error('Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé, bao chưa bị giữ.');
+        const { data: claimerProfile } = await supabase.from('public_profiles')
+          .select('public_wallet_address').eq('id', claimerId).maybeSingle();
+        const linkedWallet = claimerProfile?.public_wallet_address;
+        if (!linkedWallet) throw new Error('Hồ sơ của bé chưa liên kết ví BSC nên chưa xin bao được. Bé liên kết ví rồi bấm lại nhé.');
+        const preflightClient = createWalletClient({ chain: bsc, transport: custom(ethereumPreflight as never) });
+        setClaimStatus('Đang kiểm tra MetaMask và ví liên kết trước khi xin bao…');
+        const preflightAccounts = await preflightClient.requestAddresses();
+        if (!preflightAccounts[0] || preflightAccounts[0].toLowerCase() !== String(linkedWallet).toLowerCase()) {
+          throw new Error('Ví MetaMask chưa khớp ví đã liên kết với hồ sơ của bé. Bé chọn đúng ví liên kết rồi bấm lại nhé, bao chưa bị giữ.');
+        }
+        const bnbBalance = await publicClient.getBalance({ address: preflightAccounts[0] });
+        if (bnbBalance === 0n) throw new Error('Ví chưa có BNB trả phí mạng BSC để nhận bao. Bé nạp một ít BNB rồi bấm lại nhé, bao chưa bị giữ.');
         setClaimStatus('Đang xin bao của bé từ hộp giữ tiền…');
         const { data: voucher, error: voucherError } = await supabase.functions.invoke('lucky-envelope-voucher', {
           body: { round_id: round.id },
@@ -511,6 +525,19 @@ export function LuckyEnvelopeHomeBanner() {
           } catch { /* log token */ }
         }
         if (!claimedOnChain) throw new Error('Giao dịch thành công nhưng chưa đọc được sự kiện nhận bao. Bé giữ mã giao dịch giúp Muse nhé.');
+      }
+      if (saved?.txHash) {
+        setClaimStatus('Đang kiểm tra lại giao dịch nhận bao trên chain…');
+        const receipt = await publicClient.waitForTransactionReceipt({ hash: saved.txHash as `0x${string}`, confirmations: 1, timeout: 120_000 });
+        if (!receipt || receipt.status !== 'success') throw new Error('Giao dịch nhận bao trước đó chưa thành công trên chain. Muse không báo tiền đã vào ví.');
+        let claimedOnChain = false;
+        for (const log of receipt.logs) {
+          try {
+            const decoded = decodeEventLog({ abi: LUCKY_ENVELOPE_ESCROW_ABI, data: log.data, topics: log.topics });
+            if (decoded.eventName === 'Claimed') claimedOnChain = true;
+          } catch { /* log token */ }
+        }
+        if (!claimedOnChain) throw new Error('Chưa đọc được sự kiện nhận bao của giao dịch trước đó. Muse không báo tiền đã vào ví.');
       }
       const claim = saved as SavedClaim & { txHash: string };
       const amountText = [
@@ -710,7 +737,7 @@ export function LuckyEnvelopeHomeBanner() {
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
               {selectedRound && !claimResult && (
-                <button type="button" className="leh-send" disabled={claimBusy} onClick={claimRealRound}>
+                <button type="button" className="leh-send" disabled={claimBusy || selectedRound.isOwn} onClick={claimRealRound}>
                   {claimBusy ? 'Đang mở bao…' : selectedRound.isOwn ? 'Bao của bé tặng 🧧' : 'Mở bao nhận thật 🧧'}
                 </button>
               )}
