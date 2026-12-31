@@ -1,0 +1,8 @@
+# Bao Lì Xì: xoá yêu cầu chờ + tên người tặng — 01/01/2027
+
+Ái Vân yêu cầu thêm nút X cạnh từng nút xanh chờ duyệt và khôi phục tên người tặng trong danh sách.
+
+- Nút X cạnh từng yêu cầu chờ duyệt, hỏi xác nhận trước khi xoá.
+- Chỉ người tặng xoá được yêu cầu chưa chuyển tiền; dấu huỷ ghi trên chính đợt, không xoá comment gốc, donations, biên nhận hay tiền đã chuyển.
+- Yêu cầu đã có khoản trả bị từ chối xoá.
+- Tên thật, username và avatar người tặng đọc cùng dữ liệu đợt; truy vấn hồ sơ dự phòng dùng cụm nhỏ, chờ lâu hơn và thử lại để không rơi về “Người tặng yêu thương”.

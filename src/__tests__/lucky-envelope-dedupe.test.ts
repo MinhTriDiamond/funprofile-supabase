@@ -48,3 +48,16 @@ describe("dedupeLuckyRoundsForDisplay", () => {
     expect(result.map((r) => r.id)).toEqual(["active"]);
   });
 });
+
+describe("sender identity in dedupe", () => {
+  it("does not let a generic sender hide the real name, username and avatar", () => {
+    const result = dedupeLuckyRoundsForDisplay([
+      round({ id: "generic", senderName: "Người tặng yêu thương", senderUsername: undefined, senderAvatarUrl: null, remaining: 15, pendingRequests: [{} as never] }),
+      round({ id: "real", senderName: "Hoàng Tỷ Đô", senderUsername: "angelhoangtydo", senderAvatarUrl: "https://example.com/avatar.jpg", remaining: 15 }),
+    ]);
+    expect(result).toHaveLength(1);
+    expect(result[0].senderName).toBe("Hoàng Tỷ Đô");
+    expect(result[0].senderUsername).toBe("angelhoangtydo");
+    expect(result[0].senderAvatarUrl).toBe("https://example.com/avatar.jpg");
+  });
+});

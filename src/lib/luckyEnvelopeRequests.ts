@@ -16,6 +16,7 @@ import { splitExact } from '@/lib/luckyEnvelopeReal';
 export const LUCKY_REQUEST_KIND = 'lucky_envelope_open_request_round_v1';
 export const LUCKY_REQUEST_COMMENT_PREFIX = '🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.';
 export const LUCKY_REQUEST_PAYMENT_PREFIX = '🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ';
+export const LUCKY_REQUEST_CANCEL_PREFIX = '🧧 Người tặng đã xoá yêu cầu mở Bao Lì Xì chờ duyệt ạ.';
 
 export type LuckyRequestScope = 'homepage' | 'lovehub' | 'preselected';
 export type LuckyRequestPerson = {
@@ -36,6 +37,9 @@ export type LuckyOpenRequest = LuckyRequestPerson & {
 export type LuckyRequestRound = {
   id: string;
   senderId: string;
+  senderName?: string;
+  senderUsername?: string;
+  senderAvatarUrl?: string | null;
   scope: LuckyRequestScope;
   split: 'equal' | 'lucky';
   totalUsdtRaw: string;
@@ -50,6 +54,10 @@ export type LuckyRequestRound = {
 };
 
 const walletOk = (value?: string | null) => /^0x[a-fA-F0-9]{40}$/.test(value || '');
+export function parseLuckyRequestCancellation(content?: string | null): { requestId: string; recipientId: string } | null {
+  const match = String(content || '').match(/\[LE_CANCEL:([^:\]]+):([^:\]]+)\]/);
+  return match ? { requestId: match[1], recipientId: match[2] } : null;
+}
 export const LUCKY_LOCAL_ROUNDS_KEY = 'fun-lucky-envelope-local-rounds-v1';
 type LocalRoundPost = { id: string; user_id: string; metadata: any; created_at: string };
 function readLocalRoundPosts(): LocalRoundPost[] {
@@ -226,11 +234,18 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   if (!roundPosts.length) return [];
   const ids = roundPosts.map((p: any) => p.id);
   const senderIds = Array.from(new Set(roundPosts.map((p: any) => p.user_id).filter(Boolean)));
-  const [comments, donations] = await Promise.all([
+  const [requestComments, cancelComments, donations] = await Promise.all([
     loadAllLuckyForChunks(ids, (chunk, from, to) => (supabase as any).from('comments')
-      .select('id,post_id,user_id,created_at')
+      .select('id,post_id,user_id,content,created_at')
       .in('post_id', chunk)
       .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)).catch(() => []),
+    loadAllLuckyForChunks(ids, (chunk, from, to) => (supabase as any).from('comments')
+      .select('id,post_id,user_id,content,created_at')
+      .in('post_id', chunk)
+      .ilike('content', `${LUCKY_REQUEST_CANCEL_PREFIX}%`)
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
       .range(from, to)).catch(() => []),
@@ -242,7 +257,8 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       .order('id', { ascending: false })
       .range(from, to)).catch(() => []),
   ]);
-  const requesterIds = Array.from(new Set((comments ?? []).map((c: any) => c.user_id).filter(Boolean)));
+  const comments = [...(requestComments ?? []), ...(cancelComments ?? [])].sort((a: any, b: any) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() || String(a.id).localeCompare(String(b.id)));
+  const requesterIds = Array.from(new Set([...senderIds, ...(comments ?? []).map((c: any) => c.user_id).filter(Boolean)]));
   const profiles = requesterIds.length
     ? await loadAllLuckyForChunks(requesterIds, (chunk, from, to) => (supabase as any).from('public_profiles')
       .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
@@ -265,6 +281,9 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
     const base: LuckyRequestRound = {
       id: post.id,
       senderId: post.user_id,
+      senderName: profileById.get(post.user_id)?.full_name || profileById.get(post.user_id)?.display_name || profileById.get(post.user_id)?.username || undefined,
+      senderUsername: profileById.get(post.user_id)?.username || undefined,
+      senderAvatarUrl: profileById.get(post.user_id)?.avatar_url || null,
       scope: m.scope,
       split: m.split === 'lucky' ? 'lucky' : 'equal',
       totalUsdtRaw: String(m.total_usdt_raw || '0'),
@@ -280,29 +299,41 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
     const paid = paidByRound.get(base.id) || new Set<string>();
     base.paidRecipientIds = Array.from(paid);
     const seen = new Set<string>();
-    (commentsByRound.get(base.id) || [])
-      .filter((c: any) => c.user_id !== base.senderId)
-      .forEach((c: any) => {
-        if (seen.has(c.user_id)) return;
-        const profile = profileById.get(c.user_id);
-        const person = asPerson(profile);
-        if (!person || profile?.is_banned) return;
-        if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
-        if (base.scope === 'lovehub' && !isLoveHubMember(person.username)
-          && !isLoveHubMember(profile?.username_normalized)) return;
-        seen.add(c.user_id);
-        const envelopeIndex = base.requests.length;
-        const amounts = luckyRequestAmounts(base, envelopeIndex);
-        base.requests.push({
-          ...person,
-          requestId: c.id,
-          requestedAt: c.created_at,
-          envelopeIndex,
-          usdtRaw: amounts.usdtRaw.toString(),
-          camlyRaw: amounts.camlyRaw.toString(),
-          paid: paid.has(person.id),
-        });
+    (commentsByRound.get(base.id) || []).forEach((c: any) => {
+      const cancellation = parseLuckyRequestCancellation(c.content);
+      if (cancellation) {
+        // Chỉ người tặng mới xoá được yêu cầu chờ; yêu cầu đã chuyển tiền
+        // không bị marker này chạm tới, giao dịch/biên nhận giữ nguyên.
+        if (c.user_id !== base.senderId || paid.has(cancellation.recipientId)) return;
+        const index = base.requests.findIndex((r) => r.requestId === cancellation.requestId && r.id === cancellation.recipientId && !r.paid);
+        if (index >= 0) {
+          seen.delete(base.requests[index].id);
+          base.requests.splice(index, 1);
+        }
+        return;
+      }
+      if (c.user_id === base.senderId || seen.has(c.user_id)) return;
+      const profile = profileById.get(c.user_id);
+      const person = asPerson(profile);
+      if (!person || profile?.is_banned) return;
+      if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
+      if (base.scope === 'lovehub' && !isLoveHubMember(person.username)
+        && !isLoveHubMember(profile?.username_normalized)) return;
+      seen.add(c.user_id);
+      const usedIndexes = new Set(base.requests.map((r) => r.envelopeIndex));
+      let envelopeIndex = 0;
+      while (usedIndexes.has(envelopeIndex)) envelopeIndex += 1;
+      const amounts = luckyRequestAmounts(base, envelopeIndex);
+      base.requests.push({
+        ...person,
+        requestId: c.id,
+        requestedAt: c.created_at,
+        envelopeIndex,
+        usdtRaw: amounts.usdtRaw.toString(),
+        camlyRaw: amounts.camlyRaw.toString(),
+        paid: paid.has(person.id),
       });
+    });
     return base;
   });
 }
@@ -342,11 +373,17 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   // Kiểm tra tươi ngay trước khi tạo yêu cầu: snapshot danh sách có thể cũ,
   // user có thể đã bấm ở tab/thiết bị khác hoặc đã được trả tiền. Mỗi user
   // chỉ có tối đa một yêu cầu và một lần nhận cho mỗi đợt.
-  const [{ data: freshRequests, error: freshError }, { data: paidRows }] = await Promise.all([
+  const [{ data: freshRequests, error: freshError }, { data: freshCancellations }, { data: paidRows }] = await Promise.all([
     (supabase as any).from('comments')
-      .select('id,user_id,created_at')
+      .select('id,user_id,content,created_at')
       .eq('post_id', round.id)
       .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
+      .order('created_at', { ascending: true })
+      .limit(Math.min(2000, Math.max(200, round.envelopeCount + 50))),
+    (supabase as any).from('comments')
+      .select('id,user_id,content,created_at')
+      .eq('post_id', round.id)
+      .ilike('content', `${LUCKY_REQUEST_CANCEL_PREFIX}%`)
       .order('created_at', { ascending: true })
       .limit(Math.min(2000, Math.max(200, round.envelopeCount + 50))),
     (supabase as any).from('donations')
@@ -358,9 +395,18 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   ]);
   if (paidRows?.length) return { alreadyPaid: true, alreadyRequested: true, notificationSent: false };
   if (!freshError) {
-    const requesterIds = Array.from(new Set((freshRequests ?? [])
-      .map((row: any) => row.user_id)
-      .filter((id: string) => id && id !== round.senderId)));
+    const activeRequestById = new Map<string, string>();
+    [...(freshRequests ?? []), ...(freshCancellations ?? [])]
+      .sort((a: any, b: any) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() || String(a.id).localeCompare(String(b.id)))
+      .forEach((row: any) => {
+        const cancellation = parseLuckyRequestCancellation(row.content);
+        if (cancellation) {
+          if (row.user_id === round.senderId) activeRequestById.delete(cancellation.requestId);
+        } else if (row.user_id && row.user_id !== round.senderId && ![...activeRequestById.values()].includes(row.user_id)) {
+          activeRequestById.set(row.id, row.user_id);
+        }
+      });
+    const requesterIds = Array.from(new Set(activeRequestById.values()));
     if (requesterIds.includes(recipientId)) return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
     if (requesterIds.length >= round.envelopeCount) throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
   } else if (round.requests.length >= round.envelopeCount) {
@@ -419,4 +465,33 @@ export function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipientId: 
     .finally(() => { openRequestInFlight.delete(key); });
   openRequestInFlight.set(key, task);
   return task;
+}
+
+
+/**
+ * Người tặng xoá một yêu cầu đang chờ duyệt bằng dấu huỷ trên chính đợt.
+ * Không xoá comment gốc, không xoá donations/biên nhận và không chạm tiền
+ * đã chuyển: nếu đã có khoản trả cho người này, hàm từ chối ngay.
+ */
+export async function cancelLuckyOpenRequest(round: LuckyRequestRound, request: LuckyOpenRequest, senderId: string) {
+  if (!senderId || senderId !== round.senderId) throw new Error('Chỉ người tặng mới xoá được yêu cầu chờ duyệt của đợt này ạ.');
+  if (request.paid || round.paidRecipientIds.includes(request.id)) {
+    throw new Error('Yêu cầu này đã chuyển tiền rồi nên không xoá được ạ. Giao dịch và biên nhận vẫn giữ nguyên.');
+  }
+  const { data: paidRows, error: paidError } = await (supabase as any).from('donations')
+    .select('id')
+    .eq('sender_id', round.senderId)
+    .eq('recipient_id', request.id)
+    .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}${round.id}:%`)
+    .limit(1);
+  if (paidError) throw new Error('Chưa kiểm tra được trạng thái chuyển tiền, bé thử lại giúp Muse nhé.');
+  if (paidRows?.length) throw new Error('Yêu cầu này đã chuyển tiền rồi nên không xoá được ạ. Giao dịch và biên nhận vẫn giữ nguyên.');
+  const { error } = await (supabase as any).from('comments').insert({
+    post_id: round.id,
+    user_id: senderId,
+    content: `${LUCKY_REQUEST_CANCEL_PREFIX} [LE_CANCEL:${request.requestId}:${request.id}]`,
+  });
+  if (error) throw error;
+  roundsCache = null;
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
 }
