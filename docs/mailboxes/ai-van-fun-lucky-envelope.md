@@ -332,3 +332,8 @@
 - Ái Vân báo tặng hàng loạt fun.rich bị treo; chốt tặng hàng loạt/LoveHUB treo đợt lên bao nhỏ/danh sách, badge/còn bao cập nhật, mỗi user 1 lần/đợt. Nhiều bé đang treo bao lúc này nên ưu tiên hiển thị đợt + không treo trang, lên chính ngay.
 - Gộp với bản hiển thị PR #442 và Tự động qua hộp đã lên chính: giữ query dự phòng/local cache đợt vừa treo + đợt tự động, thêm cache dùng chung navbar/banner, optimistic hiện ngay, realtime một kênh, phân trang danh sách 30, badge chỉ đếm đợt còn bao/chờ xác nhận, bao nhỏ căn giữa không chồng nút nhạc.
 - Giảm tải: highlighted gifts 500→60 cột cần thiết, gom realtime 2,5s, gift history 1000→60, giảm polling, ghi biên nhận tối đa 2 đồng thời/không invoke trùng khi timeout. Migration index trong repo, cần chạy production mới có tác dụng DB.
+
+### 2026-12-31 23:41 +08 — Hai lựa chọn theo trạng thái ví (Ái Vân chốt)
+- User đã cập nhật ví hồ sơ và kết nối đúng MetaMask thì chọn được **Tặng tự động qua hộp**.
+- Chưa cập nhật/chưa kết nối đúng ví thì **Treo bao thủ công**: người nhận bấm nhận quà/mở bao, bên tặng bấm duyệt xác nhận MetaMask chuyển thẳng.
+- Form hiện trạng thái ví hồ sơ + MetaMask, nút kết nối MetaMask và hướng dẫn ngắn; tự động vẫn khóa tiền thật tới khi hộp deploy/test xong.

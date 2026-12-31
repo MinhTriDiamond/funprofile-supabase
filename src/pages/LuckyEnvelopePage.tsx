@@ -236,9 +236,45 @@ export default function LuckyEnvelopePage() {
   const [formError, setFormError] = useState("");
   const [requestContext, setRequestContext] = useState<{ roundId: string; requesterId: string; scopeLabel: string } | null>(null);
   const [creatingRound, setCreatingRound] = useState(false);
+  const [senderProfileWallet, setSenderProfileWallet] = useState<string | null>(null);
+  const [senderWalletLoading, setSenderWalletLoading] = useState(true);
+  const [connectingWallet, setConnectingWallet] = useState(false);
   // Mỗi lượt tặng mới có mã riêng. Khóa chống trùng chỉ bảo vệ đúng lượt
   // đang ký/dở dang, không khóa lượt tặng tiếp theo dù cùng người/cùng số tiền.
   const [giftAttemptId, setGiftAttemptId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const hasProfileWallet = !!senderProfileWallet && /^0x[a-fA-F0-9]{40}$/.test(senderProfileWallet);
+  const walletMatchesProfile = hasProfileWallet && !!address && address.toLowerCase() === senderProfileWallet!.toLowerCase();
+  const autoWalletReady = hasProfileWallet && isConnected && walletMatchesProfile;
+  const shortWallet = (value?: string | null) => value ? `${value.slice(0, 6)}…${value.slice(-4)}` : "";
+  const connectSenderWallet = async () => {
+    setConnectingWallet(true); setTxError("");
+    try {
+      const connected = isConnected && address ? { accounts: [address] } : await connectAsync({ connector: injected(), chainId: LUCKY_ENVELOPE_CHAIN_ID });
+      const wallet = connected.accounts[0];
+      if (!wallet) throw new Error("Chưa kết nối được ví MetaMask.");
+      if (chainId !== LUCKY_ENVELOPE_CHAIN_ID) await switchChainAsync({ chainId: LUCKY_ENVELOPE_CHAIN_ID }).catch(() => undefined);
+      if (hasProfileWallet && wallet.toLowerCase() !== senderProfileWallet!.toLowerCase()) {
+        setDeliveryMode("manual");
+        setTxError(`Ví MetaMask đang kết nối (${shortWallet(wallet)}) khác ví đã cập nhật trên hồ sơ (${shortWallet(senderProfileWallet)}). Bé kết nối đúng ví hồ sơ để tặng tự động, hoặc treo bao thủ công nhé.`);
+      }
+    } catch (error) {
+      setDeliveryMode("manual");
+      setTxError(error instanceof Error ? error.message : "Chưa kết nối được ví MetaMask, bé treo bao thủ công nhé.");
+    } finally { setConnectingWallet(false); }
+  };
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) { setSenderProfileWallet(null); setSenderWalletLoading(false); return; }
+    setSenderWalletLoading(true);
+    supabase.from("public_profiles").select("public_wallet_address").eq("id", userId).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setSenderProfileWallet(data?.public_wallet_address || null); })
+      .catch(() => { if (!cancelled) setSenderProfileWallet(null); })
+      .finally(() => { if (!cancelled) setSenderWalletLoading(false); });
+    return () => { cancelled = true; };
+  }, [userId]);
+  useEffect(() => {
+    if (!senderWalletLoading && deliveryMode === "auto-escrow" && !autoWalletReady) setDeliveryMode("manual");
+  }, [senderWalletLoading, deliveryMode, autoWalletReady]);
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -1011,16 +1047,24 @@ export default function LuckyEnvelopePage() {
             </div>
 
             <div className="le-field">
-              <label>Cách tặng</label>
+              <label>Cách tặng — 2 lựa chọn</label>
+              <div className="le-scope-note" style={{marginBottom:8}}>
+                {senderWalletLoading ? "🦊 Đang kiểm tra ví của bé…"
+                  : autoWalletReady ? <>✅ <b>Ví đã sẵn sàng:</b> hồ sơ {shortWallet(senderProfileWallet)} · MetaMask đã kết nối đúng ví. Bé chọn được <b>Tặng tự động qua hộp</b>.</>
+                  : !hasProfileWallet ? <>⚠️ <b>Chưa cập nhật ví trên hồ sơ.</b> Bé cập nhật ví rồi kết nối MetaMask để tặng tự động; chưa kết nối thì <b>Treo bao thủ công</b> nhé.</>
+                  : !isConnected || !address ? <>🦊 <b>Đã có ví hồ sơ {shortWallet(senderProfileWallet)}, chưa kết nối MetaMask.</b> Kết nối đúng ví này để tặng tự động, hoặc treo bao thủ công.</>
+                  : <>⚠️ <b>Ví MetaMask {shortWallet(address)} khác ví hồ sơ {shortWallet(senderProfileWallet)}.</b> Kết nối đúng ví hồ sơ để tặng tự động, hoặc treo bao thủ công.</>}
+                {!senderWalletLoading && !autoWalletReady && hasProfileWallet && <><br /><button type="button" className="le-pill" style={{marginTop:6}} disabled={connectingWallet} onClick={connectSenderWallet}>{connectingWallet ? "Đang kết nối MetaMask…" : "🦊 Kết nối MetaMask"}</button></>}
+              </div>
               <div className="le-pills">
-                <button type="button" className={`le-pill ${deliveryMode === "manual" ? "le-pill-on" : ""}`} onClick={() => { setDeliveryMode("manual"); setTxError(""); }}>Thủ công</button>
-                <button type="button" className={`le-pill ${deliveryMode === "auto-escrow" ? "le-pill-on" : ""}`} onClick={() => { setDeliveryMode("auto-escrow"); setTxError(""); }}>Tự động qua hộp</button>
+                <button type="button" className={`le-pill ${deliveryMode === "manual" ? "le-pill-on" : ""}`} onClick={() => { setDeliveryMode("manual"); setTxError(""); }}>🧧 Treo bao thủ công</button>
+                <button type="button" disabled={!autoWalletReady} title={autoWalletReady ? "Tặng tự động qua hộp" : "Cập nhật ví hồ sơ và kết nối đúng MetaMask trước nhé"} style={{opacity:autoWalletReady?1:.55}} className={`le-pill ${deliveryMode === "auto-escrow" ? "le-pill-on" : ""}`} onClick={() => { if (autoWalletReady) { setDeliveryMode("auto-escrow"); setTxError(""); } }}>⚡ Tặng tự động qua hộp</button>
               </div>
               <div className="le-scope-note">{deliveryMode === "manual"
-                ? "Thủ công: treo bao chưa trừ tiền. Người nhận bấm mở bao, bé nhận thông báo rồi xác nhận và ký MetaMask chuyển thẳng từng người."
+                ? "Treo bao thủ công: treo bao chưa trừ tiền. Người nhận bấm nhận quà/mở bao, bên tặng nhận thông báo rồi bấm duyệt xác nhận MetaMask chuyển thẳng từng người."
                 : LUCKY_ENVELOPE_AUTO_ESCROW_READY
-                  ? "Tự động qua hộp: bé nạp tiền vào hộp giữ tiền một lần. Người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt từng người nữa. Bao hết hạn chưa nhận thì bé rút phần còn lại về ví."
-                  : "Tự động qua hộp: bé nạp tiền vào hộp một lần, người nhận mở bao là hộp tự trả, không duyệt thủ công. Phần này đang chờ ví đội deploy hộp và test khoản nhỏ nên chưa mở tiền thật, chưa ký, chưa trừ tiền."}</div>
+                  ? "Tặng tự động qua hộp: bé nạp tiền vào hộp giữ tiền một lần. Người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt từng người nữa. Bao hết hạn chưa nhận thì bé rút phần còn lại về ví."
+                  : "Tặng tự động qua hộp: ví của bé đã sẵn sàng. Bé nạp tiền vào hộp một lần, người nhận mở bao là hộp tự trả, không duyệt thủ công. Hộp đang chờ ví đội deploy và test khoản nhỏ nên chưa mở tiền thật, chưa ký, chưa trừ tiền."}</div>
             </div>
 
             <div className="le-field">
