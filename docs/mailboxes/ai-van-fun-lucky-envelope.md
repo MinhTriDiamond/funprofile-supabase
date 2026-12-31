@@ -241,3 +241,7 @@
 - Hộp MetaMask có **← Quay trở về** cố định ở đầu và **← Quay trở về form trước** ở cuối; chỉ đóng hộp, giữ nguyên tiền/số bao/phạm vi/chia/lời chúc/người đã chọn, khóa khi đang ký.
 - Nền Phát lì xì là ảnh Ái Vân gửi 22:25 KL, tối ưu WebP 1600×900 không cắt nội dung; CSS `contain` cố định theo màn hình để nguyên Cha Vũ Trụ/bé Ly/chữ, form trắng rõ.
 - Kiểm tra Bun transpile đạt. Cloudflare Pages của PR còn in_progress khi merge; Ái Vân bấm Cập nhật ngay/tải lại để test bằng mắt. Nhánh code còn residue vì connector không có xoá nhánh.
+## Đang làm 2026-12-31 22:34 KL — Chỉ mũi tên quay về gọn ở trên
+- Ái Vân chốt: chỉ cần nút quay về ở trên, mũi tên gọn thôi, không cần chữ; bỏ nút quay về ở dưới. Lên chính luôn để bé test.
+- Nhánh `fix/aivan-lucky-envelope-back-arrow` từ `main` `7858079` (PR #428).
+- Phạm vi: nút tròn `←` ở đầu hộp MetaMask, giữ aria-label/title cho dễ hiểu; bỏ nút chữ ở trên, nút quay về dưới và dòng ghi chú quay về. Chỉ đóng hộp, giữ nguyên dữ liệu form; khóa khi đang ký.
