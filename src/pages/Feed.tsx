@@ -293,6 +293,7 @@ const Feed = () => {
 
 
                 {/* Gift celebrations group */}
+                <LuckyEnvelopeErrorBoundary label="gift-celebrations" fallback={null}>
                 <GiftCelebrationGroup
                   key="gift-group-all"
                   posts={giftPosts}
@@ -301,6 +302,7 @@ const Feed = () => {
                   postStats={postStats}
                   isGiftLoading={isGiftLoading}
                 />
+                </LuckyEnvelopeErrorBoundary>
 
                 {currentUserId && <DisplayNameReminderBanner />}
                 {currentUserId && <AccountUpgradeBanner />}

@@ -68,6 +68,7 @@ const luckyNavButtonStyle = { filter: 'brightness(1.18) saturate(1.35) drop-shad
 function useLuckyEnvelopeGapLeft() {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [left, setLeft] = useState<number | null>(null);
+  const [compact, setCompact] = useState(false);
 
   useLayoutEffect(() => {
     const button = buttonRef.current;
@@ -90,6 +91,7 @@ function useLuckyEnvelopeGapLeft() {
         }
         const next = (petRect.right + musicRect.left) / 2 - containerRect.left;
         setLeft((prev) => (prev !== null && Math.abs(prev - next) < 0.5 ? prev : next));
+        setCompact(musicRect.left - petRect.right < 64);
       });
     };
 
@@ -112,7 +114,7 @@ function useLuckyEnvelopeGapLeft() {
     };
   }, []);
 
-  return { buttonRef, left };
+  return { buttonRef, left, compact };
 }
 
 /**
@@ -122,7 +124,7 @@ function useLuckyEnvelopeGapLeft() {
 function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | null }) {
   const navigate = useNavigate();
   const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
-  const { buttonRef, left } = useLuckyEnvelopeGapLeft();
+  const { buttonRef, left, compact } = useLuckyEnvelopeGapLeft();
   return (
     <button
     ref={buttonRef}
@@ -139,7 +141,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
         [300, 900, 1800].forEach((delay) => window.setTimeout(openList, delay));
       }
     }}
-    className={luckyNavButtonClassName}
+    className={`${luckyNavButtonClassName} ${compact ? 'w-10 sm:w-10' : ''}`}
     style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
   >
     <img
@@ -148,7 +150,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       width={1672}
       height={941}
       draggable={false}
-      className="block aspect-video h-auto max-h-11 w-12 max-w-full object-contain sm:w-14"
+      className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
       style={{ objectPosition: 'center center', borderRadius: 8 }}
     />
     {luckyActiveCount > 0 && (
@@ -162,7 +164,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
 
 function LuckyEnvelopeNavFallback() {
   const navigate = useNavigate();
-  const { buttonRef, left } = useLuckyEnvelopeGapLeft();
+  const { buttonRef, left, compact } = useLuckyEnvelopeGapLeft();
   return (
     <button
       ref={buttonRef}
@@ -170,7 +172,7 @@ function LuckyEnvelopeNavFallback() {
       aria-label="Bao lì xì giữa biểu tượng mèo và nút nhạc, bấm để mở Bao Lì Xì"
       title="Mở Bao Lì Xì"
       onClick={() => navigate('/lucky-envelope')}
-      className={luckyNavButtonClassName}
+      className={`${luckyNavButtonClassName} ${compact ? 'w-10 sm:w-10' : ''}`}
       style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
     >
       <img
@@ -179,7 +181,7 @@ function LuckyEnvelopeNavFallback() {
         width={1672}
         height={941}
         draggable={false}
-        className="block aspect-video h-auto max-h-11 w-12 max-w-full object-contain sm:w-14"
+        className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
         style={{ objectPosition: 'center center', borderRadius: 8 }}
       />
     </button>
@@ -238,7 +240,7 @@ export const AppNavbar = () => {
           <LuckyEnvelopeNavButton currentUserId={currentUserId} />
         </LuckyEnvelopeErrorBoundary>
         {/* Left Section - Menu Button & Logo & Search */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
+        <div data-lucky-nav-anchor={isMobileOrTablet ? 'pet' : undefined} className="flex min-w-0 items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
           {isMobileOrTablet && (
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
@@ -354,7 +356,7 @@ export const AppNavbar = () => {
         </nav>
 
         {/* Right Section - Actions (độ rộng cũ, không thu hẹp) */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
+        <div data-lucky-nav-anchor={isMobileOrTablet ? 'music' : undefined} className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
