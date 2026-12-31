@@ -69,13 +69,12 @@ const styles = `
   .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:none}
   .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
   .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
-  .leh-open-art img{aspect-ratio:1920/1170}
   .leh-open-art .leh-burst{top:42%}
   .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .leh-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.leh-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .leh-art-wrap .leh-burst{top:42%}
   @keyframes leh-reveal-breathe{0%,100%{box-shadow:0 0 18px 5px rgba(255,205,46,.75),0 0 42px 12px rgba(255,150,0,.45)}50%{box-shadow:0 0 30px 10px rgba(255,226,92,.98),0 0 72px 24px rgba(255,150,0,.72)}}
-  .leh-reveal-send{position:absolute;left:29.6%;bottom:1.8%;z-index:9;width:41.8%;min-height:11.6%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
+  .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
   .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
@@ -297,8 +296,8 @@ export function LuckyEnvelopeHomeBanner() {
       <img
         src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
         alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
-        width={openArt ? 1920 : 1952}
-        height={openArt ? 1170 : 1088}
+        width={openArt ? 1600 : 1952}
+        height={openArt ? 975 : 1088}
         draggable={false}
       />
       {withBurst && <CoinBurst asset={asset} burstKey={burstKey} mixed={mixedBurst || Boolean(hung)} />}
@@ -391,7 +390,7 @@ export function LuckyEnvelopeHomeBanner() {
             <div style={{ position: 'relative' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
-                  <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1920} height={1170} draggable={false} />
+                  <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1600} height={975} draggable={false} />
                   <CoinBurst asset={asset} burstKey={burstKey} mixed />
                   <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
                     Phát lì xì 🧧
