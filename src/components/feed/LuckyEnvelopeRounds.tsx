@@ -25,10 +25,16 @@ export type LuckyRound = {
 };
 
 const SAMPLE_ROUNDS: LuckyRound[] = [
-  { id: 'sample-1', senderName: 'Angel Ái Vân', senderUsername: 'angelaivan', totalUsdt: 100, totalCamly: 1000000, recipients: 20, remaining: 20, wish: 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.', scope: 'homepage', split: 'Chia đều', sample: true, isOwn: true },
+  { id: 'sample-1', senderName: 'Angel Ái Vân', senderUsername: 'angelaivan', totalUsdt: 100, totalCamly: 1000000, recipients: 20, remaining: 20, wish: 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.', scope: 'homepage', split: 'Chia đều', sample: true },
   { id: 'sample-2', senderName: 'Bé Angel Camly Dương', senderUsername: 'camlyd', totalUsdt: 50, totalCamly: 500000, recipients: 10, remaining: 7, wish: 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.', scope: 'lovehub', split: 'Ngẫu nhiên may mắn', sample: true },
   { id: 'sample-3', senderName: 'Bé Diệu Ngọc', totalUsdt: 0, totalCamly: 333333, recipients: 5, remaining: 5, wish: 'Happy New Year 2027, chúc bé nhận thật nhiều phước lành.', scope: 'preselected', split: 'Chia đều', sample: true },
 ];
+
+const normalizeUsername = (value?: string | null) => (value || '').trim().replace(/^@/, '').toLowerCase();
+const sampleRoundsFor = (username?: string | null): LuckyRound[] => SAMPLE_ROUNDS.map((round) => ({
+  ...round,
+  isOwn: Boolean(normalizeUsername(username)) && normalizeUsername(round.senderUsername) === normalizeUsername(username),
+}));
 
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -62,7 +68,16 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      let currentUsername: string | null = null;
       try {
+        if (userId) {
+          const { data: currentProfile } = await supabase
+            .from('public_profiles')
+            .select('username,username_normalized')
+            .eq('id', userId)
+            .maybeSingle();
+          currentUsername = currentProfile?.username || currentProfile?.username_normalized || null;
+        }
         const now = new Date().toISOString();
         const { data, error } = await supabase
           .from('lucky_envelope_rounds')
@@ -81,7 +96,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           ownClaimedRoundIds = new Set((claims.data ?? []).map((r: { round_id: string }) => r.round_id));
         }
         const senderIds = Array.from(new Set(data.map((r: { sender_id: string }) => r.sender_id)));
-        const { data: senders } = await supabase.from('profiles')
+        const { data: senders } = await supabase.from('public_profiles')
           .select('id,username,full_name,display_name').in('id', senderIds);
         const senderById = new Map((senders ?? []).map((s: { id: string }) => [s.id, s]));
         const visible = data
@@ -102,13 +117,15 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               wish: r.wish || 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.',
               scope: r.scope,
               split: r.split_mode === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
-              isOwn: Boolean(userId) && r.sender_id === userId,
+              isOwn: (Boolean(userId) && r.sender_id === userId) ||
+                (Boolean(normalizeUsername(currentUsername)) && normalizeUsername(sender?.username) === normalizeUsername(currentUsername)),
             } satisfies LuckyRound;
           });
         if (!cancelled && visible.length) { setRounds(visible); setIsSample(false); }
+        else if (!cancelled) { setRounds(sampleRoundsFor(currentUsername)); setIsSample(true); }
       } catch {
         // Migration/indexer chưa chạy hoặc chưa có đợt thật: giữ mẫu duyệt giao diện.
-        if (!cancelled) { setRounds(SAMPLE_ROUNDS); setIsSample(true); }
+        if (!cancelled) { setRounds(sampleRoundsFor(currentUsername)); setIsSample(true); }
       }
     };
     load();

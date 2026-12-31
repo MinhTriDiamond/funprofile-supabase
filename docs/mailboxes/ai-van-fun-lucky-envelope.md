@@ -174,3 +174,8 @@
 - PR #401 nút Xoá xung đột mailbox sau PR #402 nên áp lại đúng hai file nút Xoá lên `main` mới nhất: chỉ người tạo đợt thấy/bấm Xoá đợt của mình.
 - Chưa tự ký/trừ tiền; Ái Vân test Chọn người nhận → gõ trang/thuy tram/angel_thuytram → chọn → Xác nhận → Mở MetaMask duyệt.
 - Khôi phục nếu cần: revert PR #402 và commit nút Xoá (không force-push).
+
+## Đang làm 2026-12-31 20:35 KL — Nút Xoá chưa hiện trên màn hình Ái Vân
+- Ảnh live 20:35: popup Bao Lì Xì đang treo (3), ô Angel Ái Vân @angelaivan chưa thấy Xoá; góc phải có thông báo Có bản cập nhật mới, cho thấy trình duyệt còn giữ bundle cũ trước PR #403.
+- Kiểm tra PR #403 đã merge `a2918e4`; sửa thêm nhận diện người tạo: đợt mẫu chỉ `isOwn` khi username đăng nhập khớp username người tạo, đợt thật khớp `sender_id` hoặc username; tra username qua `public_profiles`. Chỉ người tạo thấy Xoá.
+- Ái Vân dặn làm đến đâu lên chính luôn; merge ngay sau kiểm tra, rồi bấm Cập nhật ngay/tải lại để nhận bundle mới.
