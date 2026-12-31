@@ -26,19 +26,34 @@ interface AvatarImageProps extends React.ComponentPropsWithoutRef<typeof AvatarP
 const AvatarImage = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Image>,
   AvatarImageProps
->(({ className, src, sizeHint = 'md', skipTransform = false, ...props }, ref) => {
-  // Transform URL via Cloudflare Image Resizing for optimization
+>(({ className, src, sizeHint = 'md', skipTransform = false, onError, referrerPolicy, ...props }, ref) => {
   const optimizedSrc = React.useMemo(() => {
     if (!src || skipTransform) return src;
     return getAvatarUrl(src, sizeHint);
   }, [src, sizeHint, skipTransform]);
+  const [currentSrc, setCurrentSrc] = React.useState(optimizedSrc);
+
+  React.useEffect(() => {
+    setCurrentSrc(optimizedSrc);
+  }, [optimizedSrc]);
 
   return (
-    <AvatarPrimitive.Image 
-      ref={ref} 
-      src={optimizedSrc}
-      className={cn("aspect-square h-full w-full", className)} 
-      {...props} 
+    <AvatarPrimitive.Image
+      ref={ref}
+      src={currentSrc}
+      // media.fun.rich blocks hotlinking by Referer on some surfaces.
+      referrerPolicy={referrerPolicy ?? "no-referrer"}
+      onError={(event) => {
+        // If the transformed image fails, retry the original avatar once
+        // before Radix falls back to initials.
+        if (src && currentSrc !== src) {
+          setCurrentSrc(src);
+          return;
+        }
+        onError?.(event);
+      }}
+      className={cn("aspect-square h-full w-full object-cover", className)}
+      {...props}
     />
   );
 });
