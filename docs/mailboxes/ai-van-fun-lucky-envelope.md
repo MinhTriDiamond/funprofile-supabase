@@ -123,3 +123,10 @@
 - Khóa tiền thật mặc định vẫn giữ: chưa deploy escrow, chưa token testnet chính thức, chưa chạy migration/indexer/edge function production, chưa mở Mainnet/tiền thật. Thiếu cấu hình thì báo rõ, không ký, không trừ tiền, không treo bao.
 - Còn cần trước tiền thật: deploy testnet, test số tiền rất nhỏ claim/refund/finality, audit contract, chốt chống bot/eligibility và bé Trí nghiệm thu duyệt.
 - Khôi phục nếu cần: revert PR #393 (không force-push).
+
+## Đang làm 2026-12-31 19:44 KL — Danh sách nhiều Bao Lì Xì đang treo
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 19:44 KL 31/12/2026.
+- Nhánh: `feat/aivan-lucky-envelope-round-list` từ `main` mới nhất (`8407533`).
+- Phạm vi: bao nhỏ cạnh nút nhạc hiện số đợt; bấm hiện danh sách bao đang treo gồm người tặng, tổng CAMLY/USDT, còn bao nhiêu người nhận và lời chúc để chọn nhận; bao tặng riêng chỉ người được chọn thấy; dưới FUN Ecosystem hiện danh sách gọn; 1 user chỉ 1 bao mỗi đợt; hết bao/hết hạn tự mất khỏi danh sách.
+- Preview trước, chưa merge/live. Tránh xung đột dropdown chọn người nhận (PR #395) và phần mở tiền thật đang làm; không tự mở Mainnet/tiền thật.
+- Phụ thuộc dữ liệu thật: danh sách thật cần migration/indexer/escrow của phần tiền thật chạy và ghi đợt `open` sau finality; khi chưa có đợt thật, bản xem trước dùng đợt mẫu ghi rõ mẫu để Ái Vân duyệt giao diện, không trừ tiền và không ghi nhận quà thật.
