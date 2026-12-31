@@ -6,7 +6,7 @@ import { bsc } from "viem/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from "@/lib/profileSearch";
-import { ERC20_APPROVE_ABI, ERC20_READ_ABI, ERC20_TRANSFER_ABI, LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_DIRECT_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_EXPIRY_DAYS, LUCKY_ENVELOPE_SCOPE, LUCKY_ENVELOPE_TOKENS, formatRawAmount, luckyEnvelopeMetadataHash, parseEnvelopeCount, parseTokenAmount, splitExact } from "@/lib/luckyEnvelopeReal";
+import { ERC20_APPROVE_ABI, ERC20_READ_ABI, ERC20_TRANSFER_ABI, LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_DIRECT_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_EXPIRY_DAYS, LUCKY_ENVELOPE_SCOPE, LUCKY_ENVELOPE_TOKENS, formatRawAmount, luckyEnvelopeMetadataHash, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from "@/lib/luckyEnvelopeReal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
@@ -223,6 +223,7 @@ export default function LuckyEnvelopePage() {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [loveHubOpen, setLoveHubOpen] = useState(false);
   const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>({});
+  const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -309,7 +310,8 @@ export default function LuckyEnvelopePage() {
   const recipientCount = scope === "Chọn người nhận" ? selectedPeople.length : parseEnvelopeCount(recipients);
   const totalUsdtRaw = parseTokenAmount(totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
   const totalCamlyRaw = parseTokenAmount(totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
-  const sendValid = (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0;
+  const maxRecipients = scope === "Nhóm LoveHUB" ? maxEnvelopesForScope("lovehub") : 999;
+  const sendValid = (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0 && recipientCount <= maxRecipients;
   const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
   const perCamly = recipientCount ? camlyTotal / recipientCount : 0;
   const perText = [
@@ -461,9 +463,10 @@ export default function LuckyEnvelopePage() {
     const { data: { session: liveSession } } = await supabase.auth.getSession();
     const senderId = liveSession?.user.id || userId;
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
-    if (recipientCount < 1 || recipientCount > 999) { setTxError("Số bao phải từ 1 tới 999 bé nhé."); return; }
-    if (totalUsdtRaw === 0n && totalCamlyRaw === 0n) { setTxError("Bé nhập tổng tiền lớn hơn 0 giúp Muse nhé."); return; }
     const scopeKey = scope === "Trang chủ" ? "homepage" : "lovehub";
+    const maxCount = maxEnvelopesForScope(scopeKey);
+    if (recipientCount < 1 || recipientCount > maxCount) { setTxError(scopeKey === "lovehub" ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Số bao phải từ 1 tới 999 bé nhé."); return; }
+    if (totalUsdtRaw === 0n && totalCamlyRaw === 0n) { setTxError("Bé nhập tổng tiền lớn hơn 0 giúp Muse nhé."); return; }
     const splitMode = split === "Ngẫu nhiên may mắn" ? "lucky" : "equal";
     // Chống tạo trùng: cùng người tặng + phạm vi + tổng + số bao + lời chúc
     // đã có tx createRound thì chỉ đăng ký lại, không escrow lần hai.
@@ -689,7 +692,7 @@ export default function LuckyEnvelopePage() {
                         return (
                           <button type="button" key={person.id} disabled={!person.walletAddress} className={`le-person ${on ? "le-person-on" : ""}`} style={{width:"100%",opacity:person.walletAddress?1:.55}} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`} onClick={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])}>
                             <input type="checkbox" checked={on} readOnly tabIndex={-1} style={{pointerEvents:"none"}} />
-                            {person.avatarUrl ? <img className="le-person-avatar" src={person.avatarUrl} alt="" /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
+                            {person.avatarUrl && !brokenAvatarIds.has(person.id) ? <img className="le-person-avatar" src={person.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(person.id))} /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
                             <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví BSC"}</small></span>
                           </button>
                         );
@@ -715,7 +718,7 @@ export default function LuckyEnvelopePage() {
               <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
             </div>
 
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > 35 ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"

@@ -184,5 +184,6 @@ WHERE username IS NOT NULL AND btrim(username) <> ''
 
 SELECT public.profile_data_repair_snapshot('after');
 
-REVOKE ALL ON FUNCTION public.profile_data_repair_snapshot(text) FROM PUBLIC;
-REVOKE ALL ON TABLE public.profile_data_repair_audit_20261231 FROM PUBLIC;
+ALTER TABLE public.profile_data_repair_audit_20261231 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON FUNCTION public.profile_data_repair_snapshot(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.profile_data_repair_audit_20261231 FROM PUBLIC, anon, authenticated;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRawAmount, luckyEnvelopeMetadataHash, parseEnvelopeCount, parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
+import { formatRawAmount, luckyEnvelopeMetadataHash, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from '../luckyEnvelopeReal';
 describe('luckyEnvelopeReal', () => {
   it('chia đều giữ đúng tổng và phần dư', () => {
     expect(splitExact(100n,3)).toEqual([34n,33n,33n]);
@@ -41,6 +41,10 @@ describe('luckyEnvelopeReal', () => {
     expect(parseEnvelopeCount('0')).toBe(0);
     expect(parseEnvelopeCount('2.5')).toBe(0);
     expect(parseEnvelopeCount('abc')).toBe(0);
+  });
+  it('LoveHUB tối đa 35 bao, Trang chủ tối đa 999', () => {
+    expect(maxEnvelopesForScope('lovehub')).toBe(35);
+    expect(maxEnvelopesForScope('homepage')).toBe(999);
   });
   it('hiển thị raw không qua Number và metadata hash ổn định', () => {
     expect(formatRawAmount('1000000000',3)).toBe('1.000.000');
