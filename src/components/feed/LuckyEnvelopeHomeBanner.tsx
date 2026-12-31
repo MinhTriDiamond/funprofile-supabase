@@ -473,7 +473,7 @@ export function LuckyEnvelopeHomeBanner() {
     const { data: { session } } = await supabase.auth.getSession();
     const claimerId = session?.user.id || userId;
     if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
-    if (round.myPaid) { setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return; }
+    if (round.myPaid) { markRoundClaimed(round.id); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return; }
     setClaimBusy(true);
     try {
       setClaimStatus('Đang kiểm tra quyền mở bao tự động…');
@@ -581,8 +581,8 @@ export function LuckyEnvelopeHomeBanner() {
       const { data: { session } } = await supabase.auth.getSession();
       const claimerId = session?.user.id || userId;
       if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
-      if (round.myPaid) { setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'); return; }
-      if (round.myRequest) { setClaimResult('Bé đã bấm mở bao rồi ạ 🧧 Đang chờ người tặng vào xác nhận MetaMask chuyển thẳng.'); return; }
+      if (round.myPaid) { markRoundClaimed(round.id); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'); return; }
+      if (round.myRequest) { markRoundClaimed(round.id); setClaimResult('Bé đã bấm mở bao rồi ạ 🧧 Đang chờ người tặng vào xác nhận MetaMask chuyển thẳng.'); return; }
       setClaimBusy(true);
       try {
         setClaimStatus('Đang gửi yêu cầu mở bao tới người tặng…');

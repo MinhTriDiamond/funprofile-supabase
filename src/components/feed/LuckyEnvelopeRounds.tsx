@@ -77,19 +77,23 @@ const roundDisplayScore = (round: LuckyRound): number =>
  * + cùng lời chúc thì danh sách/badge chỉ hiện một đợt. Không xoá, không sửa
  * bất kỳ dữ liệu thật nào trong posts/comments/donations/escrow.
  */
+export function luckyRoundDedupeKey(round: LuckyRound): string {
+  const senderKey = round.senderId
+    || normalizeUsername(round.senderUsername)
+    || normalizeWishForDedupe(round.senderName);
+  return [
+    senderKey,
+    amountKeyForDedupe(round),
+    round.scope,
+    normalizeWishForDedupe(round.wish),
+  ].join('|');
+}
+
 export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] {
   const byKey = new Map<string, LuckyRound>();
   const order: string[] = [];
   for (const round of rounds) {
-    const senderKey = round.senderId
-      || normalizeUsername(round.senderUsername)
-      || normalizeWishForDedupe(round.senderName);
-    const key = [
-      senderKey,
-      amountKeyForDedupe(round),
-      round.scope,
-      normalizeWishForDedupe(round.wish),
-    ].join('|');
+    const key = luckyRoundDedupeKey(round);
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, round);
@@ -115,13 +119,22 @@ export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] 
  * bao; đợt của chính người tặng vẫn hiện để duyệt các yêu cầu đang chờ.
  */
 export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: string[] = [], deletedIds: string[] = []): LuckyRound[] {
+  const claimedIdSet = new Set(claimedIds);
+  const isClaimedByViewer = (round: LuckyRound) => Boolean(
+    round.myRequest
+    || round.myPaid
+    || ['pending', 'requested', 'claimed', 'recorded', 'paid'].includes(round.myClaimStatus || '')
+    || claimedIdSet.has(round.id),
+  );
+  // Danh sách chỉ hiện một đợt cho mỗi nhóm trùng. Khi bé đã nhận đợt đại
+  // diện, ẩn cả các đợt trùng còn lại của chính bé để badge/list giảm ngay
+  // và không hiện lại cùng một bao; dữ liệu thật không bị xoá/sửa.
+  const claimedKeys = new Set(
+    rounds.filter((round) => !round.isOwn && isClaimedByViewer(round)).map(luckyRoundDedupeKey),
+  );
   return rounds.filter((round) => {
-    const alreadyClaimedByViewer = Boolean(
-      round.myRequest
-      || round.myPaid
-      || ['pending', 'requested', 'claimed', 'recorded', 'paid'].includes(round.myClaimStatus || ''),
-    );
-    if (alreadyClaimedByViewer || claimedIds.includes(round.id) || deletedIds.includes(round.id)) return false;
+    if (isClaimedByViewer(round) || deletedIds.includes(round.id)) return false;
+    if (!round.isOwn && claimedKeys.has(luckyRoundDedupeKey(round))) return false;
     return Boolean(
       round.direct
       || round.remaining > 0
@@ -158,14 +171,22 @@ export function deleteOwnRound(id: string) {
   // Xoá ô chỉ ẩn đợt của chính người tạo trên trình duyệt này.
 }
 export function readClaimedRounds(): string[] {
-  try { return JSON.parse(window.sessionStorage.getItem(CLAIMED_KEY) || '[]') as string[]; } catch { return []; }
+  try {
+    return Array.from(new Set([
+      ...parseIds(window.localStorage.getItem(CLAIMED_KEY)),
+      ...parseIds(window.sessionStorage.getItem(CLAIMED_KEY)),
+    ]));
+  } catch { return []; }
 }
 export function markRoundClaimed(id: string) {
   try {
     const next = Array.from(new Set([...readClaimedRounds(), id]));
+    window.localStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
     window.sessionStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  } catch { /* bỏ qua nếu không lưu được */ }
+  } catch { /* vẫn phát sự kiện để badge/list giảm ngay trong phiên này */ }
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed', {
+    detail: { claimedRoundId: id },
+  }));
 }
 
 const OPTIMISTIC_KEY = 'fun-lucky-envelope-optimistic-rounds-v1';
@@ -534,7 +555,25 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
       }, delay);
     };
     const onChange = (event: Event) => {
-      const round = (event as CustomEvent<{ round?: LuckyRequestRound }>).detail?.round;
+      const detail = (event as CustomEvent<{ round?: LuckyRequestRound; claimedRoundId?: string }>).detail;
+      if (detail?.claimedRoundId) {
+        const claimedRoundId = detail.claimedRoundId;
+        setClaimed((prev) => Array.from(new Set([...prev, claimedRoundId, ...readClaimedRounds()])));
+        // Xoá ngay khỏi mọi cache guest/userId, gồm các đợt trùng của đợt vừa
+        // nhận, để badge thanh trên và danh sách giảm đồng bộ trước khi tải lại.
+        queryClient.getQueriesData<LuckyRound[]>({ queryKey: ['lucky-envelope-rounds'] })
+          .forEach(([key, prev]) => {
+            if (!prev) return;
+            const claimedKeys = new Set(
+              prev.filter((r) => r.id === claimedRoundId).map(luckyRoundDedupeKey),
+            );
+            queryClient.setQueryData<LuckyRound[]>(key, prev.filter((r) => (
+              r.id !== claimedRoundId
+              && (r.isOwn || !claimedKeys.has(luckyRoundDedupeKey(r)))
+            )));
+          });
+      }
+      const round = detail?.round;
       if (round?.id) {
         // Đợt vừa treo không được bị danh sách xoá cũ ẩn mất.
         try {
@@ -574,7 +613,8 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
       scheduleReload();
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === DELETED_KEY || e.key === OPTIMISTIC_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) scheduleReload(300);
+      if (e.key === CLAIMED_KEY) setClaimed(readClaimedRounds());
+      if (e.key === DELETED_KEY || e.key === CLAIMED_KEY || e.key === OPTIMISTIC_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) scheduleReload(300);
     };
     const onFocus = () => scheduleReload(300);
     const onVisible = () => { if (document.visibilityState === 'visible') scheduleReload(300); };
@@ -599,7 +639,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     // Badge và mọi danh sách dùng chung rounds đã lọc trùng này.
     return dedupeLuckyRoundsForDisplay(visible);
   }, [query.data, claimed, deleted]);
-  const activeCount = rounds.filter((r) => (Boolean(r.requestRound) && (r.remaining > 0 || Boolean(r.pendingRequests?.length))) || (Boolean(r.escrowRound) && r.remaining > 0)).length;
+  const activeCount = rounds.filter((r) => !r.isOwn && !r.direct && r.remaining > 0 && Boolean(r.requestRound || r.escrowRound)).length;
   return { rounds, activeCount, isSample: false };
 }
 

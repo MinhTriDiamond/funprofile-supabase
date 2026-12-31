@@ -74,3 +74,17 @@ describe("filterLuckyRoundsForViewer", () => {
     expect(result.map((r) => r.id)).toEqual(["available", "own-pending"]);
   });
 });
+
+describe("badge/list after claiming a deduplicated round", () => {
+  it("hides duplicate copies so the displayed count decreases immediately", () => {
+    const rounds = [
+      round({ id: "claimed", remaining: 19 }),
+      round({ id: "duplicate", remaining: 20 }),
+      round({ id: "other", senderId: "user-2", remaining: 20 }),
+    ];
+    const visible = dedupeLuckyRoundsForDisplay(
+      filterLuckyRoundsForViewer(rounds, ["claimed"]),
+    );
+    expect(visible.map((r) => r.id)).toEqual(["other"]);
+  });
+});
