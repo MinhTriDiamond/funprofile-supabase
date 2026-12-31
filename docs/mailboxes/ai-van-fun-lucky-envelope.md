@@ -183,3 +183,9 @@
 ## 20:41 KL 31/12/2026 — Trang chủ tách hẳn Chọn người nhận
 - Ái Vân báo bấm Trang chủ vẫn bị bắt chọn/tặng 1 người. Đúng phải là mọi người vào FUN Profile thấy bao, ai đến trước nhận trước; nhập tổng + số bao, ví dụ 5 bao cho 5 người đầu tiên, mỗi người 1 bao, còn giảm dần, hết biến mất.
 - Sửa luồng Trang chủ không chọn người, không tự chuyển sang Chọn người nhận. Hộp giữ tiền/escrow chưa deploy/cấu hình nên Xác nhận chỉ báo rõ blocker, chưa trừ tiền và không treo bao giả.
+
+## 20:44 KL 31/12/2026 — Danh sách thành viên LoveHUB từ sheet Điểm danh Love House
+- Ái Vân gửi sheet Điểm danh Love House và dặn cập nhật giúp bé, làm đến đâu lên chính luôn.
+- Danh sách chốt 35 username thành viên LoveHUB; giao diện Nhóm LoveHUB hiện số 35 và nút xem danh sách tên/@username, không hiện mã ví.
+- Chỉ 35 username này thấy/mở nhận bao Nhóm LoveHUB; người ngoài danh sách không thấy đợt LoveHUB.
+- Hộp giữ tiền Trang chủ/LoveHUB vẫn chưa sẵn sàng nên chưa trừ tiền/chưa treo bao thật; không hiện quà giả.
