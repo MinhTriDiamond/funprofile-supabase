@@ -288,3 +288,7 @@
 - Người tặng: khóa xác nhận theo đợt+người nhận (hai tab xếp hàng), kiểm tra donations tươi trước ký; đã ghi biên nhận thì dừng, không ký/trả lần hai. Fingerprint/intent/hash theo đợt vẫn khóa giao dịch dở dang.
 - Migration `20261231231200_lucky_envelope_one_request_per_user_round.sql`: dedupe yêu cầu cũ giữ sớm nhất + unique index `(post_id,user_id)` cho yêu cầu Bao Lì Xì. Migration cần chạy production Supabase để khóa cứng hai thiết bị cùng insert; frontend đã chặn bấm lại/kiểm tra tươi ngay.
 - Kiểm tra cú pháp Bun 2 file chính đạt. Cloudflare check PR #436 có một run failure tức thời 15:18:44Z; thư kết quả này kích hoạt deploy main mới để xác minh lại, chưa gọi live cho tới khi deploy success và Ái Vân test bấm lại.
+
+## 31/12/2026 23:24 KL — treo bao xong không hiển thị badge/danh sách
+- Ái Vân báo treo bao xong nhưng không hiển thị trên bao/badge/danh sách. Kiểm tra query/cache/RLS và sửa hiển thị ngay, lên chính khẩn.
+- Phạm vi: query đợt treo nhiều đường dự phòng, cache đợt vừa treo để badge/danh sách hiện ngay cùng trình duyệt, tự lấy userId từ session khi hook chưa có, refresh khi focus/đổi tab/sự kiện treo bao. Không đổi tiền/luồng xác nhận.
