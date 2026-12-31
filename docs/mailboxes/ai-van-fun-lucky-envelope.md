@@ -224,3 +224,13 @@
 - Ái Vân chốt: không cần hộp giữ tiền/escrow; cá nhân bấm tặng, kết nối MetaMask, xác nhận/ký và chuyển thẳng.
 - Phạm vi: Trang chủ chọn ngẫu nhiên đủ số user thật có ví; LoveHUB chọn ngẫu nhiên trong 35 thành viên; Chọn người nhận giữ nguyên. Cả ba ký MetaMask chuyển thẳng từng người, biên nhận/thông báo qua record-donation, danh sách đợt thật từ donations, chống gửi trùng và luồng ký mượt.
 - Nhánh: `feat/aivan-lucky-envelope-direct-all-scopes`. Ái Vân đã cho đưa lên chính để test ngay.
+
+### Kết quả 2026-12-31 22:20 KL
+- PR #425 đã merge `main`, merge commit `4606b3f3fe190a7d5541d6e8241263f925de90fa`; Cloudflare Pages PR completed/success, esbuild 3 file đạt.
+- Trang chủ/LoveHUB/Chọn người nhận đều kết nối MetaMask, user ký chuyển thẳng; không còn khóa hộp giữ tiền trong luồng tặng.
+- Chưa xác minh bằng mắt/giao dịch thật trên thiết bị Ái Vân; bé bấm Cập nhật ngay/tải lại rồi test. Nhánh `feat/aivan-lucky-envelope-direct-all-scopes` còn residue vì connector không có xoá nhánh.
+
+## Đang làm 2026-12-31 22:23 KL — Nút Quay trở về trong hộp MetaMask
+- Ái Vân yêu cầu thêm nút quay trở về rõ ràng trong hộp xác nhận MetaMask để về form trước đó.
+- Nhánh `fix/aivan-lucky-envelope-back-button` từ `main` `4606b3f` (PR #425). Ái Vân đã cho sửa lên chính để test ngay.
+- Phạm vi: nút **← Quay trở về** ở đầu và cuối hộp xác nhận; chỉ đóng hộp, giữ nguyên tổng tiền, số bao, phạm vi, chia đều/ngẫu nhiên, lời chúc và người đã chọn; không reset form, không gửi lại giao dịch. Khi đang ký thì khóa nút để tránh đóng giữa chừng.
