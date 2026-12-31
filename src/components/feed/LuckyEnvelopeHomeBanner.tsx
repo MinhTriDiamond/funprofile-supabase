@@ -128,7 +128,7 @@ const styles = `
   .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
-  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-float-hung{position:fixed;top:74px;right:14px;z-index:180;display:flex;align-items:center;gap:6px;border:2px solid #fde68a;border-radius:999px;padding:9px 14px;background:linear-gradient(180deg,#ef4444,#991b1b);color:#fff7cc;font-size:15px;font-weight:1000;cursor:pointer;box-shadow:0 10px 24px rgba(153,27,27,.45),0 0 22px rgba(251,191,36,.65);animation:leh-glow 1.8s ease-in-out infinite}@media(max-width:640px){.leh-float-hung{top:66px;right:10px;padding:8px 11px;font-size:13px}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-float-hung{position:fixed;top:70px;right:12px;z-index:180;width:88px;height:54px;padding:0;border:2px solid #fde68a;border-radius:12px;overflow:hidden;background:#7f1d1d;cursor:pointer;box-shadow:0 8px 20px rgba(153,27,27,.45),0 0 18px rgba(251,191,36,.7);animation:leh-glow 1.8s ease-in-out infinite}.leh-float-hung img{display:block;width:100%;height:100%;object-fit:cover}@media(max-width:640px){.leh-float-hung{top:62px;right:8px;width:72px;height:44px;border-radius:10px}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
   .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
   .leh-assets button.leh-on{background:linear-gradient(180deg,#fde68a,#d9a441);color:#713f12}
@@ -436,8 +436,8 @@ export function LuckyEnvelopeHomeBanner() {
       )}
 
       {hung && phase === 'settled' && !openMode && (
-        <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" onClick={() => openEnvelope('hung')}>
-          🧧 Mở bao lì xì
+        <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" title="Mở bao lì xì" onClick={() => openEnvelope('hung')}>
+          <img src={luckyEnvelopeOpenImage} alt="" width={1600} height={975} draggable={false} />
         </button>
       )}
 
