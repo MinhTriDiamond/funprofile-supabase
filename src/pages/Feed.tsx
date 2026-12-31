@@ -28,7 +28,7 @@ import { DisplayNameReminderBanner } from '@/components/profile/DisplayNameRemin
 import { GiftTransactionToast } from '@/components/feed/GiftTransactionToast';
 import { NewUserSocialGuideDialog } from '@/components/onboarding/NewUserSocialGuideDialog';
 import { LiveNowStrip } from '@/components/live/LiveNowStrip';
-import { ChristmasGreetingBanner, isChristmasGreetingWindow } from '@/components/feed/ChristmasGreetingBanner';
+import { LuckyEnvelopeHomeBanner } from '@/components/feed/LuckyEnvelopeHomeBanner';
 
 
 // Lightweight skeleton components
@@ -216,7 +216,7 @@ const Feed = () => {
               {/* Left Sidebar - Hidden on mobile/tablet */}
               <aside className="hidden lg:block lg:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pr-2 scrollbar-thin">
-                  <MemoLeftSidebar christmasGreetingSlot={!!currentUserId && isChristmasGreetingWindow(new Date())} />
+                  <MemoLeftSidebar luckyEnvelopeSlot />
                 </div>
               </aside>
 
@@ -225,8 +225,10 @@ const Feed = () => {
                 
 
                 
-                {/* Hình chúc mừng Giáng Sinh: chỉ hiện khi đã đăng nhập, trong mùa 24/12–01/01. */}
-                {currentUserId && <ChristmasGreetingBanner currentUserId={currentUserId} />}
+                {/* Bao Lì Xì Yêu Thương (bản xem trước, số liệu mẫu): thay vị trí
+                    banner Giáng Sinh cũ — máy tính nằm dưới vòng FUN Ecosystem,
+                    điện thoại nằm đầu trang chủ. */}
+                <LuckyEnvelopeHomeBanner />
 
                 {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
                 <div className="-mx-3 px-3 bg-background/95 border-b border-border/40 shadow-sm md:-mx-2 md:px-2">

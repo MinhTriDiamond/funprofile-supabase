@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 
 type Asset = "CAMLY" | "USDT";
@@ -139,7 +139,9 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
 }
 
 export default function LuckyEnvelopePage() {
-  const [tab, setTab] = useState<Tab>("home");
+  const [searchParams] = useSearchParams();
+  const initialTab: Tab = searchParams.get("tab") === "send" ? "send" : searchParams.get("tab") === "open" ? "open" : "home";
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [asset, setAsset] = useState<Asset>("CAMLY");
   const [opened, setOpened] = useState(false);
   const [scope, setScope] = useState<Scope>("Trang chủ");
@@ -150,7 +152,7 @@ export default function LuckyEnvelopePage() {
     "Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.",
   );
   const [reviewed, setReviewed] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(initialTab === "home");
   const [openBurst, setOpenBurst] = useState(0);
   const [welcomeBurst, setWelcomeBurst] = useState(1);
   const [sendBurst, setSendBurst] = useState(0);

@@ -1,0 +1,348 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
+import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
+
+/**
+ * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
+ *
+ * Vị trí cố định thay cho slot banner Giáng Sinh cũ:
+ * - Máy tính: dưới vòng FUN Ecosystem ở cột trái (slot #lucky-envelope-home-slot).
+ * - Điện thoại: đầu cột giữa trang chủ.
+ * Vừa mở trang chủ, hình chào đón hiện giữa màn hình một lần mỗi phiên;
+ * bấm Đóng/Để sau, hình thu nhỏ chạy xuống đúng vị trí cố định đó.
+ * Bấm vào hình đã nằm yên để mở bao mẫu tung tóe CAMLY/USDT.
+ */
+
+type Asset = 'CAMLY' | 'USDT';
+type Phase = 'intro' | 'flying' | 'settled';
+
+const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
+const FLY_MS = 820;
+const SAMPLE_RESULT: Record<Asset, string> = {
+  CAMLY: '88.888 CAMLY',
+  USDT: '8,88 USDT',
+};
+
+const styles = `
+  .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:16px;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
+  .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:leh-pop .55s cubic-bezier(.2,1.4,.4,1)}
+  .leh-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
+  .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
+  .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .leh-assets{display:flex;gap:10px;margin:12px 0 0}
+  .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
+  .leh-assets button.leh-on{background:linear-gradient(180deg,#fde68a,#d9a441);color:#713f12}
+  .leh-cta{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
+  .leh-cta:active{transform:scale(.97)}
+  .leh-send{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#059669,#065f46);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 2.4s ease-in-out infinite}
+  .leh-send:active{transform:scale(.97)}
+  .leh-later{width:100%;margin-top:10px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+  .leh-close{position:absolute;right:10px;top:10px;z-index:5;display:inline-flex;height:40px;width:40px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#064e3b;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
+  .leh-amount{margin-top:14px;font-size:clamp(30px,7vw,44px);font-weight:1000;color:#fde68a;text-shadow:0 3px 12px rgba(0,0,0,.35)}
+  .leh-wish{margin-top:6px;color:#ecfdf5;font-size:15px;line-height:1.55}
+  .leh-settled{margin-top:12px}
+  .leh-settled .leh-art{border-radius:16px}
+  .leh-settled-cta{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:10px 8px;background:linear-gradient(180deg,#f87171,#991b1b);color:#fff;font-size:14px;font-weight:1000;cursor:pointer;animation:leh-breathe 2.2s ease-in-out infinite}
+  .leh-placeholder{margin-top:12px}
+  .leh-placeholder div:first-child{aspect-ratio:1671/941;border-radius:16px;background:rgba(6,78,59,.12)}
+  .leh-placeholder div:last-child{height:42px;margin-top:8px;border-radius:999px;background:rgba(220,38,38,.12)}
+  .leh-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
+  .leh-coin{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:leh-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
+  .leh-coin-camly{background:radial-gradient(circle at 32% 28%,#fff7cc,#f59e0b 62%,#b45309);color:#7c2d12}
+  .leh-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
+  @keyframes leh-pop{from{transform:scale(.72) translateY(36px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  @keyframes leh-breathe{0%,100%{transform:scale(1);border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{transform:scale(1.03);border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
+  @keyframes leh-send-breathe{0%,100%{transform:scale(1);box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{transform:scale(1.018);box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
+  @keyframes leh-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
+  @keyframes leh-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--leh-x),var(--leh-y)) rotate(var(--leh-r)) scale(1);opacity:0}}
+  @media(prefers-reduced-motion:reduce){.leh-card,.leh-cta,.leh-cta:before,.leh-send,.leh-settled-cta{animation:none}.leh-burst{display:none}}
+`;
+
+function matchMediaSafe(query: string): boolean {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(query).matches
+      : false;
+  } catch {
+    return false;
+  }
+}
+
+function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
+  if (!burstKey) return null;
+  const coins = Array.from({ length: 30 }, (_, index) => {
+    const angle = (index / 30) * Math.PI * 2 + (index % 5) * 0.13;
+    const distance = 105 + (index % 6) * 24;
+    return {
+      x: `${Math.cos(angle) * distance}px`,
+      y: `${Math.sin(angle) * distance - 46}px`,
+      r: `${(index % 2 ? 1 : -1) * (220 + index * 17)}deg`,
+      delay: `${(index % 7) * 28}ms`,
+    };
+  });
+  return (
+    <span className="leh-burst" key={burstKey} aria-hidden="true">
+      {coins.map((coin, index) => (
+        <span
+          key={index}
+          className={`leh-coin ${asset === 'CAMLY' ? 'leh-coin-camly' : 'leh-coin-usdt'}`}
+          style={
+            {
+              '--leh-x': coin.x,
+              '--leh-y': coin.y,
+              '--leh-r': coin.r,
+              animationDelay: coin.delay,
+            } as CSSProperties
+          }
+        >
+          {asset}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function LuckyEnvelopeHomeBanner() {
+  const navigate = useNavigate();
+  const [asset, setAsset] = useState<Asset>('CAMLY');
+  const [phase, setPhase] = useState<Phase>(() => {
+    try {
+      return window.sessionStorage.getItem(SEEN_KEY) === '1' ? 'settled' : 'intro';
+    } catch {
+      return 'intro';
+    }
+  });
+  const [opened, setOpened] = useState(false);
+  const [burstKey, setBurstKey] = useState(1);
+  const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 1024px)'));
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const [flyStyle, setFlyStyle] = useState<CSSProperties | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const mobileSlotRef = useRef<HTMLDivElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const markSeen = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Không ghi nhớ được thì chỉ ẩn chào đón trong lần xem này.
+    }
+  }, []);
+
+  const settle = useCallback(() => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    timersRef.current = [];
+    setFlyStyle(null);
+    setPhase('settled');
+  }, []);
+
+  useEffect(() => () => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(query.matches);
+    onChange();
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    setSlotEl(isDesktop ? document.getElementById('lucky-envelope-home-slot') : null);
+  }, [isDesktop, phase]);
+
+  // Đóng/Để sau: hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
+  const closeToSlot = useCallback(() => {
+    markSeen();
+    setOpened(false);
+    if (matchMediaSafe('(prefers-reduced-motion: reduce)')) {
+      settle();
+      return;
+    }
+    const card = cardRef.current;
+    const target = isDesktop ? slotEl : mobileSlotRef.current;
+    if (!card || !target) {
+      settle();
+      return;
+    }
+    const from = card.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (!from.width || !to.width || to.bottom < 0 || to.top > window.innerHeight) {
+      settle();
+      return;
+    }
+    setFlyStyle({
+      position: 'fixed',
+      left: from.left,
+      top: from.top,
+      width: from.width,
+      height: from.height,
+      zIndex: 195,
+      margin: 0,
+      overflow: 'hidden',
+      borderRadius: 22,
+    });
+    setPhase('flying');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setFlyStyle({
+          position: 'fixed',
+          left: to.left,
+          top: to.top,
+          width: to.width,
+          height: to.height,
+          zIndex: 195,
+          margin: 0,
+          overflow: 'hidden',
+          borderRadius: 16,
+          transition: `left ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), top ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), width ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), height ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        });
+      });
+    });
+    timersRef.current.push(window.setTimeout(settle, FLY_MS + 60));
+  }, [isDesktop, markSeen, settle, slotEl]);
+
+  const openEnvelope = useCallback(() => {
+    markSeen();
+    setPhase('settled');
+    setOpened(true);
+    setBurstKey((value) => value + 1);
+  }, [markSeen]);
+
+  const chooseAsset = (next: Asset) => {
+    setAsset(next);
+    setBurstKey((value) => value + 1);
+  };
+
+  const artButton = (onClick: () => void, label: string, withBurst = false) => (
+    <button type="button" className="leh-art" onClick={onClick} aria-label={label}>
+      <img
+        src={luckyEnvelopeWelcomeImage}
+        alt="FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn."
+        width={1671}
+        height={941}
+        draggable={false}
+      />
+      {withBurst && <CoinBurst asset={asset} burstKey={burstKey} />}
+    </button>
+  );
+
+  const assetButtons = (
+    <div className="leh-assets" aria-label="Chọn tài sản mẫu">
+      {(['CAMLY', 'USDT'] as Asset[]).map((item) => (
+        <button
+          key={item}
+          type="button"
+          className={asset === item ? 'leh-on' : ''}
+          onClick={() => chooseAsset(item)}
+        >
+          {item}
+        </button>
+      ))}
+    </div>
+  );
+
+  const settledBlock = (
+    <section aria-label="Bao Lì Xì Yêu Thương" data-testid="lucky-envelope-home-settled" className="leh-settled">
+      {artButton(openEnvelope, 'Bấm vào bao để mở Bao Lì Xì Yêu Thương mẫu')}
+      <button type="button" className="leh-settled-cta" onClick={openEnvelope}>
+        Mở Bao Ngay! 🧧
+      </button>
+    </section>
+  );
+
+  const placeholder = (
+    <div aria-hidden="true" className="leh-placeholder">
+      <div />
+      <div />
+    </div>
+  );
+
+  return (
+    <>
+      <style>{styles}</style>
+
+      {/* Chỗ nằm cố định: máy tính portal vào slot dưới vòng FUN Ecosystem,
+          điện thoại nằm ngay đầu cột giữa trang chủ. */}
+      {isDesktop && slotEl
+        ? createPortal(phase === 'settled' ? settledBlock : placeholder, slotEl)
+        : null}
+      {!isDesktop && (
+        <div ref={mobileSlotRef} className="px-3 pt-3 sm:px-0">
+          {phase === 'settled' ? settledBlock : placeholder}
+        </div>
+      )}
+
+      {phase === 'intro' && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón mẫu">
+          <div className="leh-card" ref={cardRef} data-testid="lucky-envelope-home-intro">
+            <div style={{ position: 'relative' }}>
+              {artButton(openEnvelope, 'Bấm vào bao để mở bao lì xì mẫu', true)}
+              <button type="button" className="leh-close" onClick={closeToSlot} aria-label="Đóng, đưa Bao lì xì xuống dưới vòng FUN Ecosystem">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="leh-sample">Bản xem trước · Số liệu mẫu · Chưa dùng tiền thật</div>
+            {assetButtons}
+            <button type="button" className="leh-cta" onClick={openEnvelope}>
+              Mở Bao Ngay! 🧧
+            </button>
+            <button type="button" className="leh-later" onClick={closeToSlot}>
+              Để sau
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase === 'flying' && (
+        <section
+          aria-label="Bao Lì Xì Yêu Thương đang chạy xuống vị trí dưới vòng FUN Ecosystem"
+          data-testid="lucky-envelope-home-flying"
+          style={flyStyle ?? undefined}
+        >
+          <img
+            src={luckyEnvelopeWelcomeImage}
+            alt=""
+            width={1671}
+            height={941}
+            draggable={false}
+            style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        </section>
+      )}
+
+      {opened && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Đã mở Bao Lì Xì Yêu Thương mẫu">
+          <div className="leh-card" data-testid="lucky-envelope-home-opened">
+            <div style={{ position: 'relative' }}>
+              {artButton(() => setBurstKey((value) => value + 1), 'Bấm vào bao để xem đồng tiền tung tóe lại', true)}
+              <button type="button" className="leh-close" onClick={() => setOpened(false)} aria-label="Đóng bao lì xì">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="leh-amount">{SAMPLE_RESULT[asset]}</div>
+            <div className="leh-wish">
+              Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.
+              <br />
+              Số tiền mẫu · Chưa dùng tiền thật
+            </div>
+            {assetButtons}
+            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
+              Phát lì xì 🧧
+            </button>
+            <button type="button" className="leh-later" onClick={() => setOpened(false)}>
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default LuckyEnvelopeHomeBanner;
