@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 
 type Asset = "CAMLY" | "USDT";
 type Tab = "home" | "open" | "send";
@@ -74,7 +75,12 @@ const styles = `
   @media(max-width:560px){.le-stats{grid-template-columns:1fr 1fr}.le-stat:last-child{grid-column:span 2}.le-panel{padding:16px}.le-badge{display:none}}
 
   .le-welcome{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72);backdrop-filter:blur(3px)}
-  .le-welcome-card{width:min(430px,100%);text-align:center;background:linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:28px;padding:24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
+  .le-welcome-card{width:min(980px,100%);max-height:94vh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:28px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
+  .le-welcome-art{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
+  .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain}
+  .le-welcome-art .le-burst{top:60%}
+  .le-welcome-cta{animation:le-cta-glow 1.5s ease-in-out infinite}
+  @keyframes le-cta-glow{0%,100%{transform:scale(1);box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.55)}50%{transform:scale(1.025);box-shadow:0 12px 24px rgba(153,27,27,.4),0 0 26px 6px rgba(251,191,36,.55)}}
   .le-welcome-env{width:150px;height:198px;margin:8px auto 4px;animation:le-wiggle 1.6s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(251,191,36,.75))}
   .le-welcome-env .le-seal{width:62px;height:62px;top:82px;font-size:13px}
   .le-welcome-env .le-flap{height:66px;top:28px}
@@ -88,7 +94,7 @@ const styles = `
   .le-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
   .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
-  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env{animation:none}.le-burst{display:none}}
+  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta{animation:none}.le-burst{display:none}}
 `;
 
 
@@ -140,6 +146,7 @@ export default function LuckyEnvelopePage() {
   const [reviewed, setReviewed] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const [openBurst, setOpenBurst] = useState(0);
+  const [welcomeBurst, setWelcomeBurst] = useState(1);
   const [sendBurst, setSendBurst] = useState(0);
   const [sent, setSent] = useState(false);
 
@@ -163,6 +170,7 @@ export default function LuckyEnvelopePage() {
     setEnvelopes(SAMPLE[next].envelopes);
     setReviewed(false);
     setSent(false);
+    setWelcomeBurst((value) => value + 1);
   };
 
   const assetButtons = (
@@ -186,18 +194,18 @@ export default function LuckyEnvelopePage() {
       {showWelcome && (
         <div className="le-welcome" role="dialog" aria-modal="true" aria-label="Bao lì xì chào đón mẫu">
           <div className="le-welcome-card">
-            <div className="le-kicker">FUN LUCKY ENVELOPE</div>
-            <h2 className="le-title" style={{ fontSize: 32 }}>Bao lì xì yêu thương đã đến</h2>
-            <div className="le-env le-welcome-env" aria-hidden="true">
-              <div className="le-env-body" />
-              <div className="le-flap" />
-              <div className="le-seal">FUN<br />LOVE</div>
+            <div className="le-welcome-art">
+              <img
+                src={luckyEnvelopeWelcomeImage}
+                alt="FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn."
+              />
+              <CoinBurst asset={asset} burstKey={welcomeBurst} />
             </div>
-            <div className="le-sub">Số liệu mẫu · Chưa dùng tiền thật</div>
+            <div className="le-sub" style={{ marginTop: 12 }}>Số liệu mẫu · Chưa dùng tiền thật</div>
             {assetButtons}
             <button
               type="button"
-              className="le-cta"
+              className="le-cta le-welcome-cta"
               onClick={() => {
                 setShowWelcome(false);
                 setTab("open");
@@ -205,7 +213,7 @@ export default function LuckyEnvelopePage() {
                 setOpenBurst((value) => value + 1);
               }}
             >
-              Mở bao ngay
+              Mở Bao Ngay!
             </button>
             <button type="button" className="le-secondary" onClick={() => setShowWelcome(false)}>
               Để sau
