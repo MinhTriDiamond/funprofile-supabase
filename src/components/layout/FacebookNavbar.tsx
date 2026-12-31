@@ -103,7 +103,43 @@ export const AppNavbar = () => {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 fb-header h-[calc(var(--header-h)+var(--safe-top))] safe-area-top">
-      <div className="h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
+      <div className="relative h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
+        {/* Bao lì xì chính giữa thanh trên, badge rõ, không chồng nút nhạc */}
+          <button
+            type="button"
+            aria-label={`Bao lì xì chính giữa thanh trên, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
+            title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
+            onClick={() => {
+              if (window.location.pathname === '/') {
+                window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
+              } else {
+                navigate('/');
+                window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
+              }
+            }}
+            className="absolute left-1/2 top-1/2 z-30 flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
+            style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
+          >
+            <img
+              src={luckyEnvelopeOpenImage}
+              alt=""
+              width={1600}
+              height={975}
+              draggable={false}
+              className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
+              style={{
+                objectPosition: 'center center',
+                WebkitMaskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
+                maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
+              }}
+            />
+            {luckyActiveCount > 0 && (
+              <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
+                {luckyActiveCount}
+              </span>
+            )}
+          </button>
+
         {/* Left Section - Menu Button & Logo & Search */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
@@ -227,41 +263,6 @@ export const AppNavbar = () => {
           {/* Bao lì xì nhỏ: nằm thẳng trên thanh trên, ngay bên trái nút nhạc,
               trước Đăng nhập, ở mọi bề ngang kể cả cửa sổ hẹp/điện thoại.
               Nền trong suốt, chỉ thấy bao, phát sáng nhẹ. Bấm mở bao trên trang chủ. */}
-          <button
-            type="button"
-            aria-label={`Bao lì xì cạnh nút nhạc, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
-            title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
-            onClick={() => {
-              if (window.location.pathname === '/') {
-                window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
-              } else {
-                navigate('/');
-                window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
-              }
-            }}
-            className="relative mx-0.5 flex h-10 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:mx-1 sm:w-12"
-            style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
-          >
-            <img
-              src={luckyEnvelopeOpenImage}
-              alt=""
-              width={1600}
-              height={975}
-              draggable={false}
-              className="block h-9 w-10 object-contain sm:h-10 sm:w-11"
-              style={{
-                objectPosition: 'center center',
-                WebkitMaskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
-                maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
-              }}
-            />
-            {luckyActiveCount > 0 && (
-              <span aria-hidden="true" className="absolute right-0 top-0 z-10 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
-                {luckyActiveCount}
-              </span>
-            )}
-          </button>
-
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
           {isMobileOrTablet && <ValentineMusicButton variant="mobile" />}
 

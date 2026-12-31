@@ -347,3 +347,6 @@
 - Đợt vừa treo optimistic cập nhật cả cache guest + userId, tự đọc session khi auth fallback, đợt LoveHUB của người treo hiện ngay, bỏ deleted cũ trùng id, invalidate mọi key `lucky-envelope-rounds`.
 - Query phụ escrow/direct/profile timeout 4 giây, không chặn đợt treo thủ công/badge/list. Query đợt chính vẫn 3 đường metadata/post_type/content + local cache + realtime/poll.
 - Kiểm tra cú pháp Bun đạt. Chỉ gọi live khi Cloudflare deploy main mới nhất success và Ái Vân treo thử thấy badge/list; deploy các PR trước xếp hàng/superseded không đủ bằng chứng.
+
+### 2026-12-31 23:46 KL — bao chính giữa thanh trên
+- Ái Vân: bao vẫn sát nút nhạc chưa ra giữa; đưa bao absolute chính giữa thanh trên, badge lớn rõ, không chồng nhạc. Query đợt treo giảm còn 1 query chính + dự phòng khi lỗi (61 đợt thật/200 bài mới nhất, query chậm 15–33 giây lúc nhiều bé treo).
