@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAccount, useConnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { formatUnits, keccak256, stringToBytes } from "viem";
+import { createPublicClient, formatUnits, http, keccak256, stringToBytes } from "viem";
+import { bsc } from "viem/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from "@/lib/profileSearch";
@@ -114,7 +115,7 @@ const styles = `
   .le-per{margin-top:6px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:7px;line-height:1.4;font-weight:800;color:#065f46;text-align:center;font-size:14px}
   .le-scope-note{margin-top:6px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:7px 9px;line-height:1.4;font-weight:700;color:#92400e;font-size:13px}
   .le-people{position:relative;margin-top:6px}
-  .le-people-dropdown{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:#fff;border:2px solid #6ee7b7;border-radius:14px;box-shadow:0 16px 36px rgba(6,78,59,.28);max-height:248px;overflow:auto;padding:5px}
+  .le-people-dropdown{position:relative;z-index:2;margin-top:6px;background:#fff;border:2px solid #6ee7b7;border-radius:14px;box-shadow:0 16px 36px rgba(6,78,59,.28);max-height:248px;overflow:auto;padding:5px}
   .le-person{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid transparent;border-radius:10px;padding:7px 8px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer;text-align:left}
   .le-person:hover{background:#ecfdf5}
   .le-person input{width:17px;height:17px;accent-color:#059669;flex:0 0 auto}
@@ -240,28 +241,32 @@ export default function LuckyEnvelopePage() {
     setPeopleLoading(true); setPeopleError("");
     const timer = window.setTimeout(async () => {
       try {
-        const fields = "id, username, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address";
+        // Đúng nguồn tìm kiếm công khai của FUN Profile. Bảng profiles bị RLS
+        // chặn với nhiều phiên nên không dùng để tìm người nhận nữa.
+        const fields = "id, username, username_normalized, full_name, display_name, avatar_url, public_wallet_address, is_banned";
         let ranked: any[];
         if (query.length < 2) {
-          const { data, error } = await supabase.from("profiles").select(fields).limit(30);
+          const { data, error } = await supabase.from("public_profiles").select(fields).limit(30);
           if (error) throw error;
           ranked = data ?? [];
         } else {
-          const groups = await Promise.all(buildProfileSearchOrSets(query).map(async (or) => {
-            const { data, error } = await supabase.from("profiles").select(fields).or(or).limit(30);
+          const settled = await Promise.allSettled(buildProfileSearchOrSets(query).map(async (or) => {
+            const { data, error } = await supabase.from("public_profiles").select(fields).or(or).limit(50);
             if (error) throw error;
             return data ?? [];
           }));
+          const groups = settled.filter((r): r is PromiseFulfilledResult<any[]> => r.status === "fulfilled").map((r) => r.value);
+          if (!groups.length) throw new Error("public_profiles search failed");
           ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
-            (row: any) => [row.username, row.full_name, row.display_name], 30) as any[];
+            (row: any) => [row.username, row.username_normalized, row.full_name, row.display_name], 30) as any[];
         }
         if (cancelled) return;
-        setPeopleResults(ranked.filter((row) => row.id !== userId).map((row) => ({
+        setPeopleResults(ranked.filter((row) => row.id && row.username && row.id !== userId && !row.is_banned).map((row) => ({
           id: row.id,
           name: row.full_name || row.display_name || row.username,
           username: row.username,
           avatarUrl: row.avatar_url ?? null,
-          walletAddress: row.public_wallet_address || row.external_wallet_address || row.wallet_address || null,
+          walletAddress: row.public_wallet_address || null,
         })));
       } catch {
         if (!cancelled) { setPeopleResults([]); setPeopleError("Chưa tìm được user thật lúc này, bé thử lại giúp Muse nhé."); }
@@ -287,7 +292,9 @@ export default function LuckyEnvelopePage() {
 
   const confirmRealGift = async () => {
     setTxError(""); setTxStatus(""); setTxDone(false);
-    if (!userId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    const { data: { session: liveSession } } = await supabase.auth.getSession();
+    const senderId = liveSession?.user.id || userId;
+    if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
     if (isSigning) return;
     if (scope !== "Chọn người nhận") {
       if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) setTxError("Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Bé chọn “Chọn người nhận” để tặng thật trực tiếp ngay nhé.");
@@ -311,7 +318,7 @@ export default function LuckyEnvelopePage() {
     });
     if (!jobs.length) { setTxError("Chưa có khoản tặng hợp lệ."); return; }
     // Khóa chống gửi trùng theo đúng người tặng + danh sách + số tiền + lời chúc.
-    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId,wish,split,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
+    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,wish,split,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
     const lockKey = `lucky-direct-${fingerprint}`;
     let completed: Record<string,string> = {};
     try { completed = JSON.parse(window.localStorage.getItem(lockKey) || "{}"); } catch { completed = {}; }
@@ -319,7 +326,8 @@ export default function LuckyEnvelopePage() {
     setIsSigning(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session || session.user.id !== userId) throw new Error("Phiên đăng nhập đã đổi, bé đăng nhập lại giúp Muse nhé.");
+      if (!session || session.user.id !== senderId) throw new Error("Phiên đăng nhập đã đổi, bé đăng nhập lại giúp Muse nhé.");
+      if (!(window as unknown as { ethereum?: unknown }).ethereum) throw new Error("Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé.");
       let wallet = address;
       if (!isConnected || !wallet) {
         setTxStatus("Đang mở MetaMask để kết nối ví…");
@@ -331,22 +339,33 @@ export default function LuckyEnvelopePage() {
         setTxStatus("Đang chuyển MetaMask sang BSC thật…");
         await switchChainAsync({ chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID });
       }
+      const receiptClient = directPublicClient ?? createPublicClient({ chain: bsc, transport: http() });
+      const bnbBalance = await receiptClient.getBalance({ address: wallet });
+      if (bnbBalance === 0n) throw new Error("Ví MetaMask chưa có BNB để trả phí mạng BSC. Bé nạp một ít BNB rồi bấm lại nhé, chưa trừ CAMLY/USDT.");
+      for (const symbol of ["USDT","CAMLY"] as const) {
+        const tokenJobs = jobs.filter((j) => j.symbol === symbol && !completed[j.key]);
+        if (!tokenJobs.length) continue;
+        const needed = tokenJobs.reduce((sum,j) => sum + j.raw, 0n);
+        const balance = await receiptClient.readContract({ address: tokenJobs[0].token, abi: [{type:"function",name:"balanceOf",stateMutability:"view",inputs:[{name:"account",type:"address"}],outputs:[{name:"",type:"uint256"}]}], functionName: "balanceOf", args: [wallet] }) as bigint;
+        if (balance < needed) throw new Error(`Ví MetaMask chưa đủ ${symbol} để tặng. Bé kiểm tra số dư ${symbol} rồi bấm lại nhé, chưa trừ tiền.`);
+      }
+      let allRecorded = true;
       for (const job of jobs) {
         if (completed[job.key]) continue;
         setTxStatus(`Mở MetaMask ký chuyển ${job.label}…`);
         const hash = await writeContractAsync({ address: job.token, abi: ERC20_TRANSFER_ABI, functionName: "transfer", args: [job.person.walletAddress as `0x${string}`, job.raw], chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID, account: wallet });
         setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,hash,status:"Đã ký, chờ thành công trên chain"}:r));
-        const receipt = await directPublicClient?.waitForTransactionReceipt({ hash, confirmations: 1, timeout: 120_000 });
+        const receipt = await receiptClient.waitForTransactionReceipt({ hash, confirmations: 1, timeout: 120_000 });
         if (!receipt || receipt.status !== "success") throw new Error(`Giao dịch ${job.label} chưa thành công. Muse không gửi lại khoản này.`);
         completed[job.key] = hash;
         try { window.localStorage.setItem(lockKey, JSON.stringify(completed)); } catch {}
         // Ghi biên nhận bằng đúng luồng gift hiện có; trùng mã giao dịch được coi đã ghi.
         const amount = formatUnits(job.raw, job.decimals);
-        try { window.localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({txHash:hash,recipientId:job.person.id,senderId:userId,amount,tokenSymbol:job.symbol,tokenAddress:job.token,chainId:56,message:`🧧 Bao Lì Xì Yêu Thương: ${wish}`,timestamp:Date.now()})); } catch {}
+        try { window.localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({txHash:hash,recipientId:job.person.id,senderId,amount,tokenSymbol:job.symbol,tokenAddress:job.token,chainId:56,message:`🧧 Bao Lì Xì Yêu Thương: ${wish}`,timestamp:Date.now()})); } catch {}
         let recorded = false;
         for (let attempt=0; attempt<5 && !recorded; attempt++) {
           const { data, error } = await supabase.functions.invoke("record-donation", { body: {
-            sender_id:userId, recipient_id:job.person.id, amount, token_symbol:job.symbol,
+            sender_id:senderId, recipient_id:job.person.id, amount, token_symbol:job.symbol,
             token_address:job.token, chain_id:56, tx_hash:hash,
             message:`🧧 Bao Lì Xì Yêu Thương: ${wish}`, card_theme:"celebration", card_sound:"rich-1",
           }});
@@ -354,15 +373,17 @@ export default function LuckyEnvelopePage() {
           recorded = status === 409 || data?.duplicate === true || (!error && !!data?.donation?.id);
           if (!recorded && attempt < 4) await new Promise(r=>setTimeout(r,2000*(attempt+1)));
         }
+        if (!recorded) allRecorded = false;
         if (recorded) { try { window.localStorage.removeItem(`pending_donation_${hash}`); } catch {} }
         setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"}:r));
         window.dispatchEvent(new Event("invalidate-donations"));
       }
       try { window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({usdt:usdtTotal,camly:camlyTotal,recipients:recipientCount,remaining:0,split,scope,wish,selectedPeople:selectedPeople.map(p=>p.name),txHashes:Object.values(completed),createdAt:Date.now()})); } catch {}
-      setTxStatus("Tặng thật thành công rồi bé ơi 🧧🎊 Tiền đã vào ví người nhận và biên nhận đã ghi.");
+      setTxStatus(allRecorded ? "Tặng thật thành công rồi bé ơi 🧧🎊 Tiền đã vào ví người nhận và biên nhận đã ghi." : "Tiền đã vào ví người nhận rồi bé ơi 🧧 Biên nhận đang chờ ghi lại, bé đừng gửi lại khoản này nhé.");
       setTxDone(true); if (soundOn) playCelebrationSound();
     } catch (error) {
-      setTxError(error instanceof Error ? error.message : "MetaMask chưa hoàn tất. Khoản đã thành công sẽ không bị gửi lại.");
+      const raw = error instanceof Error ? error.message : "";
+      setTxError(/reject|denied|cancel/i.test(raw) ? "Bé vừa hủy ký trong MetaMask nên chưa trừ tiền. Muốn tặng thì bấm Mở MetaMask duyệt lại nhé." : /insufficient|exceeds balance/i.test(raw) ? "Ví chưa đủ tiền hoặc phí mạng BSC. Bé kiểm tra số dư rồi bấm lại nhé." : raw || "MetaMask chưa hoàn tất. Khoản đã thành công sẽ không bị gửi lại.");
     } finally { setIsSigning(false); }
   };
 
@@ -468,7 +489,7 @@ export default function LuckyEnvelopePage() {
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người nhận.</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Chỉ thành viên Nhóm LoveHUB mới thấy và mở được bao này. {recipientCount} bao cho {recipientCount} thành viên LoveHUB.</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 <b>Chỉ thành viên LoveHUB</b> mới thấy bao, mở nhận và nhận thông báo. {recipientCount} bao cho {recipientCount} thành viên đủ điều kiện.<br />Số thành viên LoveHUB đủ điều kiện và danh sách thành viên: <b>chưa xác định</b> vì hệ thống hiện chưa có dữ liệu nhóm để Muse kiểm chứng, Muse không bịa số.<br /><button type="button" className="le-pill" disabled style={{marginTop:6,opacity:.65}}>Xem danh sách thành viên — chưa xác định</button></div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
@@ -477,18 +498,18 @@ export default function LuckyEnvelopePage() {
                     onKeyDown={(e) => { if (e.key === "Escape") setPeopleOpen(false); }}
                     aria-label="Tìm người nhận" aria-expanded={peopleOpen} />
                   {peopleOpen && (
-                    <div className="le-people-dropdown" role="listbox" aria-label="Danh sách user thật">
+                    <div className="le-people-dropdown" role="listbox" aria-label="Danh sách user thật" onMouseDown={(e) => e.preventDefault()}>
                       {peopleLoading && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Đang tìm user thật…</div>}
                       {peopleError && <div className="le-error" style={{ textAlign: "left", margin: 6 }}>{peopleError}</div>}
                       {!peopleLoading && !peopleError && peopleResults.length === 0 && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Không thấy user thật này, bé thử gõ tên hoặc username khác nhé.</div>}
                       {peopleResults.map((person) => {
                         const on = selectedPeople.some((p) => p.id === person.id);
                         return (
-                          <label key={person.id} className={`le-person ${on ? "le-person-on" : ""}`} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`}>
-                            <input type="checkbox" checked={on} disabled={!person.walletAddress} onChange={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])} />
+                          <button type="button" key={person.id} disabled={!person.walletAddress} className={`le-person ${on ? "le-person-on" : ""}`} style={{width:"100%",opacity:person.walletAddress?1:.55}} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`} onClick={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])}>
+                            <input type="checkbox" checked={on} readOnly tabIndex={-1} style={{pointerEvents:"none"}} />
                             {person.avatarUrl ? <img className="le-person-avatar" src={person.avatarUrl} alt="" /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
-                            <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví"}</small></span>
-                          </label>
+                            <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví BSC"}</small></span>
+                          </button>
                         );
                       })}
                     </div>
@@ -534,10 +555,10 @@ export default function LuckyEnvelopePage() {
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
                   <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : "Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Chọn người nhận tặng thật được ngay."}</p>{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
-                  <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : confirmRealGift}>
-                    {txDone ? "Hoàn tất" : isSigning ? "Đang chờ MetaMask…" : "Mở MetaMask duyệt"}
+                  <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : scope !== "Chọn người nhận" ? () => { setShowApprove(false); setScope("Chọn người nhận"); setPeopleOpen(true); } : confirmRealGift}>
+                    {txDone ? "Hoàn tất" : isSigning ? "Đang chờ MetaMask…" : scope !== "Chọn người nhận" ? "Chuyển sang Chọn người nhận" : "Mở MetaMask duyệt"}
                   </button>
-                  <button type="button" className="le-later" style={{ color: "#065f46", borderColor: "#059669" }} onClick={() => setShowApprove(false)}>Hủy</button>
+                  <button type="button" className="le-later" disabled={isSigning} style={{ color: "#065f46", borderColor: "#059669", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>Hủy</button>
                 </div>
               </div>
             )}
