@@ -18,3 +18,7 @@ Bổ sung khẩn 21:38-21:41 KL:
 - Lời chúc tối đa 500 ký tự, chuẩn hóa giống backend trước metadata hash.
 - Chia ngẫu nhiên mọi bao trong khoảng 50%-150% trung bình, bao cuối không lệch.
 - Chặn ô tiền nhập sai và bao 0 khi tặng trực tiếp.
+
+Bổ sung khẩn 21:42 KL:
+- Chọn đủ 5 người nhưng form phủ tối, Xác nhận mờ: cho token còn lại bằng 0, nút Xác nhận luôn sáng/bấm được và báo lỗi rõ nếu thiếu.
+- Hộp MetaMask không kẹt: cuộn trong thẻ, bấm nền tối để đóng khi chưa ký, z-index cao và safe-area mobile.
