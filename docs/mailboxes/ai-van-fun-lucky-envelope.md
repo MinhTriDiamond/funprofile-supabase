@@ -288,3 +288,16 @@
 - Người tặng: khóa xác nhận theo đợt+người nhận (hai tab xếp hàng), kiểm tra donations tươi trước ký; đã ghi biên nhận thì dừng, không ký/trả lần hai. Fingerprint/intent/hash theo đợt vẫn khóa giao dịch dở dang.
 - Migration `20261231231200_lucky_envelope_one_request_per_user_round.sql`: dedupe yêu cầu cũ giữ sớm nhất + unique index `(post_id,user_id)` cho yêu cầu Bao Lì Xì. Migration cần chạy production Supabase để khóa cứng hai thiết bị cùng insert; frontend đã chặn bấm lại/kiểm tra tươi ngay.
 - Kiểm tra cú pháp Bun 2 file chính đạt. Cloudflare check PR #436 có một run failure tức thời 15:18:44Z; thư kết quả này kích hoạt deploy main mới để xác minh lại, chưa gọi live cho tới khi deploy success và Ái Vân test bấm lại.
+
+### 2026-12-31 23:13 +08 — Thêm Tự động qua hộp giữ tiền (Ái Vân yêu cầu)
+
+- Phạm vi: thêm lựa chọn **Tự động qua hộp** bên cạnh **Thủ công**; người tặng
+  nạp hộp một lần, đợt hàng loạt Trang chủ/LoveHUB treo lên chỗ bao để mọi
+  người đủ điều kiện bấm nhận, hộp tự trả, không duyệt thủ công.
+  Mỗi profile/ví chỉ nhận một lần cho mỗi đợt bao.
+- An toàn: không bật tiền thật khi chưa deploy/test; thiếu cấu hình hộp thì
+  giao diện khóa, không ký, không trừ tiền. Contract token CAMLY/USDT cố
+  định, chống gọi lại, chống token thu phí, voucher chống ký lại.
+- Cần ví đội: deployer/guardian + voucher signer riêng, deploy/verify hộp,
+  migration + edge functions + secret + cron indexer, test khoản nhỏ ba
+  phạm vi, rồi mới bật cấu hình frontend.
