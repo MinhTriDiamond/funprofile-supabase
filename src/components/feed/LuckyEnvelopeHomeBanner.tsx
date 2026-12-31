@@ -331,6 +331,14 @@ export function LuckyEnvelopeHomeBanner() {
   const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
     markSeen();
     setPhase('settled');
+    if (mode === 'hung') {
+      setHung((prev) => {
+        if (!prev || prev.remaining <= 0) return prev;
+        const next = { ...prev, remaining: prev.remaining - 1 };
+        try { window.sessionStorage.setItem(HUNG_KEY, JSON.stringify(next)); } catch { /* Mẫu vẫn giảm trong phiên này. */ }
+        return next;
+      });
+    }
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
     if (soundOn) { if (mode === 'hung') playRichCelebration(); else playCelebrationSound(); }
@@ -356,7 +364,18 @@ export function LuckyEnvelopeHomeBanner() {
   );
 
 
-  const settledBlock = hung ? (
+  const settledBlock = hung && hung.remaining <= 0 ? (
+    <section aria-label="Đợt lì xì mẫu đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
+      <div className="leh-hung-info" style={{ fontSize: 17 }}>
+        🧧 Đợt lì xì đã hết · Mẫu
+        <br />Đã nhận đủ {hung.recipients}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}
+        <br />Bao không treo mãi — hết bao là đợt kết thúc.
+      </div>
+      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
+        Phát lì xì tiếp 🧧
+      </button>
+    </section>
+  ) : hung ? (
     <section aria-label="Bao lì xì đỏ đang treo trên Trang chủ" data-testid="lucky-envelope-home-hung" className="leh-hung">
       {artButton(() => openEnvelope('hung'), 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
       <div className="leh-hung-info">
@@ -435,7 +454,7 @@ export function LuckyEnvelopeHomeBanner() {
         </section>
       )}
 
-      {hung && phase === 'settled' && !openMode && (
+      {hung && hung.remaining > 0 && phase === 'settled' && !openMode && (
         <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" title="Mở bao lì xì" onClick={() => openEnvelope('hung')}>
           <img src={luckyEnvelopeOpenImage} alt="" width={1600} height={975} draggable={false} />
         </button>
@@ -465,7 +484,7 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-wish">
   {hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                Số tiền mẫu · Chưa dùng tiền thật
+                {hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì mẫu đã hết') : 'Số tiền mẫu'} · Chưa dùng tiền thật
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
