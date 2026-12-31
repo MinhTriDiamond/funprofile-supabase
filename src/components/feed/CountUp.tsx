@@ -5,15 +5,16 @@ interface CountUpProps {
   duration?: number;
   format: (n: number) => string;
   className?: string;
+  animateOnMount?: boolean;
 }
 
 // easeOutCubic for mượt
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
-export const CountUp = memo(({ value, duration = 2000, format, className }: CountUpProps) => {
-  const [display, setDisplay] = useState(0);
+export const CountUp = memo(({ value, duration = 2000, format, className, animateOnMount = true }: CountUpProps) => {
+  const [display, setDisplay] = useState(animateOnMount ? 0 : value);
   const ref = useRef<HTMLSpanElement | null>(null);
-  const playedRef = useRef(false);
+  const playedRef = useRef(!animateOnMount);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {

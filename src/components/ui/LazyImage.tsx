@@ -30,6 +30,8 @@ interface LazyImageProps extends ImgHTMLAttributes<HTMLImageElement> {
  * - Memory efficient with unloadOnExit option
  * - Option to hide completely on error
  */
+const loadedImageSrcs = new Set<string>();
+
 export const LazyImage = memo(({ 
   src, 
   alt, 
@@ -46,7 +48,7 @@ export const LazyImage = memo(({
   onLoad,
   ...props 
 }: LazyImageProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(() => !!src && loadedImageSrcs.has(src));
   const [hasError, setHasError] = useState(false);
   const [isInView, setIsInView] = useState(priority);
   const [shouldRender, setShouldRender] = useState(priority);
@@ -75,9 +77,10 @@ export const LazyImage = memo(({
 
   // Memoize handlers
   const handleLoad = useCallback(() => {
+    if (src) loadedImageSrcs.add(src);
     setIsLoaded(true);
     hasLoadedOnce.current = true;
-  }, []);
+  }, [src]);
 
   const handleError = useCallback(() => {
     setHasError(true);
@@ -129,7 +132,7 @@ export const LazyImage = memo(({
   // Reset states when src changes
   useEffect(() => {
     if (!priority) {
-      setIsLoaded(false);
+      setIsLoaded(!!src && loadedImageSrcs.has(src));
       setHasError(false);
       hasLoadedOnce.current = false;
     }

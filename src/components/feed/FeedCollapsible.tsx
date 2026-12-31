@@ -54,7 +54,9 @@ export const FeedCollapsible = ({
   } else if (mini && miniHeight != null) {
     effectiveMax = `${miniHeight}px`;
   } else if (naturalHeight != null) {
-    effectiveMax = `${naturalHeight}px`;
+    // Đang mở thì không khóa max-height theo chiều cao đo được: stories/gift
+    // tải thêm nội dung sẽ không bị animate/clip gây nhấp nháy khi quay lại.
+    effectiveMax = 'none';
   } else {
     effectiveMax = 'none';
   }
@@ -79,7 +81,6 @@ export const FeedCollapsible = ({
         pointerEvents: collapsed ? 'none' : 'auto',
         transition,
         // Tránh giật khi nội dung động: nếu chưa đo được, dùng auto.
-        willChange: 'max-height, opacity',
       }}
     >
       <div ref={innerRef}>

@@ -132,6 +132,11 @@ const findLatestDateWithGifts = (dateCounts: Record<string, number>): string | n
   return null;
 };
 
+const EMPTY_COUNTS: Record<string, number> = {};
+const EMPTY_TOTALS: Record<string, DayTokenTotals> = {};
+const EMPTY_POSTS: any[] = [];
+const EMPTY_STATS: Record<string, any> = {};
+
 export const useGiftHistory = (selectedDate: string | null) => {
   const today = getTodayVN();
   const isToday = !selectedDate || selectedDate === today;
@@ -140,18 +145,20 @@ export const useGiftHistory = (selectedDate: string | null) => {
   const dayCountsQuery = useQuery({
     queryKey: ['gift-day-counts'],
     queryFn: fetchGiftDayCounts,
-    staleTime: 30 * 1000,
-    gcTime: 5 * 60 * 1000,
-    refetchInterval: 60 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    placeholderData: (prev) => prev,
+    refetchInterval: 2 * 60 * 1000,
     refetchIntervalInBackground: false,
   });
 
   const dayTokenTotalsQuery = useQuery({
     queryKey: ['gift-day-token-totals'],
     queryFn: fetchGiftDayTokenTotals,
-    staleTime: 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-    refetchInterval: 120 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    placeholderData: (prev) => prev,
+    refetchInterval: 5 * 60 * 1000,
     refetchIntervalInBackground: false,
   });
 
@@ -165,17 +172,19 @@ export const useGiftHistory = (selectedDate: string | null) => {
       return { posts, postStats };
     },
     enabled: !isToday && !!selectedDate,
-    staleTime: 30 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    placeholderData: (prev) => prev,
   });
 
   // Compute the latest date that has gifts (for auto-fallback)
   const latestDateWithGifts = findLatestDateWithGifts(dayCountsQuery.data || {});
 
   return {
-    dateCounts: dayCountsQuery.data || {},
-    dateTokenTotals: dayTokenTotalsQuery.data || {},
-    historyPosts: historyQuery.data?.posts || [],
-    historyPostStats: historyQuery.data?.postStats || {},
+    dateCounts: dayCountsQuery.data || EMPTY_COUNTS,
+    dateTokenTotals: dayTokenTotalsQuery.data || EMPTY_TOTALS,
+    historyPosts: historyQuery.data?.posts || EMPTY_POSTS,
+    historyPostStats: historyQuery.data?.postStats || EMPTY_STATS,
     isLoadingHistory: historyQuery.isLoading,
     isLoadingDayCounts: dayCountsQuery.isLoading,
     isToday,
