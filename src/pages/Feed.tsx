@@ -214,7 +214,7 @@ const Feed = () => {
       
       <main ref={feedScrollRef} data-app-scroll aria-busy={refreshingHome} className="app-main app-pb-nav">
         <PullToRefreshContainer onRefresh={handlePullRefresh}>
-          {refreshingHome && <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-primary"><Loader2 className="h-4 w-4 animate-spin" />{t('loadingShort')}</div>}
+          {refreshingHome && <div role="status" className="pointer-events-none fixed left-1/2 top-[calc(var(--header-h)+8px)] z-40 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-background/90 px-3 py-1.5 text-sm text-primary shadow"><Loader2 className="h-4 w-4 animate-spin" />{t('loadingShort')}</div>}
           <div className="w-full max-w-screen-2xl mx-auto px-0 sm:px-6 lg:px-2">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-2 md:gap-4 pt-0 pb-2 md:pb-4">
               {/* Left Sidebar - Hidden on mobile/tablet */}

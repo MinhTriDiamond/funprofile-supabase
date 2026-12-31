@@ -33,8 +33,10 @@ const AvatarImage = React.forwardRef<
   }, [src, sizeHint, skipTransform]);
   const [currentSrc, setCurrentSrc] = React.useState(optimizedSrc);
 
+  const failedSrcRef = React.useRef<string | undefined>(undefined);
   React.useEffect(() => {
-    setCurrentSrc(optimizedSrc);
+    failedSrcRef.current = undefined;
+    setCurrentSrc((prev) => prev === optimizedSrc ? prev : optimizedSrc);
   }, [optimizedSrc]);
 
   return (
@@ -48,7 +50,8 @@ const AvatarImage = React.forwardRef<
       onError={(event) => {
         // If the transformed image fails, retry the original avatar once
         // before Radix falls back to initials.
-        if (src && currentSrc !== src) {
+        if (src && currentSrc !== src && failedSrcRef.current !== currentSrc) {
+          failedSrcRef.current = currentSrc;
           setCurrentSrc(src);
           return;
         }

@@ -70,7 +70,7 @@ const GiftCelebrationGroupComponent = ({
   const activeStats = isToday ? postStats : historyPostStats;
 
   // Determine loading state
-  const isCurrentlyLoading = isGiftLoading || (isToday ? false : isLoadingHistory) || isLoadingDayCounts;
+  const isCurrentlyLoading = activePosts.length === 0 && (isGiftLoading || (isToday ? false : isLoadingHistory) || isLoadingDayCounts);
 
   const sortedPosts = [...activePosts].sort((a, b) => 
     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()

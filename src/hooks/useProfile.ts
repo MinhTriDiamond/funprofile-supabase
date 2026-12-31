@@ -305,6 +305,7 @@ export const useProfile = () => {
   currentUserIdRef.current = currentUserId;
   const fetchRequestIdRef = useRef(0);
   const activeProfileIdRef = useRef<string | null>(null);
+  const loadedRouteKeyRef = useRef<string | null>(null);
   const backgroundRefreshInFlightRef = useRef(false);
   const lastRealtimeRefreshAtRef = useRef(0);
   const hiddenAtRef = useRef<number | null>(null);
@@ -600,6 +601,14 @@ export const useProfile = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const routeKey = username ? `u:${username.toLowerCase()}` : userId ? `id:${userId}` : 'me';
+    // Auth đến muộn/đổi object không được xoá profile đang xem rồi tải lại
+    // từ skeleton (nguyên nhân nhấp nháy khi qua lại profile/trang chủ).
+    if (loadedRouteKeyRef.current === routeKey) {
+      if (activeProfileIdRef.current) setIsOwnProfile(currentUserId ? activeProfileIdRef.current === currentUserId : false);
+      return;
+    }
+    loadedRouteKeyRef.current = routeKey;
 
     fetchRequestIdRef.current += 1;
     activeProfileIdRef.current = null;

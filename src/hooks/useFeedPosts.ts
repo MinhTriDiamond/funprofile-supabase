@@ -464,7 +464,7 @@ export const useFeedPosts = () => {
       const now = Date.now();
       if (!firstEventAt) firstEventAt = now;
       if (timer) clearTimeout(timer);
-      const wait = Math.max(250, Math.min(2500, firstEventAt + 6000 - now));
+      const wait = Math.max(1000, Math.min(4000, firstEventAt + 15000 - now));
       timer = setTimeout(() => {
         timer = null; firstEventAt = 0;
         invalidateGifts();
@@ -520,13 +520,15 @@ export const useFeedPosts = () => {
   // nhưng feed cũng cần thấy ngay khi user bắt đầu/kết thúc live (đặc biệt trên mobile cùng tab).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let lastRunAt = 0;
     const schedule = () => {
       if (timer) return;
+      const wait = Math.max(800, 10000 - (Date.now() - lastRunAt));
       timer = setTimeout(() => {
-        timer = null;
+        timer = null; lastRunAt = Date.now();
         queryClient.invalidateQueries({ queryKey: ['feed-posts'] });
         queryClient.invalidateQueries({ queryKey: ['highlighted-posts'] });
-      }, 800);
+      }, wait);
     };
 
     const channel = supabase

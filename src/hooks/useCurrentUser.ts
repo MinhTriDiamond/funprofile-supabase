@@ -17,6 +17,9 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
 
 export const CURRENT_USER_QUERY_KEY = ['current-user'] as const;
+let authSubscriptionUsers = 0;
+let authSubscription: { unsubscribe: () => void } | null = null;
+let authSignOutTimer: ReturnType<typeof setTimeout> | null = null;
 
 const SESSION_TIMEOUT_MS = 5000;
 
@@ -47,40 +50,38 @@ async function fetchCurrentUser(): Promise<User | null> {
 export function useCurrentUser() {
   const queryClient = useQueryClient();
 
-  // Keep auth state in sync with Supabase SDK events
+  // Một subscription dùng chung: hàng chục component cùng mount không tạo
+  // hàng chục INITIAL_SESSION/setQueryData làm toàn trang render lại/nhấp nháy.
   useEffect(() => {
-    let signOutTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      // On sign in / token refresh → update cache immediately (no network call)
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION') {
-        // Cancel any pending sign-out verification
-        if (signOutTimer) {
-          clearTimeout(signOutTimer);
-          signOutTimer = null;
+    authSubscriptionUsers += 1;
+    if (!authSubscription) {
+      const setUserIfChanged = (next: User | null) => {
+        const prev = queryClient.getQueryData<User | null>(CURRENT_USER_QUERY_KEY);
+        if ((prev?.id ?? null) === (next?.id ?? null) && (prev?.email ?? null) === (next?.email ?? null) && (prev?.updated_at ?? null) === (next?.updated_at ?? null)) return;
+        queryClient.setQueryData(CURRENT_USER_QUERY_KEY, next);
+      };
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION') {
+          if (authSignOutTimer) { clearTimeout(authSignOutTimer); authSignOutTimer = null; }
+          setUserIfChanged(session?.user ?? null);
         }
-        queryClient.setQueryData(CURRENT_USER_QUERY_KEY, session?.user ?? null);
-      }
-      // On sign out → delayed verification to avoid false sign-outs from tab switching
-      if (event === 'SIGNED_OUT') {
-        if (signOutTimer) clearTimeout(signOutTimer);
-        signOutTimer = setTimeout(async () => {
-          signOutTimer = null;
-          // Double-check: is the session truly gone?
-          const currentSession = await getSessionWithTimeout()
-            .then(({ data }) => data.session)
-            .catch(() => null);
-          if (!currentSession) {
-            queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null);
-          }
-          // If session recovered, do nothing — a SIGNED_IN/TOKEN_REFRESHED event will update cache
-        }, 1000);
-      }
-    });
-
+        if (event === 'SIGNED_OUT') {
+          if (authSignOutTimer) clearTimeout(authSignOutTimer);
+          authSignOutTimer = setTimeout(async () => {
+            authSignOutTimer = null;
+            const currentSession = await getSessionWithTimeout().then(({ data }) => data.session).catch(() => null);
+            if (!currentSession) setUserIfChanged(null);
+          }, 1000);
+        }
+      });
+      authSubscription = subscription;
+    }
     return () => {
-      subscription.unsubscribe();
-      if (signOutTimer) clearTimeout(signOutTimer);
+      authSubscriptionUsers = Math.max(0, authSubscriptionUsers - 1);
+      if (authSubscriptionUsers === 0) {
+        authSubscription?.unsubscribe(); authSubscription = null;
+        if (authSignOutTimer) { clearTimeout(authSignOutTimer); authSignOutTimer = null; }
+      }
     };
   }, [queryClient]);
 

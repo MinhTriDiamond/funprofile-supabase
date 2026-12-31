@@ -33,6 +33,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
+    placeholderData: (prev) => prev,
   });
 
   const stats = {
@@ -52,7 +53,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
     return num.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US');
   };
 
-  if (loading) {
+  if (loading && !honorData) {
     return (
       <div className="w-full h-full">
         <Skeleton className="h-full min-h-[150px] lg:min-h-[240px] w-full rounded-2xl" />
@@ -211,6 +212,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
+    placeholderData: (prev) => prev,
   });
 
   const stats = {
@@ -260,7 +262,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   const formatUsd = (n: number) =>
     '$' + n.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
 
-  if (loading) {
+  if (loading && !honorData) {
     return (
       <div className="w-full h-full">
         <Skeleton className="h-full min-h-[180px] w-full rounded-2xl" />
