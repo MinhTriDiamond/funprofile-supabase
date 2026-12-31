@@ -1,6 +1,6 @@
 # Bao Lì Xì thật — kiến trúc và cổng mở tiền thật
 
-Ngày: 31/12/2026. Nhánh: `feat/aivan-lucky-envelope-real-gift`.
+Ngày: 31/12/2026. Nhánh hoàn thiện escrow: `feat/aivan-lucky-envelope-escrow-complete`. Runbook mở tiền thật: `RUNBOOK.md` cùng thư mục.
 
 ## Rà hệ hiện có
 - Tìm user thật tái dùng `profiles` + `profileSearch` (tên/username, không dấu); ví nhận theo thứ tự public/external/wallet như hộp tặng quà.
@@ -20,7 +20,8 @@ Ngày: 31/12/2026. Nhánh: `feat/aivan-lucky-envelope-real-gift`.
 - Backend/indexer: unique create tx, claim tx, round+profile, round+wallet; kiểm tra sender/token/amount/event trên chain, không tin số client gửi.
 - Eligibility mở rộng cần bé Trí chốt ngưỡng tuổi tài khoản/hoạt động và quy tắc LoveHUB trước khi mở Trang chủ.
 
-## Chặn hiện tại / việc cần quyền
-- Chưa deploy escrow testnet, chưa có CAMLY/USDT testnet chính thức, chưa có voucher signer secret trong dashboard, chưa chạy migration/indexer/edge function.
-- Không tự deploy Mainnet, không chuyển tiền thật, không mở rộng. Cần test số tiền rất nhỏ trên testnet, kiểm tra claim/refund/reorg/finality, audit contract và bé Trí nghiệm thu duyệt.
-- Frontend mặc định khóa tiền thật bằng `VITE_LUCKY_ENVELOPE_REAL_ENABLED` + địa chỉ escrow; thiếu một trong hai thì không ký, không treo bao mẫu.
+## Trạng thái hoàn thiện (31/12/2026)
+- Frontend tạo đợt Trang chủ/LoveHUB BSC 56 khi đủ cờ + địa chỉ escrow: parse tiền Việt Nam, tối đa 999 bao, simulate, approve đúng số, `createRound` đúng scope, parse `RoundCreated`, đăng ký đợt; thiếu cấu hình modal chỉ "Đã hiểu, quay lại", không trừ tiền, không chuyển sang Chọn người nhận.
+- Migration mới `20261231210000` bổ sung raw text, bảng từng bao, RPC cấp bao nguyên tử, unique profile/wallet/nonce, RLS; edge functions register-round/voucher/indexer và nhánh claim trong `record-donation` (không tính Connector) đã có trong repo.
+- Claim UI đợt thật: Mở bao → voucher → MetaMask `claimWithVoucher` → receipt → record-donation/biên nhận, chống trùng theo đợt+user.
+- Còn chặn ngoài code: đội deploy escrow bằng ví đội, chạy migration, deploy edge functions, đặt secrets/env và cron indexer theo `RUNBOOK.md`, test số rất nhỏ rồi mới bật cờ frontend. Muse không tự deploy contract, không secret, không chuyển tiền.

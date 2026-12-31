@@ -1,6 +1,6 @@
-import { parseUnits } from 'viem';
+import { formatUnits, keccak256, parseUnits, stringToBytes } from 'viem';
 
-export const LUCKY_ENVELOPE_CHAIN_ID = 97; // Escrow Trang chủ/LoveHUB vẫn khóa chờ hộp giữ tiền.
+export const LUCKY_ENVELOPE_CHAIN_ID = 56; // Escrow Trang chủ/LoveHUB trên BSC thật; vẫn khóa bằng cờ + địa chỉ bên dưới.
 export const LUCKY_ENVELOPE_DIRECT_CHAIN_ID = 56; // Chọn người nhận: chuyển trực tiếp BSC thật.
 export const LUCKY_ENVELOPE_TOKENS = {
   USDT: { symbol: 'USDT', decimals: 18, mainnet: '0x55d398326f99059fF775485246999027B3197955' as const, testnet: null },
@@ -42,7 +42,60 @@ export const LUCKY_ENVELOPE_ESCROW_ABI = [
     {name:'roundId',type:'uint256',indexed:true},{name:'sender',type:'address',indexed:true},
     {name:'envelopeCount',type:'uint32',indexed:false},{name:'totalUsdt',type:'uint256',indexed:false},
     {name:'totalCamly',type:'uint256',indexed:false},{name:'expiresAt',type:'uint64',indexed:false}] },
+  { type:'event', name:'Claimed', inputs:[
+    {name:'roundId',type:'uint256',indexed:true},{name:'recipient',type:'address',indexed:true},
+    {name:'usdtAmount',type:'uint256',indexed:false},{name:'camlyAmount',type:'uint256',indexed:false}] },
+  { type:'event', name:'Refunded', inputs:[
+    {name:'roundId',type:'uint256',indexed:true},{name:'sender',type:'address',indexed:true},
+    {name:'usdtAmount',type:'uint256',indexed:false},{name:'camlyAmount',type:'uint256',indexed:false}] },
 ] as const;
+
+export const ERC20_READ_ABI = [
+  { type:'function', name:'allowance', stateMutability:'view',
+    inputs:[{name:'owner',type:'address'},{name:'spender',type:'address'}],
+    outputs:[{name:'',type:'uint256'}] },
+  { type:'function', name:'balanceOf', stateMutability:'view',
+    inputs:[{name:'account',type:'address'}], outputs:[{name:'',type:'uint256'}] },
+] as const;
+
+/** Scope trên contract: 0 Trang chủ, 1 LoveHUB, 2 Chọn người nhận (preselected). */
+export const LUCKY_ENVELOPE_SCOPE = { homepage: 0, lovehub: 1, preselected: 2 } as const;
+export type LuckyEnvelopeScopeKey = keyof typeof LUCKY_ENVELOPE_SCOPE;
+export const LUCKY_ENVELOPE_MAX_ENVELOPES = 999;
+export const LUCKY_ENVELOPE_EXPIRY_DAYS = 7;
+
+/** Số bao: chỉ số nguyên 1..999, không nhận thập phân/dấu. */
+export function parseEnvelopeCount(value: string): number {
+  const clean = String(value).trim().replace(/\s/g, '');
+  if (!/^\d+$/.test(clean)) return 0;
+  const n = Number(clean);
+  return Number.isSafeInteger(n) && n >= 1 && n <= LUCKY_ENVELOPE_MAX_ENVELOPES ? n : 0;
+}
+
+/**
+ * Cam kết metadata ghi lên chain (metadataHash). Backend tính lại đúng chuỗi
+ * này từ wish/split/seed/scope/sender để suy ra số tiền từng bao, nên client
+ * không tự bịa được số tiền bao sau khi đã escrow.
+ */
+export function luckyEnvelopeMetadataPayload(input: {
+  scope: LuckyEnvelopeScopeKey; splitMode: 'equal' | 'lucky'; wish: string; seed: number; senderId: string;
+}): string {
+  return JSON.stringify({ v: 1, scope: input.scope, split: input.splitMode, wish: input.wish, seed: input.seed >>> 0, senderId: input.senderId });
+}
+export function luckyEnvelopeMetadataHash(input: Parameters<typeof luckyEnvelopeMetadataPayload>[0]): `0x${string}` {
+  return keccak256(stringToBytes(luckyEnvelopeMetadataPayload(input)));
+}
+
+/** Hiển thị raw BigInt (chuỗi) theo kiểu Việt Nam, không qua Number. */
+export function formatRawAmount(raw: string | bigint, decimals: number): string {
+  let value: bigint;
+  try { value = typeof raw === 'bigint' ? raw : BigInt(raw || '0'); } catch { return '0'; }
+  const text = formatUnits(value, decimals);
+  const [whole, fraction = ''] = text.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const trimmed = fraction.replace(/0+$/, '');
+  return trimmed ? `${grouped},${trimmed}` : grouped;
+}
 
 export const ERC20_APPROVE_ABI = [
   { type:'function', name:'approve', stateMutability:'nonpayable',
@@ -50,14 +103,35 @@ export const ERC20_APPROVE_ABI = [
     outputs:[{name:'',type:'bool'}] },
 ] as const;
 
+/**
+ * Parse tiền kiểu Việt Nam về raw BigInt, không qua Number:
+ * - Dấu chấm là phân cách nghìn: "10.000" = 10000, "1.000.000" = 1000000.
+ * - Dấu phẩy là thập phân: "1,5" = 1.5, "0,001" = 0.001, "1.000,5" = 1000.5.
+ * - Một dấu chấm không đúng nhóm nghìn thì hiểu là thập phân: "1.5" = 1.5.
+ * - Phần thập phân dài hơn decimals của token, hoặc ký tự lạ: trả 0n (không đoán).
+ */
 export function parseTokenAmount(value: string, decimals: number): bigint {
-  let clean = value.trim().replace(/\s/g,'');
-  // 10.000 / 1.000.000 là dấu phân cách nghìn kiểu Việt Nam, không phải số thập phân.
-  if (/^\d{1,3}([.,]\d{3})+$/.test(clean)) clean = clean.replace(/[.,]/g,'');
-  else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(clean)) clean = clean.replace(/\./g,'').replace(',','.');
-  else clean = clean.replace(',','.');
-  if (!/^\d+(\.\d+)?$/.test(clean)) return 0n;
-  try { return parseUnits(clean, decimals); } catch { return 0n; }
+  const clean = String(value).trim().replace(/\s/g, '');
+  if (!clean || !/^[0-9.,]+$/.test(clean)) return 0n;
+  let normalized: string;
+  if (clean.includes(',')) {
+    const parts = clean.split(',');
+    if (parts.length !== 2) return 0n;
+    const [whole, fraction] = parts;
+    if (!/^\d{1,3}(\.\d{3})*$|^\d+$/.test(whole) || !/^\d+$/.test(fraction)) return 0n;
+    if (whole.includes('.') && !/^\d{1,3}(\.\d{3})+$/.test(whole)) return 0n;
+    normalized = `${whole.replace(/\./g, '')}.${fraction}`;
+  } else if (clean.includes('.')) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(clean)) normalized = clean.replace(/\./g, '');
+    else if (/^\d+\.\d+$/.test(clean)) normalized = clean;
+    else return 0n;
+  } else {
+    if (!/^\d+$/.test(clean)) return 0n;
+    normalized = clean;
+  }
+  const fraction = normalized.split('.')[1] ?? '';
+  if (fraction.length > decimals) return 0n;
+  try { return parseUnits(normalized, decimals); } catch { return 0n; }
 }
 
 /** Chia nguyên tử chính xác: tổng các bao luôn bằng tổng escrow, không mất phần dư. */

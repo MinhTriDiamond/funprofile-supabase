@@ -305,3 +305,12 @@ verify_jwt = false
 
 [functions.lumo-new-members]
 verify_jwt = false
+
+[functions.lucky-envelope-register-round]
+verify_jwt = true
+
+[functions.lucky-envelope-voucher]
+verify_jwt = true
+
+[functions.lucky-envelope-indexer]
+verify_jwt = false
