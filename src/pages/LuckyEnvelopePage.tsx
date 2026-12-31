@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useAccount, useConnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors";
 import { createPublicClient, fallback, formatUnits, http, keccak256, parseAbiItem, stringToBytes } from "viem";
@@ -213,6 +213,7 @@ export default function LuckyEnvelopePage() {
   const [txStatus, setTxStatus] = useState("");
   const [txError, setTxError] = useState("");
   const [isSigning, setIsSigning] = useState(false);
+  const signingRef = useRef(false);
   const [txResults, setTxResults] = useState<Array<{label:string;hash?:string;status:string}>>([]);
   const [txDone, setTxDone] = useState(false);
   const [directUncertain, setDirectUncertain] = useState<{lockKey:string;jobKey:string;label:string}|null>(null);
@@ -501,7 +502,7 @@ export default function LuckyEnvelopePage() {
     } finally { setCreatingRound(false); }
   };
 
-  const confirmRealGift = async () => {
+  const confirmRealGiftOnce = async () => {
     setTxError(""); setTxStatus(""); setTxDone(false); setDirectUncertain(null);
     const { data: { session: liveSession } } = await supabase.auth.getSession();
     const senderId = liveSession?.user.id || userId;
@@ -764,6 +765,27 @@ export default function LuckyEnvelopePage() {
           : raw || "MetaMask chưa hoàn tất. Khoản đã thành công sẽ không bị gửi lại.");
       }
     } finally { setIsSigning(false); }
+  };
+
+  const confirmRealGift = async () => {
+    if (signingRef.current) return;
+    signingRef.current = true;
+    try {
+      // Khóa theo đợt+người nhận trên cùng trình duyệt: hai tab cùng bấm
+      // xác nhận sẽ xếp hàng; tab sau kiểm tra donations tươi trong
+      // confirmRealGiftOnce và dừng, không ký/trả tiền lần hai.
+      const locks = (navigator as Navigator & { locks?: { request: (name: string, callback: () => Promise<void>) => Promise<void> } }).locks;
+      if (requestContext && locks) {
+        await locks.request(
+          `lucky-envelope-pay:${requestContext.roundId}:${requestContext.requesterId}`,
+          confirmRealGiftOnce,
+        );
+      } else {
+        await confirmRealGiftOnce();
+      }
+    } finally {
+      signingRef.current = false;
+    }
   };
 
   return (
