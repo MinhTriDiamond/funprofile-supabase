@@ -58,12 +58,12 @@ function readLocalRoundPosts(): LocalRoundPost[] {
     if (!Array.isArray(rows)) return [];
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     return rows.filter((r: any) => r?.id && r?.user_id && r?.metadata?.kind === LUCKY_REQUEST_KIND
-      && new Date(r.created_at || 0).getTime() >= cutoff).slice(0, 50);
+      && new Date(r.created_at || 0).getTime() >= cutoff).slice(0, 500);
   } catch { return []; }
 }
 function rememberLocalRoundPost(post: LocalRoundPost) {
   try {
-    const next = [post, ...readLocalRoundPosts().filter((r) => r.id !== post.id)].slice(0, 50);
+    const next = [post, ...readLocalRoundPosts().filter((r) => r.id !== post.id)].slice(0, 500);
     window.localStorage.setItem(LUCKY_LOCAL_ROUNDS_KEY, JSON.stringify(next));
   } catch { /* query DB vẫn là nguồn chính */ }
 }
@@ -161,54 +161,84 @@ export async function createLuckyRequestRound(input: {
 
 let roundsCache: { at: number; value: LuckyRequestRound[] } | null = null;
 let roundsInFlight: Promise<LuckyRequestRound[]> | null = null;
+
+// Không đặt trần tổng số đợt: đọc theo trang 1.000 dòng cho đến khi hết.
+// Trước đây chỉ đọc 40 đợt mới nhất nên sau lọc trùng danh sách/badge có
+// thể dừng quanh 25 dù vẫn còn nhiều đợt thật đang treo.
+const LUCKY_PAGE_SIZE = 1000;
+async function loadAllLuckyPages(build: (from: number, to: number) => PromiseLike<any>): Promise<any[]> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += LUCKY_PAGE_SIZE) {
+    const result = await Promise.resolve(build(from, from + LUCKY_PAGE_SIZE - 1))
+      .then((r: any) => r, () => ({ data: null, error: true }));
+    if (result?.error) throw result.error;
+    const page = Array.isArray(result?.data) ? result.data : [];
+    rows.push(...page);
+    if (page.length < LUCKY_PAGE_SIZE) return rows;
+  }
+}
+async function loadAllLuckyForChunks(
+  ids: string[],
+  build: (chunk: string[], from: number, to: number) => PromiseLike<any>,
+): Promise<any[]> {
+  const rows: any[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    rows.push(...await loadAllLuckyPages((from, to) => build(ids.slice(i, i + 100), from, to)));
+  }
+  return rows;
+}
 async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   // Một query chính duy nhất để không quét posts ba lần khi nhiều bé treo
   // bao cùng lúc; chỉ khi query chính lỗi mới thử đường dự phòng.
   let rows: any[] = [];
-  const primary = await (supabase as any).from('posts')
-    .select('id,user_id,metadata,created_at')
-    .eq('metadata->>kind', LUCKY_REQUEST_KIND)
-    .order('created_at', { ascending: false }).limit(40)
-    .then((r: any) => r, () => ({ data: null, error: true }));
-  if (!primary.error && primary.data?.length) rows = primary.data;
-  else {
-    const fallback = await (supabase as any).from('posts')
+  try {
+    rows = await loadAllLuckyPages((from, to) => (supabase as any).from('posts')
+      .select('id,user_id,metadata,created_at')
+      .eq('metadata->>kind', LUCKY_REQUEST_KIND)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to));
+  } catch { rows = []; }
+  if (!rows.length) {
+    rows = await loadAllLuckyPages((from, to) => (supabase as any).from('posts')
       .select('id,user_id,metadata,created_at')
       .eq('post_type', 'lucky_envelope')
-      .order('created_at', { ascending: false }).limit(40)
-      .then((r: any) => r, () => ({ data: [] }));
-    rows = fallback.data ?? [];
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to)).catch(() => []);
   }
   const byId = new Map<string, any>();
   [...readLocalRoundPosts(), ...rows].forEach((p: any) => {
     if (p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND && !byId.has(p.id)) byId.set(p.id, p);
   });
   const roundPosts = Array.from(byId.values())
-    .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
-    .slice(0, 40);
+    .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   if (!roundPosts.length) return [];
   const ids = roundPosts.map((p: any) => p.id);
   const senderIds = Array.from(new Set(roundPosts.map((p: any) => p.user_id).filter(Boolean)));
-  const [{ data: comments }, { data: donations }] = await Promise.all([
-    (supabase as any).from('comments')
+  const [comments, donations] = await Promise.all([
+    loadAllLuckyForChunks(ids, (chunk, from, to) => (supabase as any).from('comments')
       .select('id,post_id,user_id,created_at')
-      .in('post_id', ids)
+      .in('post_id', chunk)
       .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
       .order('created_at', { ascending: true })
-      .limit(1000),
-    (supabase as any).from('donations')
-      .select('sender_id,recipient_id,message')
-      .in('sender_id', senderIds)
+      .order('id', { ascending: true })
+      .range(from, to)).catch(() => []),
+    loadAllLuckyForChunks(senderIds, (chunk, from, to) => (supabase as any).from('donations')
+      .select('id,sender_id,recipient_id,message')
+      .in('sender_id', chunk)
       .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}%`)
       .order('created_at', { ascending: false })
-      .limit(500),
+      .order('id', { ascending: false })
+      .range(from, to)).catch(() => []),
   ]);
   const requesterIds = Array.from(new Set((comments ?? []).map((c: any) => c.user_id).filter(Boolean)));
-  const { data: profiles } = requesterIds.length
-    ? await (supabase as any).from('public_profiles')
+  const profiles = requesterIds.length
+    ? await loadAllLuckyForChunks(requesterIds, (chunk, from, to) => (supabase as any).from('public_profiles')
       .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
-      .in('id', requesterIds)
-    : { data: [] };
+      .in('id', chunk)
+      .range(from, to)).catch(() => [])
+    : [];
   const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
   const commentsByRound = new Map<string, any[]>();
   (comments ?? []).forEach((c: any) => { const rows = commentsByRound.get(c.post_id) || []; rows.push(c); commentsByRound.set(c.post_id, rows); });
