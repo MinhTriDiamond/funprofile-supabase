@@ -109,6 +109,28 @@ export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] 
   return order.map((key) => byKey.get(key)!).filter(Boolean);
 }
 
+/**
+ * Đợt chính user đã bấm nhận/chờ duyệt/đã nhận thì ẩn khỏi danh sách và
+ * badge của user đó. Dữ liệu đợt không đổi nên người khác vẫn thấy nếu còn
+ * bao; đợt của chính người tặng vẫn hiện để duyệt các yêu cầu đang chờ.
+ */
+export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: string[] = [], deletedIds: string[] = []): LuckyRound[] {
+  return rounds.filter((round) => {
+    const alreadyClaimedByViewer = Boolean(
+      round.myRequest
+      || round.myPaid
+      || ['pending', 'requested', 'claimed', 'recorded', 'paid'].includes(round.myClaimStatus || ''),
+    );
+    if (alreadyClaimedByViewer || claimedIds.includes(round.id) || deletedIds.includes(round.id)) return false;
+    return Boolean(
+      round.direct
+      || round.remaining > 0
+      || (round.requestRound && round.isOwn)
+      || (round.escrowRound && round.isOwn),
+    );
+  });
+}
+
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
 const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -445,6 +467,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
               recipients: recipientIds.size, remaining: 0, wish: first._wish,
               scope, split: 'Tặng thẳng MetaMask', direct: true,
               isOwn: Boolean(userId) && first.sender_id === userId,
+              myPaid: Boolean(userId) && recipientIds.has(userId),
             });
           });
           visible.push(...directRounds);
@@ -485,6 +508,7 @@ function subscribeLuckyRoundsRealtime(listener: () => void) {
 export function useLuckyEnvelopeRounds(userId?: string | null) {
   const queryClient = useQueryClient();
   const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
+  const [claimed, setClaimed] = useState<string[]>(() => readClaimedRounds());
   const query = useQuery({
     queryKey: ['lucky-envelope-rounds', userId || 'guest'],
     queryFn: () => loadVisibleLuckyRounds(userId),
@@ -545,6 +569,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         return;
       }
       setDeleted(readDeletedRounds());
+      setClaimed(readClaimedRounds());
       void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
       scheduleReload();
     };
@@ -570,11 +595,10 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     };
   }, [queryClient, userId]);
   const rounds = useMemo(() => {
-    const claimed = readClaimedRounds();
-    const visible = (query.data || []).filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid)) || Boolean(r.escrowRound && (r.isOwn || r.myPaid || r.myClaimStatus))) && !claimed.includes(r.id) && !deleted.includes(r.id));
+    const visible = filterLuckyRoundsForViewer(query.data || [], claimed, deleted);
     // Badge và mọi danh sách dùng chung rounds đã lọc trùng này.
     return dedupeLuckyRoundsForDisplay(visible);
-  }, [query.data, deleted]);
+  }, [query.data, claimed, deleted]);
   const activeCount = rounds.filter((r) => (Boolean(r.requestRound) && (r.remaining > 0 || Boolean(r.pendingRequests?.length))) || (Boolean(r.escrowRound) && r.remaining > 0)).length;
   return { rounds, activeCount, isSample: false };
 }

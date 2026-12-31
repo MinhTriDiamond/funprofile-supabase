@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupeLuckyRoundsForDisplay, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
+import { dedupeLuckyRoundsForDisplay, filterLuckyRoundsForViewer, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
 
 const round = (patch: Partial<LuckyRound>): LuckyRound => ({
   id: "r1",
@@ -59,5 +59,18 @@ describe("sender identity in dedupe", () => {
     expect(result[0].senderName).toBe("Hoàng Tỷ Đô");
     expect(result[0].senderUsername).toBe("angelhoangtydo");
     expect(result[0].senderAvatarUrl).toBe("https://example.com/avatar.jpg");
+  });
+});
+
+describe("filterLuckyRoundsForViewer", () => {
+  it("hides rounds the viewer claimed, is waiting on, or already received", () => {
+    const result = filterLuckyRoundsForViewer([
+      round({ id: "available", remaining: 5 }),
+      round({ id: "waiting", remaining: 5, myRequest: {} as never }),
+      round({ id: "paid", remaining: 5, myPaid: true }),
+      round({ id: "escrow-paid", remaining: 5, myClaimStatus: "claimed" }),
+      round({ id: "own-pending", remaining: 0, isOwn: true, pendingRequests: [{} as never] }),
+    ]);
+    expect(result.map((r) => r.id)).toEqual(["available", "own-pending"]);
   });
 });

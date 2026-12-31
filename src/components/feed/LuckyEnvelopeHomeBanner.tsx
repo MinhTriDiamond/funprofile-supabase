@@ -20,7 +20,7 @@ import {
   LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS,
   LUCKY_ENVELOPE_TOKENS, formatRawAmount,
 } from '@/lib/luckyEnvelopeReal';
-import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 import { cancelLuckyOpenRequest, requestOpenLuckyEnvelope, type LuckyOpenRequest } from '@/lib/luckyEnvelopeRequests';
 
 /**
@@ -473,7 +473,7 @@ export function LuckyEnvelopeHomeBanner() {
         throw new Error(data?.message || 'Chưa mở được bao tự động lúc này, bé thử lại giúp Muse nhé.');
       }
       if (data.already_claimed) {
-        setClaimStatus(''); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return;
+        markRoundClaimed(round.id); setClaimStatus(''); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return;
       }
       const wallet = await connectEscrowWallet();
       if (String(data.recipient_wallet).toLowerCase() !== wallet.toLowerCase()) {
@@ -524,6 +524,7 @@ export function LuckyEnvelopeHomeBanner() {
       setClaimResult(recorded
         ? `Bé đã mở bao và nhận ${amountText} rồi ạ 🧧🎊 Biên nhận đã ghi.`
         : `Bé đã nhận ${amountText} vào ví rồi ạ 🧧 Biên nhận đang chờ ghi lại, bé không mở lại đợt này nhé.`);
+      markRoundClaimed(round.id);
       if (soundOn) playRichCelebration();
       window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
     } catch (error) {
@@ -579,6 +580,7 @@ export function LuckyEnvelopeHomeBanner() {
         setClaimResult(result.alreadyPaid
           ? 'Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'
           : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
+        markRoundClaimed(round.id);
         if (soundOn) playRichCelebration();
       } catch (error) {
         setClaimStatus('');

@@ -6,3 +6,4 @@
 - Chỉ người tặng xoá được yêu cầu chưa chuyển tiền; dấu huỷ ghi trên chính đợt, không xoá comment gốc, donations, biên nhận hay tiền đã chuyển.
 - Yêu cầu đã có khoản trả bị từ chối xoá.
 - Tên thật, username và avatar người tặng đọc cùng dữ liệu đợt; truy vấn hồ sơ dự phòng dùng cụm nhỏ, chờ lâu hơn và thử lại để không rơi về “Người tặng yêu thương”.
+- Đợt user đã bấm nhận/chờ duyệt/đã nhận ẩn khỏi danh sách và badge của user đó; người khác vẫn thấy nếu còn bao, người tặng vẫn thấy đợt của mình để duyệt.
