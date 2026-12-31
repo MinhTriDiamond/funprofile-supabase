@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAccount, useConnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { createPublicClient, decodeEventLog, formatUnits, http, keccak256, stringToBytes } from "viem";
+import { createPublicClient, decodeEventLog, fallback, formatUnits, http, keccak256, parseAbiItem, stringToBytes } from "viem";
 import { bsc } from "viem/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -212,6 +212,7 @@ export default function LuckyEnvelopePage() {
   const [txResults, setTxResults] = useState<Array<{label:string;hash?:string;status:string}>>([]);
   const [txDone, setTxDone] = useState(false);
   const [pendingRegister, setPendingRegister] = useState<Record<string, unknown> | null>(null);
+  const [directUncertain, setDirectUncertain] = useState<{lockKey:string;jobKey:string;label:string}|null>(null);
   const { userId } = useCurrentUser();
   const { address, isConnected, chainId } = useAccount();
   const { connectAsync } = useConnect();
@@ -373,7 +374,7 @@ export default function LuckyEnvelopePage() {
   })() : [];
 
   const confirmRealGift = async () => {
-    setTxError(""); setTxStatus(""); setTxDone(false);
+    setTxError(""); setTxStatus(""); setTxDone(false); setDirectUncertain(null);
     const { data: { session: liveSession } } = await supabase.auth.getSession();
     const senderId = liveSession?.user.id || userId;
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
@@ -398,12 +399,27 @@ export default function LuckyEnvelopePage() {
       if (camlyAmounts[i] > 0n) jobs.push({key:`${person.id}:CAMLY:${camlyAmounts[i]}`,person,symbol:"CAMLY",token:LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet,decimals:3,raw:camlyAmounts[i],label:`${formatRawAmount(camlyAmounts[i],3)} CAMLY → ${person.name} (@${person.username})`});
     });
     if (!jobs.length) { setTxError("Chưa có khoản tặng hợp lệ."); return; }
-    // Khóa chống gửi trùng theo đúng người tặng + danh sách + số tiền + lời chúc.
     const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,wish,split,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
     const lockKey = `lucky-direct-${fingerprint}`;
-    let completed: Record<string,string> = {};
-    try { completed = JSON.parse(window.localStorage.getItem(lockKey) || "{}"); } catch { completed = {}; }
-    setTxResults(jobs.map(j=>({label:j.label,hash:completed[j.key],status:completed[j.key]?"Đã gửi thành công trước đó":"Chờ ký"})));
+    const hashKey = `${lockKey}-hashes`;
+    const intentKey = `${lockKey}-intents`;
+    const readRecord = <T,>(key:string, fallback:T):T => { try { return JSON.parse(window.localStorage.getItem(key) || "") as T; } catch { return fallback; } };
+    const saveRecord = (key:string, value:unknown) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+    let completed: Record<string,string> = readRecord(lockKey, {});
+    let hashes: Record<string,string> = readRecord(hashKey, {});
+    type Intent = { startBlock:string; at:number; wallet:string };
+    let intents: Record<string,Intent> = readRecord(intentKey, {});
+    const globalKey = (job:Job) => `lucky-direct-sent-${senderId}-${job.person.id}-${job.symbol}-${job.raw.toString()}`;
+    // Nhận diện khoản đã phát dù bé tải lại trang/đổi thứ tự chọn người:
+    // khóa theo người tặng + người nhận + token + đúng số tiền trong 24 giờ.
+    jobs.forEach((job)=>{
+      if (hashes[job.key] || completed[job.key]) return;
+      const saved = readRecord<{hash:string;at:number}|null>(globalKey(job), null);
+      if (saved?.hash && Date.now() - saved.at < 24*60*60*1000) hashes[job.key] = saved.hash;
+    });
+    const updateJob = (job:Job, patch:{hash?:string;status:string}) =>
+      setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,...patch}:r));
+    setTxResults(jobs.map(j=>({label:j.label,hash:completed[j.key]||hashes[j.key],status:completed[j.key]?"Thành công · đã ghi biên nhận":hashes[j.key]?"Đã phát giao dịch · đang xác nhận trên BSC":intents[j.key]?"Đang kiểm tra giao dịch đã ký, không gửi lại":"Chờ ký"})));
     setIsSigning(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -415,51 +431,154 @@ export default function LuckyEnvelopePage() {
         const connected = await connectAsync({ connector: injected(), chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID });
         wallet = connected.accounts[0];
       }
+      if (!wallet) throw new Error("Chưa kết nối được ví MetaMask.");
       if (selectedPeople.some(p=>p.walletAddress?.toLowerCase()===wallet?.toLowerCase())) throw new Error("Ví người tặng trùng ví người nhận, Muse dừng để tránh gửi nhầm.");
       if (chainId !== LUCKY_ENVELOPE_DIRECT_CHAIN_ID) {
         setTxStatus("Đang chuyển MetaMask sang BSC thật…");
         await switchChainAsync({ chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID });
       }
-      const receiptClient = directPublicClient ?? createPublicClient({ chain: bsc, transport: http() });
+      const receiptClient = createPublicClient({ chain: bsc, transport: fallback([
+        http("https://bsc-dataseed.binance.org"),
+        http("https://bsc-dataseed1.defibit.io"),
+        http("https://bsc-rpc.publicnode.com"),
+        http(),
+      ]) });
+      const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+      const findTransfer = async (job:Job, fromBlock:bigint):Promise<string|undefined> => {
+        const latest = await receiptClient.getBlockNumber();
+        const used = new Set([...Object.values(completed), ...Object.values(hashes)].map(h=>h.toLowerCase()));
+        for (let start = fromBlock; start <= latest; start += 2000n) {
+          const end = start + 1999n > latest ? latest : start + 1999n;
+          const logs = await receiptClient.getLogs({
+            address: job.token, event: transferEvent,
+            args: { from: wallet as `0x${string}`, to: job.person.walletAddress as `0x${string}` },
+            fromBlock: start, toBlock: end,
+          });
+          const hit = logs.find(log=>log.args.value === job.raw && log.transactionHash && !used.has(log.transactionHash.toLowerCase()));
+          if (hit?.transactionHash) return hit.transactionHash;
+        }
+        return undefined;
+      };
+      const rememberHash = (job:Job, hash:string) => {
+        hashes = {...hashes, [job.key]:hash}; saveRecord(hashKey, hashes);
+        saveRecord(globalKey(job), {hash, at:Date.now()});
+        if (intents[job.key]) { const next={...intents}; delete next[job.key]; intents=next; saveRecord(intentKey,intents); }
+        updateJob(job,{hash,status:"Đã phát giao dịch · đang xác nhận trên BSC"});
+      };
+      // Trước khi kiểm tra số dư/ký mới: tìm lại mọi giao dịch đã ký mà
+      // MetaMask chưa trả mã về trang. Tìm thấy thì khóa chặt, không ký lại.
+      for (const job of jobs) {
+        if (completed[job.key] || hashes[job.key] || !intents[job.key]) continue;
+        updateJob(job,{status:"Đang tìm giao dịch đã ký trên BSC, không gửi lại…"});
+        const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
+        if (found) rememberHash(job, found);
+      }
       const bnbBalance = await receiptClient.getBalance({ address: wallet });
       if (bnbBalance === 0n) throw new Error("Ví MetaMask chưa có BNB để trả phí mạng BSC. Bé nạp một ít BNB rồi bấm lại nhé, chưa trừ CAMLY/USDT.");
       for (const symbol of ["USDT","CAMLY"] as const) {
-        const tokenJobs = jobs.filter((j) => j.symbol === symbol && !completed[j.key]);
+        const tokenJobs = jobs.filter((j) => j.symbol === symbol && !completed[j.key] && !hashes[j.key] && !intents[j.key]);
         if (!tokenJobs.length) continue;
         const needed = tokenJobs.reduce((sum,j) => sum + j.raw, 0n);
         const balance = await receiptClient.readContract({ address: tokenJobs[0].token, abi: [{type:"function",name:"balanceOf",stateMutability:"view",inputs:[{name:"account",type:"address"}],outputs:[{name:"",type:"uint256"}]}], functionName: "balanceOf", args: [wallet] }) as bigint;
-        if (balance < needed) throw new Error(`Ví MetaMask chưa đủ ${symbol} để tặng. Bé kiểm tra số dư ${symbol} rồi bấm lại nhé, chưa trừ tiền.`);
+        if (balance < needed) throw new Error(`Ví MetaMask chưa đủ ${symbol} cho phần còn lại. Bé kiểm tra số dư ${symbol} rồi bấm lại nhé; khoản đã thành công không gửi lại.`);
       }
-      let allRecorded = true;
-      for (let jobIndex = 0; jobIndex < jobs.length; jobIndex++) {
-        const job = jobs[jobIndex];
-        if (completed[job.key]) continue;
-        setTxStatus(`Giao dịch ${jobIndex+1}/${jobs.length}: MetaMask đang mở cửa sổ ký ${job.label}. Nếu chưa thấy cửa sổ, bé bấm biểu tượng MetaMask 🦊 ở góc trên trình duyệt nhé.`);
-        setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,status:`Đang chờ bé ký giao dịch ${jobIndex+1}/${jobs.length} trong MetaMask`}:r));
-        const hash = await writeContractAsync({ address: job.token, abi: ERC20_TRANSFER_ABI, functionName: "transfer", args: [job.person.walletAddress as `0x${string}`, job.raw], chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID, account: wallet });
-        setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,hash,status:"Đã ký, chờ thành công trên chain"}:r));
-        const receipt = await receiptClient.waitForTransactionReceipt({ hash, confirmations: 1, timeout: 120_000 });
-        if (!receipt || receipt.status !== "success") throw new Error(`Giao dịch ${job.label} chưa thành công. Muse không gửi lại khoản này.`);
-        completed[job.key] = hash;
-        try { window.localStorage.setItem(lockKey, JSON.stringify(completed)); } catch {}
-        // Ghi biên nhận bằng đúng luồng gift hiện có; trùng mã giao dịch được coi đã ghi.
+      const waitReceipt = async (job:Job, hash:string, index:number) => {
+        const started = Date.now();
+        while (Date.now() - started < 240_000) {
+          const receipt = await receiptClient.getTransactionReceipt({hash:hash as `0x${string}`}).catch(()=>null);
+          if (receipt) {
+            if (receipt.status !== "success") throw new Error(`Giao dịch ${index+1}/${jobs.length} đã thất bại trên BSC. Muse không tự gửi lại khoản này.`);
+            return receipt;
+          }
+          const seconds = Math.max(1, Math.round((Date.now()-started)/1000));
+          updateJob(job,{hash,status:`Đang xác nhận trên BSC · đã chờ ${seconds} giây · không gửi lại`});
+          setTxStatus(`Giao dịch ${index+1}/${jobs.length} đã phát rồi bé 🧧 Đang xác nhận trên BSC (${seconds} giây). Bé bấm “Xem giao dịch” ở khoản này để xem mã; Muse tự đi tiếp khi thành công.`);
+          await new Promise(r=>setTimeout(r,3000));
+        }
+        throw new Error(`RECEIPT_TIMEOUT:${hash}:${index}`);
+      };
+      const recordReceipt = async (job:Job, hash:string) => {
         const amount = formatUnits(job.raw, job.decimals);
         try { window.localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({txHash:hash,recipientId:job.person.id,senderId,amount,tokenSymbol:job.symbol,tokenAddress:job.token,chainId:56,message:`🧧 Bao Lì Xì Yêu Thương: ${wish}`,timestamp:Date.now()})); } catch {}
-        let recorded = false;
-        for (let attempt=0; attempt<5 && !recorded; attempt++) {
-          const { data, error } = await supabase.functions.invoke("record-donation", { body: {
+        updateJob(job,{hash,status:"Thành công trên BSC · đang ghi biên nhận…"});
+        for (let attempt=0; attempt<5; attempt++) {
+          const invoke = supabase.functions.invoke("record-donation", { body: {
             sender_id:senderId, recipient_id:job.person.id, amount, token_symbol:job.symbol,
             token_address:job.token, chain_id:56, tx_hash:hash,
             message:`🧧 Bao Lì Xì Yêu Thương: ${wish}`, card_theme:"celebration", card_sound:"rich-1",
           }});
-          const status = (error as {context?:{status?:number}}|null)?.context?.status;
-          recorded = status === 409 || data?.duplicate === true || (!error && !!data?.donation?.id);
-          if (!recorded && attempt < 4) await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+          const result = await Promise.race([
+            invoke,
+            new Promise<null>(r=>setTimeout(()=>r(null),20_000)),
+          ]);
+          if (result) {
+            const { data, error } = result;
+            const status = (error as {context?:{status?:number}}|null)?.context?.status;
+            if (status === 409 || data?.duplicate === true || (!error && !!data?.donation?.id)) {
+              try { window.localStorage.removeItem(`pending_donation_${hash}`); } catch {}
+              return true;
+            }
+          }
+          if (attempt < 4) await new Promise(r=>setTimeout(r,2000*(attempt+1)));
         }
+        return false;
+      };
+      let allRecorded = true;
+      for (let jobIndex = 0; jobIndex < jobs.length; jobIndex++) {
+        const job = jobs[jobIndex];
+        let hash = completed[job.key] || hashes[job.key];
+        if (!hash) {
+          if (intents[job.key]) {
+            setDirectUncertain({lockKey,jobKey:job.key,label:job.label});
+            updateJob(job,{status:"Chưa tìm thấy mã giao dịch đã ký · khóa gửi lại để tránh trùng"});
+            throw new Error(`Muse chưa tìm thấy mã của giao dịch ${jobIndex+1}/${jobs.length} trên BSC nên khóa gửi lại để tránh trùng. Bé kiểm tra mục Hoạt động trong MetaMask giúp Muse nhé.`);
+          }
+          const startBlock = await receiptClient.getBlockNumber().catch(()=>0n);
+          intents = {...intents,[job.key]:{startBlock:(startBlock>5n?startBlock-5n:0n).toString(),at:Date.now(),wallet}};
+          saveRecord(intentKey,intents);
+          setTxStatus(`Giao dịch ${jobIndex+1}/${jobs.length}: MetaMask đang mở cửa sổ ký ${job.label}. Nếu chưa thấy cửa sổ, bé bấm biểu tượng MetaMask 🦊 ở góc trên trình duyệt nhé.`);
+          updateJob(job,{status:`Đang chờ bé ký giao dịch ${jobIndex+1}/${jobs.length} trong MetaMask`});
+          let walletHash = "";
+          let walletError: unknown = null;
+          const signing = writeContractAsync({ address: job.token, abi: ERC20_TRANSFER_ABI, functionName: "transfer", args: [job.person.walletAddress as `0x${string}`, job.raw], chainId: LUCKY_ENVELOPE_DIRECT_CHAIN_ID, account: wallet })
+            .then(h=>{walletHash=h;}).catch(e=>{walletError=e;});
+          const started = Date.now();
+          let errorAt = 0;
+          while (!hash && Date.now()-started < 300_000) {
+            if (walletHash) { hash = walletHash; break; }
+            const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
+            if (found) { hash = found; break; }
+            if (walletError) {
+              if (!errorAt) errorAt = Date.now();
+              if (Date.now()-errorAt > 15_000) break;
+            }
+            const seconds = Math.max(1,Math.round((Date.now()-started)/1000));
+            updateJob(job,{status:`Đang chờ MetaMask trả mã giao dịch ${jobIndex+1}/${jobs.length} · ${seconds} giây · Muse đang tự kiểm tra BSC`});
+            await Promise.race([signing,new Promise(r=>setTimeout(r,3000))]);
+          }
+          if (!hash && walletHash) hash = walletHash;
+          if (!hash) {
+            if (walletError) {
+              const next={...intents}; delete next[job.key]; intents=next; saveRecord(intentKey,intents);
+              throw walletError;
+            }
+            setDirectUncertain({lockKey,jobKey:job.key,label:job.label});
+            updateJob(job,{status:"MetaMask chưa trả mã · khóa gửi lại, Muse sẽ tìm trên BSC khi bé bấm tiếp tục"});
+            throw new Error(`MetaMask chưa trả mã giao dịch ${jobIndex+1}/${jobs.length}. Muse khóa gửi lại để tránh trùng; bé kiểm tra Hoạt động trong MetaMask, rồi bấm “Tiếp tục / kiểm tra giao dịch” để Muse tìm trên BSC.`);
+          }
+          rememberHash(job,hash);
+        } else {
+          updateJob(job,{hash,status:completed[job.key]?"Thành công · đã ghi biên nhận":"Đã có mã giao dịch · đang xác nhận, không gửi lại"});
+        }
+        if (!completed[job.key]) {
+          await waitReceipt(job,hash,jobIndex);
+          completed = {...completed,[job.key]:hash}; saveRecord(lockKey,completed);
+        }
+        const recorded = await recordReceipt(job,hash);
         if (!recorded) allRecorded = false;
-        if (recorded) { try { window.localStorage.removeItem(`pending_donation_${hash}`); } catch {} }
-        setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"}:r));
+        updateJob(job,{hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"});
         window.dispatchEvent(new Event("invalidate-donations"));
+        if (jobIndex < jobs.length-1) setTxStatus(`Giao dịch ${jobIndex+1}/${jobs.length} thành công rồi bé 🧧 Muse tự tiếp tục giao dịch ${jobIndex+2}/${jobs.length}, không gửi lại khoản đã xong.`);
       }
       try { window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({usdt:usdtTotal,camly:camlyTotal,recipients:recipientCount,remaining:0,split,scope,wish,selectedPeople:selectedPeople.map(p=>p.name),txHashes:Object.values(completed),createdAt:Date.now()})); } catch {}
       setTxStatus(allRecorded ? "Tặng thật thành công rồi bé ơi 🧧🎊 Tiền đã vào ví người nhận và biên nhận đã ghi." : "Tiền đã vào ví người nhận rồi bé ơi 🧧 Biên nhận đang chờ ghi lại, bé đừng gửi lại khoản này nhé.");
@@ -467,13 +586,17 @@ export default function LuckyEnvelopePage() {
     } catch (error) {
       const raw = error instanceof Error ? error.message : "";
       const doneCount = jobs.filter((j) => completed[j.key]).length;
-      setTxError(/reject|denied|cancel/i.test(raw)
-        ? doneCount ? `Bé vừa hủy ký trong MetaMask. ${doneCount}/${jobs.length} giao dịch đã thành công và không gửi lại; bé bấm Mở MetaMask duyệt để ký tiếp phần còn lại nhé.` : "Bé vừa hủy ký trong MetaMask nên chưa trừ tiền. Muốn tặng thì bấm Mở MetaMask duyệt lại nhé."
-        : /insufficient|exceeds balance/i.test(raw) ? "Ví chưa đủ tiền hoặc phí mạng BSC. Bé kiểm tra số dư rồi bấm lại nhé; khoản đã thành công không gửi lại."
-        : raw || "MetaMask chưa hoàn tất. Khoản đã thành công sẽ không bị gửi lại.");
+      if (raw.startsWith("RECEIPT_TIMEOUT:")) {
+        const [,hash,indexText] = raw.split(":");
+        setTxError(`Giao dịch ${Number(indexText)+1}/${jobs.length} đã phát và đang chờ xác nhận lâu hơn bình thường. Muse khóa gửi lại khoản này. Bé bấm “Xem giao dịch” để xem mã ${hash.slice(0,10)}…${hash.slice(-6)}, rồi bấm “Tiếp tục / kiểm tra giao dịch” — Muse chỉ kiểm tra mã cũ và ký tiếp phần còn lại.`);
+      } else {
+        setTxError(/reject|denied|cancel/i.test(raw)
+          ? doneCount ? `Bé vừa hủy ký trong MetaMask. ${doneCount}/${jobs.length} giao dịch đã thành công và không gửi lại; bé bấm Tiếp tục để ký phần còn lại nhé.` : "Bé vừa hủy ký trong MetaMask nên chưa trừ tiền. Muốn tặng thì bấm Mở MetaMask duyệt lại nhé."
+          : /insufficient|exceeds balance/i.test(raw) ? "Ví chưa đủ tiền hoặc phí mạng BSC. Bé kiểm tra số dư rồi bấm lại nhé; khoản đã thành công không gửi lại."
+          : raw || "MetaMask chưa hoàn tất. Khoản đã thành công sẽ không bị gửi lại.");
+      }
     } finally { setIsSigning(false); }
   };
-
 
   // Đăng ký đợt escrow sau createRound; chờ finality thì hỏi lại ít lần,
   // indexer vẫn treo open sau nếu người tặng đóng trang.
@@ -791,8 +914,18 @@ export default function LuckyEnvelopePage() {
                   </p>
                   <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : LUCKY_ENVELOPE_ESCROW_ADDRESS ? "Tiền vào hộp giữ an toàn trên BSC, treo bao cho người đến trước nhận. Hết hạn còn bao chưa nhận, người tặng rút phần còn lại về ví." : "Hộp giữ tiền chưa sẵn sàng: chưa trừ tiền, chưa treo bao và không hiện quà giả. Khi hộp giữ tiền xong, đợt này mới treo cho người đến trước nhận."}</p>{scope === "Chọn người nhận" && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
                   <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : scope === "Chọn người nhận" ? confirmRealGift : LUCKY_ENVELOPE_ESCROW_ADDRESS ? confirmEscrowGift : () => setShowApprove(false)}>
-                    {txDone ? "Hoàn tất" : isSigning ? "Đang chờ bé ký trong MetaMask 🦊" : scope === "Chọn người nhận" ? "Mở MetaMask duyệt" : !LUCKY_ENVELOPE_ESCROW_ADDRESS ? "Đã hiểu, quay lại" : pendingRegister ? "Đăng ký đợt lại" : "Mở MetaMask duyệt"}
+                    {txDone ? "Hoàn tất" : isSigning ? "Đang kiểm tra giao dịch 🦊" : scope === "Chọn người nhận" ? (txResults.length ? "Tiếp tục / kiểm tra giao dịch" : "Mở MetaMask duyệt") : !LUCKY_ENVELOPE_ESCROW_ADDRESS ? "Đã hiểu, quay lại" : pendingRegister ? "Đăng ký đợt lại" : "Mở MetaMask duyệt"}
                   </button>
+                  {directUncertain && !isSigning && <button type="button" className="le-later" style={{ color: "#92400e", borderColor: "#f59e0b" }} onClick={() => {
+                    try {
+                      const key = `${directUncertain.lockKey}-intents`;
+                      const intents = JSON.parse(window.localStorage.getItem(key) || "{}");
+                      delete intents[directUncertain.jobKey];
+                      window.localStorage.setItem(key, JSON.stringify(intents));
+                    } catch {}
+                    setDirectUncertain(null);
+                    setTxError("Bé đã xác nhận không thấy giao dịch này trong MetaMask. Bé bấm “Tiếp tục / kiểm tra giao dịch” để ký lại khoản chưa phát; khoản đã thành công vẫn không gửi lại.");
+                  }}>Bé đã kiểm tra MetaMask: không có giao dịch này</button>}
                   <button type="button" className="le-later" disabled={isSigning} style={{ color: "#065f46", borderColor: "#059669", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>Hủy</button>
                 </div>
               </div>
