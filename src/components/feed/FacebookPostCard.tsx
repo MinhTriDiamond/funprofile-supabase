@@ -35,7 +35,8 @@ const FacebookPostCardComponent = ({
 }: FacebookPostCardProps) => {
   const { t } = useLanguage();
   const canShowPinOption = isOwnProfile && !viewAsPublic && post.user_id === currentUserId;
-  const firstUrl = post.content ? extractFirstUrl(post.content) : null;
+  const displayContent = post.content ? displayGiftMessage(post.content) : post.content;
+  const firstUrl = displayContent ? extractFirstUrl(displayContent) : null;
 
   // Auto-upgrade lên HLS HD khi Cloudflare Stream encode xong
   const isLivePost = post.post_type === 'live' || post.post_type === 'live_replay';
@@ -158,8 +159,8 @@ const FacebookPostCardComponent = ({
           canShowPinOption={canShowPinOption}
           isDeleting={isDeleting}
           onCopyLink={handleCopyLink}
-          onCopyContent={post.content ? () => {
-            navigator.clipboard.writeText(post.content!);
+          onCopyContent={displayContent ? () => {
+            navigator.clipboard.writeText(displayContent!);
             toast.success(t('postCopySuccess'));
           } : undefined}
           onEdit={() => setShowEditDialog(true)}
@@ -168,9 +169,9 @@ const FacebookPostCardComponent = ({
           onUnpinPost={onUnpinPost}
         />
 
-        {post.content && (
+        {displayContent && (
           <PostContentBlock
-            content={post.content}
+            content={displayContent}
             hasMedia={hasNativeMedia}
             shareUrl={getAbsolutePostShareUrl(post)}
             onOpenShare={() => setShowShareDialog(true)}
@@ -184,9 +185,9 @@ const FacebookPostCardComponent = ({
             <PostHeader post={effectivePost} currentUserId={currentUserId} isPinned={isPinned}
               canShowPinOption={false} isDeleting={isDeleting} onCopyLink={handleCopyLink}
               onEdit={() => { close(); setShowEditDialog(true); }} onDelete={handleDelete} />
-            {post.content && <div className="px-4 pb-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-              <ExpandableContent content={post.content} maxLines={12} maxLength={1000} />
-              <PostTranslation content={post.content} />
+            {displayContent && <div className="px-4 pb-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+              <ExpandableContent content={displayContent} maxLines={12} maxLength={1000} />
+              <PostTranslation content={displayContent} />
             </div>}
             <PostFooter post={post} currentUserId={currentUserId} likeCount={likeCount} commentCount={commentCount}
               shareCount={shareCount} currentReaction={currentReaction} reactionCounts={reactionCounts}

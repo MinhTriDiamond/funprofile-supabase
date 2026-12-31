@@ -6,3 +6,8 @@
 - Bấm nút quay về danh sách **Bao đang treo** trong cùng popup, không đóng popup hay trình duyệt.
 - Làm mới danh sách khi quay về để đợt vừa nhận ẩn khỏi danh sách của người nhận; các đợt chưa nhận vẫn chọn tiếp được.
 - Không đổi luồng tiền, quyền mở bao hay trạng thái chờ người tặng xác nhận.
+
+## Ẩn mã đợt dài
+
+- Thẻ quà, bài đăng và bình luận mở bao không hiện UUID/mã đợt nội bộ nữa; chỉ hiện **Bao Lì Xì Yêu Thương** và lời chúc.
+- Mã nội bộ vẫn giữ nguyên trong dữ liệu để đối chiếu yêu cầu/thanh toán, không xóa hay sửa dữ liệu thật.

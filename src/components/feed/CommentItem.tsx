@@ -16,6 +16,7 @@ import { CommentProfileCard } from './CommentProfileCard';
 import { formatRelativeTime } from '@/lib/formatters';
 import { deleteVideoByUrl } from '@/utils/streamHelpers';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 import {
   DropdownMenu,
@@ -55,6 +56,7 @@ export const CommentItem = ({
   level = 0 
 }: CommentItemProps) => {
   const { t } = useLanguage();
+  const displayContent = displayGiftMessage(comment.content || '');
   const { userId: currentUserId } = useCurrentUser();
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [showMediaViewer, setShowMediaViewer] = useState(false);
@@ -189,7 +191,7 @@ export const CommentItem = ({
               
               {comment.content.trim() && (
                 <ExpandableContent
-                  content={comment.content}
+                  content={displayContent}
                   maxLength={300}
                   maxLines={5}
                   className="text-sm"
@@ -370,7 +372,7 @@ export const CommentItem = ({
       <PostContextMenu
         open={menuOpen}
         onOpenChange={(o) => { setMenuOpen(o); if (!o) setSelectMode(false); }}
-        content={comment.content || ''}
+        content={displayContent}
         shareUrl={commentShareUrl}
         onShare={handleShare}
         onSelectText={handleSelectText}
