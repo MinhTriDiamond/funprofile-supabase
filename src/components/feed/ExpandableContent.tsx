@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { linkifyText } from '@/utils/linkifyText';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 interface ExpandableContentProps {
   content: string;
@@ -13,8 +14,11 @@ interface ExpandableContentProps {
 }
 
 export const ExpandableContent = ({
-  content, maxLength = 300, maxLines = 5, className, renderText,
+  content: rawContent, maxLength = 300, maxLines = 5, className, renderText,
 }: ExpandableContentProps) => {
+  // Bài đăng/bình luận/lịch sử dùng chung component này: mã đợt Bao Lì Xì
+  // nội bộ không hiện ở bất kỳ bề mặt nào, dữ liệu gốc vẫn giữ nguyên.
+  const content = displayGiftMessage(rawContent);
   const { t } = useLanguage();
   const id = useId();
   const textRef = useRef<HTMLParagraphElement>(null);

@@ -13,6 +13,7 @@ import { getExplorerTxUrl } from '@/lib/chainTokenMapping';
 import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { getGiftTokenBaseSymbol, getGiftTokenLabel } from '@/lib/giftTokenLabel';
 import type { UnifiedTransactionRow } from './types';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 function shortHash(h?: string | null) {
   if (!h) return '';
@@ -98,12 +99,13 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
     address: row.recipient_wallet_address ?? row.recipient_address ?? null,
   };
 
+  const displayMemo = row.memo ? displayGiftMessage(row.memo) : null;
   const [expanded, setExpanded] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
   const memoRef = useRef<HTMLParagraphElement>(null);
 
   useLayoutEffect(() => {
-    if (!row.memo) return;
+    if (!displayMemo) return;
     const el = memoRef.current;
     if (!el) return;
     const check = () => {
@@ -115,7 +117,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [row.memo, expanded]);
+  }, [displayMemo, expanded]);
 
   return (
     <button
@@ -152,7 +154,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
       </div>
 
       {/* Row 3: memo (multi-line, có Mở rộng / Thu gọn) */}
-      {row.memo ? (
+      {displayMemo ? (
         <div className="flex flex-col gap-0.5">
           <p
             ref={memoRef}
@@ -161,7 +163,7 @@ export const TransactionRow = memo(function TransactionRow({ row, onClick, onCar
               expanded ? 'whitespace-pre-wrap' : 'line-clamp-2',
             )}
           >
-            "{row.memo}"
+            "{displayMemo}"
           </p>
           {(isClamped || expanded) ? (
             <span

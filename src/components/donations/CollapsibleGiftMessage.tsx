@@ -1,11 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { GiftMessageContent } from './GiftMessageContent';
+import { GiftMessageContent, displayGiftMessage } from './GiftMessageContent';
 
 const PREVIEW_LINES = 8;
 
 /** Receipt-only preview: formatting and the original message are never truncated. */
-export function CollapsibleGiftMessage({ message, className = '', expandedMaxHeight, previewLines, inlineToggle = false }: { message: string; className?: string; expandedMaxHeight?: string; previewLines?: number; inlineToggle?: boolean }) {
+export function CollapsibleGiftMessage({ message: rawMessage, className = '', expandedMaxHeight, previewLines, inlineToggle = false }: { message: string; className?: string; expandedMaxHeight?: string; previewLines?: number; inlineToggle?: boolean }) {
+  const message = displayGiftMessage(rawMessage);
   const maxPreviewLines = previewLines ?? PREVIEW_LINES;
   const { t } = useLanguage();
   const id = useId();

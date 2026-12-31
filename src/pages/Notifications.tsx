@@ -28,6 +28,7 @@ import { PullToRefreshContainer } from "@/components/common/PullToRefreshContain
 
 import { useNotificationReadState } from '@/hooks/useNotificationReadState';
 import { useSeenNotifications } from '@/hooks/useSeenNotifications';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 type NotificationFilter = "all" | "reactions" | "comments" | "shares" | "friends" | "donations" | "pet" | "system";
 
@@ -300,7 +301,7 @@ const Notifications = () => {
         const build = SYSTEM_NOTIF_TEXT[notification.type];
         if (build) {
           const { title, desc } = build(m as Record<string, unknown> | null, t, fmtNum);
-          return `${title} — ${desc}`;
+          return `${displayGiftMessage(title)} — ${displayGiftMessage(desc)}`;
         }
         return t("notSystemNew");
       }
