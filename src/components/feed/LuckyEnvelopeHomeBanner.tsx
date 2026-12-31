@@ -16,7 +16,7 @@ import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
  * - Máy tính: dưới vòng FUN Ecosystem ở cột trái (slot #lucky-envelope-home-slot).
  * - Điện thoại: đầu cột giữa trang chủ.
  * Vừa mở trang chủ, hình chào đón hiện giữa màn hình một lần mỗi phiên;
- * bấm Đóng/Để sau, hình thu nhỏ chạy xuống đúng vị trí cố định đó.
+ * bấm Đóng (X), hình thu nhỏ chạy xuống đúng vị trí cố định đó.
  * Bấm vào hình đã nằm yên để mở bao mẫu tung tóe CAMLY/USDT.
  */
 
@@ -117,9 +117,9 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 
 const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:16px;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
-  .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:none}
-  .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
-  .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
+  .leh-card{width:min(980px,100%);max-height:96dvh;text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
+  .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
+  .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
   .leh-open-art .leh-burst{top:42%}
   .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .leh-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.leh-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
@@ -275,7 +275,7 @@ export function LuckyEnvelopeHomeBanner() {
     setSlotEl(isDesktop ? document.getElementById('lucky-envelope-home-slot') : null);
   }, [isDesktop, phase]);
 
-  // Đóng/Để sau: hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
+  // Đóng (X): hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
   const closeToSlot = useCallback(() => {
     markSeen();
     setOpenMode(null);
@@ -430,9 +430,6 @@ export function LuckyEnvelopeHomeBanner() {
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <button type="button" className="leh-later" onClick={closeToSlot}>
-              Để sau
-            </button>
           </div>
         </div>
       )}
@@ -449,7 +446,7 @@ export function LuckyEnvelopeHomeBanner() {
             width={1952}
             height={1088}
             draggable={false}
-            style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#064e3b' }}
+            style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: 'transparent' }}
           />
         </section>
       )}

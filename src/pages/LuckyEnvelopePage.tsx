@@ -78,7 +78,8 @@ const styles = `
   .le-page-give .le-give{margin-top:10px;border:3px solid #d4af37;border-radius:22px;box-shadow:0 0 0 2px #fff7cc,0 0 0 5px #b8860b,0 24px 60px rgba(0,0,0,.45)}
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
   .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:none}
-  .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
+  .le-card-welcome{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+  .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .le-art img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .le-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
@@ -230,7 +231,7 @@ export default function LuckyEnvelopePage() {
         </Link>
 
         {step === "welcome" && (
-          <section className="le-card" aria-label="Bao Lì Xì Yêu Thương chào đón">
+          <section className="le-card le-card-welcome" aria-label="Bao Lì Xì Yêu Thương chào đón">
             <div className="le-art" onClick={openBao} role="button" aria-label="Bấm vào bao để mở">
               <img
                 src={luckyEnvelopeWelcomeImage}
@@ -242,11 +243,7 @@ export default function LuckyEnvelopePage() {
               <CoinBurst burstKey={burstKey} />
               <button type="button" className="le-welcome-open" aria-label="Mở Bao Ngay!" onClick={(event) => { event.stopPropagation(); openBao(); }}>Mở Bao Ngay! 🧧</button>
             </div>
-            <button type="button" className="le-later" onClick={() => navigate("/")}>
-              Để sau
-            </button>
-            <div className="le-sample">Bản xem trước · Số liệu mẫu · Chưa dùng tiền thật</div>
-          </section>
+                      </section>
         )}
 
         {step === "reveal" && (
