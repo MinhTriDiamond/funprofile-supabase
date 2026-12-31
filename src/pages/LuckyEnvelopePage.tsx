@@ -59,6 +59,16 @@ function playCelebrationSound() {
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
       osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.45);
     });
+    // Mưa xu rich rich rich ba đợt như nhận gift ngoài FUN Rich
+    for (let wave = 0; wave < 3; wave++) for (let i = 0; i < 24; i++) {
+      const t = ctx.currentTime + wave * 0.38 + i * 0.034 + Math.random() * 0.025;
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = 2600 + Math.random() * 2800;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.1 + Math.random() * 0.05, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + Math.random() * 0.15);
+      osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.42);
+    }
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.18, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);

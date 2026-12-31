@@ -65,17 +65,24 @@ function playRichCelebration() {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctx();
-    const master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-    // Lớp xu: nhiều tiếng leng keng cao, rơi như mưa tiền
-    for (let i = 0; i < 42; i++) {
-      const t = ctx.currentTime + i * 0.045 + Math.random() * 0.03;
-      const osc = ctx.createOscillator(); const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 2400 + Math.random() * 2600;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.07 + Math.random() * 0.06, t + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + Math.random() * 0.18);
-      osc.connect(gain).connect(master); osc.start(t); osc.stop(t + 0.45);
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    const master = ctx.createGain(); master.gain.value = 1; master.connect(comp);
+    // Mưa xu rich rich rich ba đợt như nhận gift: mỗi xu hai lớp kim loại, tỏa hai tai
+    for (let wave = 0; wave < 3; wave++) {
+      for (let i = 0; i < 26; i++) {
+        const t = ctx.currentTime + wave * 0.38 + i * 0.032 + Math.random() * 0.025;
+        const base = 2600 + Math.random() * 2800;
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        if (pan) { pan.pan.value = Math.random() * 1.4 - 0.7; pan.connect(master); }
+        [1, 1.51].forEach((mult, k) => {
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.value = base * mult;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime((k ? 0.05 : 0.11) + Math.random() * 0.05, t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2 + Math.random() * 0.16);
+          osc.connect(gain).connect(pan || master); osc.start(t); osc.stop(t + 0.42);
+        });
+      }
     }
     // Lớp chuông vàng ngân vang
     [1318.5, 1568, 2093, 2637].forEach((freq, i) => {
@@ -101,11 +108,11 @@ function playRichCelebration() {
     if (synth) {
       synth.cancel();
       const utter = new SpeechSynthesisUtterance('Happy New Year 2027!');
-      utter.lang = 'en-US'; utter.rate = 0.92; utter.pitch = 1.12; utter.volume = 1;
+      utter.lang = 'en-US'; utter.rate = 0.95; utter.pitch = 1.15; utter.volume = 1;
       const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
       const best = voices.find((v) => /samantha|zira|aria|jenny|google us english/i.test(v.name)) || voices[0];
       if (best) utter.voice = best;
-      window.setTimeout(() => synth.speak(utter), 650);
+      window.setTimeout(() => synth.speak(utter), 950);
     }
   } catch { /* Không có giọng đọc thì vẫn có tiếng xu. */ }
 }
@@ -351,7 +358,7 @@ export function LuckyEnvelopeHomeBanner() {
     }
     setOpenMode(mode);
     setBurstKey((value) => value + 1);
-    if (soundOn) { if (mode === 'hung') playRichCelebration(); else playCelebrationSound(); }
+    if (soundOn) playRichCelebration();
   }, [markSeen, soundOn]);
   const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
   const hungPer = hung ? (() => {
