@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { applyHardUpdate } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
-const CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
+const CHECK_INTERVAL = 30 * 1000; // 30 seconds: prompt hard update promptly after deploy
 
 function extractScriptSrc(html: string): string | null {
   const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);

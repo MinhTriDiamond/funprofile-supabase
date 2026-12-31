@@ -213,3 +213,8 @@
 
 ## 2026-12-31 21:26 KL — Xoá hết đợt mẫu
 Ái Vân yêu cầu xoá hết đợt mẫu trong Bao Lì Xì đang treo, lên chính ngay. Bỏ toàn bộ sample rounds; badge/thẻ/danh sách chỉ hiện đợt thật, chưa có đợt thật thì danh sách trống + Phát lì xì.
+
+
+## Đang làm 2026-12-31 21:30 KL — Điện thoại vẫn mờ khi Xem bao sau PR #413
+- Ái Vân báo vẫn mờ. Kiểm tra: PR #413 merge 21:27 KL, các commit main tiếp theo tới 21:30 KL và Cloudflare còn deploy nên điện thoại có thể còn bundle cũ; đồng thời bỏ hẳn backdrop blur và khóa kích thước thẻ danh sách theo svh để iOS không render mờ/trống.
+- Kiểm tra bản mới rút xuống 30 giây và bump kill-switch service worker để ép cập nhật; lên chính ngay theo dặn của Ái Vân, chỉ báo xong sau khi xác minh deploy/bundle.
