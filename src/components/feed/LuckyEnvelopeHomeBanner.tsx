@@ -35,7 +35,7 @@ const styles = `
   .leh-card{width:min(880px,100%);max-height:94dvh;overflow:auto;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42);animation:leh-pop .55s cubic-bezier(.2,1.4,.4,1)}
   .leh-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
   .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
-  .leh-open-art img{aspect-ratio:946/594}
+  .leh-open-art img{aspect-ratio:1004/630}
   .leh-open-art .leh-burst{top:42%}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
@@ -242,8 +242,8 @@ export function LuckyEnvelopeHomeBanner() {
       <img
         src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
         alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
-        width={openArt ? 946 : 1952}
-        height={openArt ? 594 : 1088}
+        width={openArt ? 1004 : 1952}
+        height={openArt ? 630 : 1088}
         draggable={false}
       />
       {withBurst && <CoinBurst asset={asset} burstKey={burstKey} />}

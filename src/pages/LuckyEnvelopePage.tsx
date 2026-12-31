@@ -85,7 +85,7 @@ const styles = `
   .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
   .le-welcome-art .le-burst{top:60%}
   .le-open-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d}
-  .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:946/594;object-fit:contain}
+  .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:1004/630;object-fit:contain}
   .le-open-art .le-burst{top:42%}
   .le-welcome-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-welcome-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
@@ -340,8 +340,8 @@ export default function LuckyEnvelopePage() {
               <img
                 src={luckyEnvelopeOpenImage}
                 alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe"
-                width={946}
-                height={594}
+                width={1004}
+                height={630}
                 draggable={false}
               />
             </button>
