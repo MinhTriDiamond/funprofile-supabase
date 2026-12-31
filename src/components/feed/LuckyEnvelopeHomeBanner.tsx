@@ -259,6 +259,7 @@ export function LuckyEnvelopeHomeBanner() {
   });
   const [openMode, setOpenMode] = useState<OpenMode | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [listTab, setListTab] = useState<'rounds' | 'pending'>('rounds');
   const [selectedRound, setSelectedRound] = useState<LuckyRound | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimStatus, setClaimStatus] = useState('');
@@ -772,17 +773,31 @@ export function LuckyEnvelopeHomeBanner() {
           <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" data-mobile-list-version="v3-no-blur" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì thật ({rounds.length})</div>
             <div className="leh-wish" style={{ marginBottom: 4 }}>Bé bấm chọn một đợt, rồi bấm Nhận tiền lì xì 🧧 ở màn hình bao ạ</div>
-            {pendingApprovals.length > 0 && (
-              <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 8, marginBottom: 8, padding: 10, borderRadius: 18, border: '3px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
-                <div style={{ color: '#991b1b', fontWeight: 1000, fontSize: 18 }}>🔔 {pendingApprovals.length} yêu cầu chờ bé duyệt</div>
-                {pendingApprovals.map(({ round, request }) => pendingApprovalRow(round, request, '✅'))}
-                {pendingDeleteMessage && <div style={{ color: '#065f46', fontWeight: 900 }}>{pendingDeleteMessage}</div>}
-                {pendingDeleteError && <div style={{ color: '#b91c1c', fontWeight: 900 }}>{pendingDeleteError}</div>}
-              </section>
-            )}
-            <div className="leh-list-scroll">
-              <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
+            <div role="tablist" aria-label="Chuyển danh sách Bao Lì Xì" style={{ display: 'flex', gap: 6, width: '100%', margin: '4px 0 8px', padding: 4, borderRadius: 999, background: 'rgba(255,247,204,.22)', boxSizing: 'border-box' }}>
+              <button type="button" role="tab" aria-selected={listTab === 'pending'} onClick={() => setListTab('pending')}
+                style={{ flex: 1, border: listTab === 'pending' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'pending' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'pending' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                🔔 {pendingApprovals.length} chờ duyệt
+              </button>
+              <button type="button" role="tab" aria-selected={listTab === 'rounds'} onClick={() => setListTab('rounds')}
+                style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                🧧 {rounds.length} Bao đang treo
+              </button>
             </div>
+            {listTab === 'pending' ? (
+              <div className="leh-list-scroll">
+                <section aria-label="Danh sách chờ duyệt Bao Lì Xì" style={{ width: '100%', display: 'grid', gap: 6, padding: 8, borderRadius: 16, border: '2px solid #f6d365', background: 'linear-gradient(165deg,#fff7cc,#fef3c7)', boxSizing: 'border-box' }}>
+                  {pendingApprovals.length
+                    ? pendingApprovals.map(({ round, request }) => pendingApprovalRow(round, request, '✅'))
+                    : <div style={{ color: '#065f46', fontWeight: 900, padding: '14px 8px' }}>Chưa có yêu cầu nào chờ bé duyệt ạ 🧧</div>}
+                  {pendingDeleteMessage && <div style={{ color: '#065f46', fontWeight: 900 }}>{pendingDeleteMessage}</div>}
+                  {pendingDeleteError && <div style={{ color: '#b91c1c', fontWeight: 900 }}>{pendingDeleteError}</div>}
+                </section>
+              </div>
+            ) : (
+              <div className="leh-list-scroll">
+                <LuckyRoundList rounds={rounds} isSample={false} onSelect={selectRound} />
+              </div>
+            )}
             <div className="leh-list-actions">
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
             </div>
