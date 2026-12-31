@@ -91,7 +91,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       width={1672}
       height={941}
       draggable={false}
-      className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
+      className="block aspect-video h-auto max-h-11 w-12 max-w-full object-contain sm:w-14"
       style={{ objectPosition: 'center center', borderRadius: 8 }}
     />
     {luckyActiveCount > 0 && (
@@ -120,7 +120,7 @@ function LuckyEnvelopeNavFallback() {
         width={1672}
         height={941}
         draggable={false}
-        className="block h-10 w-11 object-contain sm:h-11 sm:w-12"
+        className="block aspect-video h-auto max-h-11 w-12 max-w-full object-contain sm:w-14"
         style={{ objectPosition: 'center center', borderRadius: 8 }}
       />
     </button>

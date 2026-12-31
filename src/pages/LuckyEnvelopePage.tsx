@@ -15,7 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
-import { LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
+import { LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
@@ -85,10 +85,10 @@ const styles = `
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
   .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:none}
   .le-card-welcome{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
-  .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
-  .le-art img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
+  .le-art{position:relative;display:block;width:min(100%,calc((100dvh - 120px)*16/9));max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
+  .le-art img{display:block;width:100%;max-width:100%;height:auto;max-height:calc(100dvh - 120px);object-fit:contain;object-position:center}
   .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
-  .le-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
+  .le-art-wrap{width:min(100%,calc((100dvh - 120px)*16/9));max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:100%;max-width:100%;height:auto;max-height:calc(100dvh - 120px);object-fit:contain;object-position:center}
   .le-art-wrap .le-burst{top:42%}
   @keyframes le-reveal-breathe{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 30px 10px rgba(255,205,46,.98),0 0 76px 26px rgba(255,150,0,.72),inset 0 0 26px rgba(255,255,210,.9)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 50px 18px rgba(255,240,140,1),0 0 110px 42px rgba(255,150,0,.95),inset 0 0 40px rgba(255,255,230,1)}}
   .le-reveal-send{position:absolute;left:40.4%;bottom:24.2%;z-index:9;width:19.2%;min-height:7.6%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.05s ease-in-out infinite}
@@ -228,7 +228,7 @@ export default function LuckyEnvelopePage() {
   const [peopleSearch, setPeopleSearch] = useState("");
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [loveHubOpen, setLoveHubOpen] = useState(false);
-  const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>({});
+  const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>(LOVEHUB_MEMBER_NAMES);
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const [desiredRecipients, setDesiredRecipients] = useState("");
   const [randomPicking, setRandomPicking] = useState(false);
@@ -391,7 +391,7 @@ export default function LuckyEnvelopePage() {
           if (key && name) names[key] = name;
           if (rawKey && name) names[rawKey] = name;
         });
-        setLoveHubNames(names);
+        setLoveHubNames({ ...names, ...LOVEHUB_MEMBER_NAMES });
       } catch { /* vẫn hiện đủ 35 @username từ sheet */ }
     })();
     return () => { cancelled = true; };
@@ -411,7 +411,7 @@ export default function LuckyEnvelopePage() {
         supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
       ]);
       if (byUsername.error && byNormalized.error) throw byUsername.error;
-      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])];
+      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].filter((row: any) => (LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()));
     } else {
       // Lấy nhiều trang rồi xáo trộn để không chỉ chọn quanh nhóm đầu danh sách.
       const pages = await Promise.all([0, 500, 1000, 1500].map((from) =>
@@ -508,7 +508,7 @@ export default function LuckyEnvelopePage() {
         ]);
         const unique = new Map<string, RealPerson>();
         [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
-          if (row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
+          if ((LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()) && row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
             unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
           }
         });
