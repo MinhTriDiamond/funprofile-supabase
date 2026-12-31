@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
-import camlyCoinImage from "../assets/camly-coin.png";
+import { camlyCoinLuckyImage as camlyCoinImage } from "../assets/camly-coin-lucky";
 import bitcoinCoinImage from "../assets/tokens/btc-logo.png";
 import usdtCoinImage from "../assets/tokens/usdt-logo.webp";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
@@ -116,12 +116,12 @@ const styles = `
   .le-welcome-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
   .le-welcome-art .le-burst{top:60%}
   .le-open-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d}
-  .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:1920/1216;object-fit:contain}
+  .le-open-art img{display:block;width:100%;height:auto;aspect-ratio:1920/1170;object-fit:contain}
   .le-open-art .le-burst{top:42%}
   .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
-  .le-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1920/1216;object-fit:contain}
+  .le-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1920/1170;object-fit:contain}
   .le-art-wrap .le-burst{top:42%}
-  .le-reveal-send{position:absolute;left:28.8%;bottom:1.1%;z-index:9;width:43.8%;min-height:12.9%;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff7cc,#fde68a 48%,#d9a441);color:#713f12;font-size:clamp(17px,4.6vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 8px 20px rgba(127,29,29,.42),0 0 24px rgba(251,191,36,.65);animation:le-cta-breathe 1.8s ease-in-out infinite}
+  .le-reveal-send{position:absolute;left:28.6%;bottom:0.5%;z-index:9;width:44.2%;min-height:14%;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff7cc,#fde68a 48%,#d9a441);color:#713f12;font-size:clamp(17px,4.6vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 8px 20px rgba(127,29,29,.42),0 0 24px rgba(251,191,36,.65);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-reveal-send:active{transform:scale(.97)}
   .le-welcome-cta{position:relative;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);animation:le-cta-breathe 1.8s ease-in-out infinite}
   .le-welcome-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
@@ -413,7 +413,7 @@ export default function LuckyEnvelopePage() {
               <CoinBurst asset={asset} burstKey={openBurst} mixed />
             {reveal && !opened ? (
               <div className="le-art-wrap" onClick={() => setOpenBurst((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
-                <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1920} height={1216} draggable={false} />
+                <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1920} height={1170} draggable={false} />
                 <button type="button" className="le-reveal-send" onClick={(event) => { event.stopPropagation(); setReveal(false); setTab("send"); }}>
                   Phát lì xì 🧧
                 </button>
