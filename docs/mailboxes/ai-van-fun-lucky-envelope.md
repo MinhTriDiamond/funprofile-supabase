@@ -337,3 +337,7 @@
 - User đã cập nhật ví hồ sơ và kết nối đúng MetaMask thì chọn được **Tặng tự động qua hộp**.
 - Chưa cập nhật/chưa kết nối đúng ví thì **Treo bao thủ công**: người nhận bấm nhận quà/mở bao, bên tặng bấm duyệt xác nhận MetaMask chuyển thẳng.
 - Form hiện trạng thái ví hồ sơ + MetaMask, nút kết nối MetaMask và hướng dẫn ngắn; tự động vẫn khóa tiền thật tới khi hộp deploy/test xong.
+
+## 31/12/2026 23:44 KL — treo bao vẫn không hiển thị chỗ treo bao
+- Ái Vân báo khẩn nhất treo bao xong vẫn không hiển thị. Sửa query/cache/RLS/badge/list, lên chính báo ngay.
+- Rà soát: deploy main đang xếp hàng nhiều PR, bản sửa hiển thị chưa chắc đã tới máy; đồng thời khóa nốt optimistic khi userId hook đang guest/auth fallback, invalidate mọi cache key đợt, timeout truy vấn phụ escrow/direct/profile để không chặn đợt treo thủ công.
