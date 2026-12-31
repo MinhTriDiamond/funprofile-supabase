@@ -61,12 +61,20 @@ const asPerson = (row: any): LuckyRequestPerson | null => {
   };
 };
 
+const splitCache = new Map<string, { usdt: bigint[]; camly: bigint[] }>();
 export function luckyRequestAmounts(round: Pick<LuckyRequestRound, 'totalUsdtRaw' | 'totalCamlyRaw' | 'envelopeCount' | 'split' | 'seed'>, index: number) {
-  const lucky = round.split === 'lucky';
-  return {
-    usdtRaw: splitExact(BigInt(round.totalUsdtRaw || '0'), round.envelopeCount, lucky, round.seed)[index] ?? 0n,
-    camlyRaw: splitExact(BigInt(round.totalCamlyRaw || '0'), round.envelopeCount, lucky, round.seed + 1)[index] ?? 0n,
-  };
+  const key = [round.totalUsdtRaw, round.totalCamlyRaw, round.envelopeCount, round.split, round.seed].join(':');
+  let cached = splitCache.get(key);
+  if (!cached) {
+    const lucky = round.split === 'lucky';
+    cached = {
+      usdt: splitExact(BigInt(round.totalUsdtRaw || '0'), round.envelopeCount, lucky, round.seed),
+      camly: splitExact(BigInt(round.totalCamlyRaw || '0'), round.envelopeCount, lucky, round.seed + 1),
+    };
+    if (splitCache.size >= 100) splitCache.delete(splitCache.keys().next().value as string);
+    splitCache.set(key, cached);
+  }
+  return { usdtRaw: cached.usdt[index] ?? 0n, camlyRaw: cached.camly[index] ?? 0n };
 }
 
 export async function createLuckyRequestRound(input: {
@@ -118,28 +126,34 @@ export async function createLuckyRequestRound(input: {
   return data.id as string;
 }
 
-export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
+let roundsCache: { at: number; value: LuckyRequestRound[] } | null = null;
+let roundsInFlight: Promise<LuckyRequestRound[]> | null = null;
+const ROUNDS_CACHE_MS = 10_000;
+
+async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   const { data: posts, error } = await (supabase as any).from('posts')
     .select('id,user_id,metadata,created_at')
     .eq('metadata->>kind', LUCKY_REQUEST_KIND)
     .order('created_at', { ascending: false })
-    .limit(100);
+    .limit(40);
   if (error) throw error;
   const roundPosts = (posts ?? []).filter((p: any) => p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND);
   if (!roundPosts.length) return [];
   const ids = roundPosts.map((p: any) => p.id);
+  const senderIds = Array.from(new Set(roundPosts.map((p: any) => p.user_id).filter(Boolean)));
   const [{ data: comments }, { data: donations }] = await Promise.all([
     (supabase as any).from('comments')
-      .select('id,post_id,user_id,content,created_at')
+      .select('id,post_id,user_id,created_at')
       .in('post_id', ids)
       .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
       .order('created_at', { ascending: true })
-      .limit(2000),
+      .limit(1000),
     (supabase as any).from('donations')
-      .select('sender_id,recipient_id,message,created_at,status')
+      .select('sender_id,recipient_id,message')
+      .in('sender_id', senderIds)
       .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}%`)
       .order('created_at', { ascending: false })
-      .limit(1000),
+      .limit(500),
   ]);
   const requesterIds = Array.from(new Set((comments ?? []).map((c: any) => c.user_id).filter(Boolean)));
   const { data: profiles } = requesterIds.length
@@ -148,6 +162,19 @@ export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
       .in('id', requesterIds)
     : { data: [] };
   const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+  const commentsByRound = new Map<string, any[]>();
+  (comments ?? []).forEach((c: any) => {
+    const rows = commentsByRound.get(c.post_id) || [];
+    rows.push(c); commentsByRound.set(c.post_id, rows);
+  });
+  const paidByRound = new Map<string, Set<string>>();
+  (donations ?? []).forEach((d: any) => {
+    const message = String(d.message || '');
+    if (!d.recipient_id || !message.startsWith(LUCKY_REQUEST_PAYMENT_PREFIX)) return;
+    const roundId = message.slice(LUCKY_REQUEST_PAYMENT_PREFIX.length).split(':')[0];
+    const paid = paidByRound.get(roundId) || new Set<string>();
+    paid.add(d.recipient_id); paidByRound.set(roundId, paid);
+  });
 
   return roundPosts.map((post: any) => {
     const m = post.metadata;
@@ -166,15 +193,11 @@ export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
       requests: [],
       paidRecipientIds: [],
     };
-    const paid = new Set<string>();
-    (donations ?? []).forEach((d: any) => {
-      if (d.sender_id === base.senderId && d.recipient_id
-        && String(d.message || '').startsWith(`${LUCKY_REQUEST_PAYMENT_PREFIX}${base.id}:`)) paid.add(d.recipient_id);
-    });
+    const paid = paidByRound.get(base.id) || new Set<string>();
     base.paidRecipientIds = Array.from(paid);
     const seen = new Set<string>();
-    (comments ?? [])
-      .filter((c: any) => c.post_id === base.id && c.user_id !== base.senderId)
+    (commentsByRound.get(base.id) || [])
+      .filter((c: any) => c.user_id !== base.senderId)
       .forEach((c: any) => {
         if (seen.has(c.user_id)) return;
         const profile = profileById.get(c.user_id);
@@ -198,6 +221,17 @@ export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
       });
     return base;
   });
+}
+
+export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound[]> {
+  if (!force && roundsCache && Date.now() - roundsCache.at < ROUNDS_CACHE_MS) {
+    return Promise.resolve(roundsCache.value);
+  }
+  if (roundsInFlight) return roundsInFlight;
+  roundsInFlight = loadLuckyRequestRoundsOnce()
+    .then((value) => { roundsCache = { at: Date.now(), value }; return value; })
+    .finally(() => { roundsInFlight = null; });
+  return roundsInFlight;
 }
 
 const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alreadyRequested: boolean }>>();
@@ -229,7 +263,7 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
       .eq('post_id', round.id)
       .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
       .order('created_at', { ascending: true })
-      .limit(2000),
+      .limit(Math.min(2000, Math.max(200, round.envelopeCount + 50))),
     (supabase as any).from('donations')
       .select('id')
       .eq('sender_id', round.senderId)

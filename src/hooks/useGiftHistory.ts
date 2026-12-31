@@ -57,12 +57,12 @@ const fetchGiftPostsByDate = async (dateStr: string) => {
 
   const { data, error } = await supabase
     .from('posts')
-    .select(`*, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned)`)
+    .select('id,slug,public_id,share_code,content,created_at,user_id,visibility,post_type,tx_hash,gift_sender_id,gift_recipient_id,gift_token,gift_amount,gift_message,is_highlighted,highlight_expires_at,metadata, public_profiles!posts_user_id_fkey (username, display_name, avatar_url, public_wallet_address, is_banned)')
     .eq('post_type', 'gift_celebration')
     .gte('created_at', start)
     .lt('created_at', end)
     .order('created_at', { ascending: false })
-    .limit(1000);
+    .limit(60);
 
   if (error) {
     console.error('Gift posts by date error:', error);
@@ -140,18 +140,18 @@ export const useGiftHistory = (selectedDate: string | null) => {
   const dayCountsQuery = useQuery({
     queryKey: ['gift-day-counts'],
     queryFn: fetchGiftDayCounts,
-    staleTime: 10 * 1000,
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
-    refetchInterval: 20 * 1000,
+    refetchInterval: 60 * 1000,
     refetchIntervalInBackground: false,
   });
 
   const dayTokenTotalsQuery = useQuery({
     queryKey: ['gift-day-token-totals'],
     queryFn: fetchGiftDayTokenTotals,
-    staleTime: 10 * 1000,
+    staleTime: 60 * 1000,
     gcTime: 5 * 60 * 1000,
-    refetchInterval: 30 * 1000,
+    refetchInterval: 120 * 1000,
     refetchIntervalInBackground: false,
   });
 

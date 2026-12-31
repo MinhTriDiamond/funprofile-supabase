@@ -108,7 +108,7 @@ const GiftCelebrationGroupComponent = ({
         />
 
         <span className="text-base text-pink-600 font-semibold bg-pink-600/10 px-2.5 py-0.5 rounded-full">
-          {isToday ? activePosts.length : (dateCounts[selectedDate] ?? activePosts.length)} gifts
+          {Math.max(activePosts.length, dateCounts[selectedDate] ?? 0)} gifts
         </span>
       </div>
 
