@@ -122,7 +122,28 @@ export async function createLuckyRequestRound(input: {
       metadata: { kind: LUCKY_REQUEST_KIND, round_id: data.id, scope: input.scope },
     }))).then(() => undefined, () => undefined);
   }
-  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  const createdRound: LuckyRequestRound = {
+    id: data.id,
+    senderId: input.senderId,
+    scope: input.scope,
+    split: input.split,
+    totalUsdtRaw: input.totalUsdtRaw.toString(),
+    totalCamlyRaw: input.totalCamlyRaw.toString(),
+    envelopeCount: input.envelopeCount,
+    seed: input.seed >>> 0,
+    wish: input.wish,
+    preselected: input.preselected,
+    createdAt: data.created_at || new Date().toISOString(),
+    requests: [],
+    paidRecipientIds: [],
+  };
+  // Hiện ngay trên bao nhỏ/badge/danh sách, không chờ vòng tải lại:
+  // chèn đợt vừa treo vào cache và gửi kèm sự kiện để giao diện cập nhật tức thì.
+  roundsCache = {
+    at: Date.now(),
+    value: [createdRound, ...(roundsCache?.value || []).filter((r) => r.id !== createdRound.id)],
+  };
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed', { detail: { round: createdRound } }));
   return data.id as string;
 }
 
@@ -227,7 +248,13 @@ export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound
   if (!force && roundsCache && Date.now() - roundsCache.at < ROUNDS_CACHE_MS) {
     return Promise.resolve(roundsCache.value);
   }
-  if (roundsInFlight) return roundsInFlight;
+  if (roundsInFlight) {
+    // Tải bắt đầu trước lúc treo bao có thể không chứa đợt mới; yêu cầu
+    // force phải chờ vòng đó xong rồi tải lại, không trả snapshot cũ.
+    return force
+      ? roundsInFlight.catch(() => [] as LuckyRequestRound[]).then(() => loadLuckyRequestRounds(true))
+      : roundsInFlight;
+  }
   roundsInFlight = loadLuckyRequestRoundsOnce()
     .then((value) => { roundsCache = { at: Date.now(), value }; return value; })
     .finally(() => { roundsInFlight = null; });
@@ -302,6 +329,7 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
     type: 'lucky_envelope_open_request',
     metadata: { kind: LUCKY_REQUEST_KIND, round_id: round.id, recipient_id: recipientId },
   }).then(() => undefined, () => undefined);
+  roundsCache = null;
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
   return { alreadyPaid: false, alreadyRequested: false };
 }

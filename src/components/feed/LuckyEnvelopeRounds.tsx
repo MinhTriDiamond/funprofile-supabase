@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
-import { loadLuckyRequestRounds, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
+import { loadLuckyRequestRounds, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Danh sách đợt Bao Lì Xì thật.
@@ -74,6 +74,49 @@ export function markRoundClaimed(id: string) {
   } catch { /* bỏ qua nếu không lưu được */ }
 }
 
+const OPTIMISTIC_KEY = 'fun-lucky-envelope-optimistic-rounds-v1';
+type OptimisticRound = { savedAt: number; round: LuckyRequestRound };
+function readOptimisticRounds(): LuckyRequestRound[] {
+  try {
+    const rows = JSON.parse(window.localStorage.getItem(OPTIMISTIC_KEY) || '[]') as OptimisticRound[];
+    const fresh = (Array.isArray(rows) ? rows : []).filter((r) => r?.round?.id && Date.now() - r.savedAt < 10 * 60_000);
+    if (fresh.length !== rows.length) window.localStorage.setItem(OPTIMISTIC_KEY, JSON.stringify(fresh));
+    return fresh.map((r) => r.round);
+  } catch { return []; }
+}
+function saveOptimisticRound(round: LuckyRequestRound) {
+  try {
+    const rows = readOptimisticRounds().filter((r) => r.id !== round.id)
+      .map((r) => ({ savedAt: Date.now(), round: r }));
+    window.localStorage.setItem(OPTIMISTIC_KEY, JSON.stringify([{ savedAt: Date.now(), round }, ...rows].slice(0, 20)));
+  } catch { /* cache giao diện vẫn cập nhật ngay bên dưới */ }
+}
+const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null, sender?: any): LuckyRound => {
+  const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
+  const myRequest = userId ? round.requests.find((r) => r.id === userId) : undefined;
+  return {
+    id: `request-${round.id}`,
+    senderId: round.senderId,
+    senderName: sender?.full_name || sender?.display_name || sender?.username || (round.senderId === userId ? 'Đợt của bé' : 'Người tặng yêu thương'),
+    senderUsername: sender?.username,
+    senderAvatarUrl: sender?.avatar_url ?? null,
+    totalUsdtRaw: round.totalUsdtRaw,
+    totalCamlyRaw: round.totalCamlyRaw,
+    totalUsdt: 0,
+    totalCamly: 0,
+    recipients: round.envelopeCount,
+    remaining: Math.max(0, round.envelopeCount - Math.min(round.envelopeCount, round.requests.length)),
+    wish: round.wish,
+    scope: round.scope,
+    split: round.split === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
+    isOwn: Boolean(userId) && round.senderId === userId,
+    requestRound: round,
+    pendingRequests: pending,
+    myRequest,
+    myPaid: Boolean(userId) && round.paidRecipientIds.includes(userId),
+  };
+};
+
 const usernameCache = new Map<string, { at: number; value: string[] }>();
 
 async function loadVisibleLuckyRounds(userId?: string | null, force = false): Promise<LuckyRound[]> {
@@ -97,7 +140,10 @@ async function loadVisibleLuckyRounds(userId?: string | null, force = false): Pr
         // Đợt yêu cầu mở bao không hộp giữ tiền: người nhận bấm mở,
         // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
         try {
-          const requestRounds = await loadLuckyRequestRounds(force);
+          const serverRounds = await loadLuckyRequestRounds(force);
+          // Đợt vừa treo hiện ngay cả khi vòng tải server chưa kịp thấy nó.
+          const optimistic = readOptimisticRounds().filter((r) => !serverRounds.some((x) => x.id === r.id));
+          const requestRounds = [...optimistic, ...serverRounds];
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
           const { data: requestSenders } = requestSenderIds.length ? await supabase.from('public_profiles')
             .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds) : { data: [] };
@@ -108,30 +154,7 @@ async function loadVisibleLuckyRounds(userId?: string | null, force = false): Pr
               || round.requests.some((r) => r.id === userId));
             if (round.scope === 'preselected' && !related) return;
             if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
-            const sender = requestSenderById.get(round.senderId) as any;
-            const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
-            const myRequest = userId ? round.requests.find((r) => r.id === userId) : undefined;
-            visible.unshift({
-              id: `request-${round.id}`,
-              senderId: round.senderId,
-              senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
-              senderUsername: sender?.username,
-              senderAvatarUrl: sender?.avatar_url ?? null,
-              totalUsdtRaw: round.totalUsdtRaw,
-              totalCamlyRaw: round.totalCamlyRaw,
-              totalUsdt: 0,
-              totalCamly: 0,
-              recipients: round.envelopeCount,
-              remaining: Math.max(0, round.envelopeCount - Math.min(round.envelopeCount, round.requests.length)),
-              wish: round.wish,
-              scope: round.scope,
-              split: round.split === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
-              isOwn: Boolean(userId) && round.senderId === userId,
-              requestRound: round,
-              pendingRequests: pending,
-              myRequest,
-              myPaid: Boolean(userId) && round.paidRecipientIds.includes(userId),
-            });
+            visible.push(toVisibleRequestRound(round, userId, requestSenderById.get(round.senderId)));
           });
         } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
         // Đợt tặng thẳng thật: record-donation đã ghi biên nhận + thông báo.
@@ -181,6 +204,30 @@ async function loadVisibleLuckyRounds(userId?: string | null, force = false): Pr
       }
 }
 
+let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+const realtimeListeners = new Set<() => void>();
+function subscribeLuckyRoundsRealtime(listener: () => void) {
+  realtimeListeners.add(listener);
+  if (!realtimeChannel) {
+    const notify = () => realtimeListeners.forEach((fn) => fn());
+    realtimeChannel = supabase.channel('lucky-envelope-rounds-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (payload: any) => {
+        if (payload?.new?.metadata?.kind === LUCKY_REQUEST_KIND) notify();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, (payload: any) => {
+        if (String(payload?.new?.content || '').startsWith(LUCKY_REQUEST_COMMENT_PREFIX)) notify();
+      })
+      .subscribe();
+  }
+  return () => {
+    realtimeListeners.delete(listener);
+    if (!realtimeListeners.size && realtimeChannel) {
+      void supabase.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+  };
+}
+
 export function useLuckyEnvelopeRounds(userId?: string | null) {
   const queryClient = useQueryClient();
   const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
@@ -197,8 +244,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   });
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const onChange = () => {
-      setDeleted(readDeletedRounds());
+    const scheduleReload = (delay = 1200) => {
       if (timer) clearTimeout(timer);
       // Gom nhiều sự kiện tặng/mở bao liên tiếp thành một lần tải lại.
       timer = setTimeout(() => {
@@ -207,15 +253,39 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           queryFn: () => loadVisibleLuckyRounds(userId, true),
           staleTime: 0,
         });
-      }, 1200);
+      }, delay);
     };
-    const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY) onChange(); };
+    const onChange = (event: Event) => {
+      setDeleted(readDeletedRounds());
+      const round = (event as CustomEvent<{ round?: LuckyRequestRound }>).detail?.round;
+      if (round?.id) {
+        saveOptimisticRound(round);
+        const visibleToMe = round.senderId === userId || round.scope === 'homepage'
+          || round.preselected.some((p) => p.id === userId);
+        if (visibleToMe) {
+          queryClient.setQueryData<LuckyRound[]>(['lucky-envelope-rounds', userId || 'guest'], (prev) => {
+            const rest = (prev || []).filter((r) => r.id !== `request-${round.id}`);
+            return [toVisibleRequestRound(round, userId), ...rest];
+          });
+        }
+        scheduleReload(300);
+        return;
+      }
+      scheduleReload();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === DELETED_KEY || e.key === OPTIMISTIC_KEY) scheduleReload(300);
+    };
     window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
     window.addEventListener('storage', onStorage);
+    // Realtime dùng chung một kênh cho navbar + banner: đợt mới/yêu cầu mở
+    // bao từ người khác cũng cập nhật badge/còn bao, vẫn gom 1,2 giây.
+    const stopRealtime = subscribeLuckyRoundsRealtime(() => scheduleReload());
     return () => {
       if (timer) clearTimeout(timer);
       window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange);
       window.removeEventListener('storage', onStorage);
+      stopRealtime();
     };
   }, [queryClient, userId]);
   const rounds = useMemo(() => {

@@ -495,7 +495,7 @@ export default function LuckyEnvelopePage() {
         }))).then(() => undefined, () => undefined);
       }
       setTxDone(true);
-      setTxStatus(`Bao đã treo ở ${scope} rồi bé ơi 🧧🎊 Người nhận bấm mở bao thì bé sẽ thấy thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng. Chưa trừ tiền lúc treo bao.`);
+      setTxStatus(`Bao đã treo ở ${scope} rồi bé ơi 🧧🎊 Bao đã hiện ngay ở bao nhỏ trên thanh trên và trong danh sách bao. Người nhận bấm mở bao thì bé sẽ thấy thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng. Chưa trừ tiền lúc treo bao.`);
       if (soundOn) playCelebrationSound();
     } catch (error) {
       setTxError(error instanceof Error ? error.message : "Chưa treo được bao lúc này, bé thử lại giúp Muse nhé. Chưa trừ tiền.");

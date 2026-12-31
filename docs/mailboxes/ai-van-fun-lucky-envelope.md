@@ -287,3 +287,9 @@
 - Ái Vân báo mỗi lần tặng tiền hàng loạt fun.rich bị treo, không thấy gì; yêu cầu khắc phục để fun.rich luôn hoạt động tốt.
 - Chốt hiển thị: tặng hàng loạt và LoveHUB đều treo đợt lên chỗ bao nhỏ/danh sách bao để mọi người đủ điều kiện vào bấm nhận quà; badge/còn bao cập nhật; mỗi user chỉ nhận 1 lần/đợt.
 - Phạm vi branch `fix/aivan-bulk-gift-performance`: audit query/RPC/realtime/render/cache; phân trang/giới hạn dữ liệu, gộp request, chống refetch dồn dập, cache dùng chung cho danh sách bao, giảm polling; không đổi luật tiền, không tự ký MetaMask, không mở escrow tiền thật trong đợt sửa hiệu năng này.
+
+## 2026-12-31 23:25–23:26 KL — treo bao không hiện + căn bao nhỏ trên thanh trên
+
+- Ái Vân báo khẩn: bấm treo bao rồi không thấy hiển thị trên bao/badge/danh sách; yêu cầu sửa hiển thị ngay sau treo, refresh realtime/cache, lên chính báo test.
+- Đồng thời chỉnh bao nhỏ trên thanh trên nằm giữa rõ đẹp, không lệch/chồng nút nhạc, badge số đợt rõ.
+- Phạm vi gộp vào PR #440: đợt vừa treo hiện ngay (optimistic + cache), force reload không trả snapshot cũ, realtime dùng chung một kênh cho đợt/yêu cầu mới, bao nhỏ căn giữa không margin âm chồng nút nhạc.
