@@ -158,3 +158,10 @@
 - Kiểm chứng preview bundle: thẻ thu gọn, Xem bao, chữ hộp giữ tiền và tặng trực tiếp MetaMask đều có; không mất tặng thật trực tiếp.
 - Đợt thật Trang chủ/LoveHUB vẫn phụ thuộc hộp giữ tiền/indexer ghi đợt open sau finality; chưa có đợt thật thì danh sách mẫu ghi rõ Mẫu, không trừ tiền/không ghi nhận quà thật. Bao tặng riêng chỉ người được chọn thấy; 1 user 1 bao/đợt; hết/hết hạn tự mất.
 - Khôi phục nếu cần: revert PR #397 (không force-push).
+
+## Đang làm 2026-12-31 20:09 KL — Nút Xoá ô Bao Lì Xì của người tạo đợt
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 20:09 KL 31/12/2026.
+- Nhánh: `fix/aivan-lucky-envelope-delete-button` từ `main` mới nhất (`1496f66`).
+- Phạm vi: mỗi ô bao trong popup danh sách và thẻ nhỏ cột trái có nút **Xoá** rõ ở góc, không đè **Mở bao**; bấm ô của mình mất khỏi hiển thị của user và số đợt cập nhật.
+- Quyền xoá: chỉ người tạo đợt mới thấy/bấm Xoá đợt của mình; người khác không thấy nút. Mẫu giả lập user hiện tại là Angel Ái Vân nên chỉ ô Angel Ái Vân có Xoá, ô Bé Angel Camly Dương và Bé Diệu Ngọc không có.
+- An toàn: không xoá tiền/đợt của người khác. Preview trước, chưa merge/live.
