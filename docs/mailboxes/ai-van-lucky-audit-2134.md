@@ -12,3 +12,9 @@ Phạm vi đợt này, tránh trùng sửa mờ mobile và xoá đợt mẫu đa
 Blocker thật còn lại:
 - Escrow Trang chủ/LoveHUB chưa deploy/cấu hình/test nhỏ nên tiền thật chưa bật.
 - Migration khôi phục username/ảnh chưa chạy production; kết nối Supabase của Muse trả 401 JWT could not be decoded.
+
+Bổ sung khẩn 21:38-21:41 KL:
+- Ô Số người nhận nhập được rõ ràng trên điện thoại; nhập số rồi chọn ngẫu nhiên đủ user có ví, hoặc tick tay tự đồng bộ số.
+- Lời chúc tối đa 500 ký tự, chuẩn hóa giống backend trước metadata hash.
+- Chia ngẫu nhiên mọi bao trong khoảng 50%-150% trung bình, bao cuối không lệch.
+- Chặn ô tiền nhập sai và bao 0 khi tặng trực tiếp.

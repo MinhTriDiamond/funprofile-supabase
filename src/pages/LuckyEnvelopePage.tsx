@@ -224,6 +224,9 @@ export default function LuckyEnvelopePage() {
   const [loveHubOpen, setLoveHubOpen] = useState(false);
   const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>({});
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
+  const [desiredRecipients, setDesiredRecipients] = useState("");
+  const [randomPicking, setRandomPicking] = useState(false);
+  const [directSeed, setDirectSeed] = useState(() => Math.floor(Math.random() * 0xffffffff) >>> 0);
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -232,7 +235,7 @@ export default function LuckyEnvelopePage() {
     setTotalUsdt(DEFAULT_GIVE.totalUsdt);
     setTotalCamly(DEFAULT_GIVE.totalCamly);
     setRecipients(DEFAULT_GIVE.recipients);
-    setSelectedPeople([]);
+    setSelectedPeople([]); setDesiredRecipients("");
     setPeopleSearch(""); setPeopleOpen(false);
     setShowApprove(false);
     setTxStatus(""); setTxError(""); setTxResults([]); setTxDone(false); setPendingRegister(null);
@@ -305,13 +308,48 @@ export default function LuckyEnvelopePage() {
     return () => { cancelled = true; };
   }, [scope, loveHubOpen]);
 
+  const syncSelectedPeople = (next: RealPerson[]) => {
+    setSelectedPeople(next);
+    setDesiredRecipients(next.length ? String(next.length) : "");
+    setDirectSeed(Math.floor(Math.random() * 0xffffffff) >>> 0);
+  };
+  const pickRandomRecipients = async () => {
+    const wanted = parseEnvelopeCount(desiredRecipients);
+    if (wanted < 1 || wanted > 999) { setPeopleError("Bé nhập số người nhận từ 1 tới 999 rồi bấm chọn ngẫu nhiên nhé."); return; }
+    setRandomPicking(true); setPeopleError("");
+    try {
+      const fields = "id, username, full_name, display_name, avatar_url, public_wallet_address, is_banned";
+      const { data, error } = await supabase.from("public_profiles").select(fields)
+        .not("public_wallet_address", "is", null).limit(500);
+      if (error) throw error;
+      const pool = (data ?? []).filter((row: any) => row.id && row.username && row.id !== userId && !row.is_banned
+        && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || ""))
+        .map((row: any) => ({ id: row.id, name: row.full_name || row.display_name || row.username,
+          username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address }));
+      const unique = Array.from(new Map(pool.map((person: RealPerson) => [person.id, person])).values());
+      for (let i = unique.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [unique[i], unique[j]] = [unique[j], unique[i]];
+      }
+      const picked = unique.slice(0, wanted);
+      syncSelectedPeople(picked);
+      setPeopleOpen(false);
+      if (picked.length < wanted) setPeopleError(`Chỉ tìm thấy ${picked.length} user có ví hợp lệ, chưa đủ ${wanted} người bé nhé.`);
+    } catch {
+      setPeopleError("Chưa chọn ngẫu nhiên được lúc này, bé thử lại giúp Muse nhé.");
+    } finally { setRandomPicking(false); }
+  };
+
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
   const recipientCount = scope === "Chọn người nhận" ? selectedPeople.length : parseEnvelopeCount(recipients);
   const totalUsdtRaw = parseTokenAmount(totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
   const totalCamlyRaw = parseTokenAmount(totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
   const maxRecipients = scope === "Nhóm LoveHUB" ? maxEnvelopesForScope("lovehub") : 999;
-  const sendValid = (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0 && recipientCount <= maxRecipients;
+  const desiredCount = parseEnvelopeCount(desiredRecipients);
+  const tokenInputInvalid = (totalUsdt.trim() !== "" && totalUsdtRaw === 0n) || (totalCamly.trim() !== "" && totalCamlyRaw === 0n);
+  const sendValid = !tokenInputInvalid && (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0 && recipientCount <= maxRecipients
+    && (scope !== "Chọn người nhận" || desiredCount === selectedPeople.length);
   const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
   const perCamly = recipientCount ? camlyTotal / recipientCount : 0;
   const perText = [
@@ -326,7 +364,7 @@ export default function LuckyEnvelopePage() {
   // hiển thị nguyên tử chính xác (không làm tròn) nên cộng lại khớp tổng tuyệt đối.
   const directPreview = scope === "Chọn người nhận" && selectedPeople.length ? (() => {
     const lucky = split === "Ngẫu nhiên may mắn";
-    const seed = selectedPeople.reduce((a,p)=>a+p.id.charCodeAt(0), recipientCount);
+    const seed = directSeed;
     const u = splitExact(totalUsdtRaw, recipientCount, lucky, seed);
     const c = splitExact(totalCamlyRaw, recipientCount, lucky, seed + 1);
     return selectedPeople.map((person,i)=>({ person, usdt:u[i], camly:c[i],
@@ -348,9 +386,10 @@ export default function LuckyEnvelopePage() {
     }
     if ((usdtTotal > 0 && totalUsdtRaw === 0n) || (camlyTotal > 0 && totalCamlyRaw === 0n)) { setTxError("Số tiền quá nhỏ hoặc chưa đúng, bé kiểm tra lại giúp Muse nhé."); return; }
     const lucky = split === "Ngẫu nhiên may mắn";
-    const seed = selectedPeople.reduce((a,p)=>a+p.id.charCodeAt(0), recipientCount);
+    const seed = directSeed;
     const usdtAmounts = splitExact(totalUsdtRaw, recipientCount, lucky, seed);
     const camlyAmounts = splitExact(totalCamlyRaw, recipientCount, lucky, seed + 1);
+    if (usdtAmounts.some((v,i)=>v===0n && camlyAmounts[i]===0n)) { setTxError("Có người nhận sẽ nhận 0 vì tổng quá nhỏ. Bé tăng tổng tiền hoặc giảm số người nhé, chưa trừ tiền."); return; }
     type Job = { key:string; person:RealPerson; symbol:"USDT"|"CAMLY"; token:`0x${string}`; decimals:number; raw:bigint; label:string };
     const jobs: Job[] = [];
     selectedPeople.forEach((person,i)=>{
@@ -468,10 +507,11 @@ export default function LuckyEnvelopePage() {
     if (recipientCount < 1 || recipientCount > maxCount) { setTxError(scopeKey === "lovehub" ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Số bao phải từ 1 tới 999 bé nhé."); return; }
     if (totalUsdtRaw === 0n && totalCamlyRaw === 0n) { setTxError("Bé nhập tổng tiền lớn hơn 0 giúp Muse nhé."); return; }
     const splitMode = split === "Ngẫu nhiên may mắn" ? "lucky" : "equal";
+    const normalizedWish = wish.trim().slice(0, 500);
     // Chống tạo trùng: cùng người tặng + phạm vi + tổng + số bao + lời chúc
     // đã có tx createRound thì chỉ đăng ký lại, không escrow lần hai.
     const fingerprint = keccak256(stringToBytes(JSON.stringify({
-      senderId, scopeKey, splitMode, wish, recipientCount,
+      senderId, scopeKey, splitMode, wish: normalizedWish, recipientCount,
       usdt: totalUsdtRaw.toString(), camly: totalCamlyRaw.toString(),
     })));
     const lockKey = `lucky-escrow-create-${fingerprint}`;
@@ -480,7 +520,7 @@ export default function LuckyEnvelopePage() {
     setIsSigning(true);
     try {
       if (saved?.txHash) {
-        const payload = { tx_hash: saved.txHash, scope: scopeKey, split_mode: splitMode, wish, seed: saved.seed };
+        const payload = { tx_hash: saved.txHash, scope: scopeKey, split_mode: splitMode, wish: normalizedWish, seed: saved.seed };
         setPendingRegister(payload);
         setTxStatus("Đợt này đã vào hộp giữ tiền rồi, Muse đăng ký treo bao lại giúp bé nhé…");
         const registered = await registerEscrowRound(payload);
@@ -513,7 +553,7 @@ export default function LuckyEnvelopePage() {
         throw new Error("Số bao nhiều hơn số tiền nhỏ nhất nên có bao trống. Bé giảm số bao hoặc tăng tổng tiền giúp Muse nhé, chưa trừ tiền.");
       }
       const expiresAt = BigInt(Math.floor(Date.now() / 1000) + LUCKY_ENVELOPE_EXPIRY_DAYS * 86400);
-      const metadataHash = luckyEnvelopeMetadataHash({ scope: scopeKey, splitMode, wish, seed, senderId });
+      const metadataHash = luckyEnvelopeMetadataHash({ scope: scopeKey, splitMode, wish: normalizedWish, seed, senderId });
       const createArgs = [
         LUCKY_ENVELOPE_TOKENS.USDT.mainnet, LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet,
         totalUsdtRaw, totalCamlyRaw, recipientCount, expiresAt,
@@ -552,7 +592,7 @@ export default function LuckyEnvelopePage() {
       }
       if (onchainRoundId === null) throw new Error("Giao dịch thành công nhưng chưa đọc được mã đợt. Bé giữ mã giao dịch và bấm Đăng ký đợt lại giúp Muse nhé.");
       try { window.localStorage.setItem(lockKey, JSON.stringify({ txHash: hash, seed, onchainRoundId: onchainRoundId.toString() })); } catch {}
-      const payload = { tx_hash: hash, scope: scopeKey, split_mode: splitMode, wish, seed };
+      const payload = { tx_hash: hash, scope: scopeKey, split_mode: splitMode, wish: normalizedWish, seed };
       setPendingRegister(payload);
       setTxResults([{ label: `${totalText} · ${recipientCount} bao · ${scope}`, hash, status: "Đã vào hộp giữ tiền, đang đăng ký treo bao" }]);
       const registered = await registerEscrowRound(payload);
@@ -646,8 +686,8 @@ export default function LuckyEnvelopePage() {
 
             <div className="le-field">
               <label htmlFor="le-recipients">{scope === "Chọn người nhận" ? "Số người nhận" : "Số bao lì xì"}</label>
-              <input id="le-recipients" className="le-input" inputMode="numeric" value={scope === "Chọn người nhận" ? String(selectedPeople.length) : recipients} disabled={scope === "Chọn người nhận"} onChange={(e) => setRecipients(e.target.value)} />
-              {scope === "Chọn người nhận" ? <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn.</div> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người chỉ nhận 1 bao.</div>}
+              <input id="le-recipients" className="le-input" inputMode="numeric" pattern="[0-9]*" placeholder={scope === "Chọn người nhận" ? "Nhập số người, ví dụ 4" : "Nhập số bao"} value={scope === "Chọn người nhận" ? desiredRecipients : recipients} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); if (scope === "Chọn người nhận") setDesiredRecipients(v); else setRecipients(v); }} style={{ minHeight: 48, fontSize: 16 }} />
+              {scope === "Chọn người nhận" ? <><div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay ở dưới. Đã chọn <b>{selectedPeople.length}/{desiredCount || 0} người</b>.</div><button type="button" className="le-pill" disabled={randomPicking || desiredCount < 1} onClick={pickRandomRecipients} style={{ width: "100%", minHeight: 48, marginTop: 6, fontSize: 15, opacity: randomPicking || desiredCount < 1 ? .55 : 1 }}>{randomPicking ? "Đang chọn ngẫu nhiên…" : `🎲 Chọn ngẫu nhiên đủ ${desiredCount || ""} người có ví`}</button>{peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}</> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người chỉ nhận 1 bao.</div>}
             </div>
 
             <div className="le-field">
@@ -670,7 +710,7 @@ export default function LuckyEnvelopePage() {
               <label>Phát ở đâu?</label>
               <div className="le-pills">
                 {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map((item) => (
-                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); if (item !== "Chọn người nhận") { setSelectedPeople([]); setPeopleSearch(""); } setTxError(""); }}>{item}</button>
+                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); if (item !== "Chọn người nhận") { setSelectedPeople([]); setDesiredRecipients(""); setPeopleSearch(""); } setTxError(""); }}>{item}</button>
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: <b>không chọn người nhận</b>. Mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người 1 bao; còn giảm dần, hết bao tự biến mất.</div>}
@@ -690,7 +730,7 @@ export default function LuckyEnvelopePage() {
                       {peopleResults.map((person) => {
                         const on = selectedPeople.some((p) => p.id === person.id);
                         return (
-                          <button type="button" key={person.id} disabled={!person.walletAddress} className={`le-person ${on ? "le-person-on" : ""}`} style={{width:"100%",opacity:person.walletAddress?1:.55}} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`} onClick={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])}>
+                          <button type="button" key={person.id} disabled={!person.walletAddress} className={`le-person ${on ? "le-person-on" : ""}`} style={{width:"100%",opacity:person.walletAddress?1:.55}} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`} onClick={() => syncSelectedPeople(on ? selectedPeople.filter((p) => p.id !== person.id) : [...selectedPeople, person])}>
                             <input type="checkbox" checked={on} readOnly tabIndex={-1} style={{pointerEvents:"none"}} />
                             {person.avatarUrl && !brokenAvatarIds.has(person.id) ? <img className="le-person-avatar" src={person.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(person.id))} /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
                             <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví BSC"}</small></span>
@@ -703,7 +743,7 @@ export default function LuckyEnvelopePage() {
                     <div className="le-selected" aria-label="Người đã chọn">
                       {selectedPeople.map((person) => (
                         <span key={person.id} className="le-selected-chip">{person.name} (@{person.username})
-                          <button type="button" aria-label={`Bỏ chọn ${person.name}`} onClick={() => setSelectedPeople((prev) => prev.filter((p) => p.id !== person.id))}>×</button>
+                          <button type="button" aria-label={`Bỏ chọn ${person.name}`} onClick={() => syncSelectedPeople(selectedPeople.filter((p) => p.id !== person.id))}>×</button>
                         </span>
                       ))}
                     </div>
@@ -715,10 +755,10 @@ export default function LuckyEnvelopePage() {
 
             <div className="le-field">
               <label htmlFor="le-wish">Lời chúc yêu thương</label>
-              <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
+              <textarea id="le-wish" className="le-input" maxLength={500} value={wish} onChange={(e) => setWish(e.target.value.slice(0, 500))} />
             </div>
 
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > 35 ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > 35 ? "Nhóm LoveHUB có 35 thành viên nên bé phát tối đa 35 bao nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"
