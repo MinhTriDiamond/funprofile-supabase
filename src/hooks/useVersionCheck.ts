@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { applyHardUpdate } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
-const CHECK_INTERVAL = 30 * 1000; // 30 seconds: prompt hard update promptly after deploy
+const CHECK_INTERVAL = 10 * 1000; // 10s: ép nhận bundle mới, tránh modal cũ/kẹt tải
 
 function extractScriptSrc(html: string): string | null {
   const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
@@ -45,6 +45,12 @@ export function useVersionCheck() {
       if (src !== initialSrc.current) {
         logger.debug("[VersionCheck] New version detected:", { current: initialSrc.current, latest: src });
         setUpdateAvailable(true);
+        // Trang Bao Lì Xì: tự ép cập nhật bundle mới ngay (trừ lúc đang ký
+        // MetaMask) để không còn modal hộp giữ tiền cũ / trắng trang kẹt tải.
+        const signing = document.body?.innerText?.includes('Đang chờ bé ký giao dịch');
+        if (window.location.pathname.startsWith('/lucky-envelope') && !signing) {
+          applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
+        }
         // Stop polling once detected
         if (intervalRef.current) {
           clearInterval(intervalRef.current);
