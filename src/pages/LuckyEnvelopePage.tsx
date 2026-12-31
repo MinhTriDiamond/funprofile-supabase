@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useAccount, useConnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { createPublicClient, fallback, formatUnits, http, keccak256, parseAbiItem, stringToBytes } from "viem";
+import { createPublicClient, decodeEventLog, fallback, formatUnits, http, keccak256, parseAbiItem, stringToBytes } from "viem";
 import { bsc } from "viem/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { buildProfileSearchOrSets, mergeProfileSearchCandidates, rankProfileSearchResults } from "@/lib/profileSearch";
-import { ERC20_TRANSFER_ABI, LUCKY_ENVELOPE_DIRECT_CHAIN_ID, LUCKY_ENVELOPE_TOKENS, formatRawAmount, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact } from "@/lib/luckyEnvelopeReal";
+import { ERC20_APPROVE_ABI, ERC20_READ_ABI, ERC20_TRANSFER_ABI, LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE, LUCKY_ENVELOPE_AUTO_ESCROW_READY, LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_DIRECT_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_EXPIRY_DAYS, LUCKY_ENVELOPE_SCOPE, LUCKY_ENVELOPE_TOKENS, formatRawAmount, luckyEnvelopeMetadataHash, maxEnvelopesForScope, parseEnvelopeCount, parseTokenAmount, splitExact, type LuckyEnvelopeDeliveryMode } from "@/lib/luckyEnvelopeReal";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
@@ -24,8 +24,9 @@ import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luc
  * 2) Bao rực rỡ, nút vàng sáng "Phát lì xì" trên bao.
  * 3) Chỗ tặng quà một màn hình gọn: tổng USDT + CAMLY, số người nhận,
  *    chia đều/ngẫu nhiên, Xác nhận → kết nối MetaMask → ký chuyển thẳng từng ví.
- * Không hộp giữ tiền: Trang chủ chọn ngẫu nhiên user thật có ví, LoveHUB chọn trong 35 thành viên,
- * Chọn người nhận theo danh sách bé chọn; thành công mới ghi biên nhận/thông báo.
+ * Hai cách tặng: Thủ công (người nhận mở bao, người tặng xác nhận chuyển thẳng)
+ * và Tự động qua hộp giữ tiền (người tặng nạp hộp một lần, người nhận mở là
+ * hộp tự trả, không duyệt thủ công). Tự động chỉ mở tiền thật khi đã deploy/test.
  */
 
 type Step = "welcome" | "reveal" | "give";
@@ -188,6 +189,7 @@ const DEFAULT_GIVE = {
   totalUsdt: "100",
   totalCamly: "1000000",
   recipients: "20",
+  deliveryMode: "manual" as LuckyEnvelopeDeliveryMode,
 };
 
 export default function LuckyEnvelopePage() {
@@ -198,6 +200,7 @@ export default function LuckyEnvelopePage() {
     searchParams.get("tab") === "send" ? "give" : searchParams.get("tab") === "open" ? "reveal" : "welcome";
   const [step, setStep] = useState<Step>(initialStep);
   const [scope, setScope] = useState<Scope>(DEFAULT_GIVE.scope);
+  const [deliveryMode, setDeliveryMode] = useState<LuckyEnvelopeDeliveryMode>(DEFAULT_GIVE.deliveryMode);
   const [split, setSplit] = useState<Split>(DEFAULT_GIVE.split);
   const [wish, setWish] = useState(DEFAULT_GIVE.wish);
   const [burstKey, setBurstKey] = useState(1);
@@ -239,6 +242,7 @@ export default function LuckyEnvelopePage() {
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
+    setDeliveryMode(DEFAULT_GIVE.deliveryMode);
     setSplit(DEFAULT_GIVE.split);
     setWish(DEFAULT_GIVE.wish);
     setTotalUsdt(DEFAULT_GIVE.totalUsdt);
@@ -500,6 +504,121 @@ export default function LuckyEnvelopePage() {
     } catch (error) {
       setTxError(error instanceof Error ? error.message : "Chưa treo được bao lúc này, bé thử lại giúp Muse nhé. Chưa trừ tiền.");
     } finally { setCreatingRound(false); }
+  };
+
+  const createAutoEscrowRound = async () => {
+    if (creatingRound || isSigning) return;
+    setTxError(""); setTxStatus("");
+    if (!LUCKY_ENVELOPE_AUTO_ESCROW_READY || !LUCKY_ENVELOPE_ESCROW_ADDRESS) {
+      setTxError(LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE);
+      return;
+    }
+    const { data: { session } } = await supabase.auth.getSession();
+    const senderId = session?.user.id || userId;
+    if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (scope === "Chọn người nhận" && (!selectedPeople.length || selectedPeople.some((p) => !p.walletAddress))) {
+      setTxError("Bé chọn người nhận có ví BSC hợp lệ trước giúp Muse nhé."); return;
+    }
+    const scopeKey = scope === "Nhóm LoveHUB" ? "lovehub" : scope === "Chọn người nhận" ? "preselected" : "homepage";
+    const lucky = split === "Ngẫu nhiên may mắn";
+    const seed = directSeed;
+    const usdtAmounts = splitExact(totalUsdtRaw, recipientCount, lucky, seed);
+    const camlyAmounts = splitExact(totalCamlyRaw, recipientCount, lucky, seed + 1);
+    if (usdtAmounts.some((v, i) => v === 0n && camlyAmounts[i] === 0n)) {
+      setTxError("Có bao sẽ trống vì tổng quá nhỏ. Bé tăng tổng tiền hoặc giảm số bao nhé, chưa trừ tiền."); return;
+    }
+    setCreatingRound(true); setIsSigning(true);
+    try {
+      if (!(window as unknown as { ethereum?: unknown }).ethereum) throw new Error("Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé.");
+      let wallet = address;
+      if (!isConnected || !wallet) {
+        setTxStatus("Đang mở MetaMask để kết nối ví…");
+        const connected = await connectAsync({ connector: injected(), chainId: LUCKY_ENVELOPE_CHAIN_ID });
+        wallet = connected.accounts[0];
+      }
+      if (!wallet) throw new Error("Chưa kết nối được ví MetaMask.");
+      if (selectedPeople.some((p) => p.walletAddress?.toLowerCase() === wallet?.toLowerCase())) {
+        throw new Error("Ví người tặng trùng ví người nhận, Muse dừng để tránh gửi nhầm.");
+      }
+      if (chainId !== LUCKY_ENVELOPE_CHAIN_ID) {
+        setTxStatus("Đang chuyển MetaMask sang BSC thật…");
+        await switchChainAsync({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
+      }
+      const client = createPublicClient({ chain: bsc, transport: fallback([
+        http("https://bsc-dataseed.binance.org"), http("https://bsc-dataseed1.defibit.io"),
+        http("https://bsc-rpc.publicnode.com"), http(),
+      ]) });
+      const escrow = LUCKY_ENVELOPE_ESCROW_ADDRESS;
+      const tokenJobs = [
+        { symbol: "USDT", token: LUCKY_ENVELOPE_TOKENS.USDT.mainnet, total: totalUsdtRaw },
+        { symbol: "CAMLY", token: LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet, total: totalCamlyRaw },
+      ].filter((j) => j.total > 0n);
+      for (const job of tokenJobs) {
+        const [balance, allowance] = await Promise.all([
+          client.readContract({ address: job.token as `0x${string}`, abi: ERC20_READ_ABI, functionName: "balanceOf", args: [wallet] }),
+          client.readContract({ address: job.token as `0x${string}`, abi: ERC20_READ_ABI, functionName: "allowance", args: [wallet, escrow] }),
+        ]);
+        if (balance < job.total) throw new Error(`Ví chưa đủ ${job.symbol} để nạp hộp giữ tiền, chưa trừ tiền.`);
+        if (allowance < job.total) {
+          setTxStatus(`Bé duyệt đúng số ${job.symbol} cho hộp giữ tiền trong MetaMask nhé…`);
+          const approveHash = await writeContractAsync({
+            address: job.token as `0x${string}`, abi: ERC20_APPROVE_ABI, functionName: "approve",
+            args: [escrow, job.total], chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+          });
+          const approveReceipt = await client.waitForTransactionReceipt({ hash: approveHash });
+          if (approveReceipt.status !== "success") throw new Error(`Duyệt ${job.symbol} chưa thành công, chưa nạp hộp.`);
+        }
+      }
+      const expiresAt = BigInt(Math.floor(Date.now() / 1000) + LUCKY_ENVELOPE_EXPIRY_DAYS * 24 * 60 * 60);
+      const metadataHash = luckyEnvelopeMetadataHash({
+        scope: scopeKey, splitMode: lucky ? "lucky" : "equal",
+        wish: wish.trim(), seed, senderId,
+      });
+      const args = [
+        totalUsdtRaw, totalCamlyRaw, recipientCount, expiresAt,
+        LUCKY_ENVELOPE_SCOPE[scopeKey], metadataHash,
+        scopeKey === "preselected" ? selectedPeople.map((p) => p.walletAddress as `0x${string}`) : [],
+        scopeKey === "preselected" ? usdtAmounts : [],
+        scopeKey === "preselected" ? camlyAmounts : [],
+      ] as const;
+      setTxStatus("Đang kiểm tra giao dịch nạp hộp trước khi ký…");
+      await client.simulateContract({
+        address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: "createRound",
+        args: args as never, account: wallet,
+      });
+      setTxStatus("Bé ký nạp hộp giữ tiền trong MetaMask nhé. Nạp xong người nhận mở bao là hộp tự trả, bé không duyệt từng người nữa.");
+      const hash = await writeContractAsync({
+        address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: "createRound",
+        args: args as never, chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+      });
+      setTxResults([{ label: `Nạp hộp giữ tiền · ${totalText}`, hash, status: "Đã phát giao dịch · đang xác nhận trên BSC" }]);
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== "success") throw new Error("Giao dịch nạp hộp chưa thành công.");
+      let onchainRoundId = "";
+      for (const log of receipt.logs) {
+        try {
+          const decoded = decodeEventLog({ abi: LUCKY_ENVELOPE_ESCROW_ABI, data: log.data, topics: log.topics });
+          if (decoded.eventName === "RoundCreated") onchainRoundId = String((decoded.args as { roundId?: unknown }).roundId ?? "");
+        } catch { /* log token khác */ }
+      }
+      setTxStatus("Tiền đã vào hộp giữ tiền. Muse đang đăng ký đợt để người nhận thấy bao…");
+      const { data, error } = await supabase.functions.invoke("lucky-envelope-register-round", {
+        body: {
+          tx_hash: hash, scope: scopeKey, split_mode: lucky ? "lucky" : "equal",
+          wish: wish.trim(), seed,
+          recipient_ids: scopeKey === "preselected" ? selectedPeople.map((p) => p.id) : undefined,
+        },
+      });
+      if (error || !data?.ok) {
+        throw new Error(`Tiền đã vào hộp (đợt ${onchainRoundId || "đang kiểm tra"}) nhưng đăng ký hiển thị chưa xong. Bé không nạp lại; gửi Muse mã giao dịch để Muse đăng ký tiếp.`);
+      }
+      setTxResults([{ label: `Nạp hộp giữ tiền · ${totalText}`, hash, status: "Thành công · bao tự động đã treo" }]);
+      setTxDone(true);
+      setTxStatus(`Bao tự động đã treo ở ${scope} rồi bé ơi 🧧🎊 Người nhận bấm mở bao là hộp tự chuyển tiền, bé không cần duyệt thủ công nữa.`);
+      if (soundOn) playCelebrationSound();
+    } catch (error) {
+      setTxError(error instanceof Error ? error.message : "Chưa nạp được hộp giữ tiền, bé kiểm tra MetaMask rồi thử lại nhé.");
+    } finally { setCreatingRound(false); setIsSigning(false); }
   };
 
   const confirmRealGiftOnce = async () => {
@@ -771,9 +890,6 @@ export default function LuckyEnvelopePage() {
     if (signingRef.current) return;
     signingRef.current = true;
     try {
-      // Khóa theo đợt+người nhận trên cùng trình duyệt: hai tab cùng bấm
-      // xác nhận sẽ xếp hàng; tab sau kiểm tra donations tươi trong
-      // confirmRealGiftOnce và dừng, không ký/trả tiền lần hai.
       const locks = (navigator as Navigator & { locks?: { request: (name: string, callback: () => Promise<void>) => Promise<void> } }).locks;
       if (requestContext && locks) {
         await locks.request(
@@ -841,7 +957,7 @@ export default function LuckyEnvelopePage() {
         {step === "give" && (
           <section className="le-give" aria-label="Phát bao lì xì yêu thương">
             <h1>Phát lì xì 🧧</h1>
-            <div className="le-give-sub">{scope === "Trang chủ" ? "Trang chủ · Chọn ngẫu nhiên user thật có ví · MetaMask chuyển thẳng" : scope === "Nhóm LoveHUB" ? "Nhóm LoveHUB · Chọn ngẫu nhiên trong 35 thành viên · MetaMask chuyển thẳng" : "Tìm user thật · Chọn người nhận tặng thật trực tiếp MetaMask BSC · Thành công mới báo"}</div>
+            <div className="le-give-sub">{deliveryMode === "auto-escrow" ? "Tự động qua hộp giữ tiền · Người nhận mở bao là hộp tự trả" : scope === "Trang chủ" ? "Thủ công · Bao treo Trang chủ · Người nhận mở, bé xác nhận chuyển thẳng" : scope === "Nhóm LoveHUB" ? "Thủ công · Bao treo LoveHUB · Người nhận mở, bé xác nhận chuyển thẳng" : "Thủ công · Chọn người nhận mở bao, bé xác nhận MetaMask chuyển thẳng"}</div>
 
             <div className="le-two">
               <div className="le-field">
@@ -877,14 +993,27 @@ export default function LuckyEnvelopePage() {
             </div>
 
             <div className="le-field">
+              <label>Cách tặng</label>
+              <div className="le-pills">
+                <button type="button" className={`le-pill ${deliveryMode === "manual" ? "le-pill-on" : ""}`} onClick={() => { setDeliveryMode("manual"); setTxError(""); }}>Thủ công</button>
+                <button type="button" className={`le-pill ${deliveryMode === "auto-escrow" ? "le-pill-on" : ""}`} onClick={() => { setDeliveryMode("auto-escrow"); setTxError(""); }}>Tự động qua hộp</button>
+              </div>
+              <div className="le-scope-note">{deliveryMode === "manual"
+                ? "Thủ công: treo bao chưa trừ tiền. Người nhận bấm mở bao, bé nhận thông báo rồi xác nhận và ký MetaMask chuyển thẳng từng người."
+                : LUCKY_ENVELOPE_AUTO_ESCROW_READY
+                  ? "Tự động qua hộp: bé nạp tiền vào hộp giữ tiền một lần. Người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt từng người nữa. Bao hết hạn chưa nhận thì bé rút phần còn lại về ví."
+                  : "Tự động qua hộp: bé nạp tiền vào hộp một lần, người nhận mở bao là hộp tự trả, không duyệt thủ công. Phần này đang chờ ví đội deploy hộp và test khoản nhỏ nên chưa mở tiền thật, chưa ký, chưa trừ tiền."}</div>
+            </div>
+
+            <div className="le-field">
               <label>Phát ở đâu?</label>
               <div className="le-pills">
                 {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map((item) => (
                   <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); if (item !== "Chọn người nhận") { setSelectedPeople([]); setDesiredRecipients(""); setPeopleSearch(""); } setTxError(""); }}>{item}</button>
                 ))}
               </div>
-              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ gửi yêu cầu tới bé. Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Không qua hộp giữ tiền, chưa trừ tiền lúc treo.</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao treo riêng cho <b>35 thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ gửi yêu cầu tới bé. Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Không qua hộp giữ tiền, chưa trừ tiền lúc treo.<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
+              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo."}</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao treo riêng cho <b>35 thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
@@ -948,7 +1077,7 @@ export default function LuckyEnvelopePage() {
             >
               {randomPicking ? "Đang chọn người nhận thật…" : "Xác nhận"}
             </button>
-            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split} · Người nhận mở bao → bé xác nhận MetaMask</div>
+            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split} · {deliveryMode === "auto-escrow" ? "Nạp hộp một lần → người nhận mở là tự trả" : "Người nhận mở bao → bé xác nhận MetaMask"}</div>
 
             {showApprove && (
               <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì" onClick={() => { if (!isSigning) setShowApprove(false); }}>
@@ -957,14 +1086,14 @@ export default function LuckyEnvelopePage() {
                     <button type="button" disabled={isSigning} aria-label="Quay trở về form Phát lì xì trước đó" title="Quay trở về" style={{ width: 40, height: 40, display: "grid", placeItems: "center", border: "2px solid #059669", borderRadius: 999, background: "#ecfdf5", color: "#065f46", padding: 0, fontSize: 22, lineHeight: 1, fontWeight: 900, cursor: isSigning ? "not-allowed" : "pointer", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>←</button>
                   </div>
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
-                  <h2 style={{ margin: "8px 0" }}>{requestContext ? "Xác nhận yêu cầu mở bao" : "Treo Bao Lì Xì"}</h2>
+                  <h2 style={{ margin: "8px 0" }}>{requestContext ? "Xác nhận yêu cầu mở bao" : deliveryMode === "auto-escrow" ? "Tự động qua hộp giữ tiền" : "Treo Bao Lì Xì"}</h2>
                   <p style={{ lineHeight: 1.6 }}>
                     Tóm tắt: <b>{totalText}</b> · <b>{recipientCount} bao</b> cho <b>{recipientCount} người</b>, mỗi người 1 bao, {split.toLowerCase()}, phát ở <b>{requestContext?.scopeLabel || scope}</b>.{selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi bao: {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao, không qua hộp giữ tiền. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
-                  <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { openGiveDefault(); navigate("/lucky-envelope?tab=send", { replace: true }); } : requestContext ? confirmRealGift : createOpenRequestRound}>
-                    {txDone ? "Phát lì xì tiếp 🧧" : creatingRound ? "Đang treo bao…" : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : "Treo bao 🧧"}
+                  <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : deliveryMode === "auto-escrow" ? (LUCKY_ENVELOPE_AUTO_ESCROW_READY ? "Bé duyệt đúng số tiền rồi ký nạp hộp một lần. Sau đó người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt thủ công từng người nữa." : LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE) : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { openGiveDefault(); navigate("/lucky-envelope?tab=send", { replace: true }); } : requestContext ? confirmRealGift : deliveryMode === "auto-escrow" ? createAutoEscrowRound : createOpenRequestRound}>
+                    {txDone ? "Phát lì xì tiếp 🧧" : creatingRound ? (deliveryMode === "auto-escrow" ? "Đang nạp hộp…" : "Đang treo bao…") : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : deliveryMode === "auto-escrow" ? (LUCKY_ENVELOPE_AUTO_ESCROW_READY ? "Kết nối MetaMask · Nạp hộp tự động 🧧" : "Hộp tự động chưa mở tiền thật") : "Treo bao 🧧"}
                   </button>
                   {txDone && <button type="button" className="le-later" onClick={() => { setShowApprove(false); navigate("/"); }}>Hoàn tất, về Trang chủ</button>}
                   {directUncertain && !isSigning && <button type="button" className="le-later" style={{ color: "#92400e", borderColor: "#f59e0b" }} onClick={() => {

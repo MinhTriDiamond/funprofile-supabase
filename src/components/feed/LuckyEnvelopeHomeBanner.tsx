@@ -11,7 +11,15 @@ import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { supabase } from '@/integrations/supabase/client';
-import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
+import { useAccount, useConnect, useSwitchChain, useWriteContract } from 'wagmi';
+import { injected } from 'wagmi/connectors';
+import { createPublicClient, fallback, http } from 'viem';
+import { bsc } from 'viem/chains';
+import {
+  LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE, LUCKY_ENVELOPE_AUTO_ESCROW_READY,
+  LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS,
+  LUCKY_ENVELOPE_TOKENS, formatRawAmount,
+} from '@/lib/luckyEnvelopeReal';
 import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 import { requestOpenLuckyEnvelope } from '@/lib/luckyEnvelopeRequests';
 
@@ -249,6 +257,10 @@ export function LuckyEnvelopeHomeBanner() {
   const [claimError, setClaimError] = useState('');
   const [claimResult, setClaimResult] = useState('');
   const { userId } = useCurrentUser();
+  const { address, isConnected, chainId } = useAccount();
+  const { connectAsync } = useConnect();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
   const { rounds } = useLuckyEnvelopeRounds(userId);
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
@@ -388,12 +400,147 @@ export function LuckyEnvelopeHomeBanner() {
   }, [hung, openEnvelope, rounds.length, markSeen]);
 
 
+  const escrowClient = () => createPublicClient({ chain: bsc, transport: fallback([
+    http('https://bsc-dataseed.binance.org'), http('https://bsc-dataseed1.defibit.io'),
+    http('https://bsc-rpc.publicnode.com'), http(),
+  ]) });
+  const connectEscrowWallet = async () => {
+    if (!(window as unknown as { ethereum?: unknown }).ethereum) {
+      throw new Error('Chưa thấy MetaMask trên trình duyệt này. Bé mở fun.rich bằng trình duyệt có MetaMask rồi bấm lại nhé.');
+    }
+    let wallet = address;
+    if (!isConnected || !wallet) {
+      setClaimStatus('Đang mở MetaMask để kết nối ví…');
+      const connected = await connectAsync({ connector: injected(), chainId: LUCKY_ENVELOPE_CHAIN_ID });
+      wallet = connected.accounts[0];
+    }
+    if (!wallet) throw new Error('Chưa kết nối được ví MetaMask.');
+    if (chainId !== LUCKY_ENVELOPE_CHAIN_ID) {
+      setClaimStatus('Đang chuyển MetaMask sang BSC thật…');
+      await switchChainAsync({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
+    }
+    return wallet;
+  };
+
+  // Mở bao tự động: backend cấp voucher (Trang chủ/LoveHUB) hoặc xác nhận
+  // người được chọn; người nhận ký claim một lần, hộp tự trả ngay. Người
+  // tặng không duyệt thủ công. Mỗi profile/ví chỉ nhận một lần/đợt.
+  const claimEscrowRound = async () => {
+    const round = selectedRound;
+    if (!round?.escrowRound || claimBusy) return;
+    setClaimError(''); setClaimResult('');
+    if (!LUCKY_ENVELOPE_AUTO_ESCROW_READY || !LUCKY_ENVELOPE_ESCROW_ADDRESS) {
+      setClaimError(LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE); return;
+    }
+    if (round.escrowRound.escrowAddress.toLowerCase() !== LUCKY_ENVELOPE_ESCROW_ADDRESS.toLowerCase()) {
+      setClaimError('Đợt này thuộc hộp giữ tiền khác, Muse dừng để tránh mở nhầm.'); return;
+    }
+    const { data: { session } } = await supabase.auth.getSession();
+    const claimerId = session?.user.id || userId;
+    if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
+    if (round.myPaid) { setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return; }
+    setClaimBusy(true);
+    try {
+      setClaimStatus('Đang kiểm tra quyền mở bao tự động…');
+      const { data, error } = await supabase.functions.invoke('lucky-envelope-voucher', {
+        body: { round_id: round.escrowRound.id },
+      });
+      if (error || !data?.ok) {
+        throw new Error(data?.message || 'Chưa mở được bao tự động lúc này, bé thử lại giúp Muse nhé.');
+      }
+      if (data.already_claimed) {
+        setClaimStatus(''); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return;
+      }
+      const wallet = await connectEscrowWallet();
+      if (String(data.recipient_wallet).toLowerCase() !== wallet.toLowerCase()) {
+        throw new Error('Ví MetaMask đang kết nối chưa khớp ví liên kết hồ sơ. Bé chuyển đúng ví rồi bấm mở lại nhé.');
+      }
+      const client = escrowClient();
+      const escrow = LUCKY_ENVELOPE_ESCROW_ADDRESS;
+      setClaimStatus('Bé ký mở bao trong MetaMask nhé, hộp sẽ tự chuyển tiền vào ví của bé…');
+      const hash = data.mode === 'preselected'
+        ? await writeContractAsync({
+            address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: 'claimPreselected',
+            args: [BigInt(data.onchain_round_id)], chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+          })
+        : await writeContractAsync({
+            address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: 'claimWithVoucher',
+            args: [
+              BigInt(data.onchain_round_id), data.profile_id_hash,
+              BigInt(data.usdt_raw), BigInt(data.camly_raw), BigInt(data.nonce),
+              BigInt(data.deadline), data.signature,
+            ],
+            chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+          });
+      setClaimStatus('Đã ký mở bao, đang xác nhận trên BSC…');
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== 'success') throw new Error('Giao dịch mở bao chưa thành công.');
+      const amountText = [
+        BigInt(data.usdt_raw) > 0n ? `${formatRawAmount(data.usdt_raw, 18)} USDT` : '',
+        BigInt(data.camly_raw) > 0n ? `${formatRawAmount(data.camly_raw, 3)} CAMLY` : '',
+      ].filter(Boolean).join(' + ');
+      // Ghi biên nhận/Honor sau claim thành công, không tính Connector.
+      const recordJobs = [
+        { symbol: 'USDT', raw: data.usdt_raw, decimals: 18, token: LUCKY_ENVELOPE_TOKENS.USDT.mainnet },
+        { symbol: 'CAMLY', raw: data.camly_raw, decimals: 3, token: LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet },
+      ].filter((j) => BigInt(j.raw) > 0n).map(async (j) => {
+        const { error: recordError } = await supabase.functions.invoke('record-donation', {
+          body: {
+            sender_id: data.sender_id, recipient_id: claimerId,
+            amount: formatRawAmount(j.raw, j.decimals).replace(/\./g, '').replace(',', '.'),
+            token_symbol: j.symbol, token_address: j.token, chain_id: LUCKY_ENVELOPE_CHAIN_ID,
+            tx_hash: hash, message: `🧧 Bao Lì Xì tự động qua hộp: ${round.wish}`,
+            lucky_envelope_claim_id: data.claim_id,
+          },
+        });
+        return !recordError;
+      });
+      const recorded = (await Promise.all(recordJobs)).every(Boolean);
+      setClaimStatus('');
+      setClaimResult(recorded
+        ? `Bé đã mở bao và nhận ${amountText} rồi ạ 🧧🎊 Biên nhận đã ghi.`
+        : `Bé đã nhận ${amountText} vào ví rồi ạ 🧧 Biên nhận đang chờ ghi lại, bé không mở lại đợt này nhé.`);
+      if (soundOn) playRichCelebration();
+      window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+    } catch (error) {
+      setClaimStatus('');
+      setClaimError(error instanceof Error ? error.message : 'Chưa mở được bao tự động, bé thử lại giúp Muse nhé.');
+    } finally { setClaimBusy(false); }
+  };
+
+  const refundEscrowRound = async () => {
+    const round = selectedRound;
+    if (!round?.escrowRound || claimBusy) return;
+    setClaimError(''); setClaimResult('');
+    if (!LUCKY_ENVELOPE_AUTO_ESCROW_READY || !LUCKY_ENVELOPE_ESCROW_ADDRESS) {
+      setClaimError(LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE); return;
+    }
+    setClaimBusy(true);
+    try {
+      const wallet = await connectEscrowWallet();
+      setClaimStatus('Bé ký rút phần tiền còn lại trong hộp về ví nhé…');
+      const hash = await writeContractAsync({
+        address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI,
+        functionName: 'refundExpired', args: [BigInt(round.escrowRound.onchainRoundId)],
+        chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+      });
+      const receipt = await escrowClient().waitForTransactionReceipt({ hash });
+      if (receipt.status !== 'success') throw new Error('Giao dịch rút tiền thừa chưa thành công.');
+      setClaimStatus(''); setClaimResult('Phần tiền còn lại trong hộp đã quay về ví của bé rồi ạ 🧧');
+      window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+    } catch (error) {
+      setClaimStatus('');
+      setClaimError(error instanceof Error ? error.message : 'Chưa rút được tiền thừa, bé thử lại giúp Muse nhé.');
+    } finally { setClaimBusy(false); }
+  };
+
   // Mở bao đợt thật không hộp giữ tiền: người nhận bấm mở -> thông báo
   // người tặng -> người tặng xác nhận MetaMask chuyển thẳng -> biên nhận.
   const claimRealRound = async () => {
     const round = selectedRound;
     if (!round || claimBusy) return;
     setClaimError(''); setClaimResult('');
+    if (round.escrowRound) { await claimEscrowRound(); return; }
     if (round.requestRound) {
       const { data: { session } } = await supabase.auth.getSession();
       const claimerId = session?.user.id || userId;
@@ -415,8 +562,7 @@ export function LuckyEnvelopeHomeBanner() {
       } finally { setClaimBusy(false); }
       return;
     }
-    // Đã xóa hẳn đường hộp giữ tiền cũ: chỉ đợt yêu cầu mở bao mới mở được,
-    // người tặng xác nhận MetaMask chuyển thẳng. Đợt cũ không hiện modal escrow.
+    // Đợt tặng thẳng đã xong không mở lại.
     setClaimError('Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé bấm Phát lì xì tiếp để treo đợt mới nhé.');
   };
 
@@ -588,7 +734,7 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-wish">
   {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : selectedRound.requestRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao · ${selectedRound.pendingRequests?.length || 0} yêu cầu chờ người tặng xác nhận · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound?.requestRound ? 'Bé bấm mở bao, người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
+                {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : selectedRound.requestRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao · ${selectedRound.pendingRequests?.length || 0} yêu cầu chờ người tặng xác nhận · ${selectedRound.split}` : selectedRound.escrowRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao tự động · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound?.requestRound ? 'Bé bấm mở bao, người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
@@ -603,9 +749,16 @@ export function LuckyEnvelopeHomeBanner() {
                   )) : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
                 </div>
               )}
+              {selectedRound?.escrowRound && selectedRound.isOwn && (
+                selectedRound.escrowRound.status === 'expired' && selectedRound.remaining > 0 ? (
+                  <button type="button" className="leh-send" disabled={claimBusy} onClick={refundEscrowRound}>
+                    {claimBusy ? 'Đang rút tiền thừa…' : 'Rút tiền còn lại trong hộp về ví 🧧'}
+                  </button>
+                ) : <div className="leh-wish">Bao tự động của bé đang treo trong hộp giữ tiền ạ 🧧 Người nhận mở bao là hộp tự trả, bé không cần duyệt từng người.</div>
+              )}
               {selectedRound && !selectedRound.direct && !claimResult && !selectedRound.isOwn && (
                 <button type="button" className="leh-send" disabled={claimBusy || selectedRound.myPaid || Boolean(selectedRound.myRequest)} onClick={claimRealRound}>
-                  {claimBusy ? 'Đang gửi yêu cầu mở bao…' : selectedRound.myPaid ? 'Bé đã nhận bao rồi 🧧' : selectedRound.myRequest ? 'Đang chờ người tặng xác nhận 🧧' : 'Mở bao 🧧'}
+                  {claimBusy ? (selectedRound.escrowRound ? 'Đang mở bao tự động…' : 'Đang gửi yêu cầu mở bao…') : selectedRound.myPaid ? 'Bé đã nhận bao rồi 🧧' : selectedRound.myRequest ? 'Đang chờ người tặng xác nhận 🧧' : selectedRound.escrowRound ? 'Mở bao tự động 🧧' : 'Mở bao 🧧'}
                 </button>
               )}
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}

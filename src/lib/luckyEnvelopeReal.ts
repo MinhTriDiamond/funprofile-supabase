@@ -23,7 +23,6 @@ export const LUCKY_ENVELOPE_ESCROW_ADDRESS =
 export const LUCKY_ENVELOPE_ESCROW_ABI = [
   { type:'function', name:'createRound', stateMutability:'nonpayable',
     inputs:[
-      {name:'usdtToken',type:'address'},{name:'camlyToken',type:'address'},
       {name:'totalUsdt',type:'uint256'},{name:'totalCamly',type:'uint256'},
       {name:'envelopeCount',type:'uint32'},{name:'expiresAt',type:'uint64'},
       {name:'scope',type:'uint8'},{name:'metadataHash',type:'bytes32'},
@@ -66,6 +65,10 @@ export const LUCKY_ENVELOPE_LOVEHUB_MAX_ENVELOPES = 35;
 export const maxEnvelopesForScope = (scope: LuckyEnvelopeScopeKey) =>
   scope === 'lovehub' ? LUCKY_ENVELOPE_LOVEHUB_MAX_ENVELOPES : LUCKY_ENVELOPE_MAX_ENVELOPES;
 export const LUCKY_ENVELOPE_EXPIRY_DAYS = 7;
+export type LuckyEnvelopeDeliveryMode = 'manual' | 'auto-escrow';
+export const LUCKY_ENVELOPE_AUTO_ESCROW_READY = Boolean(LUCKY_ENVELOPE_ESCROW_ADDRESS);
+export const LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE =
+  'Tự động qua hộp giữ tiền chưa mở tiền thật: cần ví đội deploy hộp, chạy dữ liệu, đặt cấu hình và test khoản nhỏ trước. Chưa ký, chưa trừ tiền.';
 
 /** Số bao: chỉ số nguyên 1..999, không nhận thập phân/dấu. */
 export function parseEnvelopeCount(value: string): number {
