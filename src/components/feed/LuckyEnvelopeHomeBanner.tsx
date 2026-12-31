@@ -43,13 +43,13 @@ const FLY_MS = 820;
 type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[]; txHash?: string };
 const HUNG_KEY = 'fun-lucky-envelope-hung-v1';
 
-function safeRawsafeRawBigInt(value: unknown): bigint {
+function safeRawBigInt(value: unknown): bigint {
   try {
     if (typeof value === 'bigint') return value;
     if (typeof value === 'number') return Number.isFinite(value) ? BigInt(Math.trunc(value)) : 0n;
     if (typeof value === 'string') {
       const clean = value.trim();
-      return /^-?\d+$/.test(clean) ? safeRawBigInt(clean) : 0n;
+      return /^-?\d+$/.test(clean) ? BigInt(clean) : 0n;
     }
   } catch { return 0n; }
   return 0n;
