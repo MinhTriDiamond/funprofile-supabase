@@ -190,7 +190,11 @@
 - Chỉ 35 username này thấy/mở nhận bao Nhóm LoveHUB; người ngoài danh sách không thấy đợt LoveHUB.
 - Hộp giữ tiền Trang chủ/LoveHUB vẫn chưa sẵn sàng nên chưa trừ tiền/chưa treo bao thật; không hiện quà giả.
 
+## Đang làm 2026-12-31 20:51 KL — Hoàn thiện escrow Trang chủ/LoveHUB, khóa tiền thật tới khi cấu hình
+- Ái Vân dặn thực thi hoàn thiện, không đợi duyệt, lên chính từng mốc an toàn. Nhánh `feat/aivan-lucky-envelope-escrow-complete` từ `main` `adbd980` (PR #406 LoveHUB 35 đã merge).
+- Phạm vi: (1) modal Trang chủ chỉ Đã hiểu/quay lại khi chưa cấu hình, không chuyển sang Chọn người nhận; (2) frontend tạo đợt Trang chủ/LoveHUB trên BSC 56 khi đủ `VITE_LUCKY_ENVELOPE_REAL_ENABLED` + địa chỉ escrow: parse tiền Việt Nam, tối đa 999 bao, simulate, approve đúng số, `createRound` đúng scope, parse `RoundCreated`, đăng ký đợt; thiếu cấu hình không trừ tiền; (3) migration MỚI (không sửa migration cũ) bổ sung raw text/BigInt, số tiền từng bao, RPC cấp bao nguyên tử chống race/bao cuối nhận phần dư, unique profile/wallet/nonce, RLS; (4) edge functions đăng ký đợt (verify receipt/event/finality/sender), voucher cấp khi mở bao sau auth/ví liên kết/tuổi tài khoản/LoveHUB 35/loại người tặng rồi ký raw string, indexer quét `RoundCreated`/`Claimed` cập nhật claimed/exhausted/expired; `config.toml` verify_jwt đúng; (5) claim UI đợt thật: Mở bao → voucher → MetaMask `claimWithVoucher` → receipt → record-donation/biên nhận, chống trùng, lỗi rõ; (6) giữ Chọn người nhận direct và danh sách LoveHUB 35; (7) runbook ví đội deploy signer/guardian/secrets/env ngắn nhất, cờ bật sau test.
+- Không tự deploy contract, không secret, không chuyển tiền. Tiền thật vẫn khóa tới khi đội deploy escrow + cấu hình secrets/env + chạy migration/edge functions + test số nhỏ.
+
 ## 21:09 KL 31/12/2026 — Xoá đợt phải bền qua vào lại
-- Ái Vân báo đã xoá ô Angel Ái Vân nhưng vào lại vẫn hiện 3 đợt và Xoá × còn đó.
-- Nguyên nhân: trạng thái xoá chỉ lưu sessionStorage nên mất khi đóng phiên/đăng nhập lại.
-- Sửa: lưu localStorage bền qua reload/đăng nhập lại cùng trình duyệt, chuyển dữ liệu session cũ, đồng bộ tab; đợt thật thử ghi status cancelled (RLS người tạo) khi bảng sẵn sàng. Chỉ người tạo thấy/bấm Xoá; badge/thẻ nhỏ dùng cùng danh sách đã lọc nên cập nhật theo.
+- Ái Vân báo đã xoá ô Angel Ái Vân nhưng vào lại vẫn hiện 3 đợt và Xoá × còn đó; nguyên nhân trạng thái xoá chỉ lưu sessionStorage.
+- Sửa localStorage bền qua reload/đăng nhập lại cùng trình duyệt, chuyển session cũ, đồng bộ tab; đợt thật thử ghi status cancelled (RLS người tạo). Chỉ người tạo xoá; badge/thẻ nhỏ dùng cùng danh sách đã lọc.

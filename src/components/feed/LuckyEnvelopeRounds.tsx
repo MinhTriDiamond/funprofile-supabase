@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
+import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 
 /**
  * Danh sách nhiều đợt Bao Lì Xì đang treo.
@@ -12,8 +13,14 @@ import { isLoveHubMember } from '@/lib/loveHubMembers';
  */
 export type LuckyRound = {
   id: string;
+  senderId?: string;
   senderName: string;
   senderUsername?: string;
+  totalUsdtRaw?: string;
+  totalCamlyRaw?: string;
+  onchainRoundId?: string;
+  escrowAddress?: string;
+  expiresAt?: string;
   totalUsdt: number;
   totalCamly: number;
   recipients: number;
@@ -47,7 +54,6 @@ const parseIds = (raw: string | null): string[] => {
 };
 export function readDeletedRounds(): string[] {
   try {
-    // Bền qua reload/đăng nhập lại trên cùng trình duyệt; chuyển dữ liệu cũ từ sessionStorage.
     const merged = Array.from(new Set([
       ...parseIds(window.localStorage.getItem(DELETED_KEY)),
       ...parseIds(window.sessionStorage.getItem(LEGACY_DELETED_KEY)),
@@ -56,9 +62,8 @@ export function readDeletedRounds(): string[] {
     return merged;
   } catch { return []; }
 }
-/** Chỉ gọi cho đợt của chính user (isOwn); chỉ ẩn khỏi hiển thị của user này,
- * không xoá tiền/đợt của người khác. Đợt thật còn thử ghi trạng thái cancelled
- * lên hệ thống (RLS chỉ cho người tạo) để bền qua thiết bị khi bảng đã sẵn sàng. */
+/** Chỉ gọi cho đợt của chính user (isOwn); bền qua reload/đăng nhập lại cùng
+ * trình duyệt. Đợt thật còn thử ghi cancelled (RLS người tạo) khi bảng sẵn sàng. */
 export function deleteOwnRound(id: string) {
   try {
     const next = Array.from(new Set([...readDeletedRounds(), id]));
@@ -101,10 +106,11 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         const now = new Date().toISOString();
         const { data, error } = await supabase
           .from('lucky_envelope_rounds')
-          .select('id,sender_id,scope,split_mode,total_usdt,total_camly,envelope_count,claimed_count,wish,expires_at,status')
+          .select('id,sender_id,scope,split_mode,total_usdt,total_camly,total_usdt_raw,total_camly_raw,onchain_round_id,escrow_address,envelope_count,claimed_count,wish,expires_at,status')
           .eq('status', 'open').gt('expires_at', now)
           .order('created_at', { ascending: false }).limit(50);
-        if (error || !data?.length) throw error || new Error('no rounds');
+        if (error) throw error;
+        if (!data?.length) throw new Error('no rounds');
         let ownRecipientRoundIds = new Set<string>();
         let ownClaimedRoundIds = new Set<string>();
         if (userId) {
@@ -125,10 +131,16 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             !ownClaimedRoundIds.has(r.id) &&
             (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)) &&
             (r.scope !== 'lovehub' || isLoveHubMember(currentUsername)))
-          .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; envelope_count: number; claimed_count: number; wish: string | null }) => {
+          .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; total_usdt_raw: string | null; total_camly_raw: string | null; onchain_round_id: string | number | null; escrow_address: string | null; envelope_count: number; claimed_count: number; wish: string | null; expires_at: string }) => {
             const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string } | undefined;
             return {
               id: r.id,
+              senderId: r.sender_id,
+              totalUsdtRaw: r.total_usdt_raw ?? undefined,
+              totalCamlyRaw: r.total_camly_raw ?? undefined,
+              onchainRoundId: r.onchain_round_id != null ? String(r.onchain_round_id) : undefined,
+              escrowAddress: r.escrow_address ?? undefined,
+              expiresAt: r.expires_at,
               senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
               senderUsername: sender?.username,
               totalUsdt: Number(r.total_usdt) || 0,
@@ -142,8 +154,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
                 (Boolean(normalizeUsername(currentUsername)) && normalizeUsername(sender?.username) === normalizeUsername(currentUsername)),
             } satisfies LuckyRound;
           });
-        if (!cancelled && visible.length) { setRounds(visible); setIsSample(false); }
-        else if (!cancelled) { setRounds(sampleRoundsFor(currentUsername)); setIsSample(true); }
+        if (!cancelled) { setRounds(visible); setIsSample(false); }
       } catch {
         // Migration/indexer chưa chạy hoặc chưa có đợt thật: giữ mẫu duyệt giao diện.
         if (!cancelled) { setRounds(sampleRoundsFor(currentUsername)); setIsSample(true); }
@@ -162,8 +173,12 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
-  r.totalUsdt > 0 ? `${r.totalUsdt.toLocaleString('vi-VN')} USDT` : '',
-  r.totalCamly > 0 ? `${r.totalCamly.toLocaleString('vi-VN')} CAMLY` : '',
+  r.totalUsdtRaw && r.totalUsdtRaw !== '0'
+    ? `${formatRawAmount(r.totalUsdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT`
+    : r.totalUsdt > 0 ? `${r.totalUsdt.toLocaleString('vi-VN')} USDT` : '',
+  r.totalCamlyRaw && r.totalCamlyRaw !== '0'
+    ? `${formatRawAmount(r.totalCamlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY`
+    : r.totalCamly > 0 ? `${r.totalCamly.toLocaleString('vi-VN')} CAMLY` : '',
 ].filter(Boolean).join(' + ');
 export const scopeLabel = (s: LuckyRound['scope']) =>
   s === 'preselected' ? 'Tặng riêng cho bé' : s === 'lovehub' ? 'Nhóm LoveHUB' : 'Trang chủ';
