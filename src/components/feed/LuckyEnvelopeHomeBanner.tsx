@@ -119,7 +119,11 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 };
 
 const styles = `
-  .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,90,64,.55);backdrop-filter:blur(3px)}
+  .leh-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;height:100dvh;max-height:100dvh;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(4,90,64,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overscroll-behavior:contain}
+  .leh-list-card{width:min(620px,100%);height:min(100%,760px);max-height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+  .leh-list-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 2px 6px;scrollbar-gutter:stable}
+  .leh-list-actions{flex:none;display:grid;gap:8px;padding-top:8px}.leh-list-actions .leh-send,.leh-list-actions .leh-later{width:100%;min-width:0;margin-top:0}
+  @media(max-width:640px){.leh-list-card{border-radius:20px;padding:12px 10px 10px}.leh-list-card .leh-hny{font-size:clamp(22px,7vw,30px);margin-top:2px;padding:0 42px}.leh-list-card .leh-wish{font-size:13px;line-height:1.4}.leh-list-actions .leh-send,.leh-list-actions .leh-later{padding:11px 14px;font-size:15px}}
   .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
   .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
   .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
@@ -296,6 +300,13 @@ export function LuckyEnvelopeHomeBanner() {
   useEffect(() => {
     setSlotEl(isDesktop ? document.getElementById('lucky-envelope-home-slot') : null);
   }, [isDesktop, phase]);
+
+  useEffect(() => {
+    if (!listOpen && !openMode && phase !== 'intro') return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [listOpen, openMode, phase]);
 
   // Đóng (X): hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
   const closeToSlot = useCallback(() => {
@@ -623,7 +634,7 @@ export function LuckyEnvelopeHomeBanner() {
         </div>
       )}
 
-      {phase === 'intro' && (
+      {phase === 'intro' && createPortal(
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón mẫu">
           <div className="leh-card" ref={cardRef} data-testid="lucky-envelope-home-intro">
             <div style={{ position: 'relative', width: 'fit-content', maxWidth: '100%', margin: '0 auto' }}>
@@ -634,7 +645,8 @@ export function LuckyEnvelopeHomeBanner() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {phase === 'flying' && (
@@ -654,22 +666,25 @@ export function LuckyEnvelopeHomeBanner() {
         </section>
       )}
 
-      {listOpen && (
-        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo">
-          <div className="leh-card leh-card-opened" data-testid="lucky-envelope-round-list" style={{ width: 'min(620px,100%)', alignItems: 'stretch' }}>
+      {listOpen && createPortal(
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Danh sách Bao Lì Xì đang treo" onClick={() => setListOpen(false)}>
+          <div className="leh-card leh-card-opened leh-list-card" data-testid="lucky-envelope-round-list" onClick={(event) => event.stopPropagation()}>
             <div className="leh-hny">🧧 Bao Lì Xì đang treo ({rounds.length})</div>
             <div className="leh-wish" style={{ marginBottom: 10 }}>Bé bấm chọn một bao để mở nhận ạ{roundsAreSample ? ' · Đợt mẫu để duyệt giao diện, chưa dùng tiền thật' : ''}</div>
-            <div style={{ overflowY: 'auto', maxHeight: '58dvh', paddingRight: 2 }}>
+            <div className="leh-list-scroll">
               <LuckyRoundList rounds={rounds} isSample={roundsAreSample} onSelect={selectRound} />
             </div>
-            <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
-            <button type="button" className="leh-later" onClick={() => setListOpen(false)}>Đóng</button>
+            <div className="leh-list-actions">
+              <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
+              <button type="button" className="leh-later" onClick={() => setListOpen(false)}>Đóng</button>
+            </div>
             <button type="button" className="leh-close" onClick={() => setListOpen(false)} aria-label="Đóng danh sách bao lì xì"><X size={20} aria-hidden="true" /></button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {openMode && (
+      {openMode && createPortal(
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
           <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
             <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
@@ -720,7 +735,8 @@ export function LuckyEnvelopeHomeBanner() {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
