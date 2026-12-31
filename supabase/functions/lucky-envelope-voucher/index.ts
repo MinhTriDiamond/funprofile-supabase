@@ -32,7 +32,7 @@ serve(async (req: Request) => {
   if (!/^[0-9a-f-]{36}$/i.test(roundId)) return json({ error: "invalid_round" }, 400);
 
   const { data: round } = await supabase.from("lucky_envelope_rounds")
-    .select("id,sender_id,sender_wallet,scope,status,expires_at,onchain_round_id,escrow_address,chain_id,wish")
+    .select("id,sender_id,sender_wallet,scope,status,expires_at,onchain_round_id,escrow_address,chain_id,wish,allocated_count")
     .eq("id", roundId).maybeSingle();
   if (!round) return json({ error: "round_not_found" }, 404);
   if (round.chain_id !== BSC_CHAIN_ID || String(round.escrow_address).toLowerCase() !== escrow) {
@@ -63,6 +63,63 @@ serve(async (req: Request) => {
   }
   if (wallet === String(round.sender_wallet).toLowerCase()) {
     return json({ error: "sender_cannot_claim" }, 403);
+  }
+
+  // Chọn người nhận tự động: contract tự kiểm tra ví trong danh sách đã
+  // escrow, không cần voucher ký. Hàm này chỉ cấp/ghi claim để frontend
+  // gọi claimPreselected rồi ghi biên nhận; mỗi profile/ví chỉ một claim.
+  if (round.scope === "preselected") {
+    const { data: recipient } = await supabase.from("lucky_envelope_recipients")
+      .select("recipient_id,recipient_wallet,usdt_amount,camly_amount,usdt_raw,camly_raw")
+      .eq("round_id", roundId).eq("recipient_id", user.id).maybeSingle();
+    if (!recipient || String(recipient.recipient_wallet).toLowerCase() !== wallet) {
+      return json({ error: "not_preselected", message: "Bao tự động này chỉ dành cho người đã được chọn ạ." }, 403);
+    }
+    const { data: envelopes } = await supabase.from("lucky_envelope_envelopes")
+      .select("envelope_index,usdt_raw,camly_raw,status,claim_id")
+      .eq("round_id", roundId).order("envelope_index");
+    const { data: existingClaim } = await supabase.from("lucky_envelope_claims")
+      .select("id,envelope_index,usdt_raw,camly_raw,status,claim_tx_hash")
+      .eq("round_id", roundId).eq("recipient_id", user.id).maybeSingle();
+    if (existingClaim && ["claimed", "recorded"].includes(existingClaim.status)) {
+      return json({ ok: true, already_claimed: true, claim_id: existingClaim.id,
+        claim_tx_hash: existingClaim.claim_tx_hash, usdt_raw: existingClaim.usdt_raw,
+        camly_raw: existingClaim.camly_raw, message: "Bé đã mở bao đợt này rồi ạ." });
+    }
+    // Bao của người được chọn là bao có đúng số tiền đã đăng ký và chưa
+    // cấp cho claim khác; claim cũ của chính bé giữ nguyên bao đó.
+    const envelope = existingClaim
+      ? (envelopes ?? []).find((e: any) => e.envelope_index === existingClaim.envelope_index)
+      : (envelopes ?? []).find((e: any) => e.status === "available" &&
+          e.usdt_raw === recipient.usdt_raw && e.camly_raw === recipient.camly_raw);
+    if (!envelope) return json({ error: "envelope_not_found" }, 409);
+    let claim = existingClaim;
+    if (!claim) {
+      const { data: inserted, error: claimError } = await supabase.from("lucky_envelope_claims")
+        .insert({
+          round_id: roundId, recipient_id: user.id, recipient_wallet: wallet,
+          envelope_index: envelope.envelope_index,
+          usdt_raw: envelope.usdt_raw, camly_raw: envelope.camly_raw,
+          usdt_amount: recipient.usdt_amount, camly_amount: recipient.camly_amount,
+          profile_id_hash: profileIdHash(user.id), allocated_at: new Date().toISOString(),
+          status: "allocated",
+        }).select("id,envelope_index,usdt_raw,camly_raw,status,claim_tx_hash").single();
+      if (claimError || !inserted) return json({ error: "allocate_failed" }, 500);
+      claim = inserted;
+      await supabase.from("lucky_envelope_envelopes")
+        .update({ status: "allocated", claim_id: claim.id, updated_at: new Date().toISOString() })
+        .eq("round_id", roundId).eq("envelope_index", envelope.envelope_index)
+        .eq("status", "available");
+      await supabase.from("lucky_envelope_rounds")
+        .update({ allocated_count: (round.allocated_count ?? 0) + 1, updated_at: new Date().toISOString() })
+        .eq("id", roundId);
+    }
+    return json({
+      ok: true, mode: "preselected", claim_id: claim.id, round_id: round.id,
+      onchain_round_id: String(round.onchain_round_id), escrow_address: escrow,
+      chain_id: BSC_CHAIN_ID, recipient_wallet: wallet, sender_id: round.sender_id,
+      usdt_raw: claim.usdt_raw, camly_raw: claim.camly_raw, wish: round.wish,
+    });
   }
 
   // Signer trong secret phải khớp voucherSigner immutable trên contract.

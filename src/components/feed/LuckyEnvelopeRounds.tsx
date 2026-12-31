@@ -6,8 +6,9 @@ import { loadLuckyRequestRounds, type LuckyOpenRequest, type LuckyRequestRound }
 
 /**
  * Danh sách đợt Bao Lì Xì thật.
- * Tặng thẳng MetaMask: đợt thật đọc từ donations đã ghi biên nhận,
- * gom theo mã đợt trong lời chúc. Không hộp giữ tiền, không đợt mẫu.
+ * Hai luồng thật: thủ công (yêu cầu mở bao + người tặng xác nhận) và
+ * tự động qua hộp giữ tiền (đọc lucky_envelope_rounds đã đăng ký on-chain).
+ * Không đợt mẫu.
  */
 export type LuckyRound = {
   id: string;
@@ -29,6 +30,11 @@ export type LuckyRound = {
   direct?: boolean;
   isOwn?: boolean;
   requestRound?: LuckyRequestRound;
+  escrowRound?: {
+    id: string; onchainRoundId: string; escrowAddress: string; status: string;
+    claimedCount: number; allocatedCount: number;
+  };
+  myClaimStatus?: string;
   pendingRequests?: LuckyOpenRequest[];
   myRequest?: LuckyOpenRequest;
   myPaid?: boolean;
@@ -131,6 +137,62 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             });
           });
         } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
+        // Đợt tự động qua hộp giữ tiền: chỉ hiện khi backend đã đăng ký
+        // đợt on-chain. RLS/column grant không lộ split_seed hay danh sách
+        // người được chọn của người khác.
+        try {
+          const { data: escrowRows } = await supabase.from('lucky_envelope_rounds')
+            .select('id,sender_id,scope,split_mode,total_usdt_raw,total_camly_raw,envelope_count,claimed_count,allocated_count,wish,expires_at,status,onchain_round_id,escrow_address,created_at')
+            .in('status', ['open', 'exhausted', 'expired'])
+            .order('created_at', { ascending: false }).limit(150);
+          const escrowIds = (escrowRows ?? []).map((r: any) => r.id);
+          const [{ data: myClaims }, { data: myRecipientRows }] = userId && escrowIds.length
+            ? await Promise.all([
+                supabase.from('lucky_envelope_claims')
+                  .select('round_id,status').eq('recipient_id', userId).in('round_id', escrowIds),
+                supabase.from('lucky_envelope_recipients')
+                  .select('round_id').eq('recipient_id', userId).in('round_id', escrowIds),
+              ])
+            : [{ data: [] }, { data: [] }];
+          const claimByRound = new Map((myClaims ?? []).map((c: any) => [c.round_id, c.status]));
+          const recipientRoundIds = new Set((myRecipientRows ?? []).map((r: any) => r.round_id));
+          const escrowSenderIds = Array.from(new Set((escrowRows ?? []).map((r: any) => r.sender_id)));
+          const { data: escrowSenders } = escrowSenderIds.length ? await supabase.from('public_profiles')
+            .select('id,username,full_name,display_name,avatar_url').in('id', escrowSenderIds) : { data: [] };
+          const escrowSenderById = new Map((escrowSenders ?? []).map((x: any) => [x.id, x]));
+          (escrowRows ?? []).forEach((round: any) => {
+            const related = Boolean(userId) && (round.sender_id === userId || recipientRoundIds.has(round.id) || claimByRound.has(round.id));
+            if (round.scope === 'preselected' && !related) return;
+            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            if (round.status === 'expired' && round.sender_id !== userId) return;
+            const sender = escrowSenderById.get(round.sender_id) as any;
+            const myClaimStatus = claimByRound.get(round.id);
+            visible.unshift({
+              id: `escrow-${round.id}`,
+              senderId: round.sender_id,
+              senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
+              senderUsername: sender?.username,
+              senderAvatarUrl: sender?.avatar_url ?? null,
+              totalUsdtRaw: round.total_usdt_raw || '0',
+              totalCamlyRaw: round.total_camly_raw || '0',
+              totalUsdt: 0, totalCamly: 0,
+              recipients: round.envelope_count,
+              remaining: Math.max(0, round.envelope_count - Math.max(round.claimed_count || 0, round.allocated_count || 0)),
+              wish: round.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.',
+              expiresAt: round.expires_at,
+              scope: round.scope,
+              split: round.split_mode === 'lucky' ? 'Ngẫu nhiên may mắn · Tự động qua hộp' : 'Chia đều · Tự động qua hộp',
+              isOwn: Boolean(userId) && round.sender_id === userId,
+              escrowRound: {
+                id: round.id, onchainRoundId: String(round.onchain_round_id),
+                escrowAddress: round.escrow_address, status: round.status,
+                claimedCount: round.claimed_count || 0, allocatedCount: round.allocated_count || 0,
+              },
+              myClaimStatus,
+              myPaid: ['claimed', 'recorded'].includes(myClaimStatus || ''),
+            });
+          });
+        } catch { /* hộp chưa cấu hình/migration chưa chạy: luồng thủ công vẫn hiện */ }
         // Đợt tặng thẳng thật: record-donation đã ghi biên nhận + thông báo.
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
@@ -188,7 +250,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
-  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid))) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
+  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid)) || Boolean(r.escrowRound && (r.isOwn || r.myPaid || r.myClaimStatus))) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -220,11 +282,11 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
           <span style={{ flex: 1, minWidth: 0 }}>
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
             {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800 }}> @{r.senderUsername}</span> : null}
-            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : r.requestRound ? `Còn ${r.remaining}/${r.recipients} bao · ${r.pendingRequests?.length || 0} chờ người tặng xác nhận` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
+            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : r.requestRound ? `Còn ${r.remaining}/${r.recipients} bao · ${r.pendingRequests?.length || 0} chờ người tặng xác nhận` : r.escrowRound ? `Còn ${r.remaining}/${r.recipients} bao tự động` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận ›' : r.myRequest ? 'Đang chờ ›' : 'Mở bao ›'}</b>
+          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận ›' : r.myRequest ? 'Đang chờ ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Mở bao ›'}</b>
         </button>
         {r.isOwn && (
           <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"
