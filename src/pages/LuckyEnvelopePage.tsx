@@ -474,6 +474,33 @@ export default function LuckyEnvelopePage() {
         const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
         if (found) rememberHash(job, found);
       }
+      // Cứu giao dịch đã thành công ở bản cũ trước khi trang lưu được mã:
+      // quét Transfer gần đây từ ví người tặng, khớp đúng người nhận + số tiền
+      // thì khóa khoản đó và chỉ tiếp tục phần còn lại.
+      {
+        const unresolved = jobs.filter(j=>!completed[j.key] && !hashes[j.key]);
+        if (unresolved.length) {
+          setTxStatus("Muse đang kiểm tra BSC để nhận diện khoản đã gửi thành công, tránh gửi trùng…");
+          const latest = await receiptClient.getBlockNumber().catch(()=>0n);
+          const fromBlock = latest > 10000n ? latest - 10000n : 0n;
+          for (const token of [...new Set(unresolved.map(j=>j.token))]) {
+            const tokenJobs = unresolved.filter(j=>j.token===token);
+            for (let start=fromBlock; start<=latest && tokenJobs.some(j=>!hashes[j.key]); start+=2000n) {
+              const end = start+1999n>latest?latest:start+1999n;
+              const logs = await receiptClient.getLogs({address:token,event:transferEvent,args:{from:wallet as `0x${string}`},fromBlock:start,toBlock:end}).catch(()=>[]);
+              for (const job of tokenJobs) {
+                if (hashes[job.key]) continue;
+                const used=new Set([...Object.values(completed),...Object.values(hashes)].map(h=>h.toLowerCase()));
+                const hit=logs.find(log=>log.transactionHash && !used.has(log.transactionHash.toLowerCase()) && log.args.to?.toLowerCase()===job.person.walletAddress?.toLowerCase() && log.args.value===job.raw);
+                if (hit?.transactionHash) {
+                  rememberHash(job,hit.transactionHash);
+                  updateJob(job,{hash:hit.transactionHash,status:"Đã tìm thấy giao dịch thành công gần đây trên BSC · không gửi lại"});
+                }
+              }
+            }
+          }
+        }
+      }
       const bnbBalance = await receiptClient.getBalance({ address: wallet });
       if (bnbBalance === 0n) throw new Error("Ví MetaMask chưa có BNB để trả phí mạng BSC. Bé nạp một ít BNB rồi bấm lại nhé, chưa trừ CAMLY/USDT.");
       for (const symbol of ["USDT","CAMLY"] as const) {
