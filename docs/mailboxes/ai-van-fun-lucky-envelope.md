@@ -255,3 +255,9 @@
 - Ái Vân chốt không hộp giữ tiền: người nhận bấm mở bao, bên người tặng hiển thị thông báo, người tặng vào bấm xác nhận rồi MetaMask chuyển thẳng.
 - Phạm vi Trang chủ/LoveHUB/Chọn người nhận: treo đợt yêu cầu mở bao, chống nhận trùng, số bao còn lại, thông báo người tặng, xác nhận/ký từng khoản, biên nhận. Lên chính để bé test.
 - Nhánh `feat/aivan-lucky-envelope-open-request` từ `main` `d9d9050`.
+
+### Kết quả 2026-12-31 22:50 KL
+- PR #431 đã merge `main`, merge commit `6f400c434693c2e46cc4aea263d3c239ed9b1076`.
+- Treo đợt Trang chủ/LoveHUB/Chọn người nhận chưa trừ tiền; người nhận bấm mở bao tạo yêu cầu + thông báo cho người tặng; danh sách hiện số bao còn lại và số yêu cầu chờ xác nhận.
+- Người tặng mở đợt của mình, bấm xác nhận từng người, ký MetaMask chuyển thẳng từng khoản; biên nhận qua record-donation, chống nhận/xác nhận trùng theo user/đợt và donations đã ghi.
+- Dữ liệu đợt/yêu cầu dùng posts/comments/notifications/donations production sẵn có, không cần hộp giữ tiền/migration mới để test. Bun transpile 4 file đạt; chưa xác minh giao dịch thật trên thiết bị Ái Vân.
