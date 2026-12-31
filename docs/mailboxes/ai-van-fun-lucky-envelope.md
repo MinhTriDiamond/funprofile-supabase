@@ -133,3 +133,8 @@
 - Nhánh: `feat/aivan-lucky-envelope-direct-gift`.
 - Phạm vi: Chọn người nhận chuyển trực tiếp MetaMask BSC CAMLY/USDT tới ví người nhận, tái dùng record-donation/biên nhận; chỉ thành công sau receipt, chống gửi trùng, hiện từng giao dịch.
 - Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Không tự ký/trừ tiền thay bé.
+## Hoàn thành 2026-12-31 19:48 KL — Tặng thật trực tiếp Chọn người nhận
+- Đã gộp dropdown PR #395 (merge `8072e04`) và PR #398 (merge `ecf0062`) lên chính.
+- Chọn người nhận: MetaMask BSC chuyển trực tiếp CAMLY/USDT tới ví người nhận; receipt success mới báo thành công; record-donation ghi biên nhận; khóa chống gửi trùng; hiện từng giao dịch + BscScan.
+- Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Chưa tự ký/trừ tiền; chờ Ái Vân test 10.000 CAMLY cho Thùy Trâm.
+- Khôi phục nếu cần: revert PR #398 (không force-push).
