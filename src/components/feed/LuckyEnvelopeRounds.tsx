@@ -5,9 +5,8 @@ import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal'
 
 /**
  * Danh sách nhiều đợt Bao Lì Xì đang treo.
- * Dữ liệu thật chỉ hiện khi migration/indexer/escrow đã ghi đợt `open`
- * sau finality. Khi chưa có đợt thật, dùng đợt mẫu ghi rõ "Mẫu" để duyệt
- * giao diện; chọn mẫu không trừ tiền, không ghi nhận quà thật.
+ * Chỉ hiện đợt thật khi migration/indexer/escrow đã ghi đợt `open`
+ * sau finality. Chưa có đợt thật thì danh sách trống, không dùng đợt mẫu.
  * Bao `preselected` chỉ hiện với user có dòng recipient của chính mình
  * (RLS lucky_recipients_own_read); bao đã claim/hết/hết hạn tự mất.
  */
@@ -32,19 +31,7 @@ export type LuckyRound = {
   isOwn?: boolean;
 };
 
-const SAMPLE_ROUNDS: LuckyRound[] = [
-  { id: 'sample-1', senderName: 'Angel Ái Vân', senderUsername: 'angelaivan', totalUsdt: 100, totalCamly: 1000000, recipients: 20, remaining: 20, wish: 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.', scope: 'homepage', split: 'Chia đều', sample: true },
-  { id: 'sample-2', senderName: 'Bé Angel Camly Dương', senderUsername: 'camlyd', totalUsdt: 50, totalCamly: 500000, recipients: 10, remaining: 7, wish: 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.', scope: 'lovehub', split: 'Ngẫu nhiên may mắn', sample: true },
-  { id: 'sample-3', senderName: 'Bé Diệu Ngọc', totalUsdt: 0, totalCamly: 333333, recipients: 5, remaining: 5, wish: 'Happy New Year 2027, chúc bé nhận thật nhiều phước lành.', scope: 'preselected', split: 'Chia đều', sample: true },
-];
-
 const normalizeUsername = (value?: string | null) => (value || '').trim().replace(/^@/, '').toLowerCase();
-const sampleRoundsFor = (username?: string | null): LuckyRound[] => SAMPLE_ROUNDS
-  .filter((round) => round.scope !== 'lovehub' || isLoveHubMember(username))
-  .map((round) => ({
-    ...round,
-    isOwn: Boolean(normalizeUsername(username)) && normalizeUsername(round.senderUsername) === normalizeUsername(username),
-  }));
 
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
@@ -70,10 +57,8 @@ export function deleteOwnRound(id: string) {
     window.localStorage.setItem(DELETED_KEY, JSON.stringify(next));
   } catch { /* vẫn phát sự kiện để giao diện cập nhật ngay */ }
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  if (!id.startsWith('sample-')) {
-    void supabase.from('lucky_envelope_rounds').update({ status: 'cancelled' }).eq('id', id)
-      .then(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed')));
-  }
+  void supabase.from('lucky_envelope_rounds').update({ status: 'cancelled' }).eq('id', id)
+    .then(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed')));
 }
 export function readClaimedRounds(): string[] {
   try { return JSON.parse(window.sessionStorage.getItem(CLAIMED_KEY) || '[]') as string[]; } catch { return []; }
@@ -83,12 +68,12 @@ export function markRoundClaimed(id: string) {
     const next = Array.from(new Set([...readClaimedRounds(), id]));
     window.sessionStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
-  } catch { /* phiên xem trước vẫn mở được bao mẫu */ }
+  } catch { /* bỏ qua nếu không lưu được */ }
 }
 
 export function useLuckyEnvelopeRounds(userId?: string | null) {
-  const [rounds, setRounds] = useState<LuckyRound[]>(() => sampleRoundsFor(null));
-  const [isSample, setIsSample] = useState(true);
+  const [rounds, setRounds] = useState<LuckyRound[]>([]);
+  const [isSample, setIsSample] = useState(false);
   const [deleted, setDeleted] = useState<string[]>(() => readDeletedRounds());
   useEffect(() => {
     let cancelled = false;
@@ -110,7 +95,6 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           .eq('status', 'open').gt('expires_at', now)
           .order('created_at', { ascending: false }).limit(50);
         if (error) throw error;
-        if (!data?.length) throw new Error('no rounds');
         let ownRecipientRoundIds = new Set<string>();
         let ownClaimedRoundIds = new Set<string>();
         if (userId) {
@@ -156,8 +140,8 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           });
         if (!cancelled) { setRounds(visible); setIsSample(false); }
       } catch {
-        // Migration/indexer chưa chạy hoặc chưa có đợt thật: giữ mẫu duyệt giao diện.
-        if (!cancelled) { setRounds(sampleRoundsFor(currentUsername)); setIsSample(true); }
+        // Chưa có đợt thật/migration chưa sẵn sàng: danh sách trống, không hiện mẫu.
+        if (!cancelled) { setRounds([]); setIsSample(false); }
       }
     };
     load();
@@ -187,7 +171,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
 }) {
   const shown = compact ? rounds.slice(0, 3) : rounds;
-  if (!shown.length) return <div style={{ padding: 14, textAlign: 'center', fontWeight: 800, color: '#065f46' }}>Chưa có bao nào đang treo ạ 🧧</div>;
+  if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có bao nào đang treo ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để treo đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
       {shown.map((r) => (
@@ -199,7 +183,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
             {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800 }}> @{r.senderUsername}</span> : null}
             <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · Còn {r.remaining}/{r.recipients} người nhận</span>
-            <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{isSample || r.sample ? ' · Mẫu' : ''}</span>
+            <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
           <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>Mở bao ›</b>
