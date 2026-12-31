@@ -50,6 +50,23 @@ export type LuckyRequestRound = {
 };
 
 const walletOk = (value?: string | null) => /^0x[a-fA-F0-9]{40}$/.test(value || '');
+export const LUCKY_LOCAL_ROUNDS_KEY = 'fun-lucky-envelope-local-rounds-v1';
+type LocalRoundPost = { id: string; user_id: string; metadata: any; created_at: string };
+function readLocalRoundPosts(): LocalRoundPost[] {
+  try {
+    const rows = JSON.parse(window.localStorage.getItem(LUCKY_LOCAL_ROUNDS_KEY) || '[]');
+    if (!Array.isArray(rows)) return [];
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return rows.filter((r: any) => r?.id && r?.user_id && r?.metadata?.kind === LUCKY_REQUEST_KIND
+      && new Date(r.created_at || 0).getTime() >= cutoff).slice(0, 50);
+  } catch { return []; }
+}
+function rememberLocalRoundPost(post: LocalRoundPost) {
+  try {
+    const next = [post, ...readLocalRoundPosts().filter((r) => r.id !== post.id)].slice(0, 50);
+    window.localStorage.setItem(LUCKY_LOCAL_ROUNDS_KEY, JSON.stringify(next));
+  } catch { /* query DB vẫn là nguồn chính */ }
+}
 const asPerson = (row: any): LuckyRequestPerson | null => {
   if (!row?.id || !row?.username || !walletOk(row.public_wallet_address || row.walletAddress)) return null;
   return {
@@ -102,6 +119,14 @@ export async function createLuckyRequestRound(input: {
     metadata,
   }).select('id,created_at').single();
   if (error || !data?.id) throw error || new Error('Chưa treo được đợt Bao Lì Xì.');
+  // Hiện badge/danh sách ngay trên cùng trình duyệt kể cả khi query posts
+  // bị RLS/cache chậm; DB vẫn là nguồn chính và bản local được dedupe theo id.
+  rememberLocalRoundPost({
+    id: data.id,
+    user_id: input.senderId,
+    metadata,
+    created_at: data.created_at || new Date().toISOString(),
+  });
   // Thông báo cho người được chọn/LoveHUB là best effort: đợt vẫn treo và
   // hiện trong danh sách Bao Lì Xì kể cả khi RLS notifications chặn insert.
   const notifyIds = Array.from(new Set(input.preselected.map((p) => p.id).filter((id) => id !== input.senderId)));
@@ -114,18 +139,35 @@ export async function createLuckyRequestRound(input: {
       metadata: { kind: LUCKY_REQUEST_KIND, round_id: data.id, scope: input.scope },
     }))).then(() => undefined, () => undefined);
   }
-  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed', { detail: { roundId: data.id } }));
   return data.id as string;
 }
 
 export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
-  const { data: posts, error } = await (supabase as any).from('posts')
-    .select('id,user_id,metadata,created_at')
-    .eq('metadata->>kind', LUCKY_REQUEST_KIND)
-    .order('created_at', { ascending: false })
-    .limit(100);
-  if (error) throw error;
-  const roundPosts = (posts ?? []).filter((p: any) => p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND);
+  // Ba đường query dự phòng: metadata JSON, post_type, nội dung. Một đường
+  // bị RLS/PostgREST chặn không được làm mất toàn bộ badge/danh sách.
+  const queries = [
+    (supabase as any).from('posts')
+      .select('id,user_id,metadata,created_at')
+      .eq('metadata->>kind', LUCKY_REQUEST_KIND)
+      .order('created_at', { ascending: false }).limit(100),
+    (supabase as any).from('posts')
+      .select('id,user_id,metadata,created_at')
+      .eq('post_type', 'lucky_envelope')
+      .order('created_at', { ascending: false }).limit(100),
+    (supabase as any).from('posts')
+      .select('id,user_id,metadata,created_at')
+      .ilike('content', '🧧 Bao Lì Xì Yêu Thương đang treo%')
+      .order('created_at', { ascending: false }).limit(100),
+  ];
+  const results = await Promise.all(queries.map((q: any) => q.then((r: any) => r, () => ({ data: [] }))));
+  const byId = new Map<string, any>();
+  [...readLocalRoundPosts(), ...results.flatMap((r: any) => r?.data ?? [])].forEach((p: any) => {
+    if (p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND && !byId.has(p.id)) byId.set(p.id, p);
+  });
+  const roundPosts = Array.from(byId.values())
+    .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+    .slice(0, 100);
   if (!roundPosts.length) return [];
   const ids = roundPosts.map((p: any) => p.id);
   const [{ data: comments }, { data: donations }] = await Promise.all([

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
-import { loadLuckyRequestRounds, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
+import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Danh sách đợt Bao Lì Xì thật.
@@ -82,11 +82,18 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     const load = async () => {
       let currentUsernames: string[] = [];
       try {
-        if (userId) {
+        // Auth fallback có thể chưa cấp userId cho hook; tự đọc session để
+        // đợt LoveHUB/tặng riêng của chính người treo không bị lọc mất.
+        let effectiveUserId = userId || null;
+        if (!effectiveUserId) {
+          const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } } as any));
+          effectiveUserId = session?.user?.id || null;
+        }
+        if (effectiveUserId) {
           const { data: currentProfile } = await supabase
             .from('public_profiles')
             .select('username,username_normalized')
-            .eq('id', userId)
+            .eq('id', effectiveUserId)
             .maybeSingle();
           currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
         }
@@ -100,14 +107,14 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds) : { data: [] };
           const requestSenderById = new Map((requestSenders ?? []).map((x: any) => [x.id, x]));
           requestRounds.forEach((round) => {
-            const related = Boolean(userId) && (round.senderId === userId
-              || round.preselected.some((p) => p.id === userId)
-              || round.requests.some((r) => r.id === userId));
+            const related = Boolean(effectiveUserId) && (round.senderId === effectiveUserId
+              || round.preselected.some((p) => p.id === effectiveUserId)
+              || round.requests.some((r) => r.id === effectiveUserId));
             if (round.scope === 'preselected' && !related) return;
             if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
             const sender = requestSenderById.get(round.senderId) as any;
             const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
-            const myRequest = userId ? round.requests.find((r) => r.id === userId) : undefined;
+            const myRequest = effectiveUserId ? round.requests.find((r) => r.id === effectiveUserId) : undefined;
             visible.unshift({
               id: `request-${round.id}`,
               senderId: round.senderId,
@@ -123,11 +130,11 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               wish: round.wish,
               scope: round.scope,
               split: round.split === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
-              isOwn: Boolean(userId) && round.senderId === userId,
+              isOwn: Boolean(effectiveUserId) && round.senderId === effectiveUserId,
               requestRound: round,
               pendingRequests: pending,
               myRequest,
-              myPaid: Boolean(userId) && round.paidRecipientIds.includes(userId),
+              myPaid: Boolean(effectiveUserId) && round.paidRecipientIds.includes(effectiveUserId),
             });
           });
         } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
@@ -155,7 +162,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             const first = rows[0];
             const scope: LuckyRound['scope'] = first._scopeLabel === 'Nhóm LoveHUB' ? 'lovehub' : first._scopeLabel === 'Chọn người nhận' ? 'preselected' : 'homepage';
             const recipientIds = new Set(rows.map((r: any) => r.recipient_id).filter(Boolean));
-            const related = Boolean(userId) && (first.sender_id === userId || recipientIds.has(userId));
+            const related = Boolean(effectiveUserId) && (first.sender_id === effectiveUserId || recipientIds.has(effectiveUserId));
             if (scope === 'preselected' && !related) return;
             if (scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
             const sender = directSenderById.get(first.sender_id) as any;
@@ -167,7 +174,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               totalCamly: rows.filter((r: any) => r.token_symbol === 'CAMLY').reduce((sum: number, r: any) => sum + (Number(r.amount) || 0), 0),
               recipients: recipientIds.size, remaining: 0, wish: first._wish,
               scope, split: 'Tặng thẳng MetaMask', direct: true,
-              isOwn: Boolean(userId) && first.sender_id === userId,
+              isOwn: Boolean(effectiveUserId) && first.sender_id === effectiveUserId,
             });
           });
           visible.push(...directRounds);
@@ -179,13 +186,22 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
       }
     };
     load();
-    const onChange = () => { setDeleted(readDeletedRounds()); load(); };
+    const retryTimers: number[] = [];
+    const onChange = () => {
+      setDeleted(readDeletedRounds());
+      load();
+      // Query/RLS/cache có thể chậm vài giây sau khi treo: thử lại gần để
+      // badge cạnh nút nhạc và danh sách hiện ngay, không chờ poll 30 giây.
+      [800, 2500].forEach((ms) => retryTimers.push(window.setTimeout(load, ms)));
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') onChange(); };
     window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
     window.addEventListener('focus', onChange);
-    const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY) onChange(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) onChange(); };
     window.addEventListener('storage', onStorage);
-    const poll = window.setInterval(load, 30000);
-    return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
+    const poll = window.setInterval(load, 10000);
+    return () => { cancelled = true; window.clearInterval(poll); retryTimers.forEach((t) => window.clearTimeout(t)); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
   return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid))) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
