@@ -10,7 +10,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin
 import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { LuckyRoundList, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
@@ -392,9 +392,17 @@ export function LuckyEnvelopeHomeBanner() {
   );
 
 
+  const ownRounds = rounds.filter((r) => r.isOwn);
   const settledBlock = rounds.length ? (
-    <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung">
-      <div className="leh-hung-info" style={{ fontSize: 14 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}</div>
+    <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
+      {ownRounds.length > 0 && (
+        <button type="button" aria-label="Xoá đợt Bao Lì Xì của bé" title="Xoá đợt của bé"
+          onClick={() => ownRounds.forEach((r) => deleteOwnRound(r.id))}
+          style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, border: '2px solid #fecaca', borderRadius: 999, padding: '4px 10px', background: '#fff1f2', color: '#be123c', fontWeight: 1000, fontSize: 13, lineHeight: 1.2, cursor: 'pointer', boxShadow: '0 3px 10px rgba(190,18,60,.22)' }}>
+          Xoá ×
+        </button>
+      )}
+      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt lì xì đang treo{roundsAreSample ? ' · Mẫu' : ''}</div>
       <div className="leh-hung-actions">
         <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
