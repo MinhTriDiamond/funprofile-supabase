@@ -83,6 +83,7 @@ const PetShopPage = lazyWithChunkRecovery(() => import("./pages/PetShopPage"), "
 const PetAppealPage = lazyWithChunkRecovery(() => import("./pages/PetAppealPage"), "PetAppealPage");
 const PetArenaPage = lazyWithChunkRecovery(() => import("./pages/PetArenaPage"), "PetArenaPage");
 const TreasuryPublicPage = lazyWithChunkRecovery(() => import("./pages/TreasuryPublicPage"), "TreasuryPublicPage");
+const LuckyEnvelopePage = lazyWithChunkRecovery(() => import("./pages/LuckyEnvelopePage"), "LuckyEnvelopePage");
 
 const LiveDiscoveryPage = lazyWithChunkRecovery(() => import("./pages/LiveDiscoveryPage"), "LiveDiscoveryPage");
 const LiveHostPage = lazyWithChunkRecovery(() => import("./modules/live/pages/LiveHostPage"), "LiveHostPage");
@@ -360,6 +361,7 @@ function App() {
                         <Route path="/pet/appeal" element={<PetAppealPage />} />
                         <Route path="/pet/arena" element={<PetArenaPage />} />
                         <Route path="/treasury" element={<TreasuryPublicPage />} />
+                        <Route path="/lucky-envelope" element={<LuckyEnvelopePage />} />
                         <Route path="/docs/*" element={<DocsRouter />} />
                         <Route path="/install" element={<Install />} />
                         <Route path="/settings" element={<Settings />} />
