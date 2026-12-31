@@ -120,6 +120,15 @@ const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null,
 };
 
 const usernameCache = new Map<string, { at: number; value: string[] }>();
+const withTimeout = async <T,>(task: PromiseLike<T>, fallback: T, ms = 4000): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(task),
+      new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
+    ]);
+  } catch { return fallback; } finally { if (timer) clearTimeout(timer); }
+};
 
 async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false): Promise<LuckyRound[]> {
       let userId = userIdInput || null;
@@ -152,8 +161,8 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           const optimistic = readOptimisticRounds().filter((r) => !serverRounds.some((x) => x.id === r.id));
           const requestRounds = [...optimistic, ...serverRounds];
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
-          const { data: requestSenders } = requestSenderIds.length ? await supabase.from('public_profiles')
-            .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds) : { data: [] };
+          const { data: requestSenders } = requestSenderIds.length ? await withTimeout(supabase.from('public_profiles')
+            .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds), { data: [] } as any) : { data: [] };
           const requestSenderById = new Map((requestSenders ?? []).map((x: any) => [x.id, x]));
           requestRounds.forEach((round) => {
             const related = Boolean(userId) && (round.senderId === userId
@@ -168,10 +177,10 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // đợt on-chain. RLS/column grant không lộ split_seed hay danh sách
         // người được chọn của người khác.
         try {
-          const { data: escrowRows } = await supabase.from('lucky_envelope_rounds')
+          const { data: escrowRows } = await withTimeout(supabase.from('lucky_envelope_rounds')
             .select('id,sender_id,scope,split_mode,total_usdt_raw,total_camly_raw,envelope_count,claimed_count,allocated_count,wish,expires_at,status,onchain_round_id,escrow_address,created_at')
             .in('status', ['open', 'exhausted', 'expired'])
-            .order('created_at', { ascending: false }).limit(40);
+            .order('created_at', { ascending: false }).limit(40), { data: [] } as any);
           const escrowIds = (escrowRows ?? []).map((r: any) => r.id);
           const [{ data: myClaims }, { data: myRecipientRows }] = userId && escrowIds.length
             ? await Promise.all([
@@ -224,10 +233,10 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
         try {
-          const { data: directRows } = await supabase.from('donations')
+          const { data: directRows } = await withTimeout(supabase.from('donations')
             .select('sender_id,recipient_id,amount,token_symbol,message,created_at,status')
             .ilike('message', '🧧 Bao Lì Xì Yêu Thương ·%')
-            .order('created_at', { ascending: false }).limit(150);
+            .order('created_at', { ascending: false }).limit(150), { data: [] } as any);
           const groups = new Map<string, any[]>();
           (directRows ?? []).forEach((row: any) => {
             const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
@@ -319,21 +328,42 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
       }, delay);
     };
     const onChange = (event: Event) => {
-      setDeleted(readDeletedRounds());
       const round = (event as CustomEvent<{ round?: LuckyRequestRound }>).detail?.round;
       if (round?.id) {
+        // Đợt vừa treo không được bị danh sách xoá cũ ẩn mất.
+        try {
+          const nextDeleted = readDeletedRounds().filter((id) => id !== `request-${round.id}`);
+          window.localStorage.setItem(DELETED_KEY, JSON.stringify(nextDeleted));
+          setDeleted(nextDeleted);
+        } catch { setDeleted(readDeletedRounds()); }
         saveOptimisticRound(round);
-        const visibleToMe = round.senderId === userId || round.scope === 'homepage'
-          || round.preselected.some((p) => p.id === userId);
-        if (visibleToMe) {
-          queryClient.setQueryData<LuckyRound[]>(['lucky-envelope-rounds', userId || 'guest'], (prev) => {
-            const rest = (prev || []).filter((r) => r.id !== `request-${round.id}`);
-            return [toVisibleRequestRound(round, userId), ...rest];
+        const showOptimistic = (effectiveUserId?: string | null) => {
+          const visibleToMe = round.senderId === effectiveUserId || round.scope === 'homepage'
+            || round.scope === 'lovehub'
+            || round.preselected.some((p) => p.id === effectiveUserId);
+          if (!visibleToMe) return;
+          // Navbar/banner có thể đang giữ key guest trong lúc auth fallback,
+          // còn query thật dùng userId: cập nhật cả hai để badge/list khớp.
+          const keys = Array.from(new Set([userId || 'guest', effectiveUserId || 'guest']));
+          keys.forEach((key) => {
+            queryClient.setQueryData<LuckyRound[]>(['lucky-envelope-rounds', key], (prev) => {
+              const rest = (prev || []).filter((r) => r.id !== `request-${round.id}`);
+              return [toVisibleRequestRound(round, effectiveUserId), ...rest];
+            });
           });
+        };
+        showOptimistic(userId);
+        if (!userId) {
+          void supabase.auth.getSession()
+            .then(({ data: { session } }) => showOptimistic(session?.user?.id || null))
+            .catch(() => undefined);
         }
+        void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
         scheduleReload(300);
         return;
       }
+      setDeleted(readDeletedRounds());
+      void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
       scheduleReload();
     };
     const onStorage = (e: StorageEvent) => {
