@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
+import { getAvatarUrl } from '@/lib/imageTransform';
 import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
 
 /**
@@ -217,11 +218,19 @@ async function loadAllRoundPagesForChunks(
   ids: string[],
   build: (chunk: string[], from: number, to: number) => PromiseLike<any>,
 ): Promise<any[]> {
-  const rows: any[] = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    rows.push(...await loadAllRoundPages((from, to) => build(ids.slice(i, i + 100), from, to)));
-  }
-  return rows;
+  // Song song có giới hạn 4 cụm, giữ nguyên thứ tự kết quả.
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+  const pages: any[][] = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const index = next++;
+      pages[index] = await loadAllRoundPages((from, to) => build(chunks[index], from, to));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  return pages.flat();
 }
 
 type SenderIdentity = { id: string; username?: string | null; full_name?: string | null; display_name?: string | null; avatar_url?: string | null };
@@ -235,8 +244,9 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
     if (cached && Date.now() - cached.at < 5 * 60_000) result.set(id, cached.value);
     else missing.push(id);
   });
-  for (let i = 0; i < missing.length; i += 100) {
-    const chunk = missing.slice(i, i + 100);
+  const missingChunks: string[][] = [];
+  for (let i = 0; i < missing.length; i += 100) missingChunks.push(missing.slice(i, i + 100));
+  await Promise.all(missingChunks.map(async (chunk) => {
     const fields = 'id,username,full_name,display_name,avatar_url';
     const [publicRes, profileRes] = await Promise.all([
       withTimeout(supabase.from('public_profiles').select(fields).in('id', chunk), { data: [] } as any),
@@ -260,7 +270,7 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
         senderIdentityCache.set(id, { at: Date.now(), value });
       }
     });
-  }
+  }));
   return result;
 }
 
@@ -286,6 +296,10 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             usernameCache.set(userId, { at: Date.now(), value: currentUsernames });
           }
         }
+        // Ba nguồn đợt độc lập tải song song thay vì nối tiếp; thứ tự hiển thị
+        // vẫn giữ nguyên: yêu cầu mở bao, tự động qua hộp, tặng thẳng.
+        const [requestVisible, escrowVisible, directVisible] = await Promise.all([
+        (async (): Promise<LuckyRound[]> => {
         const visible: LuckyRound[] = [];
         // Đợt yêu cầu mở bao không hộp giữ tiền: người nhận bấm mở,
         // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
@@ -305,6 +319,10 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             visible.push(toVisibleRequestRound(round, userId, requestSenderById.get(round.senderId)));
           });
         } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
+        return visible;
+        })(),
+        (async (): Promise<LuckyRound[]> => {
+        const visible: LuckyRound[] = [];
         // Đợt tự động qua hộp giữ tiền: chỉ hiện khi backend đã đăng ký
         // đợt on-chain. RLS/column grant không lộ split_seed hay danh sách
         // người được chọn của người khác.
@@ -361,6 +379,10 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             });
           });
         } catch { /* hộp chưa cấu hình/migration chưa chạy: luồng thủ công vẫn hiện */ }
+        return visible;
+        })(),
+        (async (): Promise<LuckyRound[]> => {
+        const visible: LuckyRound[] = [];
         // Đợt tặng thẳng thật: record-donation đã ghi biên nhận + thông báo.
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
@@ -403,6 +425,9 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           visible.push(...directRounds);
         } catch { /* donations chưa đọc được thì vẫn hiện đợt cũ nếu có */ }
         return visible;
+        })(),
+        ]);
+        return [...requestVisible, ...escrowVisible, ...directVisible];
       } catch {
         return [];
       }
@@ -555,7 +580,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
         <button type="button" onClick={() => onSelect(r)}
           style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 92px 8px 10px' : '12px 96px 12px 14px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
           {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
-            ? <img src={r.senderAvatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
+            ? <img src={getAvatarUrl(r.senderAvatarUrl, 'sm')} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
             : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
           <span style={{ flex: 1, minWidth: 0 }}>
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
