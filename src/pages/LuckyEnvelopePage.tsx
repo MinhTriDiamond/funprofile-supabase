@@ -314,8 +314,8 @@ export default function LuckyEnvelopePage() {
         if (!cancelled) setFormError("Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
         return;
       }
-      const usdtRaw = BigInt(searchParams.get("usdtRaw") || "0");
-      const camlyRaw = BigInt(searchParams.get("camlyRaw") || "0");
+      const usdtRaw = /^\d+$/.test(searchParams.get("usdtRaw") || "") ? BigInt(searchParams.get("usdtRaw") as string) : 0n;
+      const camlyRaw = /^\d+$/.test(searchParams.get("camlyRaw") || "") ? BigInt(searchParams.get("camlyRaw") as string) : 0n;
       setRequestContext({ roundId, requesterId, scopeLabel: searchParams.get("scopeLabel") || scope });
       setScope("Chọn người nhận");
       setSplit("Chia đều");
@@ -770,7 +770,7 @@ export default function LuckyEnvelopePage() {
       for (const job of jobs) {
         if (completed[job.key] || hashes[job.key] || !intents[job.key]) continue;
         updateJob(job,{status:"Đang tìm giao dịch đã ký trên BSC, không gửi lại…"});
-        const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
+        const found = await findTransfer(job, (/^-?\d+$/.test(String(intents[job.key].startBlock || "")) ? BigInt(intents[job.key].startBlock) : 0n)).catch(()=>undefined);
         if (found) rememberHash(job, found);
       }
       // Cứu giao dịch đã thành công ở bản cũ trước khi trang lưu được mã:
@@ -890,7 +890,7 @@ export default function LuckyEnvelopePage() {
           while (!hash && Date.now()-started < 300_000) {
             if (walletHash) { hash = walletHash; break; }
             if (Date.now()-started > 10_000) {
-              const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
+              const found = await findTransfer(job, (/^-?\d+$/.test(String(intents[job.key].startBlock || "")) ? BigInt(intents[job.key].startBlock) : 0n)).catch(()=>undefined);
               if (found) { hash = found; break; }
             }
             if (walletError) {

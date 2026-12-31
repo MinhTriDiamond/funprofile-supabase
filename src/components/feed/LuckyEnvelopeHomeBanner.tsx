@@ -298,6 +298,7 @@ export function LuckyEnvelopeHomeBanner() {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const mobileSlotRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const backTimerRef = useRef<number | null>(null);
 
   const markSeen = useCallback(() => {
     try {
@@ -430,6 +431,13 @@ export function LuckyEnvelopeHomeBanner() {
     setListTab('rounds'); setListOpen(true);
     window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
   }, []);
+  // Nhận xong: đợt đã ẩn ngay khỏi danh sách/badge; hiện kết quả ngắn rồi
+  // tự quay về danh sách còn lại trong cùng popup, không hiện lại đợt vừa nhận.
+  const scheduleBackToChooseNext = useCallback(() => {
+    if (backTimerRef.current) window.clearTimeout(backTimerRef.current);
+    backTimerRef.current = window.setTimeout(() => { backTimerRef.current = null; backToChooseNext(); }, 1800);
+  }, [backToChooseNext]);
+  useEffect(() => () => { if (backTimerRef.current) window.clearTimeout(backTimerRef.current); }, []);
   useEffect(() => {
     const openAllRounds = () => {
       try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
@@ -550,6 +558,7 @@ export function LuckyEnvelopeHomeBanner() {
       markRoundClaimed(round.id);
       if (soundOn) playRichCelebration();
       window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+      scheduleBackToChooseNext();
     } catch (error) {
       setClaimStatus('');
       setClaimError(error instanceof Error ? error.message : 'Chưa mở được bao tự động, bé thử lại giúp Muse nhé.');
@@ -605,6 +614,7 @@ export function LuckyEnvelopeHomeBanner() {
           : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
         markRoundClaimed(round.id);
         if (soundOn) playRichCelebration();
+        scheduleBackToChooseNext();
       } catch (error) {
         setClaimStatus('');
         setClaimError(error instanceof Error ? error.message : 'Chưa gửi được yêu cầu mở bao, bé thử lại giúp Muse nhé.');
