@@ -72,8 +72,59 @@ const styles = `
   .le-pill-on{background:#065f46;color:#fff}
   .le-review{margin-top:16px;background:#fffbeb;border:1px solid #f59e0b;border-radius:16px;padding:15px;line-height:1.6}
   @media(max-width:560px){.le-stats{grid-template-columns:1fr 1fr}.le-stat:last-child{grid-column:span 2}.le-panel{padding:16px}.le-badge{display:none}}
-  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}}
+
+  .le-welcome{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72);backdrop-filter:blur(3px)}
+  .le-welcome-card{width:min(430px,100%);text-align:center;background:linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:28px;padding:24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
+  .le-welcome-env{width:150px;height:198px;margin:8px auto 4px;animation:le-wiggle 1.6s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(251,191,36,.75))}
+  .le-welcome-env .le-seal{width:62px;height:62px;top:82px;font-size:13px}
+  .le-welcome-env .le-flap{height:66px;top:28px}
+  .le-welcome-env .le-env-body{inset:28px 0 0}
+  @keyframes le-pop{from{transform:scale(.7) translateY(36px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  @keyframes le-wiggle{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-9px)}}
+  .le-burst{position:absolute;left:50%;top:46%;width:0;height:0;z-index:8;pointer-events:none}
+  .le-burst-wrap{position:relative}
+  .le-coin{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:1000;letter-spacing:.02em;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
+  .le-coin-camly{background:radial-gradient(circle at 32% 28%,#fff7cc,#f59e0b 62%,#b45309);color:#7c2d12}
+  .le-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
+  @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
+  .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
+  @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env{animation:none}.le-burst{display:none}}
 `;
+
+
+function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
+  if (!burstKey) return null;
+  const coins = Array.from({ length: 30 }, (_, index) => {
+    const angle = (index / 30) * Math.PI * 2 + (index % 5) * 0.13;
+    const distance = 105 + (index % 6) * 24;
+    return {
+      x: `${Math.cos(angle) * distance}px`,
+      y: `${Math.sin(angle) * distance - 46}px`,
+      r: `${(index % 2 ? 1 : -1) * (220 + index * 17)}deg`,
+      delay: `${(index % 7) * 28}ms`,
+    };
+  });
+  return (
+    <div className="le-burst" key={burstKey} aria-hidden="true">
+      {coins.map((coin, index) => (
+        <span
+          key={index}
+          className={`le-coin ${asset === "CAMLY" ? "le-coin-camly" : "le-coin-usdt"}`}
+          style={
+            {
+              "--le-x": coin.x,
+              "--le-y": coin.y,
+              "--le-r": coin.r,
+              animationDelay: coin.delay,
+            } as React.CSSProperties
+          }
+        >
+          {asset}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function LuckyEnvelopePage() {
   const [tab, setTab] = useState<Tab>("home");
@@ -87,6 +138,10 @@ export default function LuckyEnvelopePage() {
     "Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.",
   );
   const [reviewed, setReviewed] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [openBurst, setOpenBurst] = useState(0);
+  const [sendBurst, setSendBurst] = useState(0);
+  const [sent, setSent] = useState(false);
 
   const sample = SAMPLE[asset];
   const tabs: Array<[Tab, string]> = [
@@ -107,6 +162,7 @@ export default function LuckyEnvelopePage() {
     setBudget(SAMPLE[next].budget);
     setEnvelopes(SAMPLE[next].envelopes);
     setReviewed(false);
+    setSent(false);
   };
 
   const assetButtons = (
@@ -127,6 +183,36 @@ export default function LuckyEnvelopePage() {
   return (
     <main className="le-page">
       <style>{styles}</style>
+      {showWelcome && (
+        <div className="le-welcome" role="dialog" aria-modal="true" aria-label="Bao lì xì chào đón mẫu">
+          <div className="le-welcome-card">
+            <div className="le-kicker">FUN LUCKY ENVELOPE</div>
+            <h2 className="le-title" style={{ fontSize: 32 }}>Bao lì xì yêu thương đã đến</h2>
+            <div className="le-env le-welcome-env" aria-hidden="true">
+              <div className="le-env-body" />
+              <div className="le-flap" />
+              <div className="le-seal">FUN<br />LOVE</div>
+            </div>
+            <div className="le-sub">Số liệu mẫu · Chưa dùng tiền thật</div>
+            {assetButtons}
+            <button
+              type="button"
+              className="le-cta"
+              onClick={() => {
+                setShowWelcome(false);
+                setTab("open");
+                setOpened(true);
+                setOpenBurst((value) => value + 1);
+              }}
+            >
+              Mở bao ngay
+            </button>
+            <button type="button" className="le-secondary" onClick={() => setShowWelcome(false)}>
+              Để sau
+            </button>
+          </div>
+        </div>
+      )}
       <div className="le-shell">
         <Link className="le-back" to="/">
           ← Về FUN Profile
@@ -206,6 +292,8 @@ export default function LuckyEnvelopePage() {
         {tab === "open" && (
           <section className="le-panel">
             {assetButtons}
+            <div className="le-burst-wrap">
+              <CoinBurst asset={asset} burstKey={openBurst} />
             <div className={`le-env ${opened ? "le-env-open" : ""}`}>
               <div className="le-env-body" />
               <div className="le-flap" />
@@ -239,7 +327,7 @@ export default function LuckyEnvelopePage() {
                 <button
                   type="button"
                   className="le-cta"
-                  onClick={() => setOpened(true)}
+                  onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); }}
                 >
                   Chạm để mở bao
                 </button>
@@ -248,6 +336,7 @@ export default function LuckyEnvelopePage() {
                 </div>
               </>
             )}
+            </div>
           </section>
         )}
 
@@ -270,6 +359,7 @@ export default function LuckyEnvelopePage() {
                       onClick={() => {
                         setScope(item);
                         setReviewed(false);
+                        setSent(false);
                       }}
                     >
                       {item}
@@ -342,6 +432,8 @@ export default function LuckyEnvelopePage() {
               Xem lại trước khi ký quỹ
             </button>
             {reviewed && (
+              <div className="le-burst-wrap">
+                <CoinBurst asset={asset} burstKey={sendBurst} />
               <div className="le-review">
                 <b>Xem lại mẫu:</b> {summary}
                 <br />
@@ -350,6 +442,26 @@ export default function LuckyEnvelopePage() {
                 Đây là bản xem trước, chưa ký quỹ và chưa dùng tiền thật. Phần
                 chưa được nhận sẽ hoàn trả cho người phát sau khi hết hạn và
                 quyết toán ở bản thật.
+                {!sent ? (
+                  <button
+                    type="button"
+                    className="le-cta"
+                    onClick={() => {
+                      setSent(true);
+                      setSendBurst((value) => value + 1);
+                    }}
+                  >
+                    Phát lì xì mẫu
+                  </button>
+                ) : (
+                  <div className="le-sent">
+                    <b>Đợt lì xì mẫu đã sẵn sàng.</b>
+                    <br />
+                    Đồng tiền {asset} tung tóe trong niềm vui yêu thương. Đây
+                    vẫn là bản xem trước, chưa ký quỹ tiền thật.
+                  </div>
+                )}
+              </div>
               </div>
             )}
             <button
