@@ -406,6 +406,7 @@ export default function LuckyEnvelopePage() {
     const readRecord = <T,>(key:string, fallback:T):T => { try { return JSON.parse(window.localStorage.getItem(key) || "") as T; } catch { return fallback; } };
     const saveRecord = (key:string, value:unknown) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch {} };
     let completed: Record<string,string> = readRecord(lockKey, {});
+    let recordedHashes: Record<string,string> = readRecord(`${lockKey}-recorded`, {});
     let hashes: Record<string,string> = readRecord(hashKey, {});
     type Intent = { startBlock:string; at:number; wallet:string };
     let intents: Record<string,Intent> = readRecord(intentKey, {});
@@ -523,7 +524,7 @@ export default function LuckyEnvelopePage() {
         }
         return false;
       };
-      let allRecorded = true;
+      const recordingJobs: Promise<boolean>[] = [];
       for (let jobIndex = 0; jobIndex < jobs.length; jobIndex++) {
         const job = jobs[jobIndex];
         let hash = completed[job.key] || hashes[job.key];
@@ -574,12 +575,22 @@ export default function LuckyEnvelopePage() {
           await waitReceipt(job,hash,jobIndex);
           completed = {...completed,[job.key]:hash}; saveRecord(lockKey,completed);
         }
-        const recorded = await recordReceipt(job,hash);
-        if (!recorded) allRecorded = false;
-        updateJob(job,{hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"});
-        window.dispatchEvent(new Event("invalidate-donations"));
+        if (recordedHashes[job.key] === hash) {
+          updateJob(job,{hash,status:"Thành công · đã ghi biên nhận"});
+        } else {
+          // Ghi biên nhận chạy nền để không chặn cửa sổ ký giao dịch sau;
+          // cuối luồng vẫn chờ đủ biên nhận trước khi báo hoàn tất.
+          updateJob(job,{hash,status:"Thành công trên BSC · đang ghi biên nhận, Muse đi tiếp giao dịch sau"});
+          recordingJobs.push(recordReceipt(job,hash).then((recorded)=>{
+            if (recorded) { recordedHashes={...recordedHashes,[job.key]:hash}; saveRecord(`${lockKey}-recorded`,recordedHashes); }
+            updateJob(job,{hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"});
+            window.dispatchEvent(new Event("invalidate-donations"));
+            return recorded;
+          }).catch(()=>false));
+        }
         if (jobIndex < jobs.length-1) setTxStatus(`Giao dịch ${jobIndex+1}/${jobs.length} thành công rồi bé 🧧 Muse tự tiếp tục giao dịch ${jobIndex+2}/${jobs.length}, không gửi lại khoản đã xong.`);
       }
+      const allRecorded = (await Promise.all(recordingJobs)).every(Boolean);
       try { window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({usdt:usdtTotal,camly:camlyTotal,recipients:recipientCount,remaining:0,split,scope,wish,selectedPeople:selectedPeople.map(p=>p.name),txHashes:Object.values(completed),createdAt:Date.now()})); } catch {}
       setTxStatus(allRecorded ? "Tặng thật thành công rồi bé ơi 🧧🎊 Tiền đã vào ví người nhận và biên nhận đã ghi." : "Tiền đã vào ví người nhận rồi bé ơi 🧧 Biên nhận đang chờ ghi lại, bé đừng gửi lại khoản này nhé.");
       setTxDone(true); if (soundOn) playCelebrationSound();
