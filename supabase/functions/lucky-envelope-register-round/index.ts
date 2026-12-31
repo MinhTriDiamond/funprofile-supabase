@@ -4,11 +4,11 @@ import {
   BSC_CHAIN_ID, CAMLY_ADDRESS, CAMLY_DECIMALS, ROUND_CREATED_TOPIC, TRANSFER_TOPIC,
   USDT_ADDRESS, USDT_DECIMALS, confirmationsOf, corsHeaders, escrowAddress, escrowEnabled,
   finalityConfirmations, getReceipt, hexToBigInt, humanAmount, json, latestBlock,
-  metadataHash, readEscrowRound, requireUser, serviceClient, splitExact, topicAddress, wordAt,
+  metadataHash, readCreateRoundCall, readEscrowRound, requireUser, serviceClient, splitExact, topicAddress, wordAt,
 } from "../_shared/luckyEnvelope.ts";
 
 /**
- * Đăng ký đợt Trang chủ/LoveHUB sau createRound on-chain.
+ * Đăng ký đợt tự động qua hộp (Trang chủ/LoveHUB/Chọn người nhận) sau createRound.
  * Không tin số client gửi: receipt + RoundCreated + rounds() + Transfer vào
  * escrow quyết định sender/tổng/scope/hết hạn; wish/split/seed chỉ nhận khi
  * metadataHash khớp cam kết on-chain. Chưa đủ finality -> pending_finality,
@@ -33,7 +33,7 @@ serve(async (req: Request) => {
   const wish = String(body.wish || "").slice(0, 500);
   const seed = Number(body.seed);
   if (!/^0x[0-9a-f]{64}$/.test(txHash)) return json({ error: "invalid_tx_hash" }, 400);
-  if (!["homepage", "lovehub"].includes(scope)) return json({ error: "invalid_scope" }, 400);
+  if (!["homepage", "lovehub", "preselected"].includes(scope)) return json({ error: "invalid_scope" }, 400);
   if (!["equal", "lucky"].includes(splitMode)) return json({ error: "invalid_split" }, 400);
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) return json({ error: "invalid_seed" }, 400);
 
@@ -84,7 +84,7 @@ serve(async (req: Request) => {
   let onchain;
   try { onchain = await readEscrowRound(escrow, onchainRoundId); }
   catch { return json({ error: "chain_unavailable" }, 503); }
-  const expectedScope = scope === "homepage" ? 0 : 1;
+  const expectedScope = scope === "homepage" ? 0 : scope === "lovehub" ? 1 : 2;
   if (onchain.sender !== senderWallet || onchain.scope !== expectedScope ||
       onchain.envelopeCount !== envelopeCount || onchain.totalUsdt !== totalUsdt ||
       onchain.totalCamly !== totalCamly || onchain.expiresAt !== expiresAtSec || onchain.refunded) {
@@ -97,9 +97,55 @@ serve(async (req: Request) => {
   const expectedHash = metadataHash({ scope, splitMode, wish, seed, senderId: user.id });
   if (onchain.metadataHash !== expectedHash) return json({ error: "metadata_mismatch" }, 400);
 
+  // Preselected: danh sách ví/số tiền lấy từ calldata on-chain, không tin
+  // client. Client chỉ gửi recipient_id để gắn hồ sơ; từng hồ sơ phải có
+  // đúng ví trong calldata và không phải người tặng.
+  let preselectedRows: Array<Record<string, unknown>> = [];
+  if (scope === "preselected") {
+    let call;
+    try { call = await readCreateRoundCall(txHash); }
+    catch { return json({ error: "chain_unavailable" }, 503); }
+    if (!call || call.to !== escrow || call.from !== senderWallet || call.scope !== 2 ||
+        call.envelopeCount !== envelopeCount || call.totalUsdt !== totalUsdt ||
+        call.totalCamly !== totalCamly || call.expiresAt !== expiresAtSec ||
+        call.metadataHash !== expectedHash || call.recipients.length !== envelopeCount) {
+      return json({ error: "create_call_mismatch" }, 400);
+    }
+    const recipientIds = Array.isArray(body.recipient_ids) ? body.recipient_ids.map(String) : [];
+    if (recipientIds.length !== envelopeCount || new Set(recipientIds).size !== envelopeCount ||
+        recipientIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id) || id === user.id)) {
+      return json({ error: "invalid_recipients" }, 400);
+    }
+    const { data: profiles } = await supabase.from("profiles")
+      .select("id,is_banned,external_wallet_address,public_wallet_address,login_wallet_address,wallet_address")
+      .in("id", recipientIds);
+    const byId = new Map((profiles ?? []).map((x: any) => [x.id, x]));
+    for (let i = 0; i < envelopeCount; i++) {
+      const profile: any = byId.get(recipientIds[i]);
+      const wallets = [profile?.external_wallet_address, profile?.public_wallet_address,
+        profile?.login_wallet_address, profile?.wallet_address]
+        .filter(Boolean).map((x: string) => x.toLowerCase());
+      if (!profile || profile.is_banned || !wallets.includes(call.recipients[i]) ||
+          call.recipients[i] === senderWallet) {
+        return json({ error: "recipient_wallet_mismatch" }, 400);
+      }
+      preselectedRows.push({
+        recipient_id: recipientIds[i], recipient_wallet: call.recipients[i],
+        usdt_amount: humanAmount(call.usdtAmounts[i].toString(), USDT_DECIMALS),
+        camly_amount: humanAmount(call.camlyAmounts[i].toString(), CAMLY_DECIMALS),
+        usdt_raw: call.usdtAmounts[i].toString(), camly_raw: call.camlyAmounts[i].toString(),
+        _usdtRaw: call.usdtAmounts[i], _camlyRaw: call.camlyAmounts[i],
+      });
+    }
+  }
+
   const lucky = splitMode === "lucky";
-  const usdtAmounts = splitExact(totalUsdt, envelopeCount, lucky, seed);
-  const camlyAmounts = splitExact(totalCamly, envelopeCount, lucky, seed + 1);
+  const usdtAmounts = scope === "preselected"
+    ? preselectedRows.map((r) => r._usdtRaw as bigint)
+    : splitExact(totalUsdt, envelopeCount, lucky, seed);
+  const camlyAmounts = scope === "preselected"
+    ? preselectedRows.map((r) => r._camlyRaw as bigint)
+    : splitExact(totalCamly, envelopeCount, lucky, seed + 1);
   if (usdtAmounts.some((v, i) => v === 0n && camlyAmounts[i] === 0n)) {
     return json({ error: "empty_envelope", message: "Số bao nhiều hơn số tiền nhỏ nhất, có bao trống." }, 400);
   }
@@ -155,6 +201,15 @@ serve(async (req: Request) => {
   if (envelopeError) {
     console.error("[lucky-register] envelopes failed", envelopeError.message);
     return json({ error: "register_failed", round_id: round.id }, 500);
+  }
+  if (scope === "preselected") {
+    const rows = preselectedRows.map(({ _usdtRaw, _camlyRaw, ...row }) => ({ round_id: round.id, ...row }));
+    const { error: recipientError } = await supabase.from("lucky_envelope_recipients")
+      .upsert(rows, { onConflict: "round_id,recipient_id", ignoreDuplicates: true });
+    if (recipientError) {
+      console.error("[lucky-register] recipients failed", recipientError.message);
+      return json({ error: "register_failed", round_id: round.id }, 500);
+    }
   }
   return json({
     ok: true, round_id: round.id, onchain_round_id: onchainRoundId.toString(), status,
