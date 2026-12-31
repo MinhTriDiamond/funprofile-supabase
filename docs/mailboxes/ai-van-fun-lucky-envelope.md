@@ -312,3 +312,17 @@
 - Cần ví đội: deployer/guardian + voucher signer riêng, deploy/verify hộp,
   migration + edge functions + secret + cron indexer, test khoản nhỏ ba
   phạm vi, rồi mới bật cấu hình frontend.
+
+### Kết quả Tự động qua hộp giữ tiền
+- PR #445 merge `main` commit `75cb64a28e6c7e901d6230f8d88f1cdfa2154de2`.
+- Form tặng có **Thủ công** (mặc định, luồng hiện tại) và **Tự động qua hộp**.
+  Đợt tự động Trang chủ/LoveHUB/Chọn người nhận treo lên chỗ bao/badge/danh
+  sách; người đủ điều kiện bấm **Mở bao tự động**, hộp tự trả, người tặng
+  không duyệt thủ công. Mỗi profile/ví chỉ nhận một lần/đợt.
+- Tiền thật tự động vẫn khóa: chưa deploy hộp, chưa migration/secret/cron,
+  chưa test khoản nhỏ thì giao diện báo chờ ví đội, không ký, không trừ tiền.
+- Cần ví đội: deployer/guardian + voucher signer riêng; deploy/verify hộp
+  token CAMLY/USDT cố định; chạy migration; deploy edge functions; đặt
+  secret; cron indexer; test khoản nhỏ Trang chủ/LoveHUB/Chọn người nhận,
+  mở trùng/tự mở/người ngoài LoveHUB/hết hạn rút tiền thừa; cuối cùng mới
+  bật cấu hình frontend.
