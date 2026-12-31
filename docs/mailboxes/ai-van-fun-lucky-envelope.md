@@ -341,3 +341,7 @@
 ## 31/12/2026 23:44 KL — treo bao vẫn không hiển thị chỗ treo bao
 - Ái Vân báo khẩn nhất treo bao xong vẫn không hiển thị. Sửa query/cache/RLS/badge/list, lên chính báo ngay.
 - Rà soát: deploy main đang xếp hàng nhiều PR, bản sửa hiển thị chưa chắc đã tới máy; đồng thời khóa nốt optimistic khi userId hook đang guest/auth fallback, invalidate mọi cache key đợt, timeout truy vấn phụ escrow/direct/profile để không chặn đợt treo thủ công.
+
+### 2026-12-31 23:44–23:46 KL — bao chính giữa thanh trên + giảm quét đợt treo
+- Ái Vân: bao vẫn sát nút nhạc chưa ra giữa; đưa bao vào chính giữa thanh trên, badge rõ, không chồng nhạc. Đồng thời treo bao vẫn chưa thấy chỗ hiển thị.
+- Kiểm tra dữ liệu thật: 61 đợt treo trong 200 bài mới nhất (15:26–15:43 UTC), dữ liệu có thật; query posts chậm 15–33 giây khi nhiều bé treo cùng lúc nên badge/danh sách trống lâu. Giảm 3 query quét song song thành 1 query chính + dự phòng khi lỗi.
