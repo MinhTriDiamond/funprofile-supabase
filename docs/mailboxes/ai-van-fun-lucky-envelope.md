@@ -101,3 +101,9 @@
 - Preview trước, chưa merge/live. Không tiền thật, không ví thật, không Mainnet, không database, không tính Connector.
 - Bổ sung 19:08 KL: cả **Mở Bao Ngay!** và **Phát lì xì** trồi lên trụt xuống rõ, đập vào mắt; bàn tay nhấn theo cùng nhịp; ảnh nền đứng yên, nét.
 - Bổ sung 19:12 KL: mở fun.rich hình chào đón hiện vài giây rồi tự dịch chuyển xuống dưới vòng FUN Ecosystem nếu không bấm; bấm **Mở Bao Ngay!** trước thì mở bao ngay. Ái Vân dặn chỉnh rồi đưa lên chính luôn (waiver preview riêng đợt này).
+
+## Thư kết quả 2026-12-31 19:12 KL — Nút Bao Lì Xì phát sáng, chào đón tự chạy xuống
+- PR #391 đã merge vào `main` (merge commit `14723b3`) theo waiver preview riêng của Ái Vân, đưa lên chính fun.rich.
+- Đã làm: **Mở Bao Ngay!** và **Phát lì xì** phát sáng vàng mạnh, trồi lên trụt xuống rõ, bàn tay chỉ nhấp như đang nhấn theo nhịp; ảnh nền đứng yên nét. Hình chào đón hiện 4,5 giây rồi tự chạy xuống dưới vòng FUN Ecosystem nếu không bấm; bấm Mở Bao Ngay trước thì mở bao ngay.
+- Kiểm chứng nhánh: Cloudflare Pages success, preview HTTP 200, bundle chứa hiệu ứng tay nhấn và hẹn giờ tự chạy xuống.
+- Chỉ giao diện mẫu: không tiền thật, không ví thật, không Mainnet, không database, không tính Connector.
