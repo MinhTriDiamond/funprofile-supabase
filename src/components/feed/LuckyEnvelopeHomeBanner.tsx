@@ -15,6 +15,7 @@ import { createPublicClient, createWalletClient, custom, decodeEventLog, formatU
 import { bsc } from 'viem/chains';
 import { LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS, LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { requestOpenLuckyEnvelope } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ .
@@ -397,6 +398,27 @@ export function LuckyEnvelopeHomeBanner() {
     const round = selectedRound;
     if (!round || claimBusy) return;
     setClaimError(''); setClaimResult('');
+    if (round.requestRound) {
+      const { data: { session } } = await supabase.auth.getSession();
+      const claimerId = session?.user.id || userId;
+      if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
+      if (round.myPaid) { setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'); return; }
+      if (round.myRequest) { setClaimResult('Bé đã bấm mở bao rồi ạ 🧧 Đang chờ người tặng vào xác nhận MetaMask chuyển thẳng.'); return; }
+      setClaimBusy(true);
+      try {
+        setClaimStatus('Đang gửi yêu cầu mở bao tới người tặng…');
+        const result = await requestOpenLuckyEnvelope(round.requestRound, claimerId);
+        setClaimStatus('');
+        setClaimResult(result.alreadyPaid
+          ? 'Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'
+          : 'Bé đã bấm mở bao rồi ạ 🧧 Người tặng đã nhận thông báo; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
+        if (soundOn) playRichCelebration();
+      } catch (error) {
+        setClaimStatus('');
+        setClaimError(error instanceof Error ? error.message : 'Chưa gửi được yêu cầu mở bao, bé thử lại giúp Muse nhé.');
+      } finally { setClaimBusy(false); }
+      return;
+    }
     if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) {
       setClaimError('Hộp giữ tiền chưa sẵn sàng nên chưa mở được bao thật bé nhé.');
       return;
@@ -594,7 +616,7 @@ export function LuckyEnvelopeHomeBanner() {
           Xoá ×
         </button>
       )}
-      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt Bao Lì Xì thật</div>
+      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {rounds.length} đợt Bao Lì Xì thật{ownRounds.some((r) => r.pendingRequests?.length) ? ` · 🔔 ${ownRounds.reduce((sum, r) => sum + (r.pendingRequests?.length || 0), 0)} yêu cầu mở bao chờ bé xác nhận` : ''}</div>
       <div className="leh-hung-actions">
         <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>Xem bao 🧧</button>
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
@@ -731,14 +753,24 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-wish">
   {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
-                {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
+                {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : selectedRound.requestRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao · ${selectedRound.pendingRequests?.length || 0} yêu cầu chờ người tặng xác nhận · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound?.requestRound ? 'Bé bấm mở bao, người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
-              {selectedRound && !selectedRound.direct && !claimResult && (
-                <button type="button" className="leh-send" disabled={claimBusy || selectedRound.isOwn} onClick={claimRealRound}>
-                  {claimBusy ? 'Đang mở bao…' : selectedRound.isOwn ? 'Bao của bé tặng 🧧' : 'Mở bao nhận thật 🧧'}
+              {selectedRound?.requestRound && selectedRound.isOwn && (
+                <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 8, marginTop: 8 }}>
+                  {selectedRound.pendingRequests?.length ? selectedRound.pendingRequests.map((request) => (
+                    <button key={request.requestId} type="button" className="leh-send" style={{ marginTop: 0 }}
+                      onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(selectedRound.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(selectedRound.scope))}&wish=${encodeURIComponent(selectedRound.wish)}`)}>
+                      🔔 Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
+                    </button>
+                  )) : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
+                </div>
+              )}
+              {selectedRound && !selectedRound.direct && !claimResult && !selectedRound.isOwn && (
+                <button type="button" className="leh-send" disabled={claimBusy || selectedRound.myPaid || Boolean(selectedRound.myRequest)} onClick={claimRealRound}>
+                  {claimBusy ? 'Đang gửi yêu cầu mở bao…' : selectedRound.myPaid ? 'Bé đã nhận bao rồi 🧧' : selectedRound.myRequest ? 'Đang chờ người tặng xác nhận 🧧' : 'Mở bao 🧧'}
                 </button>
               )}
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}

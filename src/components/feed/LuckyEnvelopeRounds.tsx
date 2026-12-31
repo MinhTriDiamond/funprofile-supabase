@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { isLoveHubMember } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
+import { loadLuckyRequestRounds, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Danh sách đợt Bao Lì Xì thật.
@@ -29,6 +30,10 @@ export type LuckyRound = {
   sample?: boolean;
   direct?: boolean;
   isOwn?: boolean;
+  requestRound?: LuckyRequestRound;
+  pendingRequests?: LuckyOpenRequest[];
+  myRequest?: LuckyOpenRequest;
+  myPaid?: boolean;
 };
 
 const normalizeUsername = (value?: string | null) => (value || '').trim().replace(/^@/, '').toLowerCase();
@@ -95,7 +100,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           .select('id,sender_id,scope,split_mode,total_usdt,total_camly,total_usdt_raw,total_camly_raw,onchain_round_id,escrow_address,envelope_count,claimed_count,wish,expires_at,status')
           .eq('status', 'open').gt('expires_at', now)
           .order('created_at', { ascending: false }).limit(150);
-        if (error) throw error;
+        const escrowRows = error ? [] : (data ?? []);
         let ownRecipientRoundIds = new Set<string>();
         let ownClaimedRoundIds = new Set<string>();
         if (userId) {
@@ -106,11 +111,11 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
           ownRecipientRoundIds = new Set((rec.data ?? []).map((r: { round_id: string }) => r.round_id));
           ownClaimedRoundIds = new Set((claims.data ?? []).filter((r: { status?: string }) => ['claimed','recorded'].includes(r.status || '')).map((r: { round_id: string }) => r.round_id));
         }
-        const senderIds = Array.from(new Set(data.map((r: { sender_id: string }) => r.sender_id)));
+        const senderIds = Array.from(new Set(escrowRows.map((r: { sender_id: string }) => r.sender_id)));
         const { data: senders } = await supabase.from('public_profiles')
           .select('id,username,full_name,display_name,avatar_url').in('id', senderIds);
         const senderById = new Map((senders ?? []).map((s: { id: string }) => [s.id, s]));
-        const visible = data
+        const visible: LuckyRound[] = escrowRows
           .filter((r: { id: string; scope: string; envelope_count: number; claimed_count: number; sender_id: string }) =>
             r.claimed_count < r.envelope_count &&
             !ownClaimedRoundIds.has(r.id) &&
@@ -140,6 +145,46 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
                 currentUsernames.some((u) => normalizeUsername(u) && normalizeUsername(sender?.username) === normalizeUsername(u)),
             } satisfies LuckyRound;
           });
+        // Đợt yêu cầu mở bao không hộp giữ tiền: người nhận bấm mở,
+        // người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng.
+        try {
+          const requestRounds = await loadLuckyRequestRounds();
+          const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
+          const { data: requestSenders } = requestSenderIds.length ? await supabase.from('public_profiles')
+            .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds) : { data: [] };
+          const requestSenderById = new Map((requestSenders ?? []).map((x: any) => [x.id, x]));
+          requestRounds.forEach((round) => {
+            const related = Boolean(userId) && (round.senderId === userId
+              || round.preselected.some((p) => p.id === userId)
+              || round.requests.some((r) => r.id === userId));
+            if (round.scope === 'preselected' && !related) return;
+            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            const sender = requestSenderById.get(round.senderId) as any;
+            const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
+            const myRequest = userId ? round.requests.find((r) => r.id === userId) : undefined;
+            visible.unshift({
+              id: `request-${round.id}`,
+              senderId: round.senderId,
+              senderName: sender?.full_name || sender?.display_name || sender?.username || 'Người tặng yêu thương',
+              senderUsername: sender?.username,
+              senderAvatarUrl: sender?.avatar_url ?? null,
+              totalUsdtRaw: round.totalUsdtRaw,
+              totalCamlyRaw: round.totalCamlyRaw,
+              totalUsdt: 0,
+              totalCamly: 0,
+              recipients: round.envelopeCount,
+              remaining: Math.max(0, round.envelopeCount - Math.min(round.envelopeCount, round.requests.length)),
+              wish: round.wish,
+              scope: round.scope,
+              split: round.split === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
+              isOwn: Boolean(userId) && round.senderId === userId,
+              requestRound: round,
+              pendingRequests: pending,
+              myRequest,
+              myPaid: Boolean(userId) && round.paidRecipientIds.includes(userId),
+            });
+          });
+        } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
         // Đợt tặng thẳng thật: record-donation đã ghi biên nhận + thông báo.
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
@@ -197,7 +242,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
-  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
+  return { rounds: rounds.filter((r) => (r.direct || r.remaining > 0 || Boolean(r.requestRound && (r.isOwn || r.myRequest || r.myPaid))) && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -229,11 +274,11 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
           <span style={{ flex: 1, minWidth: 0 }}>
             <b style={{ color: '#991b1b' }}>{r.senderName}</b>
             {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800 }}> @{r.senderUsername}</span> : null}
-            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
+            <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : r.requestRound ? `Còn ${r.remaining}/${r.recipients} bao · ${r.pendingRequests?.length || 0} chờ người tặng xác nhận` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : 'Mở bao ›'}</b>
+          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận ›' : r.myRequest ? 'Đang chờ ›' : 'Mở bao ›'}</b>
         </button>
         {r.isOwn && (
           <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"

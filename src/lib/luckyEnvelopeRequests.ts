@@ -1,0 +1,239 @@
+import { supabase } from '@/integrations/supabase/client';
+import { isLoveHubMember } from '@/lib/loveHubMembers';
+import { splitExact } from '@/lib/luckyEnvelopeReal';
+
+/**
+ * Luồng không hộp giữ tiền (chốt 31/12/2026):
+ * người tặng treo đợt -> người nhận bấm mở bao -> thông báo cho người tặng
+ * -> người tặng bấm xác nhận -> MetaMask chuyển thẳng -> biên nhận.
+ *
+ * Dữ liệu đợt/yêu cầu dùng bảng production sẵn có:
+ * - posts.metadata: đợt đang treo (đọc công khai để hiện số bao còn lại).
+ * - comments: dấu yêu cầu mở bao theo thứ tự thời gian, chống trùng theo user.
+ * - notifications: thông báo thật cho người tặng/người nhận (best effort theo RLS).
+ * - donations: khoản đã chuyển + biên nhận, chống xác nhận trùng.
+ */
+export const LUCKY_REQUEST_KIND = 'lucky_envelope_open_request_round_v1';
+export const LUCKY_REQUEST_COMMENT_PREFIX = '🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.';
+export const LUCKY_REQUEST_PAYMENT_PREFIX = '🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ';
+
+export type LuckyRequestScope = 'homepage' | 'lovehub' | 'preselected';
+export type LuckyRequestPerson = {
+  id: string;
+  name: string;
+  username: string;
+  avatarUrl?: string | null;
+  walletAddress: string;
+};
+export type LuckyOpenRequest = LuckyRequestPerson & {
+  requestId: string;
+  requestedAt: string;
+  envelopeIndex: number;
+  usdtRaw: string;
+  camlyRaw: string;
+  paid: boolean;
+};
+export type LuckyRequestRound = {
+  id: string;
+  senderId: string;
+  scope: LuckyRequestScope;
+  split: 'equal' | 'lucky';
+  totalUsdtRaw: string;
+  totalCamlyRaw: string;
+  envelopeCount: number;
+  seed: number;
+  wish: string;
+  preselected: LuckyRequestPerson[];
+  createdAt: string;
+  requests: LuckyOpenRequest[];
+  paidRecipientIds: string[];
+};
+
+const walletOk = (value?: string | null) => /^0x[a-fA-F0-9]{40}$/.test(value || '');
+const asPerson = (row: any): LuckyRequestPerson | null => {
+  if (!row?.id || !row?.username || !walletOk(row.public_wallet_address || row.walletAddress)) return null;
+  return {
+    id: row.id,
+    name: row.full_name || row.display_name || row.name || row.username,
+    username: row.username,
+    avatarUrl: row.avatar_url || row.avatarUrl || null,
+    walletAddress: row.public_wallet_address || row.walletAddress,
+  };
+};
+
+export function luckyRequestAmounts(round: Pick<LuckyRequestRound, 'totalUsdtRaw' | 'totalCamlyRaw' | 'envelopeCount' | 'split' | 'seed'>, index: number) {
+  const lucky = round.split === 'lucky';
+  return {
+    usdtRaw: splitExact(BigInt(round.totalUsdtRaw || '0'), round.envelopeCount, lucky, round.seed)[index] ?? 0n,
+    camlyRaw: splitExact(BigInt(round.totalCamlyRaw || '0'), round.envelopeCount, lucky, round.seed + 1)[index] ?? 0n,
+  };
+}
+
+export async function createLuckyRequestRound(input: {
+  senderId: string;
+  scope: LuckyRequestScope;
+  split: 'equal' | 'lucky';
+  totalUsdtRaw: bigint;
+  totalCamlyRaw: bigint;
+  envelopeCount: number;
+  seed: number;
+  wish: string;
+  preselected: LuckyRequestPerson[];
+  scopeLabel: string;
+  totalLabel: string;
+}) {
+  const metadata = {
+    kind: LUCKY_REQUEST_KIND,
+    version: 1,
+    scope: input.scope,
+    split: input.split,
+    total_usdt_raw: input.totalUsdtRaw.toString(),
+    total_camly_raw: input.totalCamlyRaw.toString(),
+    envelope_count: input.envelopeCount,
+    seed: input.seed >>> 0,
+    wish: input.wish,
+    preselected: input.preselected,
+  };
+  const { data, error } = await (supabase as any).from('posts').insert({
+    user_id: input.senderId,
+    content: `🧧 Bao Lì Xì Yêu Thương đang treo ở ${input.scopeLabel}: tổng ${input.totalLabel}, ${input.envelopeCount} bao. Bé bấm mở bao, người tặng sẽ nhận thông báo và xác nhận chuyển thẳng qua MetaMask. ${input.wish}`,
+    post_type: 'lucky_envelope',
+    visibility: 'public',
+    metadata,
+  }).select('id,created_at').single();
+  if (error || !data?.id) throw error || new Error('Chưa treo được đợt Bao Lì Xì.');
+  // Thông báo cho người được chọn/LoveHUB là best effort: đợt vẫn treo và
+  // hiện trong danh sách Bao Lì Xì kể cả khi RLS notifications chặn insert.
+  const notifyIds = Array.from(new Set(input.preselected.map((p) => p.id).filter((id) => id !== input.senderId)));
+  if (notifyIds.length) {
+    await (supabase as any).from('notifications').insert(notifyIds.map((userId) => ({
+      user_id: userId,
+      actor_id: input.senderId,
+      post_id: data.id,
+      type: 'lucky_envelope_available',
+      metadata: { kind: LUCKY_REQUEST_KIND, round_id: data.id, scope: input.scope },
+    }))).then(() => undefined, () => undefined);
+  }
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  return data.id as string;
+}
+
+export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
+  const { data: posts, error } = await (supabase as any).from('posts')
+    .select('id,user_id,metadata,created_at')
+    .eq('metadata->>kind', LUCKY_REQUEST_KIND)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  const roundPosts = (posts ?? []).filter((p: any) => p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND);
+  if (!roundPosts.length) return [];
+  const ids = roundPosts.map((p: any) => p.id);
+  const [{ data: comments }, { data: donations }] = await Promise.all([
+    (supabase as any).from('comments')
+      .select('id,post_id,user_id,content,created_at')
+      .in('post_id', ids)
+      .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
+      .order('created_at', { ascending: true })
+      .limit(2000),
+    (supabase as any).from('donations')
+      .select('sender_id,recipient_id,message,created_at,status')
+      .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}%`)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+  ]);
+  const requesterIds = Array.from(new Set((comments ?? []).map((c: any) => c.user_id).filter(Boolean)));
+  const { data: profiles } = requesterIds.length
+    ? await (supabase as any).from('public_profiles')
+      .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
+      .in('id', requesterIds)
+    : { data: [] };
+  const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+
+  return roundPosts.map((post: any) => {
+    const m = post.metadata;
+    const base: LuckyRequestRound = {
+      id: post.id,
+      senderId: post.user_id,
+      scope: m.scope,
+      split: m.split === 'lucky' ? 'lucky' : 'equal',
+      totalUsdtRaw: String(m.total_usdt_raw || '0'),
+      totalCamlyRaw: String(m.total_camly_raw || '0'),
+      envelopeCount: Math.max(1, Number(m.envelope_count) || 1),
+      seed: Number(m.seed) >>> 0,
+      wish: String(m.wish || 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'),
+      preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && walletOk(p.walletAddress)) : [],
+      createdAt: post.created_at,
+      requests: [],
+      paidRecipientIds: [],
+    };
+    const paid = new Set<string>();
+    (donations ?? []).forEach((d: any) => {
+      if (d.sender_id === base.senderId && d.recipient_id
+        && String(d.message || '').startsWith(`${LUCKY_REQUEST_PAYMENT_PREFIX}${base.id}:`)) paid.add(d.recipient_id);
+    });
+    base.paidRecipientIds = Array.from(paid);
+    const seen = new Set<string>();
+    (comments ?? [])
+      .filter((c: any) => c.post_id === base.id && c.user_id !== base.senderId)
+      .forEach((c: any) => {
+        if (seen.has(c.user_id)) return;
+        const profile = profileById.get(c.user_id);
+        const person = asPerson(profile);
+        if (!person || profile?.is_banned) return;
+        if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
+        if (base.scope === 'lovehub' && !isLoveHubMember(person.username)
+          && !isLoveHubMember(profile?.username_normalized)) return;
+        seen.add(c.user_id);
+        const envelopeIndex = base.requests.length;
+        const amounts = luckyRequestAmounts(base, envelopeIndex);
+        base.requests.push({
+          ...person,
+          requestId: c.id,
+          requestedAt: c.created_at,
+          envelopeIndex,
+          usdtRaw: amounts.usdtRaw.toString(),
+          camlyRaw: amounts.camlyRaw.toString(),
+          paid: paid.has(person.id),
+        });
+      });
+    return base;
+  });
+}
+
+export async function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipientId: string) {
+  if (recipientId === round.senderId) throw new Error('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
+  const { data: profile, error: profileError } = await (supabase as any).from('public_profiles')
+    .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
+    .eq('id', recipientId).maybeSingle();
+  if (profileError || !profile) throw new Error('Chưa đọc được hồ sơ của bé, bé thử lại giúp Muse nhé.');
+  const person = asPerson(profile);
+  if (!person || profile.is_banned) throw new Error('Hồ sơ của bé chưa liên kết ví BSC hợp lệ nên chưa mở bao được ạ.');
+  if (round.scope === 'preselected' && !round.preselected.some((p) => p.id === recipientId)) {
+    throw new Error('Bao này chỉ dành cho người được chọn ạ.');
+  }
+  if (round.scope === 'lovehub' && !isLoveHubMember(person.username)
+    && !isLoveHubMember(profile.username_normalized)) {
+    throw new Error('Bao này chỉ dành cho 35 thành viên LoveHUB ạ.');
+  }
+  if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true };
+  if (round.requests.some((r) => r.id === recipientId)) return { alreadyPaid: false, alreadyRequested: true };
+  if (round.requests.length >= round.envelopeCount) throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
+
+  const { error } = await (supabase as any).from('comments').insert({
+    post_id: round.id,
+    user_id: recipientId,
+    content: `${LUCKY_REQUEST_COMMENT_PREFIX} [LE_REQ:${person.walletAddress}]`,
+  });
+  if (error) throw error;
+  // Thông báo thật cho người tặng; nếu RLS chặn thì yêu cầu vẫn hiện trong
+  // danh sách chờ xác nhận của người tặng nhờ dấu comments ở trên.
+  await (supabase as any).from('notifications').insert({
+    user_id: round.senderId,
+    actor_id: recipientId,
+    post_id: round.id,
+    type: 'lucky_envelope_open_request',
+    metadata: { kind: LUCKY_REQUEST_KIND, round_id: round.id, recipient_id: recipientId },
+  }).then(() => undefined, () => undefined);
+  window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  return { alreadyPaid: false, alreadyRequested: false };
+}

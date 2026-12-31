@@ -16,6 +16,7 @@ import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
 import { LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
+import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
  * Bao Lì Xì Yêu Thương — bản xem trước đơn giản đúng 3 bước (Ái Vân chốt 15:25 KL 31/12/2026):
@@ -228,6 +229,8 @@ export default function LuckyEnvelopePage() {
   const [randomPicking, setRandomPicking] = useState(false);
   const [directSeed, setDirectSeed] = useState(() => Math.floor(Math.random() * 0xffffffff) >>> 0);
   const [formError, setFormError] = useState("");
+  const [requestContext, setRequestContext] = useState<{ roundId: string; requesterId: string; scopeLabel: string } | null>(null);
+  const [creatingRound, setCreatingRound] = useState(false);
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -242,6 +245,37 @@ export default function LuckyEnvelopePage() {
     setTxStatus(""); setTxError(""); setTxResults([]); setTxDone(false);
     setStep("give");
   };
+
+  useEffect(() => {
+    const roundId = searchParams.get("requestRound");
+    const requesterId = searchParams.get("requester");
+    if (!roundId || !requesterId) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from("public_profiles")
+        .select("id,username,full_name,display_name,avatar_url,public_wallet_address,is_banned")
+        .eq("id", requesterId).maybeSingle();
+      if (cancelled || !data || data.is_banned || !/^0x[a-fA-F0-9]{40}$/.test(data.public_wallet_address || "")) {
+        if (!cancelled) setFormError("Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
+        return;
+      }
+      const usdtRaw = BigInt(searchParams.get("usdtRaw") || "0");
+      const camlyRaw = BigInt(searchParams.get("camlyRaw") || "0");
+      setRequestContext({ roundId, requesterId, scopeLabel: searchParams.get("scopeLabel") || scope });
+      setScope("Chọn người nhận");
+      setSplit("Chia đều");
+      setWish((searchParams.get("wish") || wish).slice(0, 500));
+      setTotalUsdt(usdtRaw > 0n ? formatUnits(usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals) : "");
+      setTotalCamly(camlyRaw > 0n ? formatUnits(camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals) : "");
+      setSelectedPeople([{ id: data.id, name: data.full_name || data.display_name || data.username, username: data.username, avatarUrl: data.avatar_url ?? null, walletAddress: data.public_wallet_address }]);
+      setDesiredRecipients("1");
+      setStep("give");
+      setShowApprove(true);
+    })();
+    return () => { cancelled = true; };
+    // Chỉ nạp một lần từ thông báo yêu cầu mở bao.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (scope !== "Chọn người nhận" || !peopleOpen) return;
@@ -359,36 +393,8 @@ export default function LuckyEnvelopePage() {
   const directSelectionKey = () => `lucky-direct-selection-${userId || "guest"}-${scope}-${recipientCount}-${totalUsdtRaw}-${totalCamlyRaw}-${split}-${wish.trim()}`;
   const prepareApprove = async () => {
     setFormError(""); setPeopleOpen(false); setTxError(""); setTxStatus(""); setTxResults([]); setTxDone(false);
-    if (scope === "Chọn người nhận") { setShowApprove(true); return; }
-    setRandomPicking(true);
-    try {
-      let picked: RealPerson[] = [];
-      try {
-        const saved = JSON.parse(window.localStorage.getItem(directSelectionKey()) || "null");
-        if (Array.isArray(saved?.people) && saved.people.length === recipientCount
-          && saved.people.every((p: RealPerson) => p.id && p.username && /^0x[a-fA-F0-9]{40}$/.test(p.walletAddress || ""))) {
-          picked = saved.people;
-          if (Number.isInteger(saved.seed)) setDirectSeed(saved.seed >>> 0);
-        }
-      } catch { /* chọn mới bên dưới */ }
-      if (!picked.length) {
-        picked = await fetchRandomPeople(recipientCount, scope);
-        if (picked.length < recipientCount) {
-          setFormError(scope === "Nhóm LoveHUB"
-            ? `LoveHUB hiện chỉ có ${picked.length} thành viên khác bé đã có ví hợp lệ, chưa đủ ${recipientCount} bao. Bé giảm số bao giúp Muse nhé, chưa trừ tiền.`
-            : `Chỉ tìm thấy ${picked.length} user thật có ví hợp lệ, chưa đủ ${recipientCount} bao. Bé giảm số bao giúp Muse nhé, chưa trừ tiền.`);
-          return;
-        }
-        const seed = Math.floor(Math.random() * 0xffffffff) >>> 0;
-        setDirectSeed(seed);
-        try { window.localStorage.setItem(directSelectionKey(), JSON.stringify({ people: picked, seed, at: Date.now() })); } catch {}
-      }
-      setSelectedPeople(picked);
-      setDesiredRecipients(String(picked.length));
-      setShowApprove(true);
-    } catch {
-      setFormError("Chưa chọn được người nhận thật lúc này, bé thử lại giúp Muse nhé. Chưa trừ tiền.");
-    } finally { setRandomPicking(false); }
+    setDirectSeed(Math.floor(Math.random() * 0xffffffff) >>> 0);
+    setShowApprove(true);
   };
 
   const usdtTotal = parseAmount(totalUsdt);
@@ -422,6 +428,59 @@ export default function LuckyEnvelopePage() {
       label:[u[i]>0n?`${formatRawAmount(u[i],18)} USDT`:"", c[i]>0n?`${formatRawAmount(c[i],3)} CAMLY`:""].filter(Boolean).join(" + ") }));
   })() : [];
 
+  const createOpenRequestRound = async () => {
+    if (creatingRound) return;
+    setTxError(""); setTxStatus("");
+    const { data: { session } } = await supabase.auth.getSession();
+    const senderId = session?.user.id || userId;
+    if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (scope === "Chọn người nhận" && !selectedPeople.length) { setTxError("Bé chọn người nhận trước giúp Muse nhé."); return; }
+    setCreatingRound(true);
+    try {
+      const scopeKey = scope === "Nhóm LoveHUB" ? "lovehub" : scope === "Chọn người nhận" ? "preselected" : "homepage";
+      let notifyPeople = selectedPeople;
+      if (scope === "Nhóm LoveHUB") {
+        const fields = "id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned";
+        const [byUsername, byNormalized] = await Promise.all([
+          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_MEMBER_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
+        ]);
+        const unique = new Map<string, RealPerson>();
+        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
+          if (row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
+            unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
+          }
+        });
+        notifyPeople = Array.from(unique.values());
+      }
+      await createLuckyRequestRound({
+        senderId,
+        scope: scopeKey,
+        split: split === "Ngẫu nhiên may mắn" ? "lucky" : "equal",
+        totalUsdtRaw,
+        totalCamlyRaw,
+        envelopeCount: recipientCount,
+        seed: directSeed,
+        wish: wish.trim(),
+        preselected: scope === "Chọn người nhận" ? selectedPeople.map((p) => ({ ...p, walletAddress: p.walletAddress || "" })) : [],
+        scopeLabel: scope,
+        totalLabel: totalText,
+      });
+      // createLuckyRequestRound tự thông báo preselected; LoveHUB thông báo thêm tại đây.
+      if (scope === "Nhóm LoveHUB" && notifyPeople.length) {
+        await (supabase as any).from("notifications").insert(notifyPeople.map((person) => ({
+          user_id: person.id, actor_id: senderId, type: "lucky_envelope_available",
+          metadata: { kind: "lucky_envelope_open_request_round_v1", scope: "lovehub" },
+        }))).then(() => undefined, () => undefined);
+      }
+      setTxDone(true);
+      setTxStatus(`Bao đã treo ở ${scope} rồi bé ơi 🧧🎊 Người nhận bấm mở bao thì bé sẽ thấy thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng. Chưa trừ tiền lúc treo bao.`);
+      if (soundOn) playCelebrationSound();
+    } catch (error) {
+      setTxError(error instanceof Error ? error.message : "Chưa treo được bao lúc này, bé thử lại giúp Muse nhé. Chưa trừ tiền.");
+    } finally { setCreatingRound(false); }
+  };
+
   const confirmRealGift = async () => {
     setTxError(""); setTxStatus(""); setTxDone(false); setDirectUncertain(null);
     const { data: { session: liveSession } } = await supabase.auth.getSession();
@@ -445,8 +504,14 @@ export default function LuckyEnvelopePage() {
       if (camlyAmounts[i] > 0n) jobs.push({key:`${person.id}:CAMLY:${camlyAmounts[i]}`,person,symbol:"CAMLY",token:LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet,decimals:3,raw:camlyAmounts[i],label:`${formatRawAmount(camlyAmounts[i],3)} CAMLY → ${person.name} (@${person.username})`});
     });
     if (!jobs.length) { setTxError("Chưa có khoản tặng hợp lệ."); return; }
-    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,scope,wish,split,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
-    const roundMessage = `🧧 Bao Lì Xì Yêu Thương · ${scope} · Đợt ${fingerprint.slice(2, 10)}: ${wish}`;
+    const fingerprint = keccak256(stringToBytes(JSON.stringify({userId:senderId,scope,wish,split,requestRound:requestContext?.roundId,jobs:jobs.map(j=>[j.key,j.person.walletAddress])})));
+    const roundMessage = requestContext ? `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}: ${wish}` : `🧧 Bao Lì Xì Yêu Thương · ${scope} · Đợt ${fingerprint.slice(2, 10)}: ${wish}`;
+    if (requestContext) {
+      const { data: paidRows } = await (supabase as any).from("donations")
+        .select("id").eq("sender_id", senderId).eq("recipient_id", requestContext.requesterId)
+        .ilike("message", `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}:%`).limit(1);
+      if (paidRows?.length) { setTxError("Yêu cầu mở bao này đã được xác nhận và ghi biên nhận rồi ạ, Muse không chuyển trùng."); return; }
+    }
     const lockKey = `lucky-direct-${fingerprint}`;
     const hashKey = `${lockKey}-hashes`;
     const intentKey = `${lockKey}-intents`;
@@ -754,7 +819,7 @@ export default function LuckyEnvelopePage() {
             <div className="le-field">
               <label htmlFor="le-recipients">{scope === "Chọn người nhận" ? "Số người nhận" : "Số bao lì xì"}</label>
               <input id="le-recipients" className="le-input" inputMode="numeric" pattern="[0-9]*" placeholder={scope === "Chọn người nhận" ? "Nhập số người, ví dụ 4" : "Nhập số bao"} value={scope === "Chọn người nhận" ? desiredRecipients : recipients} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); if (scope === "Chọn người nhận") setDesiredRecipients(v); else setRecipients(v); }} style={{ minHeight: 48, fontSize: 16 }} />
-              {scope === "Chọn người nhận" ? <><div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay ở dưới. Đã chọn <b>{selectedPeople.length}/{desiredCount || 0} người</b>.</div><button type="button" className="le-pill" disabled={randomPicking || desiredCount < 1} onClick={pickRandomRecipients} style={{ width: "100%", minHeight: 48, marginTop: 6, fontSize: 15, opacity: randomPicking || desiredCount < 1 ? .55 : 1 }}>{randomPicking ? "Đang chọn ngẫu nhiên…" : `🎲 Chọn ngẫu nhiên đủ ${desiredCount || ""} người có ví`}</button>{peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}</> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao tặng thẳng cho {recipientCount} người, mỗi người 1 bao.</div>}
+              {scope === "Chọn người nhận" ? <><div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay ở dưới. Đã chọn <b>{selectedPeople.length}/{desiredCount || 0} người</b>.</div><button type="button" className="le-pill" disabled={randomPicking || desiredCount < 1} onClick={pickRandomRecipients} style={{ width: "100%", minHeight: 48, marginTop: 6, fontSize: 15, opacity: randomPicking || desiredCount < 1 ? .55 : 1 }}>{randomPicking ? "Đang chọn ngẫu nhiên…" : `🎲 Chọn ngẫu nhiên đủ ${desiredCount || ""} người có ví`}</button>{peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}</> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao đang chờ người nhận bấm mở, mỗi người 1 bao.</div>}
             </div>
 
             <div className="le-field">
@@ -780,8 +845,8 @@ export default function LuckyEnvelopePage() {
                   <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); if (item !== "Chọn người nhận") { setSelectedPeople([]); setDesiredRecipients(""); setPeopleSearch(""); } setTxError(""); }}>{item}</button>
                 ))}
               </div>
-              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: hệ thống <b>chọn ngẫu nhiên {recipientCount} user thật có ví</b>, hiện danh sách để bé xem, rồi bé kết nối MetaMask ký chuyển thẳng từng người. Không qua hộp giữ tiền.</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Hệ thống <b>chọn ngẫu nhiên {recipientCount} người trong 35 thành viên LoveHUB</b> có ví hợp lệ, hiện danh sách để bé xem, rồi bé kết nối MetaMask ký chuyển thẳng từng người. Không qua hộp giữ tiền.<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
+              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ gửi yêu cầu tới bé. Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Không qua hộp giữ tiền, chưa trừ tiền lúc treo.</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao treo riêng cho <b>35 thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ gửi yêu cầu tới bé. Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Không qua hộp giữ tiền, chưa trừ tiền lúc treo.<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách 35 thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
@@ -845,7 +910,7 @@ export default function LuckyEnvelopePage() {
             >
               {randomPicking ? "Đang chọn người nhận thật…" : "Xác nhận"}
             </button>
-            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split} · Chuyển thẳng MetaMask</div>
+            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split} · Người nhận mở bao → bé xác nhận MetaMask</div>
 
             {showApprove && (
               <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì" onClick={() => { if (!isSigning) setShowApprove(false); }}>
@@ -854,14 +919,14 @@ export default function LuckyEnvelopePage() {
                     <button type="button" disabled={isSigning} aria-label="Quay trở về form Phát lì xì trước đó" title="Quay trở về" style={{ width: 40, height: 40, display: "grid", placeItems: "center", border: "2px solid #059669", borderRadius: 999, background: "#ecfdf5", color: "#065f46", padding: 0, fontSize: 22, lineHeight: 1, fontWeight: 900, cursor: isSigning ? "not-allowed" : "pointer", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>←</button>
                   </div>
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
-                  <h2 style={{ margin: "8px 0" }}>Mở MetaMask ký chuyển thật</h2>
+                  <h2 style={{ margin: "8px 0" }}>{requestContext ? "Xác nhận yêu cầu mở bao" : "Treo Bao Lì Xì"}</h2>
                   <p style={{ lineHeight: 1.6 }}>
-                    Tóm tắt: <b>{totalText}</b> · <b>{selectedPeople.length} bao</b> cho <b>{selectedPeople.length} người</b>, mỗi người 1 bao, {split.toLowerCase()}, phát ở <b>{scope}</b>.{selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
+                    Tóm tắt: <b>{totalText}</b> · <b>{recipientCount} bao</b> cho <b>{recipientCount} người</b>, mỗi người 1 bao, {split.toLowerCase()}, phát ở <b>{requestContext?.scopeLabel || scope}</b>.{selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi bao: {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">Kết nối MetaMask, bé bấm xác nhận/ký từng giao dịch. Tiền chuyển thẳng tới ví người nhận trên BSC, không qua hộp giữ tiền. Chỉ báo thành công sau khi giao dịch thành công.</p>{txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
-                  <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : confirmRealGift}>
-                    {txDone ? "Hoàn tất" : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : "Kết nối MetaMask và ký tặng"}
+                  <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao, không qua hộp giữ tiền. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : requestContext ? confirmRealGift : createOpenRequestRound}>
+                    {txDone ? "Hoàn tất" : creatingRound ? "Đang treo bao…" : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : "Treo bao 🧧"}
                   </button>
                   {directUncertain && !isSigning && <button type="button" className="le-later" style={{ color: "#92400e", borderColor: "#f59e0b" }} onClick={() => {
                     try {
