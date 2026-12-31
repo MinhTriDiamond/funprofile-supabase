@@ -10,6 +10,13 @@ describe('luckyEnvelopeReal', () => {
     expect(xs.reduce((a,b)=>a+b,0n)).toBe(1000000n);
     expect(xs.every(x=>x>0n)).toBe(true);
   });
+  it('ngẫu nhiên 10.000 CAMLY cho 4 người cộng đúng tuyệt đối mọi seed', () => {
+    for (let seed=1; seed<=200; seed++) {
+      const xs=splitExact(10000000n,4,true,seed);
+      expect(xs.reduce((a,b)=>a+b,0n)).toBe(10000000n);
+      expect(xs.every(x=>x>0n)).toBe(true);
+    }
+  });
   it('parse CAMLY 3 decimals và USDT 18 decimals', () => {
     expect(parseTokenAmount('1.5',3)).toBe(1500n);
     expect(parseTokenAmount('1.5',18)).toBe(1500000000000000000n);
