@@ -165,3 +165,12 @@
 - Phạm vi: tìm người nhận dùng `public_profiles` như tìm kiếm FUN Profile, không dấu; “trang”, “thuy tram”, “angel_thuytram” ra user; dropdown không đè lời chúc, bấm chọn không bị đóng trước khi chọn; rà Chọn người nhận → Xác nhận → MetaMask BSC → receipt → record-donation/biên nhận, chống gửi trùng, báo lỗi dễ hiểu.
 - Nhóm LoveHUB: hiện rõ chỉ thành viên thấy/nhận và nhận thông báo; dữ liệu thành viên/điều kiện chưa xác định trong hệ thống hiện tại thì ghi rõ chưa xác định, không bịa số/danh sách.
 - Không tự ký/trừ tiền thay Ái Vân. Trang chủ/LoveHUB vẫn chờ hộp giữ tiền.
+
+## Thư kết quả 2026-12-31 20:21 KL — Sửa tìm người nhận, luồng tặng thật và nút Xoá
+- PR #402 merge vào `main`, merge commit `04596d452e21b25a6037790610c3f6b10e0a83e0`.
+- Tìm người nhận dùng `public_profiles` như tìm kiếm FUN Profile, không dấu; dropdown nằm trong luồng trang, không đè lời chúc; bấm ô user chọn được, không bị đóng trước khi chọn.
+- Số tiền kiểu Việt Nam `10.000`/`1.000.000` hiểu đúng; kiểm tra MetaMask, BNB phí mạng và số dư CAMLY/USDT trước ký; receipt success mới báo; record-donation ghi biên nhận, chống gửi trùng; lỗi hủy ký/thiếu tiền báo dễ hiểu.
+- Nhóm LoveHUB ghi rõ chỉ thành viên thấy/nhận và nhận thông báo; số thành viên đủ điều kiện/danh sách ghi chưa xác định vì chưa có dữ liệu nhóm kiểm chứng, không bịa.
+- PR #401 nút Xoá xung đột mailbox sau PR #402 nên áp lại đúng hai file nút Xoá lên `main` mới nhất: chỉ người tạo đợt thấy/bấm Xoá đợt của mình.
+- Chưa tự ký/trừ tiền; Ái Vân test Chọn người nhận → gõ trang/thuy tram/angel_thuytram → chọn → Xác nhận → Mở MetaMask duyệt.
+- Khôi phục nếu cần: revert PR #402 và commit nút Xoá (không force-push).
