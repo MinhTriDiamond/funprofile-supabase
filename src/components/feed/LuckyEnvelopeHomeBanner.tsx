@@ -142,16 +142,16 @@ const styles = `
   @media(max-width:640px){.leh-overlay .leh-list-card{width:calc(100vw - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}}
   .leh-card{width:min(920px,calc(100vw - 16px));max-height:calc(100dvh - 16px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
   .leh-card-opened{position:relative;width:min(700px,100%);max-height:calc(100dvh - 16px);overflow:hidden;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:12px;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:24px;padding:8px 14px 10px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
-  .leh-open-art{position:relative;flex:0 0 auto;width:min(100%,max(160px,calc((100dvh - 355px)*16/9)));margin:0 auto;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
-  .leh-open-art img{display:block;width:100%;height:auto;max-height:calc(100dvh - 355px);object-fit:contain;object-position:center}
+  .leh-open-art{position:relative;flex:0 0 auto;width:min(100%,max(150px,calc((100dvh - 330px)*16/9)));margin:0 auto;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
+  .leh-open-art img{display:block;width:100%;height:auto;max-height:calc(100dvh - 330px);object-fit:contain;object-position:center}
   .leh-open-art .leh-reveal-send{left:40.4%;bottom:24.2%;width:19.2%;min-height:7.6%}
   .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
   .leh-open-send{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(340px,62%);padding:13px 20px;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#b91c1c;font-size:clamp(20px,4vw,28px);font-weight:1000;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 24px rgba(255,205,46,.8);animation:leh-send-breathe 1.8s ease-in-out infinite}
   .leh-open-send:active{transform:translateX(-50%) scale(.97)}
-  .leh-card-opened .leh-hny{flex-basis:100%;margin-top:2px;font-size:clamp(20px,4dvh,32px);line-height:1.1;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
-  .leh-card-opened .leh-amount{flex-basis:100%;margin-top:0;font-size:clamp(24px,5dvh,38px);line-height:1.1;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
-  .leh-card-opened .leh-wish{flex-basis:100%;margin-top:2px;font-size:13px;line-height:1.35;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75);max-width:620px}
-  .leh-card-opened>.leh-later,.leh-card-opened>.leh-send{flex:0 0 calc(50% - 6px);width:calc(50% - 6px);min-width:0;margin-top:6px;padding:8px 10px;font-size:14px;line-height:1.2;background:linear-gradient(180deg,#57a85c 0%,#1a7d45 45%,#1f6230 100%);border:2px solid #ffe98a;box-shadow:0 8px 22px rgba(4,80,55,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(13,74,42,.6),0 0 18px rgba(87,168,92,.5)}
+  .leh-card-opened .leh-hny{flex-basis:100%;margin-top:2px;font-size:clamp(18px,3.4dvh,26px);line-height:1.1;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-amount{flex-basis:100%;margin-top:0;font-size:clamp(21px,4.2dvh,31px);line-height:1.1;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-wish{flex-basis:100%;margin-top:2px;font-size:12.5px;line-height:1.32;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75);max-width:620px}
+  .leh-card-opened>.leh-later,.leh-card-opened>.leh-send{flex:0 0 calc(50% - 6px);width:calc(50% - 6px);min-width:0;margin-top:6px;min-height:40px;padding:7px 8px;font-size:13.5px;line-height:1.15;background:linear-gradient(180deg,#57a85c 0%,#1a7d45 45%,#1f6230 100%);border:2px solid #ffe98a;box-shadow:0 8px 22px rgba(4,80,55,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(13,74,42,.6),0 0 18px rgba(87,168,92,.5)}
   .leh-art{position:relative;display:block;width:min(100%,calc((100dvh - 32px)*16/9));max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .leh-art img{display:block;width:100%;max-width:100%;height:auto;max-height:calc(100dvh - 32px);object-fit:contain;object-position:center}
   .leh-open-art .leh-burst{top:42%}
@@ -171,7 +171,7 @@ const styles = `
   .leh-cta:active{transform:scale(.97)}
   .leh-send{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#059669,#065f46);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 2.4s ease-in-out infinite}
   .leh-send:active{transform:scale(.97)}
-  .leh-claim-cta{position:relative;overflow:hidden;flex:0 0 min(560px,94%);width:min(560px,94%);margin-top:8px;border:3px solid #fff7cc;border-radius:999px;padding:10px 18px;background:linear-gradient(180deg,#fff3b0,#ffd93b 48%,#f59e0b);color:#991b1b;font-size:clamp(19px,3.5dvh,25px);line-height:1.15;font-weight:1000;cursor:pointer;box-shadow:0 0 24px 6px rgba(255,205,46,.95),0 0 58px 16px rgba(255,150,0,.65),inset 0 2px 0 #fff;animation:leh-claim-glow 1.05s ease-in-out infinite}
+  .leh-claim-cta{position:relative;overflow:hidden;flex:0 0 min(560px,94%);width:min(560px,94%);margin-top:7px;border:3px solid #fff7cc;border-radius:999px;padding:8px 16px;background:linear-gradient(180deg,#fff3b0,#ffd93b 48%,#f59e0b);color:#991b1b;font-size:clamp(17px,3dvh,22px);line-height:1.15;font-weight:1000;cursor:pointer;box-shadow:0 0 24px 6px rgba(255,205,46,.95),0 0 58px 16px rgba(255,150,0,.65),inset 0 2px 0 #fff;animation:leh-claim-glow 1.05s ease-in-out infinite}
   .leh-claim-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.95),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-claim-cta:active{transform:scale(.97)}
   .leh-claim-cta:disabled{cursor:default;filter:saturate(.75);animation:none}
@@ -298,6 +298,7 @@ export function LuckyEnvelopeHomeBanner() {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const mobileSlotRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const backTimerRef = useRef<number | null>(null);
 
   const markSeen = useCallback(() => {
     try {
@@ -430,6 +431,13 @@ export function LuckyEnvelopeHomeBanner() {
     setListTab('rounds'); setListOpen(true);
     window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
   }, []);
+  // Nhận xong: đợt đã ẩn ngay khỏi danh sách/badge; hiện kết quả ngắn rồi
+  // tự quay về danh sách còn lại trong cùng popup, không hiện lại đợt vừa nhận.
+  const scheduleBackToChooseNext = useCallback(() => {
+    if (backTimerRef.current) window.clearTimeout(backTimerRef.current);
+    backTimerRef.current = window.setTimeout(() => { backTimerRef.current = null; backToChooseNext(); }, 1800);
+  }, [backToChooseNext]);
+  useEffect(() => () => { if (backTimerRef.current) window.clearTimeout(backTimerRef.current); }, []);
   useEffect(() => {
     const openAllRounds = () => {
       try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
@@ -550,6 +558,7 @@ export function LuckyEnvelopeHomeBanner() {
       markRoundClaimed(round.id);
       if (soundOn) playRichCelebration();
       window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+      scheduleBackToChooseNext();
     } catch (error) {
       setClaimStatus('');
       setClaimError(error instanceof Error ? error.message : 'Chưa mở được bao tự động, bé thử lại giúp Muse nhé.');
@@ -605,6 +614,7 @@ export function LuckyEnvelopeHomeBanner() {
           : result.notificationSent ? 'Bé đã bấm mở bao rồi ạ 🧧 Thông báo đã gửi tới người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : 'Bé đã bấm mở bao rồi ạ 🧧 Yêu cầu đã vào danh sách chờ duyệt của người tặng; khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.');
         markRoundClaimed(round.id);
         if (soundOn) playRichCelebration();
+        scheduleBackToChooseNext();
       } catch (error) {
         setClaimStatus('');
         setClaimError(error instanceof Error ? error.message : 'Chưa gửi được yêu cầu mở bao, bé thử lại giúp Muse nhé.');
@@ -860,20 +870,16 @@ export function LuckyEnvelopeHomeBanner() {
                   <button type="button" className="leh-claim-cta" disabled={claimBusy || selectedRound.myPaid || Boolean(selectedRound.myRequest) || Boolean(claimResult)} onClick={claimRealRound}>
                     {claimBusy ? 'Đang gửi yêu cầu nhận tiền…' : selectedRound.myPaid || claimResult.includes('đã nhận') ? 'Đã nhận tiền lì xì rồi 🧧' : selectedRound.myRequest || claimResult ? 'Đang chờ người tặng xác nhận 🧧' : selectedRound.escrowRound ? 'Nhận tiền lì xì tự động 🧧' : 'Nhận tiền lì xì 🧧'}
                   </button>
-                  <div className="leh-wish" style={{ fontWeight: 900 }}>
-                    {selectedRound.myPaid || claimResult.includes('đã nhận') ? 'Bé đã nhận đợt này rồi ạ, mỗi bé chỉ nhận một lần cho mỗi đợt.' : selectedRound.myRequest || claimResult ? 'Yêu cầu đã gửi tới người tặng. Khi người tặng bấm xác nhận và ký MetaMask, tiền sẽ chuyển thẳng vào ví của bé.' : selectedRound.escrowRound ? 'Bấm nút vàng để mở bao tự động, hộp sẽ chuyển tiền vào ví của bé.' : 'Bấm nút vàng để gửi thông báo cho người tặng; người tặng bấm xác nhận MetaMask là tiền chuyển thẳng vào ví của bé.'}
-                  </div>
                 </>
               )}
               {selectedRound?.direct && <div className="leh-wish" style={{ fontWeight: 1000 }}>Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé chọn đợt khác để nhận tiền lì xì nhé.</div>}
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}
               {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
-              {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
               {selectedRound?.requestRound && selectedRound.isOwn && (
-                <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 8, marginTop: 8 }}>
+                <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 6, marginTop: 6, maxHeight: 132, overflowY: 'auto' }}>
                   {(selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).length
                     ? (selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).map((request) => pendingApprovalRow(selectedRound, request, '🔔'))
                     : <div className="leh-wish">Bao của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}

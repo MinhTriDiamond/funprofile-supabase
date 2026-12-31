@@ -93,8 +93,8 @@ export function luckyRequestAmounts(round: Pick<LuckyRequestRound, 'totalUsdtRaw
   if (!cached) {
     const lucky = round.split === 'lucky';
     cached = {
-      usdt: splitExact(BigInt(round.totalUsdtRaw || '0'), round.envelopeCount, lucky, round.seed),
-      camly: splitExact(BigInt(round.totalCamlyRaw || '0'), round.envelopeCount, lucky, round.seed + 1),
+      usdt: splitExact(/^\d+$/.test(round.totalUsdtRaw || '') ? BigInt(round.totalUsdtRaw as string) : 0n, round.envelopeCount, lucky, round.seed),
+      camly: splitExact(/^\d+$/.test(round.totalCamlyRaw || '') ? BigInt(round.totalCamlyRaw as string) : 0n, round.envelopeCount, lucky, round.seed + 1),
     };
     if (splitCache.size >= 100) splitCache.delete(splitCache.keys().next().value as string);
     splitCache.set(key, cached);
