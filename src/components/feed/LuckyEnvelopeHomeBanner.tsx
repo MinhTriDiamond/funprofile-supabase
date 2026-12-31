@@ -1,0 +1,514 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
+import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
+import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
+import { luckyEnvelopeOpenBgImage } from '@/assets/lucky-envelope-open-bg';
+import { camlyCoinLuckyImage as camlyCoinImage } from '@/assets/camly-coin-lucky';
+import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin-lucky';
+import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
+import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
+
+/**
+ * Bao Lì Xì Yêu Thương trên trang chủ (bản xem trước chặng 1, số liệu mẫu).
+ *
+ * Vị trí cố định thay cho slot banner Giáng Sinh cũ:
+ * - Máy tính: dưới vòng FUN Ecosystem ở cột trái (slot #lucky-envelope-home-slot).
+ * - Điện thoại: đầu cột giữa trang chủ.
+ * Vừa mở trang chủ, hình chào đón hiện giữa màn hình một lần mỗi phiên;
+ * bấm Đóng (X), hình thu nhỏ chạy xuống đúng vị trí cố định đó.
+ * Bấm vào hình đã nằm yên để mở bao mẫu tung tóe CAMLY/USDT.
+ */
+
+type Asset = 'CAMLY' | 'USDT';
+type Phase = 'intro' | 'flying' | 'settled';
+type OpenMode = 'reveal' | 'hung';
+
+const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
+const FLY_MS = 820;
+type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[] };
+const HUNG_KEY = 'fun-lucky-envelope-hung-v1';
+const fmtNum = (n: number, max = 2) => n.toLocaleString('vi-VN', { maximumFractionDigits: max });
+function readHung(): HungEnvelope | null {
+  try {
+    const raw = window.sessionStorage.getItem(HUNG_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as HungEnvelope;
+    return v && (v.usdt > 0 || v.camly > 0) && v.recipients > 0 ? v : null;
+  } catch { return null; }
+}
+function playCelebrationSound() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.09;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.45);
+    });
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.18, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const ng = ctx.createGain(); ng.gain.value = 0.08;
+    const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1800;
+    noise.connect(filter).connect(ng).connect(ctx.destination); noise.start();
+  } catch { /* Không phát được âm thanh mẫu thì bao vẫn mở bình thường. */ }
+}
+
+function playRichCelebration() {
+  // Tiếng xu leng keng rich rich rich nhiều lớp như nhận quà, không giọng đọc.
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    const master = ctx.createGain(); master.gain.value = 1; master.connect(comp);
+    // Mưa xu rich rich rich ba đợt như nhận gift: mỗi xu hai lớp kim loại, tỏa hai tai
+    for (let wave = 0; wave < 3; wave++) {
+      for (let i = 0; i < 26; i++) {
+        const t = ctx.currentTime + wave * 0.38 + i * 0.032 + Math.random() * 0.025;
+        const base = 2600 + Math.random() * 2800;
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        if (pan) { pan.pan.value = Math.random() * 1.4 - 0.7; pan.connect(master); }
+        [1, 1.51].forEach((mult, k) => {
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.value = base * mult;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime((k ? 0.05 : 0.11) + Math.random() * 0.05, t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2 + Math.random() * 0.16);
+          osc.connect(gain).connect(pan || master); osc.start(t); osc.stop(t + 0.42);
+        });
+      }
+    }
+    // Lớp chuông vàng ngân vang
+    [1318.5, 1568, 2093, 2637].forEach((freq, i) => {
+      const t = ctx.currentTime + 0.08 + i * 0.13;
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      osc.connect(gain).connect(master); osc.start(t); osc.stop(t + 1.15);
+    });
+    // Lớp pháo giấy pop
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const ng = ctx.createGain(); ng.gain.value = 0.1;
+    const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1600;
+    noise.connect(filter).connect(ng).connect(master); noise.start();
+  } catch { /* Không phát được thì bao vẫn mở bình thường. */ }
+  try { window.speechSynthesis?.cancel(); } catch { /* Chỉ giữ tiếng rich rich rich, không giọng đọc. */ }
+}
+
+const SAMPLE_RESULT: Record<Asset, string> = {
+  CAMLY: '88.888 CAMLY',
+  USDT: '8,88 USDT',
+};
+
+const styles = `
+  .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,90,64,.55);backdrop-filter:blur(3px)}
+  .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
+  .leh-card-opened{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% -10%,rgba(87,168,92,.55),transparent 55%),linear-gradient(165deg,#1a7d45 0%,#166534 45%,#0d4a2a 100%);border:3px solid #f6d365;border-radius:26px;padding:12px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 38px rgba(246,211,101,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -18px 34px rgba(4,80,55,.45);box-sizing:border-box}
+  .leh-open-art{position:relative;width:100%;border-radius:18px;overflow:hidden;border:2px solid #f6d365;box-shadow:0 14px 34px rgba(4,80,55,.45),0 0 24px rgba(246,211,101,.5);cursor:pointer;flex:none}
+  .leh-open-art img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}
+  .leh-open-art .leh-reveal-send{left:26%;bottom:1.8%;width:45%;min-height:11.5%}
+  .leh-open-spacer{flex:1;width:100%;cursor:pointer;position:relative}
+  .leh-open-send{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(340px,62%);padding:13px 20px;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#b91c1c;font-size:clamp(20px,4vw,28px);font-weight:1000;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 24px rgba(255,205,46,.8);animation:leh-send-breathe 1.8s ease-in-out infinite}
+  .leh-open-send:active{transform:translateX(-50%) scale(.97)}
+  .leh-card-opened .leh-hny{margin-top:0;font-size:clamp(24px,5vw,38px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-amount{margin-top:2px;font-size:clamp(28px,6vw,42px);line-height:1.15;color:#ffe45c;text-shadow:0 2px 0 #7c2d12,0 4px 16px rgba(0,0,0,.55)}
+  .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75);max-width:620px}
+  .leh-card-opened .leh-later,.leh-card-opened .leh-send{width:min(560px,94%);margin-top:8px;padding:11px 22px;background:linear-gradient(180deg,#57a85c 0%,#1a7d45 45%,#1f6230 100%);border:2px solid #ffe98a;box-shadow:0 8px 22px rgba(4,80,55,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(13,74,42,.6),0 0 18px rgba(87,168,92,.5)}
+  .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
+  .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
+  .leh-open-art .leh-burst{top:42%}
+  .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
+  .leh-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.leh-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
+  .leh-art-wrap .leh-burst{top:42%}
+  @keyframes leh-reveal-breathe{0%,100%{box-shadow:0 0 18px 5px rgba(255,205,46,.75),0 0 42px 12px rgba(255,150,0,.45)}50%{box-shadow:0 0 30px 10px rgba(255,226,92,.98),0 0 72px 24px rgba(255,150,0,.72)}}
+  .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
+  .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
+  .leh-reveal-send:active{transform:scale(.97)}
+  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .leh-assets{display:flex;gap:10px;margin:12px 0 0}
+  .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
+  .leh-assets button.leh-on{background:linear-gradient(180deg,#fde68a,#d9a441);color:#713f12}
+  .leh-cta{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.75),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
+  .leh-cta:active{transform:scale(.97)}
+  .leh-send{position:relative;overflow:hidden;width:100%;margin-top:14px;border:2px solid #fde68a;border-radius:999px;padding:15px;background:linear-gradient(180deg,#059669,#065f46);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 2.4s ease-in-out infinite}
+  .leh-send:active{transform:scale(.97)}
+  .leh-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+  .leh-close{position:absolute;right:10px;top:10px;z-index:5;display:inline-flex;height:40px;width:40px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#064e3b;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
+  .leh-hung{margin-top:10px;border:2px solid #fbbf24;border-radius:16px;padding:8px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.75),transparent 55%),linear-gradient(165deg,#7f1d1d,#dc2626 55%,#991b1b);box-shadow:0 10px 24px rgba(153,27,27,.38),0 0 18px rgba(251,191,36,.45);animation:leh-breathe 2s ease-in-out infinite;text-align:center}
+  .leh-hung .leh-art{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+  .leh-hung .leh-art img{display:block;width:100%;height:104px;object-fit:cover;object-position:center 38%;border-radius:12px}
+  .leh-hung-info{color:#fff7cc;font-weight:1000;line-height:1.4;margin-top:6px;font-size:12.5px}
+  .leh-hung-actions{display:flex;gap:6px;margin-top:7px}
+  .leh-hung-actions button{flex:1;margin-top:0;padding:8px 4px;font-size:13px;white-space:nowrap}
+  .leh-hny{margin-top:14px;font-size:clamp(26px,6vw,40px);font-weight:1000;color:#fde68a;text-shadow:0 3px 14px rgba(0,0,0,.4)}
+  .leh-amount{margin-top:14px;font-size:clamp(30px,7vw,44px);font-weight:1000;color:#fde68a;text-shadow:0 3px 12px rgba(0,0,0,.35)}
+  .leh-wish{margin-top:6px;color:#ecfdf5;font-size:15px;line-height:1.55}
+  .leh-settled{margin-top:12px}
+  .leh-settled .leh-art{border-radius:16px}
+  .leh-send-next{width:100%;margin-top:8px;border:2px solid #fff7cc;border-radius:999px;padding:11px 8px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#7c2d12;font-size:15px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 1.8s ease-in-out infinite}
+  .leh-settled-cta{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:10px 8px;background:linear-gradient(180deg,#f87171,#991b1b);color:#fff;font-size:14px;font-weight:1000;cursor:pointer;animation:leh-breathe 2.2s ease-in-out infinite}
+  .leh-placeholder{margin-top:12px}
+  .leh-placeholder div:first-child{aspect-ratio:1952/1088;border-radius:16px;background:rgba(6,78,59,.12)}
+  .leh-placeholder div:last-child{height:42px;margin-top:8px;border-radius:999px;background:rgba(220,38,38,.12)}
+  .leh-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
+  .leh-coin{position:absolute;background:transparent;animation:leh-coin-fly 1.55s cubic-bezier(.15,.75,.3,1) forwards}
+  .leh-coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(251,191,36,.75))}
+  @keyframes leh-pop{from{transform:scale(.72) translateY(36px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  @keyframes leh-breathe{0%,100%{border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
+  @keyframes leh-send-breathe{0%,100%{box-shadow:0 10px 20px rgba(6,95,70,.3),0 0 0 0 rgba(251,191,36,.35)}50%{box-shadow:0 12px 24px rgba(6,95,70,.38),0 0 22px 5px rgba(251,191,36,.42)}}
+  @keyframes leh-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
+  @keyframes leh-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--leh-x),var(--leh-y)) rotate(var(--leh-r)) scale(1);opacity:0}}
+  @media(prefers-reduced-motion:reduce){.leh-card,.leh-cta,.leh-cta:before,.leh-send,.leh-settled-cta,.leh-reveal-send{animation:none}.leh-burst{display:none}}
+`;
+
+function matchMediaSafe(query: string): boolean {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(query).matches
+      : false;
+  } catch {
+    return false;
+  }
+}
+
+function CoinBurst({ asset, burstKey, mixed = false }: { asset: Asset; burstKey: number; mixed?: boolean }) {
+  if (!burstKey) return null;
+  const coins = Array.from({ length: 24 }, (_, index) => {
+    const angle = (index / 24) * Math.PI * 2 + (index % 4) * 0.09;
+    const distance = 118 + (index % 4) * 30;
+    return {
+      x: `${Math.cos(angle) * distance}px`,
+      y: `${Math.sin(angle) * distance - 46}px`,
+      r: `${(index % 2 ? 1 : -1) * (120 + (index % 5) * 18)}deg`,
+      delay: `${(index % 7) * 28}ms`,
+    };
+  });
+  const coinImages = [bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, usdtCoinImage];
+  return (
+    <span className="leh-burst" key={burstKey} aria-hidden="true">
+      {coins.map((coin, index) => (
+        <span
+          key={index}
+          className="leh-coin"
+          style={
+            {
+              '--leh-x': coin.x,
+              '--leh-y': coin.y,
+              '--leh-r': coin.r,
+              animationDelay: coin.delay,
+              width: 46 + (index % 4) * 6,
+              height: 46 + (index % 4) * 6,
+              marginLeft: -(23 + (index % 4) * 3),
+              marginTop: -(23 + (index % 4) * 3),
+              left: 0,
+              top: 0,
+            } as CSSProperties
+          }
+        >
+          <img src={coinImages[index % coinImages.length]} alt="" draggable={false} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function LuckyEnvelopeHomeBanner() {
+  const navigate = useNavigate();
+  const asset: Asset = 'CAMLY';
+  const [phase, setPhase] = useState<Phase>(() => {
+    try {
+      return readHung() || window.sessionStorage.getItem(SEEN_KEY) === '1' ? 'settled' : 'intro';
+    } catch {
+      return 'intro';
+    }
+  });
+  const [openMode, setOpenMode] = useState<OpenMode | null>(null);
+  const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
+  const [soundOn, setSoundOn] = useState(true);
+  const [burstKey, setBurstKey] = useState(1);
+  const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 1024px)'));
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const [flyStyle, setFlyStyle] = useState<CSSProperties | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const mobileSlotRef = useRef<HTMLDivElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const markSeen = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Không ghi nhớ được thì chỉ ẩn chào đón trong lần xem này.
+    }
+  }, []);
+
+  const settle = useCallback(() => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    timersRef.current = [];
+    setFlyStyle(null);
+    setPhase('settled');
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => { const next = readHung(); if (next) { setHung(next); setPhase('settled'); } };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
+  useEffect(() => () => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(query.matches);
+    onChange();
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    setSlotEl(isDesktop ? document.getElementById('lucky-envelope-home-slot') : null);
+  }, [isDesktop, phase]);
+
+  // Đóng (X): hình thu nhỏ chạy xuống đúng vị trí cố định cũ.
+  const closeToSlot = useCallback(() => {
+    markSeen();
+    setOpenMode(null);
+    if (matchMediaSafe('(prefers-reduced-motion: reduce)')) {
+      settle();
+      return;
+    }
+    const card = cardRef.current;
+    const target = isDesktop ? slotEl : mobileSlotRef.current;
+    if (!card || !target) {
+      settle();
+      return;
+    }
+    const from = card.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (!from.width || !to.width || to.bottom < 0 || to.top > window.innerHeight) {
+      settle();
+      return;
+    }
+    setFlyStyle({
+      position: 'fixed',
+      left: from.left,
+      top: from.top,
+      width: from.width,
+      height: from.height,
+      zIndex: 195,
+      margin: 0,
+      overflow: 'hidden',
+      borderRadius: 22,
+    });
+    setPhase('flying');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setFlyStyle({
+          position: 'fixed',
+          left: to.left,
+          top: to.top,
+          width: to.width,
+          height: to.height,
+          zIndex: 195,
+          margin: 0,
+          overflow: 'hidden',
+          borderRadius: 16,
+          transition: `left ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), top ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), width ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), height ${FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        });
+      });
+    });
+    timersRef.current.push(window.setTimeout(settle, FLY_MS + 60));
+  }, [isDesktop, markSeen, settle, slotEl]);
+
+  const openEnvelope = useCallback((mode: OpenMode = 'reveal') => {
+    markSeen();
+    setPhase('settled');
+    if (mode === 'hung') {
+      setHung((prev) => {
+        if (!prev || prev.remaining <= 0) return prev;
+        const next = { ...prev, remaining: prev.remaining - 1 };
+        try { window.sessionStorage.setItem(HUNG_KEY, JSON.stringify(next)); } catch { /* Mẫu vẫn giảm trong phiên này. */ }
+        return next;
+      });
+    }
+    setOpenMode(mode);
+    setBurstKey((value) => value + 1);
+    if (soundOn) playRichCelebration();
+  }, [markSeen, soundOn]);
+  // Bao nhỏ nằm thẳng trên thanh trên, ngay trái nút nhạc (FacebookNavbar).
+  // Bấm bao nhỏ: có đợt treo còn bao thì mở đợt đó, chưa có thì mở bao mẫu.
+  useEffect(() => {
+    const onOpenMini = () => openEnvelope(hung && hung.remaining > 0 ? 'hung' : 'reveal');
+    window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
+    return () => window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
+  }, [hung, openEnvelope]);
+
+  const hungTotal = hung ? [hung.usdt > 0 ? `${fmtNum(hung.usdt)} USDT` : '', hung.camly > 0 ? `${fmtNum(hung.camly, 0)} CAMLY` : ''].filter(Boolean).join(' + ') : '';
+  const hungPer = hung ? (() => {
+    const factor = hung.split === 'Chia đều' ? 1 : 1.25;
+    return [hung.usdt > 0 ? `${fmtNum((hung.usdt / hung.recipients) * factor)} USDT` : '', hung.camly > 0 ? `${fmtNum((hung.camly / hung.recipients) * factor, 0)} CAMLY` : ''].filter(Boolean).join(' + ');
+  })() : '';
+
+
+  const artButton = (onClick: () => void, label: string, withBurst = false, openArt = false, mixedBurst = false) => (
+    <button type="button" className={`leh-art${openArt ? ' leh-open-art' : ''}`} onClick={onClick} aria-label={label}>
+      <img
+        src={openArt ? luckyEnvelopeOpenImage : luckyEnvelopeWelcomeImage}
+        alt={openArt ? 'Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng tiền tung tóe' : 'FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'}
+        width={openArt ? 1600 : 1952}
+        height={openArt ? 975 : 1088}
+        draggable={false}
+      />
+      {withBurst && <CoinBurst asset={asset} burstKey={burstKey} mixed={mixedBurst || Boolean(hung)} />}
+    </button>
+  );
+
+
+  const settledBlock = hung && hung.remaining <= 0 ? (
+    <section aria-label="Đợt lì xì mẫu đã hết" data-testid="lucky-envelope-home-ended" className="leh-hung">
+      <div className="leh-hung-info" style={{ fontSize: 13 }}>
+        🧧 Đợt lì xì đã hết · Mẫu
+        <br />Đã nhận đủ {hung.recipients}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''}
+        <br />Bao không treo mãi — hết bao là đợt kết thúc.
+      </div>
+      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
+        Phát lì xì tiếp 🧧
+      </button>
+    </section>
+  ) : hung ? (
+    <section aria-label="Bao lì xì đỏ đang treo trên Trang chủ" data-testid="lucky-envelope-home-hung" className="leh-hung">
+      {artButton(() => openEnvelope('hung'), 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
+      <div className="leh-hung-info">
+        🧧 Bao lì xì đang treo · Tổng {hungTotal}
+        <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''} · Mẫu
+      </div>
+      <div className="leh-hung-actions">
+        <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
+          Mở Bao Ngay! 🧧
+        </button>
+        <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
+          Phát lì xì tiếp 🧧
+        </button>
+      </div>
+    </section>
+  ) : (
+    <section aria-label="Bao Lì Xì Yêu Thương" data-testid="lucky-envelope-home-settled" className="leh-settled">
+      <div style={{ position: 'relative', width: 'fit-content', maxWidth: '100%', margin: '0 auto' }}>
+        {artButton(() => openEnvelope('reveal'), 'Bấm vào bao để hiện bao lì xì rực rỡ')}
+        <button type="button" className="leh-welcome-open" aria-label="Mở Bao Ngay!" onClick={() => openEnvelope('reveal')}>Mở Bao Ngay! 🧧</button>
+      </div>
+    </section>
+  );
+
+  const placeholder = (
+    <div aria-hidden="true" className="leh-placeholder">
+      <div />
+      <div />
+    </div>
+  );
+
+  return (
+    <>
+      <style>{styles}</style>
+
+      {/* Chỗ nằm cố định: máy tính portal vào slot dưới vòng FUN Ecosystem,
+          điện thoại nằm ngay đầu cột giữa trang chủ. */}
+      {isDesktop && slotEl
+        ? createPortal(phase === 'settled' ? settledBlock : placeholder, slotEl)
+        : null}
+      {!isDesktop && (
+        <div ref={mobileSlotRef} className="px-3 pt-3 sm:px-0">
+          {phase === 'settled' ? settledBlock : placeholder}
+        </div>
+      )}
+
+      {phase === 'intro' && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label="Bao Lì Xì Yêu Thương chào đón mẫu">
+          <div className="leh-card" ref={cardRef} data-testid="lucky-envelope-home-intro">
+            <div style={{ position: 'relative', width: 'fit-content', maxWidth: '100%', margin: '0 auto' }}>
+              {artButton(() => openEnvelope('reveal'), 'Bấm vào bao để hiện bao lì xì rực rỡ', true)}
+              <button type="button" className="leh-welcome-open" aria-label="Mở Bao Ngay!" onClick={() => openEnvelope('reveal')}>Mở Bao Ngay! 🧧</button>
+              <button type="button" className="leh-close" onClick={closeToSlot} aria-label="Đóng, đưa Bao lì xì xuống dưới vòng FUN Ecosystem">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'flying' && (
+        <section
+          aria-label="Bao Lì Xì Yêu Thương đang chạy xuống vị trí dưới vòng FUN Ecosystem"
+          data-testid="lucky-envelope-home-flying"
+          style={flyStyle ?? undefined}
+        >
+          <img
+            src={luckyEnvelopeWelcomeImage}
+            alt=""
+            width={1952}
+            height={1088}
+            draggable={false}
+            style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: 'transparent' }}
+          />
+        </section>
+      )}
+
+      {openMode && (
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
+          <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
+            <div style={openMode === 'reveal' ? { position: 'relative' } : { display: 'contents' }}>
+              {openMode === 'reveal' ? (
+                <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
+                  <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1600} height={975} draggable={false} />
+                  <CoinBurst asset={asset} burstKey={burstKey} mixed />
+                  <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
+                    Phát lì xì 🧧
+                  </button>
+                </div>
+              ) : (<div className="leh-open-art" onClick={() => setBurstKey((value) => value + 1)} role="button" aria-label="Bao Lì Xì Yêu Thương, bấm vào bao để xem đồng tiền tung tóe lại"><img src={luckyEnvelopeOpenBgImage} alt="Bao Lì Xì Yêu Thương, logo FUN Profile WEB3, đồng tiền tung tóe, lâu đài thác nước" width={1238} height={705} draggable={false} /><CoinBurst asset={asset} burstKey={burstKey} mixed /><button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>Phát lì xì</button></div>)}
+              <button type="button" className="leh-close" onClick={() => setOpenMode(null)} aria-label="Đóng bao lì xì">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            {openMode === 'reveal' ? null : (
+              <>
+              <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
+              <div className="leh-amount">{hung ? hungPer : SAMPLE_RESULT[asset]}</div>
+              <div className="leh-wish">
+  {hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
+                <br />
+                {hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao mẫu` : 'Đợt lì xì mẫu đã hết') : 'Số tiền mẫu'} · Chưa dùng tiền thật
+              </div>
+              <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
+                {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
+              </button>
+              <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
+                Phát lì xì tiếp 🧧
+              </button>
+              <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
+                Đóng
+              </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default LuckyEnvelopeHomeBanner;
