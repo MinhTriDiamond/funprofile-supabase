@@ -464,7 +464,7 @@ export const useFeedPosts = () => {
       const now = Date.now();
       if (!firstEventAt) firstEventAt = now;
       if (timer) clearTimeout(timer);
-      const wait = Math.max(1000, Math.min(4000, firstEventAt + 15000 - now));
+      const wait = Math.max(8000, Math.min(30000, firstEventAt + 30000 - now));
       timer = setTimeout(() => {
         timer = null; firstEventAt = 0;
         invalidateGifts();
@@ -619,18 +619,19 @@ export const useFeedPosts = () => {
 
   const highlightedPosts = highlightedQuery.data?.posts || [];
   const highlightedStats = highlightedQuery.data?.postStats || {};
-  const highlightedIds = new Set(highlightedPosts.map(p => p.id));
 
-  const regularPosts = (query.data?.pages?.flatMap(page => page.posts) || [])
-    .filter(p => !highlightedIds.has(p.id));
-
-  const allPosts = [...highlightedPosts, ...regularPosts];
-  const allPostStats = {
+  const allPosts = useMemo(() => {
+    const highlightedIds = new Set(highlightedPosts.map(p => p.id));
+    const regularPosts = (query.data?.pages?.flatMap(page => page.posts) || [])
+      .filter(p => !highlightedIds.has(p.id));
+    return [...highlightedPosts, ...regularPosts];
+  }, [highlightedPosts, query.data]);
+  const allPostStats = useMemo(() => ({
     ...highlightedStats,
     ...(query.data?.pages?.reduce((acc, page) => {
       return { ...acc, ...page.postStats };
     }, {} as Record<string, PostStats>) || {}),
-  };
+  }), [highlightedStats, query.data]);
 
   return {
     posts: allPosts,

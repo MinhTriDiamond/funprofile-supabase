@@ -31,9 +31,10 @@ export const FeedPostViewportGate = memo(function FeedPostViewportGate({
           return;
         }
 
+        // Đã hiện thì giữ nguyên, không tháo/dựng lại khi danh sách dịch chuyển
+        // hoặc realtime chèn bài mới (nguyên nhân nhấp nháy trang chủ).
         const height = node.getBoundingClientRect().height;
         if (height > 120) setMeasuredHeight(Math.ceil(height));
-        setIsActive(false);
       },
       {
         root,
