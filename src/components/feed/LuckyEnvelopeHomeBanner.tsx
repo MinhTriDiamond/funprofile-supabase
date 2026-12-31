@@ -96,6 +96,7 @@ const styles = `
   .leh-wish{margin-top:6px;color:#ecfdf5;font-size:15px;line-height:1.55}
   .leh-settled{margin-top:12px}
   .leh-settled .leh-art{border-radius:16px}
+  .leh-send-next{width:100%;margin-top:8px;border:2px solid #fff7cc;border-radius:999px;padding:11px 8px;background:linear-gradient(180deg,#fff3b0,#ffd93b 55%,#f5a623);color:#7c2d12;font-size:15px;font-weight:1000;cursor:pointer;animation:leh-send-breathe 1.8s ease-in-out infinite}
   .leh-settled-cta{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:10px 8px;background:linear-gradient(180deg,#f87171,#991b1b);color:#fff;font-size:14px;font-weight:1000;cursor:pointer;animation:leh-breathe 2.2s ease-in-out infinite}
   .leh-placeholder{margin-top:12px}
   .leh-placeholder div:first-child{aspect-ratio:1952/1088;border-radius:16px;background:rgba(6,78,59,.12)}
@@ -315,6 +316,9 @@ export function LuckyEnvelopeHomeBanner() {
       <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
         Mở Bao Ngay! 🧧
       </button>
+      <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>
+        Phát lì xì tiếp 🧧
+      </button>
     </section>
   ) : (
     <section aria-label="Bao Lì Xì Yêu Thương" data-testid="lucky-envelope-home-settled" className="leh-settled">
@@ -413,7 +417,7 @@ export function LuckyEnvelopeHomeBanner() {
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
-                Phát lì xì 🧧
+                Phát lì xì tiếp 🧧
               </button>
               <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
                 Đóng
