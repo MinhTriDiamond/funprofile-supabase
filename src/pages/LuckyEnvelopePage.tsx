@@ -19,6 +19,7 @@ import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 type Step = "welcome" | "reveal" | "give";
 type Scope = "Trang chủ" | "Nhóm LoveHUB" | "Chọn người nhận";
 type Split = "Ngẫu nhiên may mắn" | "Chia đều";
+const SAMPLE_PEOPLE = ["Angel Ái Vân","Bé Angel Camly Dương","Bé Diệu Ngọc","Angel Nguyễn Hoa","Bé Thu Huyền","Bé Thùy Trâm","Bé Kim","Bé Utopia","Bé Nhật Tú","Bé Quang Vũ","Bé Hữu Cường","Bé Trí"];
 
 export const HUNG_ENVELOPE_KEY = "fun-lucky-envelope-hung-v1";
 const parseAmount = (value: string) => {
@@ -53,7 +54,7 @@ function playCelebrationSound() {
 
 const styles = `
   .le-page{min-height:100dvh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:10px 12px 16px;font-family:inherit}
-  .le-shell{max-width:680px;margin:0 auto}
+  .le-shell{max-width:680px;margin:0 auto}.le-shell-give{max-width:560px}
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
   .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:none}
   .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
@@ -77,25 +78,31 @@ const styles = `
   .le-coin{position:absolute;border-radius:50%;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
   .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
-  .le-give{margin-top:8px;background:#fff;color:#12352a;border:2px solid #e7c66a;border-radius:20px;padding:14px 16px 12px;box-shadow:0 10px 24px rgba(4,47,46,.22);animation:none;transform:none;filter:none}
-  .le-give h1{margin:0;font-size:22px;font-weight:1000;color:#065f46;text-align:center}
+  .le-give{margin-top:6px;background:#fff;color:#12352a;border:2px solid #e7c66a;border-radius:18px;padding:11px 13px 10px;box-shadow:0 10px 24px rgba(4,47,46,.22);animation:none;transform:none;filter:none}
+  .le-give h1{margin:0;font-size:20px;font-weight:1000;color:#065f46;text-align:center}
   .le-give-sub{text-align:center;color:#5b6b63;font-size:12px;font-weight:700;margin:2px 0 2px}
-  .le-field{margin:8px 0}
-  .le-field label{display:block;font-size:14px;font-weight:1000;color:#065f46;margin-bottom:4px}
-  .le-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;background:#fff;font-weight:800;color:#12352a;font-size:16px;animation:none;transform:none;filter:none}
-  textarea.le-input{min-height:44px;resize:vertical;line-height:1.4;font-size:14px;padding:9px 12px}
-  .le-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .le-pills{display:flex;gap:8px;flex-wrap:wrap}
-  .le-pill{border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer;font-size:14px;animation:none;transform:none}
+  .le-field{margin:6px 0}
+  .le-field label{display:block;font-size:13px;font-weight:1000;color:#065f46;margin-bottom:3px}
+  .le-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;background:#fff;font-weight:800;color:#12352a;font-size:15px;animation:none;transform:none;filter:none}
+  textarea.le-input{min-height:38px;resize:vertical;line-height:1.35;font-size:13px;padding:7px 10px}
+  .le-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .le-pills{display:flex;gap:6px;flex-wrap:wrap}
+  .le-pill{border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:999px;padding:7px 12px;font-weight:900;cursor:pointer;font-size:13px;animation:none;transform:none}
   .le-pill-on{background:#065f46;color:#fff}
-  .le-per{margin-top:8px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:12px;padding:9px;line-height:1.45;font-weight:800;color:#065f46;text-align:center;font-size:15px}
+  .le-per{margin-top:6px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:7px;line-height:1.4;font-weight:800;color:#065f46;text-align:center;font-size:14px}
+  .le-scope-note{margin-top:6px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:7px 9px;line-height:1.4;font-weight:700;color:#92400e;font-size:13px}
+  .le-people{margin-top:6px;border:1px solid #a7f3d0;border-radius:12px;padding:8px;background:#f0fdf4}
+  .le-people-list{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-height:132px;overflow:auto}
+  .le-person{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #d1fae5;border-radius:9px;padding:6px 8px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer}
+  .le-person input{width:16px;height:16px;accent-color:#059669}
+  .le-person-on{border-color:#059669;background:#ecfdf5}
   .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
   .le-note{font-size:12px;line-height:1.4;color:#5b6b63;margin-top:8px;text-align:center}
   .le-approve{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72)}
   .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
-  .le-confirm{width:100%;margin-top:10px;border:2px solid #fde68a;border-radius:999px;padding:13px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
-  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-give{padding:12px 12px 10px}.le-two{gap:8px}.le-pill{padding:8px 11px;font-size:13px}}
+  .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
+  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-list{grid-template-columns:1fr}}
   @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send{animation:none}.le-burst{display:none}}
 `;
 
@@ -157,10 +164,12 @@ export default function LuckyEnvelopePage() {
   const [recipients, setRecipients] = useState("20");
   const [showApprove, setShowApprove] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [peopleSearch, setPeopleSearch] = useState("");
 
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
-  const recipientCount = Math.max(0, Math.floor(parseAmount(recipients)));
+  const recipientCount = scope === "Chọn người nhận" ? selectedPeople.length : Math.max(0, Math.floor(parseAmount(recipients)));
   const sendValid = (usdtTotal > 0 || camlyTotal > 0) && recipientCount > 0;
   const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
   const perCamly = recipientCount ? camlyTotal / recipientCount : 0;
@@ -177,7 +186,7 @@ export default function LuckyEnvelopePage() {
     try {
       window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({
         usdt: usdtTotal, camly: camlyTotal, recipients: recipientCount,
-        remaining: recipientCount, split, scope, wish, createdAt: Date.now(),
+        remaining: recipientCount, split, scope, wish, selectedPeople: scope === "Chọn người nhận" ? selectedPeople : undefined, createdAt: Date.now(),
       }));
       window.sessionStorage.setItem("fun-lucky-envelope-home-seen-v1", "1");
     } catch { /* Vẫn chuyển về trang chủ xem bao treo mẫu. */ }
@@ -194,7 +203,7 @@ export default function LuckyEnvelopePage() {
   return (
     <main className="le-page">
       <style>{styles}</style>
-      <div className="le-shell">
+      <div className={`le-shell ${step === "give" ? "le-shell-give" : ""}`}>
         <Link className="le-back" to="/">
           ← Về FUN Profile
         </Link>
@@ -263,7 +272,8 @@ export default function LuckyEnvelopePage() {
 
             <div className="le-field">
               <label htmlFor="le-recipients">Số người nhận</label>
-              <input id="le-recipients" className="le-input" inputMode="numeric" value={recipients} onChange={(e) => setRecipients(e.target.value)} />
+              <input id="le-recipients" className="le-input" inputMode="numeric" value={scope === "Chọn người nhận" ? String(selectedPeople.length) : recipients} disabled={scope === "Chọn người nhận"} onChange={(e) => setRecipients(e.target.value)} />
+              {scope === "Chọn người nhận" && <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn ở dưới.</div>}
             </div>
 
             <div className="le-field">
@@ -289,6 +299,25 @@ export default function LuckyEnvelopePage() {
                   <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => setScope(item)}>{item}</button>
                 ))}
               </div>
+              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người nhận.</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Chỉ thành viên Nhóm LoveHUB mới thấy và mở được bao này. {recipientCount} bao cho {recipientCount} thành viên LoveHUB.</div>}
+              {scope === "Chọn người nhận" && (
+                <div className="le-people">
+                  <input className="le-input" placeholder="Tìm người nhận mẫu…" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} aria-label="Tìm người nhận" />
+                  <div className="le-people-list">
+                    {SAMPLE_PEOPLE.filter((name) => name.toLowerCase().includes(peopleSearch.trim().toLowerCase())).map((name) => {
+                      const on = selectedPeople.includes(name);
+                      return (
+                        <label key={name} className={`le-person ${on ? "le-person-on" : ""}`}>
+                          <input type="checkbox" checked={on} onChange={() => setSelectedPeople((prev) => on ? prev.filter((n) => n !== name) : [...prev, name])} />
+                          {name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? `: ${selectedPeople.join(", ")}` : " — bé tick chọn người nhận giúp Muse nhé."} Danh sách mẫu trong bản xem trước.</div>
+                </div>
+              )}
             </div>
 
             <div className="le-field">
@@ -296,7 +325,7 @@ export default function LuckyEnvelopePage() {
               <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
             </div>
 
-            {!sendValid && <div className="le-error">Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé.</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé tick chọn ít nhất một người nhận giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"
@@ -314,7 +343,7 @@ export default function LuckyEnvelopePage() {
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
                   <h2 style={{ margin: "8px 0" }}>Mở MetaMask ký Approve</h2>
                   <p style={{ lineHeight: 1.6 }}>
-                    Tóm tắt mẫu: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}.
+                    Tóm tắt mẫu: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
                   </p>
                   <p className="le-approve-sample">Bản xem trước — chưa ký ví thật</p>

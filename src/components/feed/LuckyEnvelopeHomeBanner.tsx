@@ -26,7 +26,7 @@ type OpenMode = 'reveal' | 'hung';
 
 const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
 const FLY_MS = 820;
-type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string };
+type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[] };
 const HUNG_KEY = 'fun-lucky-envelope-hung-v1';
 const fmtNum = (n: number, max = 2) => n.toLocaleString('vi-VN', { maximumFractionDigits: max });
 function readHung(): HungEnvelope | null {
@@ -361,7 +361,7 @@ export function LuckyEnvelopeHomeBanner() {
       {artButton(() => openEnvelope('hung'), 'Bấm vào bao lì xì đỏ đang treo để mở', false, true)}
       <div className="leh-hung-info">
         🧧 Bao lì xì đang treo · Tổng {hungTotal}
-        <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split} · Mẫu
+        <br />Còn {hung.remaining}/{hung.recipients} người nhận · {hung.split}{hung.scope ? ` · ${hung.scope}` : ''} · Mẫu
       </div>
       <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
         Mở Bao Ngay! 🧧
