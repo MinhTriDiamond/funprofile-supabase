@@ -42,6 +42,13 @@ describe('luckyEnvelopeReal', () => {
     expect(parseEnvelopeCount('2.5')).toBe(0);
     expect(parseEnvelopeCount('abc')).toBe(0);
   });
+  it('ngẫu nhiên mọi bao trong 50%-150% trung bình', () => {
+    for (let seed=1; seed<200; seed++) {
+      const out=splitExact(10000n,4,true,seed);
+      expect(out.reduce((a,b)=>a+b,0n)).toBe(10000n);
+      out.forEach(v=>{expect(v).toBeGreaterThanOrEqual(1250n);expect(v).toBeLessThanOrEqual(3751n);});
+    }
+  });
   it('LoveHUB tối đa 35 bao, Trang chủ tối đa 999', () => {
     expect(maxEnvelopesForScope('lovehub')).toBe(35);
     expect(maxEnvelopesForScope('homepage')).toBe(999);

@@ -145,23 +145,26 @@ export function splitExact(total: bigint, count: number, lucky = false, seed = 1
     const remainder = total % BigInt(count);
     return Array.from({length:count}, (_,i) => base + (BigInt(i) < remainder ? 1n : 0n));
   }
-  // Ngẫu nhiên có giới hạn 50%–150% mức trung bình; bao cuối nhận phần còn lại.
-  // Seed chỉ dùng cho bản thử; bản thật phải chốt seed/cam kết trước escrow và công bố để kiểm chứng.
+  // Ngẫu nhiên có giới hạn 50%–150% mức trung bình cho MỌI bao, kể cả bao cuối.
   let state = seed >>> 0 || 1;
   const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const avgFloor = total / BigInt(count);
+  const low = avgFloor / 2n;
+  const high = avgFloor + avgFloor / 2n + 1n;
   const out: bigint[] = [];
   let remaining = total;
   for (let i=0;i<count;i++) {
-    if (i === count-1) { out.push(remaining); break; }
-    const slotsLeft = BigInt(count-i);
-    const avg = remaining / slotsLeft;
-    const min = avg / 2n;
-    const max = avg + avg / 2n;
-    const span = max > min ? Number(max-min > 1000000n ? 1000000n : max-min) : 0;
-    let amount = min + (span ? (max-min) * BigInt(Math.floor(rand()*1000000)) / 1000000n : 0n);
-    const reserve = min * (slotsLeft-1n);
-    if (amount > remaining-reserve) amount = remaining-reserve;
-    if (amount < 0n) amount = 0n;
+    const slotsLeft = count - i;
+    if (slotsLeft === 1) { out.push(remaining); break; }
+    let min = low;
+    let max = high;
+    const feasibleMin = remaining - high * BigInt(slotsLeft - 1);
+    const feasibleMax = remaining - low * BigInt(slotsLeft - 1);
+    if (feasibleMin > min) min = feasibleMin;
+    if (feasibleMax < max) max = feasibleMax;
+    if (max < min) max = min;
+    const span = max - min;
+    const amount = span > 0n ? min + span * BigInt(Math.floor(rand() * 1000000)) / 1000000n : min;
     out.push(amount); remaining -= amount;
   }
   return out;
