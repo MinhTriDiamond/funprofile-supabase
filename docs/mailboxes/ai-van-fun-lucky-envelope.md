@@ -292,3 +292,16 @@
 ## 31/12/2026 23:24 KL — treo bao xong không hiển thị badge/danh sách
 - Ái Vân báo treo bao xong nhưng không hiển thị trên bao/badge/danh sách. Kiểm tra query/cache/RLS và sửa hiển thị ngay, lên chính khẩn.
 - Phạm vi: query đợt treo nhiều đường dự phòng, cache đợt vừa treo để badge/danh sách hiện ngay cùng trình duyệt, tự lấy userId từ session khi hook chưa có, refresh khi focus/đổi tab/sự kiện treo bao. Không đổi tiền/luồng xác nhận.
+
+### 2026-12-31 23:13 +08 — Thêm Tự động qua hộp giữ tiền (Ái Vân yêu cầu)
+
+- Phạm vi: thêm lựa chọn **Tự động qua hộp** bên cạnh **Thủ công**; người tặng
+  nạp hộp một lần, đợt hàng loạt Trang chủ/LoveHUB treo lên chỗ bao để mọi
+  người đủ điều kiện bấm nhận, hộp tự trả, không duyệt thủ công.
+  Mỗi profile/ví chỉ nhận một lần cho mỗi đợt bao.
+- An toàn: không bật tiền thật khi chưa deploy/test; thiếu cấu hình hộp thì
+  giao diện khóa, không ký, không trừ tiền. Contract token CAMLY/USDT cố
+  định, chống gọi lại, chống token thu phí, voucher chống ký lại.
+- Cần ví đội: deployer/guardian + voucher signer riêng, deploy/verify hộp,
+  migration + edge functions + secret + cron indexer, test khoản nhỏ ba
+  phạm vi, rồi mới bật cấu hình frontend.

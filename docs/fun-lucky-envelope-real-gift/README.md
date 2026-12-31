@@ -25,3 +25,11 @@ Ngày: 31/12/2026. Nhánh hoàn thiện escrow: `feat/aivan-lucky-envelope-escro
 - Migration mới `20261231210000` bổ sung raw text, bảng từng bao, RPC cấp bao nguyên tử, unique profile/wallet/nonce, RLS; edge functions register-round/voucher/indexer và nhánh claim trong `record-donation` (không tính Connector) đã có trong repo.
 - Claim UI đợt thật: Mở bao → voucher → MetaMask `claimWithVoucher` → receipt → record-donation/biên nhận, chống trùng theo đợt+user.
 - Còn chặn ngoài code: đội deploy escrow bằng ví đội, chạy migration, deploy edge functions, đặt secrets/env và cron indexer theo `RUNBOOK.md`, test số rất nhỏ rồi mới bật cờ frontend. Muse không tự deploy contract, không secret, không chuyển tiền.
+
+## Cập nhật tự động qua hộp (31/12/2026)
+
+Giao diện có hai cách tặng song song: **Thủ công** như luồng hiện tại và
+**Tự động qua hộp giữ tiền**. Tự động chỉ mở tiền thật sau khi ví đội deploy
+hộp, chạy migration, đặt secret/cron, test khoản nhỏ và bật cấu hình
+frontend theo RUNBOOK. Trước lúc đó nút tự động khóa an toàn, không ký,
+không trừ tiền.
