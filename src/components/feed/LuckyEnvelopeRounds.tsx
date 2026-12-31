@@ -80,7 +80,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      let currentUsername: string | null = null;
+      let currentUsernames: string[] = [];
       try {
         if (userId) {
           const { data: currentProfile } = await supabase
@@ -88,24 +88,24 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             .select('username,username_normalized')
             .eq('id', userId)
             .maybeSingle();
-          currentUsername = currentProfile?.username || currentProfile?.username_normalized || null;
+          currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
         }
         const now = new Date().toISOString();
         const { data, error } = await supabase
           .from('lucky_envelope_rounds')
           .select('id,sender_id,scope,split_mode,total_usdt,total_camly,total_usdt_raw,total_camly_raw,onchain_round_id,escrow_address,envelope_count,claimed_count,wish,expires_at,status')
           .eq('status', 'open').gt('expires_at', now)
-          .order('created_at', { ascending: false }).limit(50);
+          .order('created_at', { ascending: false }).limit(150);
         if (error) throw error;
         let ownRecipientRoundIds = new Set<string>();
         let ownClaimedRoundIds = new Set<string>();
         if (userId) {
           const [rec, claims] = await Promise.all([
             supabase.from('lucky_envelope_recipients').select('round_id').eq('recipient_id', userId),
-            supabase.from('lucky_envelope_claims').select('round_id').eq('recipient_id', userId),
+            supabase.from('lucky_envelope_claims').select('round_id,status').eq('recipient_id', userId),
           ]);
           ownRecipientRoundIds = new Set((rec.data ?? []).map((r: { round_id: string }) => r.round_id));
-          ownClaimedRoundIds = new Set((claims.data ?? []).map((r: { round_id: string }) => r.round_id));
+          ownClaimedRoundIds = new Set((claims.data ?? []).filter((r: { status?: string }) => ['claimed','recorded'].includes(r.status || '')).map((r: { round_id: string }) => r.round_id));
         }
         const senderIds = Array.from(new Set(data.map((r: { sender_id: string }) => r.sender_id)));
         const { data: senders } = await supabase.from('public_profiles')
@@ -116,7 +116,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             r.claimed_count < r.envelope_count &&
             !ownClaimedRoundIds.has(r.id) &&
             (r.scope !== 'preselected' || ownRecipientRoundIds.has(r.id)) &&
-            (r.scope !== 'lovehub' || isLoveHubMember(currentUsername)))
+            (r.scope !== 'lovehub' || currentUsernames.some((u) => isLoveHubMember(u))))
           .map((r: { id: string; sender_id: string; scope: LuckyRound['scope']; split_mode: string; total_usdt: number; total_camly: number; total_usdt_raw: string | null; total_camly_raw: string | null; onchain_round_id: string | number | null; escrow_address: string | null; envelope_count: number; claimed_count: number; wish: string | null; expires_at: string }) => {
             const sender = senderById.get(r.sender_id) as { username?: string; full_name?: string; display_name?: string; avatar_url?: string | null } | undefined;
             return {
@@ -138,7 +138,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               scope: r.scope,
               split: r.split_mode === 'lucky' ? 'Ngẫu nhiên may mắn' : 'Chia đều',
               isOwn: (Boolean(userId) && r.sender_id === userId) ||
-                (Boolean(normalizeUsername(currentUsername)) && normalizeUsername(sender?.username) === normalizeUsername(currentUsername)),
+                currentUsernames.some((u) => normalizeUsername(u) && normalizeUsername(sender?.username) === normalizeUsername(u)),
             } satisfies LuckyRound;
           });
         if (!cancelled) { setRounds(visible); setIsSample(false); }
@@ -153,7 +153,8 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     window.addEventListener('focus', onChange);
     const onStorage = (e: StorageEvent) => { if (e.key === DELETED_KEY) onChange(); };
     window.addEventListener('storage', onStorage);
-    return () => { cancelled = true; window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
+    const poll = window.setInterval(load, 30000);
+    return () => { cancelled = true; window.clearInterval(poll); window.removeEventListener('fun-lucky-envelope:rounds-changed', onChange); window.removeEventListener('focus', onChange); window.removeEventListener('storage', onStorage); };
   }, [userId]);
   const claimed = readClaimedRounds();
   return { rounds: rounds.filter((r) => r.remaining > 0 && !claimed.includes(r.id) && !deleted.includes(r.id)), isSample };

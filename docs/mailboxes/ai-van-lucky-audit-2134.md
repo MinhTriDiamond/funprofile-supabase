@@ -22,3 +22,10 @@ Bổ sung khẩn 21:38-21:41 KL:
 Bổ sung khẩn 21:42 KL:
 - Chọn đủ 5 người nhưng form phủ tối, Xác nhận mờ: cho token còn lại bằng 0, nút Xác nhận luôn sáng/bấm được và báo lỗi rõ nếu thiếu.
 - Hộp MetaMask không kẹt: cuộn trong thẻ, bấm nền tối để đóng khi chưa ký, z-index cao và safe-area mobile.
+
+Bổ sung rà soát 3 luồng ưu tiên:
+- Claim allocated chưa nhận vẫn hiện để tiếp tục mở; chỉ claimed/recorded mới ẩn.
+- LoveHUB kiểm tra cả username và username_normalized; danh sách tự làm mới 30 giây, lấy 150 đợt.
+- Trước khi xin voucher kiểm tra MetaMask, ví liên kết và BNB để không giữ bao oan.
+- Giao dịch claim cũ phải kiểm tra receipt + sự kiện Claimed trước khi ghi biên nhận/báo thành công.
+- Bao của chính người tặng nút mở bị khóa.
