@@ -32,7 +32,7 @@ const StatRow = memo(({ icon, label, value, displayValue, onClick, language }: {
 }) => (
   <div
     onClick={onClick}
-    className="flex w-full h-full min-w-0 min-h-0 box-border items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] backdrop-blur-sm border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-transform duration-300 hover:scale-[1.02] cursor-pointer"
+    className="flex w-full h-full min-w-0 min-h-0 box-border items-center justify-between gap-0.5 py-0.5 sm:py-1 lg:py-2 px-1.5 sm:px-2 lg:px-4 rounded-full sm:rounded-full lg:rounded-full bg-gradient-to-b from-[#22b45e] via-[#0b9b4d] to-[#07833f] border-2 lg:border-[3px] border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] overflow-hidden transition-transform duration-300 hover:scale-[1.02] cursor-pointer"
   >
     <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 overflow-hidden">
       <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
@@ -51,7 +51,7 @@ const MobileTotalRow = memo(({ icon, label, value, displayValue, onClick, langua
 }) => (
   <div
     onClick={onClick}
-    className={`bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] rounded-full py-0.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-row items-center justify-between gap-1 overflow-hidden transition-transform duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
+    className={`bg-gradient-to-b from-[#22b45e] via-[#0b9b4d] to-[#07833f] rounded-full py-0.5 px-2 border-2 border-[#D4AF37] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] flex flex-row items-center justify-between gap-1 overflow-hidden transition-transform duration-300 hover:scale-[1.02] ${onClick ? 'cursor-pointer' : ''}`}
   >
     <div className="flex items-center gap-1 min-w-0">
       <div className="text-[#F5E6C8] flex-shrink-0">{icon}</div>
@@ -120,7 +120,7 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
       <div className="w-full h-full flex">
         {/* Main Container - Glassmorphism with green gradient matching homepage */}
         <div 
-          className="rounded-2xl overflow-hidden bg-white/95 backdrop-blur-xl shadow-xl w-full h-full"
+          className="rounded-2xl overflow-hidden bg-white shadow-xl w-full h-full"
           style={{
             border: '3px solid transparent',
             backgroundImage: 'linear-gradient(white, white), linear-gradient(135deg, #22c55e 0%, #4ade80 25%, #22c55e 50%, #16a34a 75%, #22c55e 100%)',
@@ -147,7 +147,6 @@ export const CoverHonorBoard = ({ userId, username, avatarUrl }: CoverHonorBoard
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                     backgroundClip: 'text',
-                    filter: 'drop-shadow(1px 1px 0px rgba(255,255,255,0.5)) drop-shadow(0 0 8px rgba(255, 182, 193, 0.5))',
                   }}
                 >
                   HONOR BOARD
@@ -260,7 +259,7 @@ export const MobileStats = ({ userId, username, avatarUrl }: MobileStatsProps) =
   return (
     <div className="w-full h-full">
       <div 
-        className="rounded-2xl overflow-hidden bg-white/95 backdrop-blur-xl shadow-xl h-full"
+        className="rounded-2xl overflow-hidden bg-white shadow-xl h-full"
         style={{
           border: '3px solid transparent',
           backgroundImage: 'linear-gradient(white, white), linear-gradient(135deg, #22c55e 0%, #4ade80 25%, #22c55e 50%, #16a34a 75%, #22c55e 100%)',

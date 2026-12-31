@@ -723,7 +723,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
       {shown.map((r) => (
         <div key={r.id} style={{ position: 'relative' }}>
         <button type="button" onClick={() => onSelect(r)}
-          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
+          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', paddingRight: r.isOwn ? 76 : 12, background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
           {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
             ? <img src={getAvatarUrl(r.senderAvatarUrl, 'sm')} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
             : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
@@ -734,7 +734,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2, overflowWrap: 'anywhere' }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', flex: '0 1 86px', minWidth: 58, textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận tiền ›' : r.myRequest ? 'Chờ xác nhận ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Nhận tiền lì xì ›'}</b>
+          <b style={{ color: '#b91c1c', flex: '0 1 76px', minWidth: 62, textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận tiền ›' : r.myRequest ? 'Chờ xác nhận ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Nhận tiền lì xì ›'}</b>
         </button>
         {r.isOwn && (
           <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"

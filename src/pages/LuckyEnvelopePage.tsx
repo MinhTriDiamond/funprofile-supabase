@@ -101,7 +101,7 @@ const styles = `
   @keyframes le-cta-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
   @keyframes le-pop{from{transform:scale(.82) translateY(28px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
   .le-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
-  .le-approve-card .le-later{background:#ecfdf5;color:#065f46;border-color:#059669}
+  .le-approve-card .le-later,.le-give .le-later{background:#ecfdf5;color:#065f46;border-color:#059669;min-height:44px}
   .le-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:le-glow 1.05s ease-in-out infinite}@keyframes le-glow{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 26px 8px rgba(255,205,46,.95),0 0 64px 22px rgba(255,150,0,.65),inset 0 0 22px rgba(255,255,210,.85)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 44px 16px rgba(255,240,140,1),0 0 96px 36px rgba(255,150,0,.9),inset 0 0 34px rgba(255,255,230,1)}}.le-tap-hand{position:absolute;right:-4%;top:38%;z-index:10;font-size:clamp(26px,4.5vw,46px);line-height:1;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,220,90,.95));animation:le-tap-press 1.05s ease-in-out infinite}@keyframes le-tap-press{0%,100%{transform:translate(6px,-4px) rotate(-18deg) scale(1)}45%{transform:translate(-3px,4px) rotate(-18deg) scale(.86)}60%{transform:translate(-3px,4px) rotate(-18deg) scale(.9)}}.le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .le-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
   .le-coin{position:absolute;background:transparent;animation:le-coin-fly 1.55s cubic-bezier(.15,.75,.3,1) forwards}
@@ -129,7 +129,7 @@ const styles = `
   .le-person-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#d1fae5;display:grid;place-items:center;font-weight:1000}
   .le-selected{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
   .le-selected-chip{display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;padding:3px 5px 3px 9px;font-size:12px;font-weight:900}
-  .le-selected-chip button{border:0;background:#059669;color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;cursor:pointer;font-weight:1000;padding:0}
+  .le-selected-chip button{border:0;background:#059669;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;cursor:pointer;font-weight:1000;padding:0}
   .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
   .le-note{font-size:12px;line-height:1.4;color:#5b6b63;margin-top:8px;text-align:center}
   .le-approve{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(4,47,46,.72);overflow-y:auto}
