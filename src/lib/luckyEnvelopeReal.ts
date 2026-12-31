@@ -1,6 +1,7 @@
 import { parseUnits } from 'viem';
 
-export const LUCKY_ENVELOPE_CHAIN_ID = 97; // BSC Testnet cho đợt thử nhỏ đầu tiên.
+export const LUCKY_ENVELOPE_CHAIN_ID = 97; // Escrow Trang chủ/LoveHUB vẫn khóa chờ hộp giữ tiền.
+export const LUCKY_ENVELOPE_DIRECT_CHAIN_ID = 56; // Chọn người nhận: chuyển trực tiếp BSC thật.
 export const LUCKY_ENVELOPE_TOKENS = {
   USDT: { symbol: 'USDT', decimals: 18, mainnet: '0x55d398326f99059fF775485246999027B3197955' as const, testnet: null },
   CAMLY: { symbol: 'CAMLY', decimals: 3, mainnet: '0x0910320181889feFDE0BB1Ca63962b0A8882e413' as const, testnet: null },
@@ -84,3 +85,9 @@ export function splitExact(total: bigint, count: number, lucky = false, seed = 1
   }
   return out;
 }
+
+export const ERC20_TRANSFER_ABI = [
+  { type:'function', name:'transfer', stateMutability:'nonpayable',
+    inputs:[{name:'to',type:'address'},{name:'amount',type:'uint256'}],
+    outputs:[{name:'',type:'bool'}] },
+] as const;
