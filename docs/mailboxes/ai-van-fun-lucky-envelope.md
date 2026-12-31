@@ -281,3 +281,10 @@
 ## 31/12/2026 23:12 KL — mỗi user chỉ nhận 1 lần mỗi đợt Bao Lì Xì
 - Ái Vân chốt thêm: mỗi user chỉ nhận 1 lần cho mỗi đợt bao; bấm lại không tạo yêu cầu và không trả tiền trùng. Sửa lên chính khẩn.
 - Phạm vi: khóa bấm đúp/hai tab ở yêu cầu mở bao, kiểm tra tươi comments/donations trước khi tạo yêu cầu và trước khi người tặng ký, dedupe danh sách theo user/đợt, khóa xác nhận trả tiền theo đợt+người nhận. Không đổi số tiền/luồng MetaMask.
+
+### Kết quả mỗi user một bao mỗi đợt
+- PR #436 merge `main` commit `6d09c4b40115a8596032c1927cc97a410b85d7c5`.
+- Người nhận: khóa bấm đúp cùng tab theo đợt+user; kiểm tra tươi comments/donations ngay trước insert; đã yêu cầu/đã nhận thì trả trạng thái cũ, không insert/thông báo thêm; danh sách dedupe theo user, chỉ yêu cầu sớm nhất được tính một bao.
+- Người tặng: khóa xác nhận theo đợt+người nhận (hai tab xếp hàng), kiểm tra donations tươi trước ký; đã ghi biên nhận thì dừng, không ký/trả lần hai. Fingerprint/intent/hash theo đợt vẫn khóa giao dịch dở dang.
+- Migration `20261231231200_lucky_envelope_one_request_per_user_round.sql`: dedupe yêu cầu cũ giữ sớm nhất + unique index `(post_id,user_id)` cho yêu cầu Bao Lì Xì. Migration cần chạy production Supabase để khóa cứng hai thiết bị cùng insert; frontend đã chặn bấm lại/kiểm tra tươi ngay.
+- Kiểm tra cú pháp Bun 2 file chính đạt. Cloudflare check PR #436 có một run failure tức thời 15:18:44Z; thư kết quả này kích hoạt deploy main mới để xác minh lại, chưa gọi live cho tới khi deploy success và Ái Vân test bấm lại.
