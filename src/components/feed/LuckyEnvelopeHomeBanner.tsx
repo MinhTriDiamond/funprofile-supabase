@@ -74,7 +74,8 @@ const styles = `
   .leh-art-wrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .leh-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1920/1170;object-fit:contain}
   .leh-art-wrap .leh-burst{top:42%}
-  .leh-reveal-send{position:absolute;left:28.6%;bottom:0.5%;z-index:9;width:44.2%;min-height:14%;border:2px solid #fff7cc;border-radius:999px;background:linear-gradient(180deg,#fff7cc,#fde68a 48%,#d9a441);color:#713f12;font-size:clamp(17px,4.6vw,27px);font-weight:1000;cursor:pointer;box-shadow:0 8px 20px rgba(127,29,29,.42),0 0 24px rgba(251,191,36,.65);animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-reveal-send{position:absolute;left:29.6%;bottom:1.8%;z-index:9;width:41.8%;min-height:11.6%;overflow:hidden;border:2px solid rgba(255,247,204,.95);border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-breathe 1.8s ease-in-out infinite}
+  .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,247,204,.65),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
   .leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
@@ -412,7 +413,7 @@ export function LuckyEnvelopeHomeBanner() {
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
                   <img src={luckyEnvelopeOpenImage} alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe" width={1920} height={1170} draggable={false} />
                   <CoinBurst asset={asset} burstKey={burstKey} mixed />
-                  <button type="button" className="leh-reveal-send" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
+                  <button type="button" className="leh-reveal-send" aria-label="Phát lì xì" onClick={(event) => { event.stopPropagation(); navigate('/lucky-envelope?tab=send'); }}>
                     Phát lì xì 🧧
                   </button>
                 </div>
