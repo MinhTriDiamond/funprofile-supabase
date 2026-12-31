@@ -32,6 +32,7 @@ import { GiftNavButton } from '@/components/donations/GiftNavButton';
 import { ValentineMusicButton } from '@/components/layout/ValentineMusicButton';
 import { HeaderGridMenu } from './HeaderGridMenu';
 import { StartLiveDialog } from '@/modules/live/components/StartLiveDialog';
+import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -220,6 +221,39 @@ export const AppNavbar = () => {
         {/* Right Section - Actions */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
+
+          {/* Bao lì xì nhỏ: nằm thẳng trên thanh trên, ngay bên trái nút nhạc,
+              trước Đăng nhập, ở mọi bề ngang kể cả cửa sổ hẹp/điện thoại.
+              Nền trong suốt, chỉ thấy bao, phát sáng nhẹ. Bấm mở bao trên trang chủ. */}
+          <button
+            type="button"
+            aria-label="Bao lì xì cạnh nút nhạc, bấm để mở"
+            title="Mở bao lì xì"
+            onClick={() => {
+              if (window.location.pathname === '/') {
+                window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
+              } else {
+                navigate('/');
+                window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
+              }
+            }}
+            className="relative h-10 w-[52px] shrink-0 cursor-pointer border-0 bg-transparent p-0 sm:w-[58px]"
+            style={{ filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.55)) drop-shadow(0 0 8px rgba(251,191,36,.85))' }}
+          >
+            <img
+              src={luckyEnvelopeOpenImage}
+              alt=""
+              width={1600}
+              height={975}
+              draggable={false}
+              className="block h-full w-full object-cover"
+              style={{
+                objectPosition: 'center 42%',
+                WebkitMaskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
+                maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
+              }}
+            />
+          </button>
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
           {isMobileOrTablet && <ValentineMusicButton variant="mobile" />}
