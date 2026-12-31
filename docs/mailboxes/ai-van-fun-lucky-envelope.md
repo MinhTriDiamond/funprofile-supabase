@@ -115,3 +115,11 @@
 - Phạm vi: tìm chọn user thật theo tên/username; Xác nhận mở MetaMask duyệt CAMLY/USDT; chỉ treo/hiện quà sau giao dịch thành công; người nhận mở nhận tiền ví thật; biên nhận/Honor sau finality; không tính Connector.
 - An toàn: escrow/claim/refund, chống trùng/bot, 1 profile + 1 wallet mỗi đợt, tối đa 3 đợt/ngày UTC, không tự nhận.
 - Ranh giới: không tự deploy Mainnet, không chuyển tiền thật, không mở rộng khi chưa test nhỏ và bé Trí nghiệm thu duyệt. Không ghi secret.
+
+## Thư kết quả 2026-12-31 19:30 KL — Đưa Bao Lì Xì user thật lên chính để test, khóa tiền thật
+- Ái Vân dặn 19:30 KL: lên chính đi để bé test.
+- PR #393 (nhánh `feat/aivan-lucky-envelope-real-gift`, head `5e42273`, mergeable clean, Cloudflare Pages success) đã bỏ nháp và merge vào `main`, merge commit `4613e72f15cd1646e8065259008891346a0927c6`.
+- Đã lên chính để test: tìm chọn user thật theo tên/username từ `profiles`, bỏ danh sách 12 người mẫu; Xác nhận theo luồng MetaMask duyệt escrow; chỉ treo/hiện quà sau giao dịch thành công; bao mẫu cũ không tự hiện/trừ.
+- Khóa tiền thật mặc định vẫn giữ: chưa deploy escrow, chưa token testnet chính thức, chưa chạy migration/indexer/edge function production, chưa mở Mainnet/tiền thật. Thiếu cấu hình thì báo rõ, không ký, không trừ tiền, không treo bao.
+- Còn cần trước tiền thật: deploy testnet, test số tiền rất nhỏ claim/refund/finality, audit contract, chốt chống bot/eligibility và bé Trí nghiệm thu duyệt.
+- Khôi phục nếu cần: revert PR #393 (không force-push).
