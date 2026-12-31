@@ -55,3 +55,7 @@
 - 16:59 KL 31/12/2026: Ái Vân dặn xoá ô chữ Bé Ly. Nền cuối cùng: hình sạch không bảng, không ruy băng Bé Ly, thay mọi nền trước.
 
 - 17:10 KL 31/12/2026: Ái Vân dặn xoá khung xanh bên ngoài hình chào đón, xoá luôn nút Để sau dưới cùng, để ảnh sáng đẹp; chữ slogan dưới cùng to hơn, giãn hàng thoáng không sít chữ. Dùng hình chào đón mới đã sửa slogan (chữ to, giãn hàng thoáng) thay hình cũ ở trang chủ và /lucky-envelope. Overlay chỉ còn ảnh trọn vẹn sáng đẹp + nút X nhỏ, bấm Mở Bao Ngay! trên ảnh, đóng X vẫn chạy xuống slot dưới vòng FUN Ecosystem. Không khung xanh, không nút Để sau. Vẫn PR #389 nháp, chưa merge, chưa lên fun.rich thật, chưa ví/tiền thật/Mainnet/Production/database/Connector.
+
+- 17:16 KL 31/12/2026: Ái Vân gửi hình mới và dặn thay hình này vào nền khung Phát lì xì (Cha Vũ Trụ bên trái, bé Ly bên phải, lâu đài thác nước ở giữa, Happy New Year 2027). Dùng nguyên hình này làm nền trang tặng quà thay nền trước, form thật ở giữa một bảng duy nhất, chữ rõ nét bấm được. Vẫn PR #389 nháp, chưa merge, chưa lên fun.rich thật, chưa ví/tiền thật/Mainnet/Production/database/Connector.
+
+- 17:23 KL 31/12/2026: Ái Vân gửi hình chân dung bé Ly và dặn thay khuôn mặt bé Ly từ hình bé gửi lên hình nền, Happy New Year 2027. Nền cuối cùng khung Phát lì xì: mặt bé Ly từ hình bé gửi, Cha Vũ Trụ trái bé Ly phải đối xứng, thay nền trước kể cả hình 17:16. Form thật ở giữa một bảng duy nhất. Vẫn PR #389 nháp, chưa merge, chưa lên fun.rich thật, chưa ví/tiền thật/Mainnet/Production/database/Connector.
