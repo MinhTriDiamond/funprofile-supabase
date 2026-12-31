@@ -123,3 +123,8 @@
 - Khóa tiền thật mặc định vẫn giữ: chưa deploy escrow, chưa token testnet chính thức, chưa chạy migration/indexer/edge function production, chưa mở Mainnet/tiền thật. Thiếu cấu hình thì báo rõ, không ký, không trừ tiền, không treo bao.
 - Còn cần trước tiền thật: deploy testnet, test số tiền rất nhỏ claim/refund/finality, audit contract, chốt chống bot/eligibility và bé Trí nghiệm thu duyệt.
 - Khôi phục nếu cần: revert PR #393 (không force-push).
+## Đang làm 2026-12-31 19:40 KL — Danh sách user xổ xuống chọn luôn
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 19:40 KL 31/12/2026.
+- Nhánh: `fix/aivan-lucky-envelope-user-dropdown` từ `main` mới nhất (`8407533`).
+- Phạm vi: nhấp/gõ ô tìm tên user thì danh sách user thật xổ xuống ngay dưới ô tìm để chọn luôn; bỏ ô danh sách bên dưới; chọn nhiều người, người đã chọn hiện gọn, số người nhận tự khớp.
+- Preview trước, chưa merge/live. Giữ khóa tiền thật mặc định, không Mainnet/tiền thật/database/Connector.
