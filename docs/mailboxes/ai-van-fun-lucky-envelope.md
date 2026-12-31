@@ -341,3 +341,9 @@
 ## 31/12/2026 23:44 KL — treo bao vẫn không hiển thị chỗ treo bao
 - Ái Vân báo khẩn nhất treo bao xong vẫn không hiển thị. Sửa query/cache/RLS/badge/list, lên chính báo ngay.
 - Rà soát: deploy main đang xếp hàng nhiều PR, bản sửa hiển thị chưa chắc đã tới máy; đồng thời khóa nốt optimistic khi userId hook đang guest/auth fallback, invalidate mọi cache key đợt, timeout truy vấn phụ escrow/direct/profile để không chặn đợt treo thủ công.
+
+### Kết quả hiển thị đợt treo v2
+- PR #449 merge `main` commit `f71122fb3fac4e939bc1fea3f6bf6471214f27f2`; thư kết quả này kích hoạt deploy main mới nhất.
+- Đợt vừa treo optimistic cập nhật cả cache guest + userId, tự đọc session khi auth fallback, đợt LoveHUB của người treo hiện ngay, bỏ deleted cũ trùng id, invalidate mọi key `lucky-envelope-rounds`.
+- Query phụ escrow/direct/profile timeout 4 giây, không chặn đợt treo thủ công/badge/list. Query đợt chính vẫn 3 đường metadata/post_type/content + local cache + realtime/poll.
+- Kiểm tra cú pháp Bun đạt. Chỉ gọi live khi Cloudflare deploy main mới nhất success và Ái Vân treo thử thấy badge/list; deploy các PR trước xếp hàng/superseded không đủ bằng chứng.
