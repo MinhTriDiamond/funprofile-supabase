@@ -113,18 +113,23 @@ const styles = `
   .le-pill-on{background:#065f46;color:#fff}
   .le-per{margin-top:6px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:7px;line-height:1.4;font-weight:800;color:#065f46;text-align:center;font-size:14px}
   .le-scope-note{margin-top:6px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:7px 9px;line-height:1.4;font-weight:700;color:#92400e;font-size:13px}
-  .le-people{margin-top:6px;border:1px solid #a7f3d0;border-radius:12px;padding:8px;background:#f0fdf4}
-  .le-people-list{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-height:132px;overflow:auto}
-  .le-person{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #d1fae5;border-radius:9px;padding:6px 8px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer}
-  .le-person input{width:16px;height:16px;accent-color:#059669}
+  .le-people{position:relative;margin-top:6px}
+  .le-people-dropdown{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:#fff;border:2px solid #6ee7b7;border-radius:14px;box-shadow:0 16px 36px rgba(6,78,59,.28);max-height:248px;overflow:auto;padding:5px}
+  .le-person{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid transparent;border-radius:10px;padding:7px 8px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer;text-align:left}
+  .le-person:hover{background:#ecfdf5}
+  .le-person input{width:17px;height:17px;accent-color:#059669;flex:0 0 auto}
   .le-person-on{border-color:#059669;background:#ecfdf5}
+  .le-person-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#d1fae5;display:grid;place-items:center;font-weight:1000}
+  .le-selected{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .le-selected-chip{display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;padding:3px 5px 3px 9px;font-size:12px;font-weight:900}
+  .le-selected-chip button{border:0;background:#059669;color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;cursor:pointer;font-weight:1000;padding:0}
   .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
   .le-note{font-size:12px;line-height:1.4;color:#5b6b63;margin-top:8px;text-align:center}
   .le-approve{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72)}
   .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
   .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
-  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-page-give{background-attachment:scroll;background-position:center top;padding:12px 10px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-list{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-page-give{background-attachment:scroll;background-position:center top;padding:12px 10px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-dropdown{max-height:220px}}
   @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send,.le-welcome-open,.le-tap-hand{animation:none}.le-burst{display:none}}
 `;
 
@@ -209,6 +214,7 @@ export default function LuckyEnvelopePage() {
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient({ chainId: LUCKY_ENVELOPE_CHAIN_ID });
   const [peopleSearch, setPeopleSearch] = useState("");
+  const [peopleOpen, setPeopleOpen] = useState(false);
 
   const openGiveDefault = () => {
     setScope(DEFAULT_GIVE.scope);
@@ -218,29 +224,35 @@ export default function LuckyEnvelopePage() {
     setTotalCamly(DEFAULT_GIVE.totalCamly);
     setRecipients(DEFAULT_GIVE.recipients);
     setSelectedPeople([]);
-    setPeopleSearch("");
+    setPeopleSearch(""); setPeopleOpen(false);
     setShowApprove(false);
     setTxStatus(""); setTxError("");
     setStep("give");
   };
 
   useEffect(() => {
-    if (scope !== "Chọn người nhận") return;
+    if (scope !== "Chọn người nhận" || !peopleOpen) return;
     const query = peopleSearch.trim().replace(/^@/, "");
-    if (query.length < 2) { setPeopleResults([]); setPeopleError(""); setPeopleLoading(false); return; }
     let cancelled = false;
     setPeopleLoading(true); setPeopleError("");
     const timer = window.setTimeout(async () => {
       try {
         const fields = "id, username, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address";
-        const groups = await Promise.all(buildProfileSearchOrSets(query).map(async (or) => {
-          const { data, error } = await supabase.from("profiles").select(fields).or(or).limit(30);
+        let ranked: any[];
+        if (query.length < 2) {
+          const { data, error } = await supabase.from("profiles").select(fields).limit(30);
           if (error) throw error;
-          return data ?? [];
-        }));
+          ranked = data ?? [];
+        } else {
+          const groups = await Promise.all(buildProfileSearchOrSets(query).map(async (or) => {
+            const { data, error } = await supabase.from("profiles").select(fields).or(or).limit(30);
+            if (error) throw error;
+            return data ?? [];
+          }));
+          ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
+            (row: any) => [row.username, row.full_name, row.display_name], 30) as any[];
+        }
         if (cancelled) return;
-        const ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
-          (row: any) => [row.username, row.full_name, row.display_name], 30) as any[];
         setPeopleResults(ranked.filter((row) => row.id !== userId).map((row) => ({
           id: row.id,
           name: row.full_name || row.display_name || row.username,
@@ -253,7 +265,7 @@ export default function LuckyEnvelopePage() {
       } finally { if (!cancelled) setPeopleLoading(false); }
     }, 300);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [peopleSearch, scope, userId]);
+  }, [peopleSearch, peopleOpen, scope, userId]);
 
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
@@ -408,7 +420,7 @@ export default function LuckyEnvelopePage() {
             <div className="le-field">
               <label htmlFor="le-recipients">Số người nhận</label>
               <input id="le-recipients" className="le-input" inputMode="numeric" value={scope === "Chọn người nhận" ? String(selectedPeople.length) : recipients} disabled={scope === "Chọn người nhận"} onChange={(e) => setRecipients(e.target.value)} />
-              {scope === "Chọn người nhận" && <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn ở dưới.</div>}
+              {scope === "Chọn người nhận" && <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn.</div>}
             </div>
 
             <div className="le-field">
@@ -431,30 +443,45 @@ export default function LuckyEnvelopePage() {
               <label>Phát ở đâu?</label>
               <div className="le-pills">
                 {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map((item) => (
-                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => setScope(item)}>{item}</button>
+                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); }}>{item}</button>
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người nhận.</div>}
               {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Chỉ thành viên Nhóm LoveHUB mới thấy và mở được bao này. {recipientCount} bao cho {recipientCount} thành viên LoveHUB.</div>}
               {scope === "Chọn người nhận" && (
-                <div className="le-people">
-                  <input className="le-input" placeholder="Gõ tên hoặc username thật…" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} aria-label="Tìm người nhận" />
-                  <div className="le-people-list">
-                    {peopleResults.map((person) => {
-                      const on = selectedPeople.some((p) => p.id === person.id);
-                      return (
-                        <label key={person.id} className={`le-person ${on ? "le-person-on" : ""}`} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`}>
-                          <input type="checkbox" checked={on} disabled={!person.walletAddress} onChange={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])} />
-                          <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví"}</small></span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {peopleLoading && <div className="le-note" style={{ textAlign: "left" }}>Đang tìm user thật…</div>}
-                  {peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}
-                  {!peopleLoading && peopleSearch.trim().length >= 2 && peopleResults.length === 0 && !peopleError && <div className="le-note" style={{ textAlign: "left" }}>Không thấy user thật này, bé thử gõ tên hoặc username khác nhé.</div>}
-                  {peopleSearch.trim().length < 2 && <div className="le-note" style={{ textAlign: "left" }}>Bé gõ ít nhất 2 ký tự tên hoặc username để tìm user thật nhé.</div>}
-                  <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? `: ${selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}` : " — bé tick chọn người nhận giúp Muse nhé."}</div>
+                <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
+                  <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
+                    onFocus={() => setPeopleOpen(true)} onClick={() => setPeopleOpen(true)}
+                    onChange={(e) => { setPeopleSearch(e.target.value); setPeopleOpen(true); }}
+                    onKeyDown={(e) => { if (e.key === "Escape") setPeopleOpen(false); }}
+                    aria-label="Tìm người nhận" aria-expanded={peopleOpen} />
+                  {peopleOpen && (
+                    <div className="le-people-dropdown" role="listbox" aria-label="Danh sách user thật">
+                      {peopleLoading && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Đang tìm user thật…</div>}
+                      {peopleError && <div className="le-error" style={{ textAlign: "left", margin: 6 }}>{peopleError}</div>}
+                      {!peopleLoading && !peopleError && peopleResults.length === 0 && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Không thấy user thật này, bé thử gõ tên hoặc username khác nhé.</div>}
+                      {peopleResults.map((person) => {
+                        const on = selectedPeople.some((p) => p.id === person.id);
+                        return (
+                          <label key={person.id} className={`le-person ${on ? "le-person-on" : ""}`} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`}>
+                            <input type="checkbox" checked={on} disabled={!person.walletAddress} onChange={() => setSelectedPeople((prev) => on ? prev.filter((p) => p.id !== person.id) : [...prev, person])} />
+                            {person.avatarUrl ? <img className="le-person-avatar" src={person.avatarUrl} alt="" /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
+                            <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví"}</small></span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {selectedPeople.length > 0 && (
+                    <div className="le-selected" aria-label="Người đã chọn">
+                      {selectedPeople.map((person) => (
+                        <span key={person.id} className="le-selected-chip">{person.name} (@{person.username})
+                          <button type="button" aria-label={`Bỏ chọn ${person.name}`} onClick={() => setSelectedPeople((prev) => prev.filter((p) => p.id !== person.id))}>×</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="le-note" style={{ textAlign: "left" }}>Đã chọn <b>{selectedPeople.length} người</b>{selectedPeople.length ? " — số người nhận tự khớp ở trên." : " — bé nhấp ô tìm để chọn người nhận nhé."}</div>
                 </div>
               )}
             </div>
@@ -464,7 +491,7 @@ export default function LuckyEnvelopePage() {
               <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
             </div>
 
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé tick chọn ít nhất một người nhận giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"
