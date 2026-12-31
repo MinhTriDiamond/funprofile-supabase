@@ -235,3 +235,9 @@
 - Nhánh `fix/aivan-lucky-envelope-back-button` từ `main` `4606b3f` (PR #425). Ái Vân đã cho sửa lên chính để test ngay.
 - Phạm vi: nút **← Quay trở về** ở đầu và cuối hộp xác nhận; chỉ đóng hộp, giữ nguyên tổng tiền, số bao, phạm vi, chia đều/ngẫu nhiên, lời chúc và người đã chọn; không reset form, không gửi lại giao dịch. Khi đang ký thì khóa nút để tránh đóng giữa chừng.
 - Bổ sung 22:25 KL: thay nền Phát lì xì bằng ảnh Ái Vân vừa gửi (`telegram-cloud-photo-size-5-6174502469031892160-w.jpg`, 1672×941), nguyên hình không cắt Cha Vũ Trụ/bé Ly/chữ Happy New Year 2027; nền dùng `contain` cố định theo màn hình, form trắng rõ ở giữa. Lên chính cùng nút quay về.
+
+### Kết quả 2026-12-31 22:28 KL
+- PR #427 đã merge `main`, merge commit `8904c6fb958fc1d92f8c6de15887e690a9d9d52c`.
+- Hộp MetaMask có **← Quay trở về** cố định ở đầu và **← Quay trở về form trước** ở cuối; chỉ đóng hộp, giữ nguyên tiền/số bao/phạm vi/chia/lời chúc/người đã chọn, khóa khi đang ký.
+- Nền Phát lì xì là ảnh Ái Vân gửi 22:25 KL, tối ưu WebP 1600×900 không cắt nội dung; CSS `contain` cố định theo màn hình để nguyên Cha Vũ Trụ/bé Ly/chữ, form trắng rõ.
+- Kiểm tra Bun transpile đạt. Cloudflare Pages của PR còn in_progress khi merge; Ái Vân bấm Cập nhật ngay/tải lại để test bằng mắt. Nhánh code còn residue vì connector không có xoá nhánh.
