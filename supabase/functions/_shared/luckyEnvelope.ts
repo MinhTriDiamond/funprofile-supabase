@@ -23,11 +23,11 @@ export const CAMLY_DECIMALS = 3;
 export const LOVEHUB_MEMBER_USERNAMES = new Set([
   "leminhtri","angelquangvu","angeltotam","angelquan","angelthuongchieu",
   "angelthanhtien","angeldieungoc","angellam","khanhvy","angelanhnguyet",
-  "angelhappy","angelqueanh","angelhoangtydo","angelkim","angelhuynhtydo",
+  "angelhappy","angelqueanh","angelhoangtydo","angelhoangkim","angelhuynhtydo",
   "angelgiau","angelthanhtinh","angelthuha","angelhuukiet","angelnguyenhoa",
   "angelhoaian","angelkimngan","angelkhanhi","angelaivan","angel_thuytram",
   "angelthutrang","kieuphias","angelutopia","angelthuhuyen","angelnguyenloan",
-  "angeltriduc","caodinhlam","thanhnghiado","angelbachviet","votiphucoin3gyj",
+  "angeltriduc","caodinhlam","thanhnghiado","angelbachviet","votiphucoin",
 ]);
 export const normalizeUsername = (v?: string | null) =>
   (v || "").trim().replace(/^@/, "").toLowerCase();
