@@ -169,25 +169,47 @@ function CoinBurst({ burstKey }: { burstKey: number }) {
   );
 }
 
+// Giao diện mặc định chốt theo ảnh Ái Vân chụp 17:27 KL 31/12/2026.
+// Mỗi lần mở chỗ tặng quà đều trở về đúng mặc định này, không nhớ lựa chọn cũ.
+const DEFAULT_GIVE = {
+  scope: "Trang chủ" as Scope,
+  split: "Chia đều" as Split,
+  wish: "Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.",
+  totalUsdt: "100",
+  totalCamly: "1000000",
+  recipients: "20",
+};
+
 export default function LuckyEnvelopePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialStep: Step =
     searchParams.get("tab") === "send" ? "give" : searchParams.get("tab") === "open" ? "reveal" : "welcome";
   const [step, setStep] = useState<Step>(initialStep);
-  const [scope, setScope] = useState<Scope>("Trang chủ");
-  const [split, setSplit] = useState<Split>("Chia đều");
-  const [wish, setWish] = useState(
-    "Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.",
-  );
+  const [scope, setScope] = useState<Scope>(DEFAULT_GIVE.scope);
+  const [split, setSplit] = useState<Split>(DEFAULT_GIVE.split);
+  const [wish, setWish] = useState(DEFAULT_GIVE.wish);
   const [burstKey, setBurstKey] = useState(1);
-  const [totalUsdt, setTotalUsdt] = useState("100");
-  const [totalCamly, setTotalCamly] = useState("1000000");
-  const [recipients, setRecipients] = useState("20");
+  const [totalUsdt, setTotalUsdt] = useState(DEFAULT_GIVE.totalUsdt);
+  const [totalCamly, setTotalCamly] = useState(DEFAULT_GIVE.totalCamly);
+  const [recipients, setRecipients] = useState(DEFAULT_GIVE.recipients);
   const [showApprove, setShowApprove] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   const [peopleSearch, setPeopleSearch] = useState("");
+
+  const openGiveDefault = () => {
+    setScope(DEFAULT_GIVE.scope);
+    setSplit(DEFAULT_GIVE.split);
+    setWish(DEFAULT_GIVE.wish);
+    setTotalUsdt(DEFAULT_GIVE.totalUsdt);
+    setTotalCamly(DEFAULT_GIVE.totalCamly);
+    setRecipients(DEFAULT_GIVE.recipients);
+    setSelectedPeople([]);
+    setPeopleSearch("");
+    setShowApprove(false);
+    setStep("give");
+  };
 
   const usdtTotal = parseAmount(totalUsdt);
   const camlyTotal = parseAmount(totalCamly);
@@ -261,7 +283,7 @@ export default function LuckyEnvelopePage() {
                 type="button"
                 className="le-reveal-send"
                 aria-label="Phát lì xì"
-                onClick={(event) => { event.stopPropagation(); setStep("give"); }}
+                onClick={(event) => { event.stopPropagation(); openGiveDefault(); }}
               >
                 Phát lì xì 🧧
               </button>
