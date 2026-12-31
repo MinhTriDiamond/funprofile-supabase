@@ -93,10 +93,16 @@ export function dedupeLuckyRoundsForDisplay(rounds: LuckyRound[]): LuckyRound[] 
     if (!existing) {
       byKey.set(key, round);
       order.push(key);
-    } else if (roundDisplayScore(round) > roundDisplayScore(existing)) {
-      // Giữ vị trí đầu tiên trong danh sách nhưng chọn bản đại diện còn bao/
-      // có yêu cầu chờ để người dùng vẫn bấm nhận/xác nhận được.
-      byKey.set(key, round);
+    } else {
+      const winner = roundDisplayScore(round) > roundDisplayScore(existing) ? round : existing;
+      const other = winner === round ? existing : round;
+      const generic = (name?: string) => !name || name === 'Người tặng yêu thương' || name === 'Đợt của bé';
+      byKey.set(key, {
+        ...winner,
+        senderName: generic(winner.senderName) && !generic(other.senderName) ? other.senderName : winner.senderName,
+        senderUsername: winner.senderUsername || other.senderUsername,
+        senderAvatarUrl: winner.senderAvatarUrl || other.senderAvatarUrl || null,
+      });
     }
   }
   return order.map((key) => byKey.get(key)!).filter(Boolean);
@@ -193,6 +199,46 @@ const withTimeout = async <T,>(task: PromiseLike<T>, fallback: T, ms = 4000): Pr
   } catch { return fallback; } finally { if (timer) clearTimeout(timer); }
 };
 
+type SenderIdentity = { id: string; username?: string | null; full_name?: string | null; display_name?: string | null; avatar_url?: string | null };
+const senderIdentityCache = new Map<string, { at: number; value: SenderIdentity }>();
+async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderIdentity>> {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  const result = new Map<string, SenderIdentity>();
+  const missing: string[] = [];
+  unique.forEach((id) => {
+    const cached = senderIdentityCache.get(id);
+    if (cached && Date.now() - cached.at < 5 * 60_000) result.set(id, cached.value);
+    else missing.push(id);
+  });
+  for (let i = 0; i < missing.length; i += 100) {
+    const chunk = missing.slice(i, i + 100);
+    const fields = 'id,username,full_name,display_name,avatar_url';
+    const [publicRes, profileRes] = await Promise.all([
+      withTimeout(supabase.from('public_profiles').select(fields).in('id', chunk), { data: [] } as any),
+      withTimeout((supabase as any).from('profiles').select(fields).in('id', chunk), { data: [] } as any),
+    ]);
+    const merged = new Map<string, SenderIdentity>();
+    [...((publicRes as any)?.data ?? []), ...((profileRes as any)?.data ?? [])].forEach((row: any) => {
+      if (!row?.id) return;
+      const prev = merged.get(row.id) || { id: row.id };
+      merged.set(row.id, {
+        id: row.id,
+        username: prev.username || row.username || null,
+        full_name: prev.full_name || row.full_name || null,
+        display_name: prev.display_name || row.display_name || null,
+        avatar_url: prev.avatar_url || row.avatar_url || null,
+      });
+    });
+    merged.forEach((value, id) => {
+      result.set(id, value);
+      if (value.username || value.full_name || value.display_name || value.avatar_url) {
+        senderIdentityCache.set(id, { at: Date.now(), value });
+      }
+    });
+  }
+  return result;
+}
+
 async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false): Promise<LuckyRound[]> {
       let userId = userIdInput || null;
       if (!userId) {
@@ -224,9 +270,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           const optimistic = readOptimisticRounds().filter((r) => !serverRounds.some((x) => x.id === r.id));
           const requestRounds = [...optimistic, ...serverRounds];
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
-          const { data: requestSenders } = requestSenderIds.length ? await withTimeout(supabase.from('public_profiles')
-            .select('id,username,full_name,display_name,avatar_url').in('id', requestSenderIds), { data: [] } as any) : { data: [] };
-          const requestSenderById = new Map((requestSenders ?? []).map((x: any) => [x.id, x]));
+          const requestSenderById = await loadSenderIdentities(requestSenderIds);
           requestRounds.forEach((round) => {
             const related = Boolean(userId) && (round.senderId === userId
               || round.preselected.some((p) => p.id === userId)
@@ -256,9 +300,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           const claimByRound = new Map((myClaims ?? []).map((c: any) => [c.round_id, c.status]));
           const recipientRoundIds = new Set((myRecipientRows ?? []).map((r: any) => r.round_id));
           const escrowSenderIds = Array.from(new Set((escrowRows ?? []).map((r: any) => r.sender_id)));
-          const { data: escrowSenders } = escrowSenderIds.length ? await supabase.from('public_profiles')
-            .select('id,username,full_name,display_name,avatar_url').in('id', escrowSenderIds) : { data: [] };
-          const escrowSenderById = new Map((escrowSenders ?? []).map((x: any) => [x.id, x]));
+          const escrowSenderById = await loadSenderIdentities(escrowSenderIds);
           (escrowRows ?? []).forEach((round: any) => {
             const related = Boolean(userId) && (round.sender_id === userId || recipientRoundIds.has(round.id) || claimByRound.has(round.id));
             if (round.scope === 'preselected' && !related) return;
@@ -308,9 +350,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             groups.set(key, [...(groups.get(key) || []), { ...row, _scopeLabel: match[1], _wish: match[3] }]);
           });
           const directSenderIds = Array.from(new Set(Array.from(groups.values()).flat().map((r: any) => r.sender_id)));
-          const { data: directSenders } = directSenderIds.length ? await supabase.from('public_profiles')
-            .select('id,username,full_name,display_name,avatar_url').in('id', directSenderIds) : { data: [] };
-          const directSenderById = new Map((directSenders ?? []).map((x: any) => [x.id, x]));
+          const directSenderById = await loadSenderIdentities(directSenderIds);
           const directRounds: LuckyRound[] = [];
           groups.forEach((rows, key) => {
             const first = rows[0];

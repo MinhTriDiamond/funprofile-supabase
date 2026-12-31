@@ -70,7 +70,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
   return (
     <button
     type="button"
-    aria-label={`Bao lì xì chính giữa thanh trên, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
+    aria-label={`Bao lì xì giữa biểu tượng mèo và nút nhạc, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
     title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
     onClick={() => {
       try { window.sessionStorage.setItem('fun-lucky-envelope:open-list', '1'); } catch { /* vẫn gửi sự kiện trực tiếp bên dưới */ }
@@ -82,8 +82,8 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
         [300, 900, 1800].forEach((delay) => window.setTimeout(openList, delay));
       }
     }}
-    className="absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14"
-    style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
+    className={luckyNavButtonClassName}
+    style={luckyNavButtonStyle}
   >
     <img
       src={luckyEnvelopeOpenImage}
@@ -108,7 +108,7 @@ function LuckyEnvelopeNavFallback() {
   return (
     <button
       type="button"
-      aria-label="Bao lì xì chính giữa thanh trên, bấm để mở Bao Lì Xì"
+      aria-label="Bao lì xì giữa biểu tượng mèo và nút nhạc, bấm để mở Bao Lì Xì"
       title="Mở Bao Lì Xì"
       onClick={() => navigate('/lucky-envelope')}
       className={luckyNavButtonClassName}
@@ -174,9 +174,6 @@ export const AppNavbar = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 fb-header h-[calc(var(--header-h)+var(--safe-top))] safe-area-top">
       <div className="relative h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
-        <LuckyEnvelopeErrorBoundary label="navbar-envelope" fallback={<LuckyEnvelopeNavFallback />}>
-          <LuckyEnvelopeNavButton currentUserId={currentUserId} />
-        </LuckyEnvelopeErrorBoundary>
         {/* Left Section - Menu Button & Logo & Search */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
@@ -293,8 +290,19 @@ export const AppNavbar = () => {
           </TooltipProvider>
         </nav>
 
+        {/*
+          Khoảng trống thật giữa biểu tượng mèo (cuối cụm giữa) và nút nhạc
+          (đầu cụm phải). Bao căn giữa khoảng này, không căn theo toàn trang,
+          nên luôn nằm giữa hai biểu tượng như Ái Vân chỉ trên ảnh.
+        */}
+        <div className="relative min-w-14 flex-1 self-stretch">
+          <LuckyEnvelopeErrorBoundary label="navbar-envelope" fallback={<LuckyEnvelopeNavFallback />}>
+            <LuckyEnvelopeNavButton currentUserId={currentUserId} />
+          </LuckyEnvelopeErrorBoundary>
+        </div>
+
         {/* Right Section - Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 justify-end">
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
