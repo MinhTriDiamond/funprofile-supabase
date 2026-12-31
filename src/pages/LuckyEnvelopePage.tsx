@@ -499,7 +499,7 @@ export default function LuckyEnvelopePage() {
         }))).then(() => undefined, () => undefined);
       }
       setTxDone(true);
-      setTxStatus(`Bao đã treo ở ${scope} rồi bé ơi 🧧🎊 Người nhận bấm mở bao thì bé sẽ thấy thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng. Chưa trừ tiền lúc treo bao.`);
+      setTxStatus(`Bao đã treo ở ${scope} rồi bé ơi 🧧🎊 Bao đã hiện ngay ở bao nhỏ trên thanh trên và trong danh sách bao. Người nhận bấm mở bao thì bé sẽ thấy thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng. Chưa trừ tiền lúc treo bao.`);
       if (soundOn) playCelebrationSound();
     } catch (error) {
       setTxError(error instanceof Error ? error.message : "Chưa treo được bao lúc này, bé thử lại giúp Muse nhé. Chưa trừ tiền.");
@@ -769,7 +769,7 @@ export default function LuckyEnvelopePage() {
           const seconds = Math.max(1, Math.round((Date.now()-started)/1000));
           updateJob(job,{hash,status:`Đang xác nhận trên BSC · đã chờ ${seconds} giây · không gửi lại`});
           setTxStatus(`Giao dịch ${index+1}/${jobs.length} đã phát rồi bé 🧧 Đang xác nhận trên BSC (${seconds} giây). Bé bấm “Xem giao dịch” ở khoản này để xem mã; Muse tự đi tiếp khi thành công.`);
-          await new Promise(r=>setTimeout(r,3000));
+          await new Promise(r=>setTimeout(r,5000));
         }
         throw new Error(`RECEIPT_TIMEOUT:${hash}:${index}`);
       };
@@ -777,7 +777,7 @@ export default function LuckyEnvelopePage() {
         const amount = formatUnits(job.raw, job.decimals);
         try { window.localStorage.setItem(`pending_donation_${hash}`, JSON.stringify({txHash:hash,recipientId:job.person.id,senderId,amount,tokenSymbol:job.symbol,tokenAddress:job.token,chainId:56,message:roundMessage,timestamp:Date.now()})); } catch {}
         updateJob(job,{hash,status:"Thành công trên BSC · đang ghi biên nhận…"});
-        for (let attempt=0; attempt<5; attempt++) {
+        for (let attempt=0; attempt<3; attempt++) {
           const invoke = supabase.functions.invoke("record-donation", { body: {
             sender_id:senderId, recipient_id:job.person.id, amount, token_symbol:job.symbol,
             token_address:job.token, chain_id:56, tx_hash:hash,
@@ -785,8 +785,13 @@ export default function LuckyEnvelopePage() {
           }});
           const result = await Promise.race([
             invoke,
-            new Promise<null>(r=>setTimeout(()=>r(null),20_000)),
+            new Promise<null>(r=>setTimeout(()=>r(null),45_000)),
           ]);
+          if (!result) {
+            // Timeout không hủy request phía server. Không invoke trùng;
+            // pending_donation sẽ được cơ chế khôi phục ghi lại an toàn.
+            return false;
+          }
           if (result) {
             const { data, error } = result;
             const status = (error as {context?:{status?:number}}|null)?.context?.status;
@@ -795,11 +800,22 @@ export default function LuckyEnvelopePage() {
               return true;
             }
           }
-          if (attempt < 4) await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+          if (attempt < 2) await new Promise(r=>setTimeout(r,3000*(attempt+1)));
         }
         return false;
       };
       const recordingJobs: Promise<boolean>[] = [];
+      let recordingActive = 0;
+      const recordingWaiters: Array<() => void> = [];
+      const queueRecordReceipt = async (job:Job, hash:string) => {
+        if (recordingActive >= 2) await new Promise<void>((resolve) => recordingWaiters.push(resolve));
+        recordingActive += 1;
+        try { return await recordReceipt(job, hash); }
+        finally {
+          recordingActive -= 1;
+          recordingWaiters.shift()?.();
+        }
+      };
       for (let jobIndex = 0; jobIndex < jobs.length; jobIndex++) {
         const job = jobs[jobIndex];
         let hash = completed[job.key] || hashes[job.key];
@@ -822,15 +838,17 @@ export default function LuckyEnvelopePage() {
           let errorAt = 0;
           while (!hash && Date.now()-started < 300_000) {
             if (walletHash) { hash = walletHash; break; }
-            const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
-            if (found) { hash = found; break; }
+            if (Date.now()-started > 10_000) {
+              const found = await findTransfer(job, BigInt(intents[job.key].startBlock)).catch(()=>undefined);
+              if (found) { hash = found; break; }
+            }
             if (walletError) {
               if (!errorAt) errorAt = Date.now();
               if (Date.now()-errorAt > 15_000) break;
             }
             const seconds = Math.max(1,Math.round((Date.now()-started)/1000));
             updateJob(job,{status:`Đang chờ MetaMask trả mã giao dịch ${jobIndex+1}/${jobs.length} · ${seconds} giây · Muse đang tự kiểm tra BSC`});
-            await Promise.race([signing,new Promise(r=>setTimeout(r,3000))]);
+            await Promise.race([signing,new Promise(r=>setTimeout(r,5000))]);
           }
           if (!hash && walletHash) hash = walletHash;
           if (!hash) {
@@ -856,7 +874,7 @@ export default function LuckyEnvelopePage() {
           // Ghi biên nhận chạy nền để không chặn cửa sổ ký giao dịch sau;
           // cuối luồng vẫn chờ đủ biên nhận trước khi báo hoàn tất.
           updateJob(job,{hash,status:"Thành công trên BSC · đang ghi biên nhận, Muse đi tiếp giao dịch sau"});
-          recordingJobs.push(recordReceipt(job,hash).then((recorded)=>{
+          recordingJobs.push(queueRecordReceipt(job,hash).then((recorded)=>{
             if (recorded) { recordedHashes={...recordedHashes,[job.key]:hash}; saveRecord(`${lockKey}-recorded`,recordedHashes); }
             updateJob(job,{hash,status:recorded?"Thành công · đã ghi biên nhận":"Tiền đã tới ví · biên nhận đang chờ ghi lại, không gửi lại"});
             window.dispatchEvent(new Event("invalidate-donations"));

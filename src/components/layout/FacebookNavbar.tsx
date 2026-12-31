@@ -68,7 +68,7 @@ export const AppNavbar = () => {
 
   // Use centralized auth hook instead of separate subscription
   const { userId: currentUserId, isAuthenticated: isLoggedIn } = useCurrentUser();
-  const { rounds: luckyRounds } = useLuckyEnvelopeRounds(currentUserId);
+  const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
 
   // MED-5: Profile cached via React Query — only re-fetches when userId changes or data is stale (5 min)
   const { data: profile } = useQuery({
@@ -229,8 +229,8 @@ export const AppNavbar = () => {
               Nền trong suốt, chỉ thấy bao, phát sáng nhẹ. Bấm mở bao trên trang chủ. */}
           <button
             type="button"
-            aria-label={`Bao lì xì cạnh nút nhạc, ${luckyRounds.length} đợt đang treo, bấm để xem danh sách`}
-            title={luckyRounds.length ? `${luckyRounds.length} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
+            aria-label={`Bao lì xì cạnh nút nhạc, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
+            title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
             onClick={() => {
               if (window.location.pathname === '/') {
                 window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini'));
@@ -239,7 +239,7 @@ export const AppNavbar = () => {
                 window.setTimeout(() => window.dispatchEvent(new CustomEvent('fun-lucky-envelope:open-mini')), 600);
               }
             }}
-            className="relative -mr-1 h-10 w-[52px] shrink-0 cursor-pointer border-0 bg-transparent p-0 sm:-mr-1.5 sm:w-[58px]"
+            className="relative mx-0.5 flex h-10 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:mx-1 sm:w-12"
             style={{ filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' }}
           >
             <img
@@ -248,16 +248,16 @@ export const AppNavbar = () => {
               width={1600}
               height={975}
               draggable={false}
-              className="block h-full w-full object-cover"
+              className="block h-9 w-10 object-contain sm:h-10 sm:w-11"
               style={{
-                objectPosition: 'center 42%',
+                objectPosition: 'center center',
                 WebkitMaskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
                 maskImage: 'radial-gradient(ellipse 84% 90% at 50% 50%, #000 72%, transparent 99%)',
               }}
             />
-            {luckyRounds.length > 0 && (
-              <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
-                {luckyRounds.length}
+            {luckyActiveCount > 0 && (
+              <span aria-hidden="true" className="absolute right-0 top-0 z-10 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
+                {luckyActiveCount}
               </span>
             )}
           </button>
