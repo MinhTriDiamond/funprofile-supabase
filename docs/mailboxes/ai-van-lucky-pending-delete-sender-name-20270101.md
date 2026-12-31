@@ -7,3 +7,5 @@
 - Yêu cầu đã có khoản trả bị từ chối xoá.
 - Tên thật, username và avatar người tặng đọc cùng dữ liệu đợt; truy vấn hồ sơ dự phòng dùng cụm nhỏ, chờ lâu hơn và thử lại để không rơi về “Người tặng yêu thương”.
 - Đợt user đã bấm nhận/chờ duyệt/đã nhận ẩn khỏi danh sách và badge của user đó; người khác vẫn thấy nếu còn bao, người tặng vẫn thấy đợt của mình để duyệt.
+- Nút xanh xác nhận hiện avatar người nhận bên trái, tên/username/số tiền rõ; nút X riêng, không bấm nhầm xác nhận.
+- Sau giao dịch thành công hiện ngay thẻ quà/biên nhận đúng người nhận/số tiền và mã giao dịch; yêu cầu đã trả hiện biên nhận cũ, không gửi lại.

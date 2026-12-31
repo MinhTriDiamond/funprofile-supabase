@@ -217,7 +217,8 @@ export default function LuckyEnvelopePage() {
   const [txError, setTxError] = useState("");
   const [isSigning, setIsSigning] = useState(false);
   const signingRef = useRef(false);
-  const [txResults, setTxResults] = useState<Array<{label:string;hash?:string;status:string}>>([]);
+  const [txResults, setTxResults] = useState<Array<{label:string;hash?:string;status:string;recipient?:RealPerson;amountText?:string;successful?:boolean;recorded?:boolean}>>([]);
+  const [senderIdentity, setSenderIdentity] = useState<RealPerson | null>(null);
   const [txDone, setTxDone] = useState(false);
   const [directUncertain, setDirectUncertain] = useState<{lockKey:string;jobKey:string;label:string}|null>(null);
   const { userId } = useCurrentUser();
@@ -264,10 +265,10 @@ export default function LuckyEnvelopePage() {
   };
   useEffect(() => {
     let cancelled = false;
-    if (!userId) { setSenderProfileWallet(null); setSenderWalletLoading(false); return; }
+    if (!userId) { setSenderProfileWallet(null); setSenderIdentity(null); setSenderWalletLoading(false); return; }
     setSenderWalletLoading(true);
-    supabase.from("public_profiles").select("public_wallet_address").eq("id", userId).maybeSingle()
-      .then(({ data }) => { if (!cancelled) setSenderProfileWallet(data?.public_wallet_address || null); })
+    supabase.from("public_profiles").select("id,username,full_name,display_name,avatar_url,public_wallet_address").eq("id", userId).maybeSingle()
+      .then(({ data }) => { if (!cancelled) { setSenderProfileWallet(data?.public_wallet_address || null); setSenderIdentity(data ? { id: data.id, name: data.full_name || data.display_name || data.username, username: data.username, avatarUrl: data.avatar_url ?? null, walletAddress: data.public_wallet_address ?? null } : null); } })
       .catch(() => { if (!cancelled) setSenderProfileWallet(null); })
       .finally(() => { if (!cancelled) setSenderWalletLoading(false); });
     return () => { cancelled = true; };
@@ -684,9 +685,23 @@ export default function LuckyEnvelopePage() {
     const roundMessage = requestContext ? `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}: ${wish}` : `🧧 Bao Lì Xì Yêu Thương · ${scope} · Đợt ${fingerprint.slice(2, 10)}: ${wish}`;
     if (requestContext) {
       const { data: paidRows } = await (supabase as any).from("donations")
-        .select("id").eq("sender_id", senderId).eq("recipient_id", requestContext.requesterId)
-        .ilike("message", `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}:%`).limit(1);
-      if (paidRows?.length) { setTxError("Yêu cầu mở bao này đã được xác nhận và ghi biên nhận rồi ạ, Muse không chuyển trùng."); return; }
+        .select("id,amount,token_symbol,tx_hash,created_at").eq("sender_id", senderId).eq("recipient_id", requestContext.requesterId)
+        .ilike("message", `${LUCKY_REQUEST_PAYMENT_PREFIX}${requestContext.roundId}:%`);
+      if (paidRows?.length) {
+        const recipient = selectedPeople.find((person) => person.id === requestContext.requesterId) || selectedPeople[0];
+        setTxResults((paidRows as any[]).map((row) => ({
+          label: `${Number(row.amount).toLocaleString("vi-VN", { maximumFractionDigits: row.token_symbol === "CAMLY" ? 3 : 6 })} ${row.token_symbol} → ${recipient.name} (@${recipient.username})`,
+          hash: row.tx_hash || undefined,
+          status: "Thành công · đã ghi biên nhận",
+          recipient,
+          amountText: `${Number(row.amount).toLocaleString("vi-VN", { maximumFractionDigits: row.token_symbol === "CAMLY" ? 3 : 6 })} ${row.token_symbol}`,
+          successful: true,
+          recorded: true,
+        })));
+        setTxDone(true);
+        setTxStatus("Yêu cầu mở bao này đã tặng thành công và ghi biên nhận rồi ạ 🧧 Muse không chuyển trùng.");
+        return;
+      }
     }
     const lockKey = `lucky-direct-${fingerprint}`;
     const hashKey = `${lockKey}-hashes`;
@@ -702,9 +717,9 @@ export default function LuckyEnvelopePage() {
     // Không tái dùng khóa theo người nhận+số tiền của lượt trước: tặng lại
     // cùng người/cùng số tiền là lượt mới hợp lệ. Chống trùng nằm ở
     // fingerprint của đúng lượt (giftAttemptId) + intent/hash đã lưu.
-    const updateJob = (job:Job, patch:{hash?:string;status:string}) =>
-      setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,...patch}:r));
-    setTxResults(jobs.map(j=>({label:j.label,hash:completed[j.key]||hashes[j.key],status:completed[j.key]?"Thành công · đã ghi biên nhận":hashes[j.key]?"Đã phát giao dịch · đang xác nhận trên BSC":intents[j.key]?"Đang kiểm tra giao dịch đã ký, không gửi lại":"Chờ ký"})));
+    const updateJob = (job:Job, patch:{hash?:string;status:string;successful?:boolean;recorded?:boolean}) =>
+      setTxResults(prev=>prev.map(r=>r.label===job.label?{...r,...patch,successful:patch.successful ?? r.successful ?? /Thành công|Tiền đã tới ví|Đã tìm thấy giao dịch thành công/.test(patch.status),recorded:patch.recorded ?? r.recorded ?? patch.status.includes("đã ghi biên nhận")}:r));
+    setTxResults(jobs.map(j=>({label:j.label,hash:completed[j.key]||hashes[j.key],status:completed[j.key]?"Thành công · đã ghi biên nhận":hashes[j.key]?"Đã phát giao dịch · đang xác nhận trên BSC":intents[j.key]?"Đang kiểm tra giao dịch đã ký, không gửi lại":"Chờ ký",recipient:j.person,amountText:`${formatRawAmount(j.raw,j.decimals)} ${j.symbol}`,successful:Boolean(completed[j.key]),recorded:Boolean(completed[j.key])})));
     setIsSigning(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -1153,7 +1168,7 @@ export default function LuckyEnvelopePage() {
                     Tóm tắt: <b>{totalText}</b> · <b>{recipientCount} bao</b> cho <b>{recipientCount} người</b>, mỗi người 1 bao, {split.toLowerCase()}, phát ở <b>{requestContext?.scopeLabel || scope}</b>.{selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
                     {split === "Chia đều" && <><br />Mỗi bao: {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : deliveryMode === "auto-escrow" ? (LUCKY_ENVELOPE_AUTO_ESCROW_READY ? "Bé duyệt đúng số tiền rồi ký nạp hộp một lần. Sau đó người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt thủ công từng người nữa." : LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE) : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <p className="le-approve-sample">{requestContext ? "Bé bấm xác nhận, kết nối MetaMask và ký từng giao dịch. Tiền chuyển thẳng tới ví người vừa mở bao. Chỉ báo thành công sau khi giao dịch thành công và biên nhận đã ghi." : deliveryMode === "auto-escrow" ? (LUCKY_ENVELOPE_AUTO_ESCROW_READY ? "Bé duyệt đúng số tiền rồi ký nạp hộp một lần. Sau đó người nhận bấm mở bao là hộp tự chuyển tiền, bé không duyệt thủ công từng người nữa." : LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE) : "Bé bấm treo bao trước, chưa trừ tiền. Người nhận bấm mở bao thì bé nhận thông báo/yêu cầu chờ xác nhận; bé vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng khoản."}</p>{requestContext && txResults.length === 0 && directPreview.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{directPreview.map((r,i)=><div key={r.person.id} style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{i+1}. {r.label}</b> → {r.person.name} (@{r.person.username})</div>)}<div className="le-note" style={{textAlign:"left"}}>Cộng lại đúng tổng <b>{totalText}</b> · {directPreview.length} giao dịch, bé ký lần lượt từng giao dịch trong MetaMask.</div></div>}{txResults.some((r) => r.successful && r.recipient) && <div aria-label="Thẻ quà và biên nhận Bao Lì Xì" style={{textAlign:"left",margin:"12px 0",display:"grid",gap:10}}>{Array.from(new Map(txResults.filter((r) => r.successful && r.recipient).map((r) => [r.recipient!.id, r.recipient!])).values()).map((recipient) => { const rows = txResults.filter((r) => r.successful && r.recipient?.id === recipient.id); return <section key={recipient.id} style={{border:"3px solid #f6d365",borderRadius:22,padding:16,color:"#fff",background:"radial-gradient(circle at 50% -10%,rgba(253,230,138,.55),transparent 55%),linear-gradient(165deg,#047857,#065f46 55%,#064e3b)",boxShadow:"0 16px 36px rgba(6,78,59,.35)"}}><div style={{textAlign:"center",fontWeight:1000,color:"#ffe45c",fontSize:20}}>🧧 THẺ QUÀ · BIÊN NHẬN BAO LÌ XÌ 🧧</div><div style={{display:"flex",alignItems:"center",gap:12,marginTop:14}}>{senderIdentity?.avatarUrl ? <img src={senderIdentity.avatarUrl} alt="" referrerPolicy="no-referrer" style={{width:52,height:52,borderRadius:"50%",objectFit:"cover",border:"3px solid #f6d365"}} /> : <span style={{width:52,height:52,borderRadius:"50%",display:"grid",placeItems:"center",background:"#fff7cc",fontSize:28}}>🧧</span>}<div style={{flex:1,minWidth:0}}><b>{senderIdentity ? `${senderIdentity.name} (@${senderIdentity.username})` : "Người tặng"}</b><div style={{color:"#fef3c7",fontWeight:900}}>tặng Bao Lì Xì Yêu Thương →</div></div>{recipient.avatarUrl ? <img src={recipient.avatarUrl} alt="" referrerPolicy="no-referrer" style={{width:52,height:52,borderRadius:"50%",objectFit:"cover",border:"3px solid #f6d365"}} /> : <span style={{width:52,height:52,borderRadius:"50%",display:"grid",placeItems:"center",background:"#fff7cc",fontSize:28}}>🧧</span>}</div><div style={{textAlign:"center",marginTop:12}}><b style={{fontSize:18}}>{recipient.name} (@{recipient.username})</b><div style={{fontSize:28,fontWeight:1000,color:"#ffe45c",lineHeight:1.2}}>{rows.map((r) => r.amountText).filter(Boolean).join(" + ")}</div><div style={{lineHeight:1.5}}>“{wish}”</div><div style={{fontWeight:900,color:"#d1fae5"}}>{rows.every((r) => r.recorded) ? "✅ Giao dịch thành công · biên nhận đã ghi" : "✅ Giao dịch thành công · biên nhận đang ghi, không gửi lại"}</div>{rows.map((r,i) => r.hash ? <div key={i}><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer" style={{color:"#fef3c7",fontWeight:900}}>Xem giao dịch {r.amountText} trên BscScan</a></div> : null)}</div></section>; })}</div>}{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{isSigning && <p className="le-note">🦊 Cửa sổ ký nằm trong MetaMask. Chưa thấy thì bé bấm biểu tượng MetaMask ở góc trên trình duyệt; ký xong giao dịch này, MetaMask sẽ mở tiếp giao dịch sau.</p>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
                   <button type="button" className="le-confirm" disabled={isSigning || creatingRound} onClick={txDone ? () => { openGiveDefault(); navigate("/lucky-envelope?tab=send", { replace: true }); } : requestContext ? confirmRealGift : deliveryMode === "auto-escrow" ? createAutoEscrowRound : createOpenRequestRound}>
                     {txDone ? "Phát lì xì tiếp 🧧" : creatingRound ? (deliveryMode === "auto-escrow" ? "Đang nạp hộp…" : "Đang treo bao…") : isSigning ? "Đang kiểm tra giao dịch 🦊" : txResults.length ? "Tiếp tục / kiểm tra giao dịch" : requestContext ? "Xác nhận · Kết nối MetaMask và ký tặng" : deliveryMode === "auto-escrow" ? (LUCKY_ENVELOPE_AUTO_ESCROW_READY ? "Kết nối MetaMask · Nạp hộp tự động 🧧" : "Hộp tự động chưa mở tiền thật") : "Treo bao 🧧"}
                   </button>

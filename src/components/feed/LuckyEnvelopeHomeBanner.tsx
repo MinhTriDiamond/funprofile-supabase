@@ -641,13 +641,19 @@ export function LuckyEnvelopeHomeBanner() {
   };
   const pendingApprovalRow = (round: LuckyRound, request: LuckyOpenRequest, prefix: string) => (
     <div key={`${round.id}-${request.requestId}`} style={{ display: 'flex', gap: 8, alignItems: 'stretch', width: '100%' }}>
-      <button type="button" className="leh-send" style={{ marginTop: 0, flex: 1, minWidth: 0 }}
+      <button type="button" className="leh-send" style={{ marginTop: 0, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' }}
         onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
-        {prefix} Xác nhận tặng {request.name} (@{request.username}) · {[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}
+        {request.avatarUrl
+          ? <img src={request.avatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365', background: '#fff' }} />
+          : <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: '#fff7cc', fontSize: 24 }}>🧧</span>}
+        <span style={{ minWidth: 0 }}>
+          {prefix} Xác nhận tặng {request.name} (@{request.username})
+          <span style={{ display: 'block', color: '#fef3c7' }}>{[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}</span>
+        </span>
       </button>
       <button type="button" aria-label={`Xoá yêu cầu chờ duyệt của ${request.name}`} title="Xoá yêu cầu chờ duyệt"
         disabled={deletingRequestId === request.requestId}
-        onClick={() => deletePendingRequest(round, request)}
+        onClick={(event) => { event.stopPropagation(); void deletePendingRequest(round, request); }}
         style={{ flex: '0 0 52px', border: '2px solid #fecaca', borderRadius: 999, background: '#fff1f2', color: '#be123c', fontSize: 22, fontWeight: 1000, cursor: deletingRequestId === request.requestId ? 'wait' : 'pointer', boxShadow: '0 6px 16px rgba(190,18,60,.22)' }}>
         {deletingRequestId === request.requestId ? '…' : '×'}
       </button>
