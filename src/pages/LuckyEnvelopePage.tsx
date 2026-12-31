@@ -297,7 +297,7 @@ export default function LuckyEnvelopePage() {
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
     if (isSigning) return;
     if (scope !== "Chọn người nhận") {
-      if (!LUCKY_ENVELOPE_ESCROW_ADDRESS) setTxError("Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Bé chọn “Chọn người nhận” để tặng thật trực tiếp ngay nhé.");
+      setTxError("Hộp giữ tiền Trang chủ chưa sẵn sàng nên chưa trừ tiền và chưa treo bao. Muse không hiện quà giả.");
       return;
     }
     if (!selectedPeople.length || selectedPeople.some((p) => !p.walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(p.walletAddress))) {
@@ -446,7 +446,7 @@ export default function LuckyEnvelopePage() {
         {step === "give" && (
           <section className="le-give" aria-label="Phát bao lì xì yêu thương">
             <h1>Phát lì xì 🧧</h1>
-            <div className="le-give-sub">Tìm user thật · Chọn người nhận tặng thật trực tiếp MetaMask BSC · Thành công mới báo</div>
+            <div className="le-give-sub">{scope === "Trang chủ" ? "Treo bao trên Trang chủ · Ai đến trước nhận trước · Mỗi người 1 bao" : scope === "Nhóm LoveHUB" ? "Treo bao cho Nhóm LoveHUB · Mỗi thành viên 1 bao" : "Tìm user thật · Chọn người nhận tặng thật trực tiếp MetaMask BSC · Thành công mới báo"}</div>
 
             <div className="le-two">
               <div className="le-field">
@@ -460,9 +460,9 @@ export default function LuckyEnvelopePage() {
             </div>
 
             <div className="le-field">
-              <label htmlFor="le-recipients">Số người nhận</label>
+              <label htmlFor="le-recipients">{scope === "Chọn người nhận" ? "Số người nhận" : "Số bao lì xì"}</label>
               <input id="le-recipients" className="le-input" inputMode="numeric" value={scope === "Chọn người nhận" ? String(selectedPeople.length) : recipients} disabled={scope === "Chọn người nhận"} onChange={(e) => setRecipients(e.target.value)} />
-              {scope === "Chọn người nhận" && <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn.</div>}
+              {scope === "Chọn người nhận" ? <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Số người nhận tự khớp số người bé đã chọn.</div> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người chỉ nhận 1 bao.</div>}
             </div>
 
             <div className="le-field">
@@ -485,10 +485,10 @@ export default function LuckyEnvelopePage() {
               <label>Phát ở đâu?</label>
               <div className="le-pills">
                 {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map((item) => (
-                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); }}>{item}</button>
+                  <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => { setScope(item); setPeopleOpen(item === "Chọn người nhận"); if (item !== "Chọn người nhận") { setSelectedPeople([]); setPeopleSearch(""); } setTxError(""); }}>{item}</button>
                 ))}
               </div>
-              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người nhận.</div>}
+              {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: <b>không chọn người nhận</b>. Mọi người vào FUN Profile đều thấy bao và mở nhận, ai đến trước nhận trước. {recipientCount} bao cho {recipientCount} người đầu tiên, mỗi người 1 bao; còn giảm dần, hết bao tự biến mất.</div>}
               {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 <b>Chỉ thành viên LoveHUB</b> mới thấy bao, mở nhận và nhận thông báo. {recipientCount} bao cho {recipientCount} thành viên đủ điều kiện.<br />Số thành viên LoveHUB đủ điều kiện và danh sách thành viên: <b>chưa xác định</b> vì hệ thống hiện chưa có dữ liệu nhóm để Muse kiểm chứng, Muse không bịa số.<br /><button type="button" className="le-pill" disabled style={{marginTop:6,opacity:.65}}>Xem danh sách thành viên — chưa xác định</button></div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
@@ -533,7 +533,7 @@ export default function LuckyEnvelopePage() {
               <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
             </div>
 
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé chọn ít nhất một người nhận giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : "Bé nhập tổng tiền lớn hơn 0 và số bao lớn hơn 0 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"
@@ -543,20 +543,20 @@ export default function LuckyEnvelopePage() {
             >
               Xác nhận
             </button>
-            <div className="le-note">{scope} · Tổng {totalText || "0"} · {recipientCount} người nhận · {split}</div>
+            <div className="le-note">{scope} · Tổng {totalText || "0"} · {scope === "Chọn người nhận" ? `${recipientCount} người nhận` : `${recipientCount} bao cho ${recipientCount} người đầu tiên`} · {split}</div>
 
             {showApprove && (
               <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask duyệt Bao Lì Xì">
                 <div className="le-approve-card">
                   <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
-                  <h2 style={{ margin: "8px 0" }}>{scope === "Chọn người nhận" ? "Mở MetaMask ký chuyển thật" : "Mở MetaMask ký Approve"}</h2>
+                  <h2 style={{ margin: "8px 0" }}>{scope === "Chọn người nhận" ? "Mở MetaMask ký chuyển thật" : scope === "Trang chủ" ? "Treo bao trên Trang chủ" : "Treo bao Nhóm LoveHUB"}</h2>
                   <p style={{ lineHeight: 1.6 }}>
-                    Tóm tắt thật: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
-                    {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
+                    Tóm tắt: <b>{totalText}</b> · <b>{recipientCount} bao</b> cho <b>{recipientCount} người đầu tiên</b>, mỗi người 1 bao, {split.toLowerCase()}, phát ở <b>{scope}</b>.{scope === "Trang chủ" && <> Không chọn người nhận; ai vào FUN Profile trước nhận trước.</>}{scope === "Chọn người nhận" && selectedPeople.length > 0 && <><br />Người nhận: {selectedPeople.map((p) => `${p.name} (@${p.username})`).join(", ")}.</>}
+                    {split === "Chia đều" && <><br />Mỗi bao: {perText}.</>}
                   </p>
-                  <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : "Đang chuẩn bị hộp giữ tiền, chưa trừ tiền. Chọn người nhận tặng thật được ngay."}</p>{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
-                  <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : scope !== "Chọn người nhận" ? () => { setShowApprove(false); setScope("Chọn người nhận"); setPeopleOpen(true); } : confirmRealGift}>
-                    {txDone ? "Hoàn tất" : isSigning ? "Đang chờ MetaMask…" : scope !== "Chọn người nhận" ? "Chuyển sang Chọn người nhận" : "Mở MetaMask duyệt"}
+                  <p className="le-approve-sample">{scope === "Chọn người nhận" ? "Tiền chuyển thẳng tới ví người nhận trên BSC. Chỉ báo thành công sau khi giao dịch thành công." : "Hộp giữ tiền chưa sẵn sàng: chưa trừ tiền, chưa treo bao và không hiện quà giả. Khi hộp giữ tiền xong, đợt này mới treo trên Trang chủ cho người đến trước nhận."}</p>{txResults.length > 0 && <div style={{textAlign:"left",margin:"10px 0",display:"grid",gap:6}}>{txResults.map((r,i)=><div key={i} style={{background:"#ecfdf5",border:"1px solid #6ee7b7",borderRadius:10,padding:"7px 9px",fontSize:13}}><b>{r.label}</b><br/>{r.status}{r.hash && <><br/><a href={`https://bscscan.com/tx/${r.hash}`} target="_blank" rel="noreferrer">Xem giao dịch</a></>}</div>)}</div>}{txStatus && <p className="le-note">{txStatus}</p>}{txError && <p className="le-error">{txError}</p>}
+                  <button type="button" className="le-confirm" disabled={isSigning} onClick={txDone ? () => { setShowApprove(false); navigate("/"); } : scope !== "Chọn người nhận" ? () => setShowApprove(false) : confirmRealGift}>
+                    {txDone ? "Hoàn tất" : isSigning ? "Đang chờ MetaMask…" : scope !== "Chọn người nhận" ? "Đã hiểu, quay lại" : "Mở MetaMask duyệt"}
                   </button>
                   <button type="button" className="le-later" disabled={isSigning} style={{ color: "#065f46", borderColor: "#059669", opacity: isSigning ? .55 : 1 }} onClick={() => setShowApprove(false)}>Hủy</button>
                 </div>
