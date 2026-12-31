@@ -116,8 +116,15 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 };
 
 const styles = `
-  .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:16px;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
-  .leh-card{width:min(980px,100%);max-height:96dvh;text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
+  .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
+  .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
+  .leh-card-opened{width:min(760px,100%);display:flex;flex-direction:column;justify-content:center}
+  .leh-card-opened .leh-art img{max-height:48dvh}
+  .leh-card-opened .leh-hny{margin-top:10px;font-size:clamp(24px,5vw,36px);line-height:1.15}
+  .leh-card-opened .leh-amount{margin-top:4px;font-size:clamp(28px,6vw,40px);line-height:1.15}
+  .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45}
+  .leh-card-opened .leh-later{margin-top:8px;padding:9px 22px}
+  .leh-card-opened .leh-send{margin-top:8px;padding:12px}
   .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
   .leh-open-art .leh-burst{top:42%}
@@ -459,7 +466,7 @@ export function LuckyEnvelopeHomeBanner() {
 
       {openMode && (
         <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
-          <div className="leh-card" data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
+          <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
             <div style={{ position: 'relative' }}>
               {openMode === 'reveal' ? (
                 <div className="leh-art-wrap" onClick={() => setBurstKey((value) => value + 1)} aria-label="Bao Lì Xì Yêu Thương rực rỡ, đồng tiền tung tóe">
