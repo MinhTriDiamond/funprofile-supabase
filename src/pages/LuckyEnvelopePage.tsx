@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { luckyEnvelopeWelcomeImage } from "../assets/lucky-envelope-welcome";
 import { luckyEnvelopeOpenImage } from "../assets/lucky-envelope-open";
 import camlyCoinImage from "../assets/camly-coin.png";
@@ -10,7 +10,7 @@ import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 type Asset = "CAMLY" | "USDT";
 type Tab = "home" | "open" | "send";
 type Scope = "Trang chủ" | "Nhóm LoveHUB" | "Chọn người nhận";
-type Split = "Chia may mắn" | "Chia đều";
+type Split = "Ngẫu nhiên may mắn" | "Chia đều";
 
 const SAMPLE = {
   CAMLY: {
@@ -30,6 +30,37 @@ const SAMPLE = {
     envelopes: "50",
   },
 } as const;
+
+export const HUNG_ENVELOPE_KEY = "fun-lucky-envelope-hung-v1";
+const parseAmount = (value: string) => {
+  const n = Number(String(value).replace(/[^0-9.,]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const fmt = (n: number, max = 2) =>
+  n.toLocaleString("vi-VN", { maximumFractionDigits: max });
+function playCelebrationSound() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = "triangle"; osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.09;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.45);
+    });
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.18, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const ng = ctx.createGain(); ng.gain.value = 0.08;
+    const filter = ctx.createBiquadFilter(); filter.type = "highpass"; filter.frequency.value = 1800;
+    noise.connect(filter).connect(ng).connect(ctx.destination); noise.start();
+  } catch { /* Âm thanh mẫu không phát được thì giao diện vẫn mở bình thường. */ }
+}
 
 const styles = `
   .le-page{min-height:100vh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:24px 14px 44px;font-family:inherit}
@@ -108,12 +139,21 @@ const styles = `
   .le-coin-usdt{background:radial-gradient(circle at 32% 28%,#d1fae5,#10b981 62%,#065f46);color:#ecfdf5}
   .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
   @keyframes le-coin-fly{0%{transform:translate(0,0) rotate(0deg) scale(.45);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--le-x),var(--le-y)) rotate(var(--le-r)) scale(1);opacity:0}}
+  .le-step{margin-top:18px;border:2px solid #fde68a;border-radius:18px;padding:16px;background:#fffbeb}
+  .le-step h3{margin:0 0 10px;color:#065f46;font-size:17px}
+  .le-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .le-per{margin-top:12px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:14px;padding:13px;line-height:1.6;font-weight:800;color:#065f46;text-align:center}
+  .le-error{margin-top:10px;color:#b91c1c;font-weight:900;text-align:center}
+  .le-approve{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(4,47,46,.72)}
+  .le-approve-card{width:min(520px,100%);background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .le-hny{font-size:clamp(24px,6vw,36px);font-weight:1000;color:#b45309;text-align:center;margin:12px 0 4px}
+  @media(max-width:560px){.le-two{grid-template-columns:1fr}}
   .le-sent{margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:16px;padding:16px;text-align:center;line-height:1.55}
   @media(prefers-reduced-motion:reduce){.le-env,.le-flap{transition:none}.le-welcome-card,.le-welcome-env,.le-welcome-cta,.le-welcome-cta:before,.le-send-cta{animation:none}.le-burst{display:none}}
 `;
 
 
-function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
+function CoinBurst({ asset, burstKey, mixed = false }: { asset: Asset; burstKey: number; mixed?: boolean }) {
   if (!burstKey) return null;
   const coins = Array.from({ length: 30 }, (_, index) => {
     const angle = (index / 30) * Math.PI * 2 + (index % 5) * 0.13;
@@ -125,8 +165,9 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
       delay: `${(index % 7) * 28}ms`,
     };
   });
-  const coinImages =
-    asset === "CAMLY"
+  const coinImages = mixed
+    ? [camlyCoinImage, usdtCoinImage, funMoneyCoinImage, bitcoinCoinImage]
+    : asset === "CAMLY"
       ? [camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage, camlyCoinImage, funMoneyCoinImage, camlyCoinImage]
       : [usdtCoinImage, camlyCoinImage, funMoneyCoinImage, bitcoinCoinImage];
   return (
@@ -158,13 +199,14 @@ function CoinBurst({ asset, burstKey }: { asset: Asset; burstKey: number }) {
 }
 
 export default function LuckyEnvelopePage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialTab: Tab = searchParams.get("tab") === "send" ? "send" : searchParams.get("tab") === "open" ? "open" : "home";
   const [tab, setTab] = useState<Tab>(initialTab);
   const [asset, setAsset] = useState<Asset>("CAMLY");
   const [opened, setOpened] = useState(false);
   const [scope, setScope] = useState<Scope>("Trang chủ");
-  const [split, setSplit] = useState<Split>("Chia may mắn");
+  const [split, setSplit] = useState<Split>("Chia đều");
   const [budget, setBudget] = useState<string>(SAMPLE.CAMLY.budget);
   const [envelopes, setEnvelopes] = useState<string>(SAMPLE.CAMLY.envelopes);
   const [wish, setWish] = useState(
@@ -176,6 +218,11 @@ export default function LuckyEnvelopePage() {
   const [welcomeBurst, setWelcomeBurst] = useState(1);
   const [sendBurst, setSendBurst] = useState(0);
   const [sent, setSent] = useState(false);
+  const [totalUsdt, setTotalUsdt] = useState("100");
+  const [totalCamly, setTotalCamly] = useState("1000000");
+  const [recipients, setRecipients] = useState("20");
+  const [showApprove, setShowApprove] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
 
   const sample = SAMPLE[asset];
   const tabs: Array<[Tab, string]> = [
@@ -184,11 +231,33 @@ export default function LuckyEnvelopePage() {
     ["send", "Phát lì xì"],
   ];
 
-  const summary = useMemo(
-    () =>
-      `${scope} · ${asset} · Ngân sách mẫu ${budget || "0"} ${asset} · ${envelopes || "0"} bao · ${split} · 24 giờ`,
-    [asset, budget, envelopes, scope, split],
-  );
+  const usdtTotal = parseAmount(totalUsdt);
+  const camlyTotal = parseAmount(totalCamly);
+  const recipientCount = Math.max(0, Math.floor(parseAmount(recipients)));
+  const sendValid = (usdtTotal > 0 || camlyTotal > 0) && recipientCount > 0;
+  const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
+  const perCamly = recipientCount ? camlyTotal / recipientCount : 0;
+  const perText = [
+    perUsdt > 0 ? `${fmt(perUsdt)} USDT` : "",
+    perCamly > 0 ? `${fmt(perCamly, 0)} CAMLY` : "",
+  ].filter(Boolean).join(" + ");
+  const totalText = [
+    usdtTotal > 0 ? `${fmt(usdtTotal)} USDT` : "",
+    camlyTotal > 0 ? `${fmt(camlyTotal, 0)} CAMLY` : "",
+  ].filter(Boolean).join(" + ");
+  const summary = `${scope} · Tổng mẫu ${totalText || "0"} · ${recipientCount} người nhận · ${split}`;
+  const confirmApproveSample = () => {
+    try {
+      window.sessionStorage.setItem(HUNG_ENVELOPE_KEY, JSON.stringify({
+        usdt: usdtTotal, camly: camlyTotal, recipients: recipientCount,
+        remaining: recipientCount, split, scope, wish, createdAt: Date.now(),
+      }));
+      window.sessionStorage.setItem("fun-lucky-envelope-home-seen-v1", "1");
+    } catch { /* Vẫn chuyển về trang chủ xem bao treo mẫu. */ }
+    setShowApprove(false);
+    setSent(true);
+    navigate("/");
+  };
 
   const chooseAsset = (next: Asset) => {
     setAsset(next);
@@ -330,12 +399,12 @@ export default function LuckyEnvelopePage() {
           <section className="le-panel">
             {assetButtons}
             <div className="le-burst-wrap">
-              <CoinBurst asset={asset} burstKey={openBurst} />
+              <CoinBurst asset={asset} burstKey={openBurst} mixed />
             <button
               type="button"
               className="le-open-art"
               aria-label={opened ? "Bấm vào bao để xem đồng tiền tung tóe lại" : "Bấm vào bao để mở bao lì xì mẫu"}
-              onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); }}
+              onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); if (soundOn) playCelebrationSound(); }}
             >
               <img
                 src={luckyEnvelopeOpenImage}
@@ -347,11 +416,14 @@ export default function LuckyEnvelopePage() {
             </button>
             {opened ? (
               <div className="le-center">
-                <div className="le-muted">Bạn nhận được số tiền mẫu</div>
+                <div className="le-hny">Happy New Year 2027 🎊 🎊 🎊</div><div className="le-muted">Bạn nhận được số tiền mẫu</div>
                 <div className="le-amount">{sample.result}</div>
                 <div>
                   Chúc bạn hạnh phúc, giàu có và tràn ngập tình yêu thương.
                 </div>
+                <button type="button" className="le-secondary" onClick={() => setSoundOn((v) => !v)}>
+                  {soundOn ? "🔊 Âm thanh: Bật" : "🔇 Âm thanh: Tắt"}
+                </button>
                 <button
                   type="button"
                   className="le-cta le-send-cta"
@@ -383,7 +455,7 @@ export default function LuckyEnvelopePage() {
                 <button
                   type="button"
                   className="le-cta le-welcome-cta"
-                  onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); }}
+                  onClick={() => { setOpened(true); setOpenBurst((value) => value + 1); if (soundOn) playCelebrationSound(); }}
                 >
                   Chạm để mở bao
                 </button>
@@ -406,134 +478,87 @@ export default function LuckyEnvelopePage() {
         {tab === "send" && (
           <section className="le-panel">
             <div className="le-name">Phát bao lì xì yêu thương</div>
-            <div className="le-muted">
-              Luồng mẫu để xem và góp ý, chưa ký quỹ tiền thật.
+            <div className="le-muted">Luồng người tặng mẫu để xem và góp ý. Bản xem trước — chưa ký ví thật, chưa dùng tiền thật.</div>
+
+            <div className="le-step">
+              <h3>Bước 1 · Tổng số tiền muốn tặng</h3>
+              <div className="le-two">
+                <div className="le-field">
+                  <label htmlFor="le-total-usdt">Tổng USDT</label>
+                  <input id="le-total-usdt" className="le-input" inputMode="decimal" value={totalUsdt} onChange={(e) => setTotalUsdt(e.target.value)} />
+                </div>
+                <div className="le-field">
+                  <label htmlFor="le-total-camly">Tổng CAMLY</label>
+                  <input id="le-total-camly" className="le-input" inputMode="numeric" value={totalCamly} onChange={(e) => setTotalCamly(e.target.value)} />
+                </div>
+              </div>
+              <div className="le-note">Có thể để một loại bằng 0, nhưng không để cả hai bằng 0.</div>
             </div>
-            {assetButtons}
-            <div className="le-field">
-              <label>Phạm vi trao tặng</label>
-              <div className="le-pills">
-                {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map(
-                  (item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className={`le-pill ${scope === item ? "le-pill-on" : ""}`}
-                      onClick={() => {
-                        setScope(item);
-                        setReviewed(false);
-                        setSent(false);
-                      }}
-                    >
-                      {item}
-                    </button>
-                  ),
-                )}
+
+            <div className="le-step">
+              <h3>Bước 2 · Tổng số người nhận</h3>
+              <div className="le-field">
+                <label htmlFor="le-recipients">Số người nhận</label>
+                <input id="le-recipients" className="le-input" inputMode="numeric" value={recipients} onChange={(e) => setRecipients(e.target.value)} />
               </div>
             </div>
-            <div className="le-field">
-              <label htmlFor="le-budget">Ngân sách mẫu ({asset})</label>
-              <input
-                id="le-budget"
-                className="le-input"
-                inputMode="decimal"
-                value={budget}
-                onChange={(event) => {
-                  setBudget(event.target.value);
-                  setReviewed(false);
-                }}
-              />
-            </div>
-            <div className="le-field">
-              <label htmlFor="le-envelopes">Số lượng bao mẫu · Thời hạn 24 giờ</label>
-              <input
-                id="le-envelopes"
-                className="le-input"
-                inputMode="numeric"
-                value={envelopes}
-                onChange={(event) => {
-                  setEnvelopes(event.target.value);
-                  setReviewed(false);
-                }}
-              />
-            </div>
-            <div className="le-field">
-              <label>Cách chia</label>
+
+            <div className="le-step">
+              <h3>Bước 3 · Mỗi người nhận như nhau hay ngẫu nhiên?</h3>
               <div className="le-pills">
-                {(["Chia may mắn", "Chia đều"] as Split[]).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className={`le-pill ${split === item ? "le-pill-on" : ""}`}
-                    onClick={() => {
-                      setSplit(item);
-                      setReviewed(false);
-                    }}
-                  >
-                    {item}
-                  </button>
+                {(["Chia đều", "Ngẫu nhiên may mắn"] as Split[]).map((item) => (
+                  <button key={item} type="button" className={`le-pill ${split === item ? "le-pill-on" : ""}`} onClick={() => setSplit(item)}>{item}</button>
                 ))}
               </div>
-            </div>
-            <div className="le-field">
-              <label htmlFor="le-wish">Lời chúc yêu thương</label>
-              <textarea
-                id="le-wish"
-                className="le-input"
-                value={wish}
-                onChange={(event) => {
-                  setWish(event.target.value);
-                  setReviewed(false);
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              className="le-cta"
-              onClick={() => setReviewed(true)}
-            >
-              Xem lại trước khi ký quỹ
-            </button>
-            {reviewed && (
-              <div className="le-burst-wrap">
-                <CoinBurst asset={asset} burstKey={sendBurst} />
-              <div className="le-review">
-                <b>Xem lại mẫu:</b> {summary}
-                <br />
-                <b>Lời chúc:</b> {wish}
-                <br />
-                Đây là bản xem trước, chưa ký quỹ và chưa dùng tiền thật. Phần
-                chưa được nhận sẽ hoàn trả cho người phát sau khi hết hạn và
-                quyết toán ở bản thật.
-                {!sent ? (
-                  <button
-                    type="button"
-                    className="le-cta"
-                    onClick={() => {
-                      setSent(true);
-                      setSendBurst((value) => value + 1);
-                    }}
-                  >
-                    Phát lì xì mẫu
-                  </button>
-                ) : (
-                  <div className="le-sent">
-                    <b>Đợt lì xì mẫu đã sẵn sàng.</b>
-                    <br />
-                    Đồng tiền {asset} tung tóe trong niềm vui yêu thương. Đây
-                    vẫn là bản xem trước, chưa ký quỹ tiền thật.
-                  </div>
-                )}
+              {sendValid && (
+                <div className="le-per">
+                  {split === "Chia đều"
+                    ? <>Mỗi người nhận như nhau: <b>{perText}</b></>
+                    : <>Ngẫu nhiên may mắn: mỗi người dự kiến khoảng <b>{[perUsdt > 0 ? `${fmt(perUsdt * 0.5)}–${fmt(perUsdt * 1.5)} USDT` : "", perCamly > 0 ? `${fmt(perCamly * 0.5, 0)}–${fmt(perCamly * 1.5, 0)} CAMLY` : ""].filter(Boolean).join(" + ")}</b><br />Tổng vẫn khớp {totalText} cho {recipientCount} người.</>}
+                </div>
+              )}
+              <div className="le-field">
+                <label>Phạm vi trao tặng</label>
+                <div className="le-pills">
+                  {(["Trang chủ", "Nhóm LoveHUB", "Chọn người nhận"] as Scope[]).map((item) => (
+                    <button key={item} type="button" className={`le-pill ${scope === item ? "le-pill-on" : ""}`} onClick={() => setScope(item)}>{item}</button>
+                  ))}
+                </div>
               </div>
+              <div className="le-field">
+                <label htmlFor="le-wish">Lời chúc yêu thương</label>
+                <textarea id="le-wish" className="le-input" value={wish} onChange={(e) => setWish(e.target.value)} />
+              </div>
+            </div>
+
+            {!sendValid && <div className="le-error">Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé.</div>}
+            <button type="button" className="le-cta le-welcome-cta" disabled={!sendValid} style={!sendValid ? { opacity: 0.55 } : undefined} onClick={() => sendValid && setShowApprove(true)}>
+              Xác nhận
+            </button>
+            <div className="le-note">{summary}</div>
+            <button type="button" className="le-secondary" onClick={() => setTab("home")}>Xem đợt lì xì mẫu ở Trang chủ</button>
+
+            {showApprove && (
+              <div className="le-approve" role="dialog" aria-modal="true" aria-label="Mở MetaMask ký Approve mẫu">
+                <div className="le-approve-card">
+                  <div style={{ fontSize: 44 }} aria-hidden="true">🦊</div>
+                  <h2 style={{ margin: "8px 0" }}>Mở MetaMask ký Approve</h2>
+                  <p style={{ lineHeight: 1.6 }}>
+                    Tóm tắt mẫu: <b>{totalText}</b> cho <b>{recipientCount} người nhận</b>, {split.toLowerCase()}.
+                    {split === "Chia đều" && <><br />Mỗi người nhận {perText}.</>}
+                  </p>
+                  <p className="le-sample">Bản xem trước — chưa ký ví thật</p>
+                  <p className="le-muted">Ở bản thật, bước này sẽ mở ví MetaMask để người tặng ký Approve. Bản xem trước không gọi MetaMask và không dùng tiền thật.</p>
+                  <div className="le-burst-wrap">
+                    <CoinBurst asset={asset} burstKey={sendBurst} mixed />
+                    <button type="button" className="le-cta le-welcome-cta" onClick={() => { setSendBurst((v) => v + 1); confirmApproveSample(); }}>
+                      Ký Approve mẫu
+                    </button>
+                  </div>
+                  <button type="button" className="le-secondary" onClick={() => setShowApprove(false)}>Hủy</button>
+                </div>
               </div>
             )}
-            <button
-              type="button"
-              className="le-secondary"
-              onClick={() => setTab("home")}
-            >
-              Xem đợt lì xì mẫu ở Trang chủ
-            </button>
           </section>
         )}
       </div>
