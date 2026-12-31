@@ -75,7 +75,8 @@ const Feed = () => {
   const { isCompact, isReadingMode, reducedMotion } = useHomeFeedLayout();
   const [isLovehubHiddenMobile, setIsLovehubHiddenMobile] = useState(() => {
     if (typeof window === 'undefined') return false;
-    const stored = localStorage.getItem('fun:feed:hide-lovehub-mobile');
+    let stored: string | null = null;
+    try { stored = localStorage.getItem('fun:feed:hide-lovehub-mobile'); } catch { stored = null; }
     if (stored !== null) return stored === 'true';
     return window.matchMedia('(max-width: 767px)').matches;
   });
@@ -157,7 +158,7 @@ const Feed = () => {
   const toggleLovehubMobile = useCallback(() => {
     setIsLovehubHiddenMobile((prev) => {
       const next = !prev;
-      localStorage.setItem('fun:feed:hide-lovehub-mobile', String(next));
+      try { localStorage.setItem('fun:feed:hide-lovehub-mobile', String(next)); } catch { /* trình duyệt chặn lưu trữ: vẫn đổi giao diện */ }
       return next;
     });
   }, []);
@@ -170,6 +171,7 @@ const Feed = () => {
         priority={index < 4}
         fallbackHeight={'_type' in post && post._type === 'shared' ? 460 : 520}
       >
+        <LuckyEnvelopeErrorBoundary label="feed-post" fallback={null}>
         {'_type' in post && post._type === 'shared' ? (
           <SharedPostCard
             sharedPost={post}
@@ -189,6 +191,7 @@ const Feed = () => {
             disableRealtime
           />
         )}
+        </LuckyEnvelopeErrorBoundary>
       </FeedPostViewportGate>
     );
   }, [currentUserId, postStats, refetch]);
@@ -207,7 +210,7 @@ const Feed = () => {
       />
       <div className="fixed inset-0 z-0 pointer-events-none" />
       <div className="relative z-[1]">
-        <FacebookNavbar />
+        <LuckyEnvelopeErrorBoundary label="navbar" fallback={null}><FacebookNavbar /></LuckyEnvelopeErrorBoundary>
       
       <main ref={feedScrollRef} data-app-scroll aria-busy={refreshingHome} className="app-main app-pb-nav">
         <PullToRefreshContainer onRefresh={handlePullRefresh}>
@@ -217,7 +220,7 @@ const Feed = () => {
               {/* Left Sidebar - Hidden on mobile/tablet */}
               <aside className="hidden lg:block lg:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pr-2 scrollbar-thin">
-                  <MemoLeftSidebar luckyEnvelopeSlot />
+                  <LuckyEnvelopeErrorBoundary label="left-sidebar" fallback={null}><MemoLeftSidebar luckyEnvelopeSlot /></LuckyEnvelopeErrorBoundary>
                 </div>
               </aside>
 
@@ -240,7 +243,7 @@ const Feed = () => {
                           ? 'pt-0 pb-1 flex flex-col justify-center'
                           : 'pt-0 pb-2 min-h-[70px] md:min-h-[80px] flex flex-col justify-center'
                       }>
-                        <LazyCreatePost onPostCreated={refetch} compact={isCompact} />
+                        <LuckyEnvelopeErrorBoundary label="composer" fallback={null}><LazyCreatePost onPostCreated={refetch} compact={isCompact} /></LuckyEnvelopeErrorBoundary>
                       </div>
                     </FeedCollapsible>
                   )}
@@ -270,7 +273,7 @@ const Feed = () => {
                     </button>
                   </div>
                   <div id="feed-lovehub-marquee">
-                    <LovehubMarquee />
+                    <LuckyEnvelopeErrorBoundary label="lovehub-marquee" fallback={null}><LovehubMarquee /></LuckyEnvelopeErrorBoundary>
                   </div>
                 </div>
 
@@ -280,7 +283,7 @@ const Feed = () => {
                   collapsed={isCompact || isReadingMode}
                   reducedMotion={reducedMotion}
                 >
-                  <LiveNowStrip />
+                  <LuckyEnvelopeErrorBoundary label="live-now" fallback={null}><LiveNowStrip /></LuckyEnvelopeErrorBoundary>
                 </FeedCollapsible>
                 <FeedCollapsible
                   collapsed={false}
@@ -288,7 +291,7 @@ const Feed = () => {
                   miniHeight={72}
                   reducedMotion={reducedMotion}
                 >
-                  <StoriesBar currentUserId={currentUserId || ''} />
+                  <LuckyEnvelopeErrorBoundary label="stories" fallback={null}><StoriesBar currentUserId={currentUserId || ''} /></LuckyEnvelopeErrorBoundary>
                 </FeedCollapsible>
 
 
@@ -304,9 +307,9 @@ const Feed = () => {
                 />
                 </LuckyEnvelopeErrorBoundary>
 
-                {currentUserId && <DisplayNameReminderBanner />}
-                {currentUserId && <AccountUpgradeBanner />}
-                {currentUserId && <SocialLinkReminderBanner />}
+                {currentUserId && <LuckyEnvelopeErrorBoundary label="display-name-banner" fallback={null}><DisplayNameReminderBanner /></LuckyEnvelopeErrorBoundary>}
+                {currentUserId && <LuckyEnvelopeErrorBoundary label="account-banner" fallback={null}><AccountUpgradeBanner /></LuckyEnvelopeErrorBoundary>}
+                {currentUserId && <LuckyEnvelopeErrorBoundary label="social-banner" fallback={null}><SocialLinkReminderBanner /></LuckyEnvelopeErrorBoundary>}
 
                 {!currentUserId && (
                   <div className="fb-card p-4 mb-4 text-center">
@@ -359,7 +362,7 @@ const Feed = () => {
               {/* Right Sidebar - Hidden on mobile/tablet */}
               <aside className="hidden lg:block lg:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pl-2 scrollbar-thin">
-                  <MemoRightSidebar />
+                  <LuckyEnvelopeErrorBoundary label="right-sidebar" fallback={null}><MemoRightSidebar /></LuckyEnvelopeErrorBoundary>
                 </div>
               </aside>
 
@@ -369,16 +372,16 @@ const Feed = () => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
+      <LuckyEnvelopeErrorBoundary label="mobile-bottom-nav" fallback={null}><MobileBottomNav /></LuckyEnvelopeErrorBoundary>
 
       {/* Scroll to top button */}
       <ScrollToTopButton />
 
       {/* Gift transaction notifications */}
-      <GiftTransactionToast />
+      <LuckyEnvelopeErrorBoundary label="gift-toast" fallback={null}><GiftTransactionToast /></LuckyEnvelopeErrorBoundary>
 
       {/* New user social guide dialog */}
-      <NewUserSocialGuideDialog />
+      <LuckyEnvelopeErrorBoundary label="social-guide" fallback={null}><NewUserSocialGuideDialog /></LuckyEnvelopeErrorBoundary>
       </div>
     </div>
   );

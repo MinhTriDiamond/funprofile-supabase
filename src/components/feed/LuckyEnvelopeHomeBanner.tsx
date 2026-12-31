@@ -42,6 +42,18 @@ const SEEN_KEY = 'fun-lucky-envelope-home-seen-v1';
 const FLY_MS = 820;
 type HungEnvelope = { usdt: number; camly: number; recipients: number; remaining: number; split: string; scope?: string; wish?: string; selectedPeople?: string[]; txHash?: string };
 const HUNG_KEY = 'fun-lucky-envelope-hung-v1';
+
+function safeRawsafeRawBigInt(value: unknown): bigint {
+  try {
+    if (typeof value === 'bigint') return value;
+    if (typeof value === 'number') return Number.isFinite(value) ? BigInt(Math.trunc(value)) : 0n;
+    if (typeof value === 'string') {
+      const clean = value.trim();
+      return /^-?\d+$/.test(clean) ? safeRawBigInt(clean) : 0n;
+    }
+  } catch { return 0n; }
+  return 0n;
+}
 const fmtNum = (n: number, max = 2) => n.toLocaleString('vi-VN', { maximumFractionDigits: max });
 function readHung(): HungEnvelope | null {
   try {
@@ -496,14 +508,14 @@ export function LuckyEnvelopeHomeBanner() {
       const hash = data.mode === 'preselected'
         ? await writeContractAsync({
             address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: 'claimPreselected',
-            args: [BigInt(data.onchain_round_id)], chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
+            args: [safeRawBigInt(data.onchain_round_id)], chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
           })
         : await writeContractAsync({
             address: escrow, abi: LUCKY_ENVELOPE_ESCROW_ABI, functionName: 'claimWithVoucher',
             args: [
-              BigInt(data.onchain_round_id), data.profile_id_hash,
-              BigInt(data.usdt_raw), BigInt(data.camly_raw), BigInt(data.nonce),
-              BigInt(data.deadline), data.signature,
+              safeRawBigInt(data.onchain_round_id), data.profile_id_hash,
+              safeRawBigInt(data.usdt_raw), safeRawBigInt(data.camly_raw), safeRawBigInt(data.nonce),
+              safeRawBigInt(data.deadline), data.signature,
             ],
             chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
           });
@@ -511,14 +523,14 @@ export function LuckyEnvelopeHomeBanner() {
       const receipt = await client.waitForTransactionReceipt({ hash });
       if (receipt.status !== 'success') throw new Error('Giao dịch mở bao chưa thành công.');
       const amountText = [
-        BigInt(data.usdt_raw) > 0n ? `${formatRawAmount(data.usdt_raw, 18)} USDT` : '',
-        BigInt(data.camly_raw) > 0n ? `${formatRawAmount(data.camly_raw, 3)} CAMLY` : '',
+        safeRawBigInt(data.usdt_raw) > 0n ? `${formatRawAmount(data.usdt_raw, 18)} USDT` : '',
+        safeRawBigInt(data.camly_raw) > 0n ? `${formatRawAmount(data.camly_raw, 3)} CAMLY` : '',
       ].filter(Boolean).join(' + ');
       // Ghi biên nhận/Honor sau claim thành công, không tính Connector.
       const recordJobs = [
         { symbol: 'USDT', raw: data.usdt_raw, decimals: 18, token: LUCKY_ENVELOPE_TOKENS.USDT.mainnet },
         { symbol: 'CAMLY', raw: data.camly_raw, decimals: 3, token: LUCKY_ENVELOPE_TOKENS.CAMLY.mainnet },
-      ].filter((j) => BigInt(j.raw) > 0n).map(async (j) => {
+      ].filter((j) => safeRawBigInt(j.raw) > 0n).map(async (j) => {
         const { error: recordError } = await supabase.functions.invoke('record-donation', {
           body: {
             sender_id: data.sender_id, recipient_id: claimerId,
@@ -557,7 +569,7 @@ export function LuckyEnvelopeHomeBanner() {
       setClaimStatus('Bé ký rút phần tiền còn lại trong hộp về ví nhé…');
       const hash = await writeContractAsync({
         address: LUCKY_ENVELOPE_ESCROW_ADDRESS, abi: LUCKY_ENVELOPE_ESCROW_ABI,
-        functionName: 'refundExpired', args: [BigInt(round.escrowRound.onchainRoundId)],
+        functionName: 'refundExpired', args: [safeRawBigInt(round.escrowRound.onchainRoundId)],
         chainId: LUCKY_ENVELOPE_CHAIN_ID, account: wallet,
       });
       const receipt = await escrowClient().waitForTransactionReceipt({ hash });
@@ -626,7 +638,7 @@ export function LuckyEnvelopeHomeBanner() {
 
   const deletePendingRequest = async (round: LuckyRound, request: LuckyOpenRequest) => {
     if (!round.requestRound || deletingRequestId) return;
-    const amount = [BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ');
+    const amount = [safeRawBigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', safeRawBigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ');
     if (!window.confirm(`Xoá yêu cầu chờ duyệt của ${request.name} (@${request.username})${amount ? ` · ${amount}` : ''}?\n\nYêu cầu này chưa chuyển tiền. Xoá chỉ bỏ yêu cầu chờ, không xoá giao dịch hay tiền đã chuyển ạ.`)) return;
     setDeletingRequestId(request.requestId);
     setPendingDeleteMessage(''); setPendingDeleteError('');
@@ -658,7 +670,7 @@ export function LuckyEnvelopeHomeBanner() {
           ? <img src={request.avatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365', background: '#fff' }} />
           : <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: '#fff7cc', fontSize: 19 }}>🧧</span>}
         <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {prefix} {request.name} (@{request.username}) · <span style={{ color: '#fef3c7' }}>{[BigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', BigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}</span>
+          {prefix} {request.name} (@{request.username}) · <span style={{ color: '#fef3c7' }}>{[safeRawBigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', safeRawBigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}</span>
         </span>
       </button>
       <button type="button" aria-label={`Xoá yêu cầu chờ duyệt của ${request.name}`} title="Xoá yêu cầu chờ duyệt"
