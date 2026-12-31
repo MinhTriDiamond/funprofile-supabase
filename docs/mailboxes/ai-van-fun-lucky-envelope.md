@@ -123,3 +123,9 @@
 - Khóa tiền thật mặc định vẫn giữ: chưa deploy escrow, chưa token testnet chính thức, chưa chạy migration/indexer/edge function production, chưa mở Mainnet/tiền thật. Thiếu cấu hình thì báo rõ, không ký, không trừ tiền, không treo bao.
 - Còn cần trước tiền thật: deploy testnet, test số tiền rất nhỏ claim/refund/finality, audit contract, chốt chống bot/eligibility và bé Trí nghiệm thu duyệt.
 - Khôi phục nếu cần: revert PR #393 (không force-push).
+
+## Đang làm 31/12/2026 19:42 KL — mở tiền thật Bao Lì Xì sau duyệt
+- Ái Vân nói bé Trí duyệt rồi, làm luôn mở tiền thật.
+- Nhánh riêng: `feat/aivan-lucky-envelope-mainnet-ready` từ `main` `8407533`; không đụng nhánh dropdown đang làm.
+- Phạm vi: xác minh CAMLY/USDT BSC từ code + RPC, audit/hardening/test escrow, chuẩn bị deploy/migration/indexer/voucher, frontend chỉ mở khi đủ địa chỉ escrow/cờ và test nhỏ đạt.
+- Ranh giới: không tự ký ví người dùng, không secret trong chat/repo, không chuyển tiền thay bé. Bước deploy ví/dashboard cần bé/bé Trí bấm và cấp địa chỉ signer/guardian/escrow.
