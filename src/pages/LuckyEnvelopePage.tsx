@@ -120,8 +120,8 @@ const styles = `
   .le-per{margin-top:6px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:7px;line-height:1.4;font-weight:800;color:#065f46;text-align:center;font-size:14px}
   .le-scope-note{margin-top:6px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:7px 9px;line-height:1.4;font-weight:700;color:#92400e;font-size:13px}
   .le-people{position:relative;margin-top:6px}
-  .le-people-dropdown{position:relative;z-index:2;margin-top:6px;background:#fff;border:2px solid #6ee7b7;border-radius:14px;box-shadow:0 16px 36px rgba(6,78,59,.28);max-height:248px;overflow:auto;padding:5px}
-  .le-person{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid transparent;border-radius:10px;padding:7px 8px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer;text-align:left}
+  .le-people-dropdown{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:2px solid #6ee7b7;border-radius:14px;box-shadow:0 16px 36px rgba(6,78,59,.28);max-height:min(220px,42dvh);overflow:auto;padding:4px}
+  .le-person{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:#fff;border:1px solid transparent;border-radius:10px;padding:5px 7px;font-size:13px;font-weight:800;color:#065f46;cursor:pointer;text-align:left}.le-person-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}.le-person-name small{color:#047857;font-weight:700}
   .le-person:hover{background:#ecfdf5}
   .le-person input{width:17px;height:17px;accent-color:#059669;flex:0 0 auto}
   .le-person-on{border-color:#059669;background:#ecfdf5}
@@ -344,22 +344,22 @@ export default function LuckyEnvelopePage() {
         const fields = "id, username, username_normalized, full_name, display_name, avatar_url, public_wallet_address, is_banned";
         let ranked: any[];
         if (query.length < 2) {
-          const { data, error } = await supabase.from("public_profiles").select(fields).limit(30);
+          const { data, error } = await supabase.from("public_profiles").select(fields).not("public_wallet_address", "is", null).limit(50);
           if (error) throw error;
           ranked = data ?? [];
         } else {
           const settled = await Promise.allSettled(buildProfileSearchOrSets(query).map(async (or) => {
-            const { data, error } = await supabase.from("public_profiles").select(fields).or(or).limit(50);
+            const { data, error } = await supabase.from("public_profiles").select(fields).not("public_wallet_address", "is", null).or(or).limit(100);
             if (error) throw error;
             return data ?? [];
           }));
           const groups = settled.filter((r): r is PromiseFulfilledResult<any[]> => r.status === "fulfilled").map((r) => r.value);
           if (!groups.length) throw new Error("public_profiles search failed");
           ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
-            (row: any) => [row.username, row.username_normalized, row.full_name, row.display_name], 30) as any[];
+            (row: any) => [row.username, row.username_normalized, row.full_name, row.display_name], 50) as any[];
         }
         if (cancelled) return;
-        setPeopleResults(ranked.filter((row) => row.id && row.username && row.id !== userId && !row.is_banned).map((row) => ({
+        setPeopleResults(ranked.filter((row, index, all) => row.id && row.username && row.id !== userId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "") && all.findIndex((r) => r.id === row.id || String(r.username).toLowerCase() === String(row.username).toLowerCase() || String(r.public_wallet_address).toLowerCase() === String(row.public_wallet_address).toLowerCase()) === index).slice(0, 30).map((row) => ({
           id: row.id,
           name: row.full_name || row.display_name || row.username,
           username: row.username,
@@ -1102,14 +1102,14 @@ export default function LuckyEnvelopePage() {
                     <div className="le-people-dropdown" role="listbox" aria-label="Danh sách user thật" onMouseDown={(e) => e.preventDefault()}>
                       {peopleLoading && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Đang tìm user thật…</div>}
                       {peopleError && <div className="le-error" style={{ textAlign: "left", margin: 6 }}>{peopleError}</div>}
-                      {!peopleLoading && !peopleError && peopleResults.length === 0 && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Không thấy user thật này, bé thử gõ tên hoặc username khác nhé.</div>}
+                      {!peopleLoading && !peopleError && peopleResults.length === 0 && <div className="le-note" style={{ textAlign: "left", margin: 6 }}>Không thấy user có ví này, bé thử gõ tên hoặc username khác nhé.</div>}
                       {peopleResults.map((person) => {
                         const on = selectedPeople.some((p) => p.id === person.id);
                         return (
-                          <button type="button" key={person.id} disabled={!person.walletAddress} className={`le-person ${on ? "le-person-on" : ""}`} style={{width:"100%",opacity:person.walletAddress?1:.55}} title={person.walletAddress ? `@${person.username}` : `@${person.username} chưa có ví`} onClick={() => syncSelectedPeople(on ? selectedPeople.filter((p) => p.id !== person.id) : [...selectedPeople, person])}>
+                          <button type="button" key={person.id} className={`le-person ${on ? "le-person-on" : ""}`} title={`${person.name} (@${person.username})`} onClick={() => syncSelectedPeople(on ? selectedPeople.filter((p) => p.id !== person.id) : [...selectedPeople, person])}>
                             <input type="checkbox" checked={on} readOnly tabIndex={-1} style={{pointerEvents:"none"}} />
                             {person.avatarUrl && !brokenAvatarIds.has(person.id) ? <img className="le-person-avatar" src={person.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(person.id))} /> : <span className="le-person-avatar">{person.name.slice(0, 1).toUpperCase()}</span>}
-                            <span>{person.name}<br /><small>@{person.username}{person.walletAddress ? "" : " · chưa có ví BSC"}</small></span>
+                            <span className="le-person-name">{person.name}<br /><small>@{person.username} · có ví</small></span>
                           </button>
                         );
                       })}
