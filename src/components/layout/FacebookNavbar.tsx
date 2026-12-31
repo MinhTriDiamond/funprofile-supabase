@@ -1,5 +1,5 @@
 import funEcosystemMintAsset from '@/assets/tokens/fun-ecosystem-mint.gif.asset.json';
-import { useState, useRef } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -61,14 +61,71 @@ const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-11 w-12
 const luckyNavButtonStyle = { filter: 'brightness(1.18) saturate(1.35) drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1)) drop-shadow(0 0 20px rgba(255,170,0,.95))' } as const;
 
 /**
+ * Bao là lớp phủ tuyệt đối, KHÔNG tham gia flex layout: thanh trên giữ nguyên
+ * độ rộng cũ của cụm trái/giữa/phải. Vị trí ngang được đo từ mép phải biểu
+ * tượng mèo tới mép trái nút nhạc rồi đặt đúng điểm giữa khoảng trống đó.
+ */
+function useLuckyEnvelopeGapLeft() {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const container = button?.offsetParent as HTMLElement | null;
+    if (!button || !container) return;
+
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const pet = document.querySelector<HTMLElement>('[data-lucky-nav-anchor="pet"]');
+        const music = document.querySelector<HTMLElement>('[data-lucky-nav-anchor="music"]');
+        if (!pet || !music) { setLeft(null); return; }
+        const petRect = pet.getBoundingClientRect();
+        const musicRect = music.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        if (!petRect.width || !musicRect.width || musicRect.left <= petRect.right) {
+          setLeft(null);
+          return;
+        }
+        const next = (petRect.right + musicRect.left) / 2 - containerRect.left;
+        setLeft((prev) => (prev !== null && Math.abs(prev - next) < 0.5 ? prev : next));
+      });
+    };
+
+    measure();
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    resizeObserver?.observe(container);
+    document.querySelectorAll('[data-lucky-nav-anchor]').forEach((el) => resizeObserver?.observe(el));
+    const mutationObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(measure)
+      : null;
+    mutationObserver?.observe(container, { childList: true, subtree: true });
+    window.addEventListener('resize', measure);
+    const timers = [300, 900, 1800].map((delay) => window.setTimeout(measure, delay));
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
+      window.removeEventListener('resize', measure);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, []);
+
+  return { buttonRef, left };
+}
+
+/**
  * Bao giữa thanh trên là một vùng cô lập riêng: hook đọc đợt treo nằm trong
  * component này, nên lỗi dữ liệu/render của Bao Lì Xì không kéo sập navbar.
  */
 function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | null }) {
   const navigate = useNavigate();
   const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
+  const { buttonRef, left } = useLuckyEnvelopeGapLeft();
   return (
     <button
+    ref={buttonRef}
     type="button"
     aria-label={`Bao lì xì giữa biểu tượng mèo và nút nhạc, ${luckyActiveCount} đợt đang treo, bấm để xem danh sách`}
     title={luckyActiveCount ? `${luckyActiveCount} đợt lì xì đang treo — bấm để chọn nhận` : 'Mở bao lì xì'}
@@ -83,7 +140,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       }
     }}
     className={luckyNavButtonClassName}
-    style={luckyNavButtonStyle}
+    style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
   >
     <img
       src={luckyEnvelopeOpenImage}
@@ -105,14 +162,16 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
 
 function LuckyEnvelopeNavFallback() {
   const navigate = useNavigate();
+  const { buttonRef, left } = useLuckyEnvelopeGapLeft();
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-label="Bao lì xì giữa biểu tượng mèo và nút nhạc, bấm để mở Bao Lì Xì"
       title="Mở Bao Lì Xì"
       onClick={() => navigate('/lucky-envelope')}
       className={luckyNavButtonClassName}
-      style={luckyNavButtonStyle}
+      style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
     >
       <img
         src={luckyEnvelopeOpenImage}
@@ -174,6 +233,10 @@ export const AppNavbar = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 fb-header h-[calc(var(--header-h)+var(--safe-top))] safe-area-top">
       <div className="relative h-full max-w-screen-2xl mx-auto px-2 sm:px-4 flex items-center justify-between">
+        {/* Bao phủ tuyệt đối giữa mèo và nhạc; không chiếm chỗ flex nên các biểu tượng khác giữ nguyên như cũ. */}
+        <LuckyEnvelopeErrorBoundary label="navbar-envelope" fallback={<LuckyEnvelopeNavFallback />}>
+          <LuckyEnvelopeNavButton currentUserId={currentUserId} />
+        </LuckyEnvelopeErrorBoundary>
         {/* Left Section - Menu Button & Logo & Search */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
@@ -286,23 +349,12 @@ export const AppNavbar = () => {
             </Tooltip>
 
             {/* Linh thú Lumi — cạnh phải ANGEL AI */}
-            <PetNavHoverButton className="flex-shrink-0" />
+            <span data-lucky-nav-anchor="pet" className="flex flex-shrink-0 items-center"><PetNavHoverButton className="flex-shrink-0" /></span>
           </TooltipProvider>
         </nav>
 
-        {/*
-          Khoảng trống thật giữa biểu tượng mèo (cuối cụm giữa) và nút nhạc
-          (đầu cụm phải). Bao căn giữa khoảng này, không căn theo toàn trang,
-          nên luôn nằm giữa hai biểu tượng như Ái Vân chỉ trên ảnh.
-        */}
-        <div className="relative min-w-14 flex-1 self-stretch">
-          <LuckyEnvelopeErrorBoundary label="navbar-envelope" fallback={<LuckyEnvelopeNavFallback />}>
-            <LuckyEnvelopeNavButton currentUserId={currentUserId} />
-          </LuckyEnvelopeErrorBoundary>
-        </div>
-
-        {/* Right Section - Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 justify-end">
+        {/* Right Section - Actions (độ rộng cũ, không thu hẹp) */}
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
           {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
@@ -313,7 +365,9 @@ export const AppNavbar = () => {
 
           {/* Desktop only: Music button for all users */}
           {!isMobileOrTablet && (
-            <ValentineMusicButton variant="desktop" />
+            <span data-lucky-nav-anchor="music" className="flex flex-shrink-0 items-center">
+              <ValentineMusicButton variant="desktop" />
+            </span>
           )}
 
           {/* Shared account menu on desktop, tablet and mobile */}
