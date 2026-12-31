@@ -292,3 +292,10 @@
 ## 31/12/2026 23:24 KL — treo bao xong không hiển thị badge/danh sách
 - Ái Vân báo treo bao xong nhưng không hiển thị trên bao/badge/danh sách. Kiểm tra query/cache/RLS và sửa hiển thị ngay, lên chính khẩn.
 - Phạm vi: query đợt treo nhiều đường dự phòng, cache đợt vừa treo để badge/danh sách hiện ngay cùng trình duyệt, tự lấy userId từ session khi hook chưa có, refresh khi focus/đổi tab/sự kiện treo bao. Không đổi tiền/luồng xác nhận.
+
+### Kết quả treo bao hiển thị badge/danh sách
+- PR #442 merge `main` commit `ab9dff3e350e36fc6e92802db7bf02bf722b7ffc`.
+- Query đợt treo chạy 3 đường dự phòng (metadata kind / post_type lucky_envelope / content prefix), dedupe theo post id; một đường bị RLS/PostgREST chặn không còn làm mất toàn bộ danh sách.
+- Đợt vừa treo được cache local 7 ngày (tối đa 50, dedupe id) để badge cạnh nút nhạc + thẻ/danh sách hiện ngay cùng trình duyệt; DB vẫn nguồn chính. Storage event đồng bộ tab khác.
+- Hook tự đọc session userId khi auth fallback chưa cấp, tránh lọc mất đợt LoveHUB/tặng riêng của chính người treo. Refresh khi rounds-changed/focus/visibility/storage, retry 0,8s/2,5s, poll 10s.
+- Kiểm tra cú pháp Bun 2 file chính đạt. Chờ Cloudflare deploy success + Ái Vân treo thử xác nhận badge/danh sách trên máy thật.
