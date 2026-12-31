@@ -61,7 +61,7 @@ function playCelebrationSound() {
 }
 
 function playRichCelebration() {
-  // Tiếng xu leng keng rich rich rich nhiều lớp như nhận quà + đọc Happy New Year sang, năng lượng.
+  // Tiếng xu leng keng rich rich rich nhiều lớp như nhận quà, không giọng đọc.
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctx();
@@ -103,18 +103,7 @@ function playRichCelebration() {
     const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1600;
     noise.connect(filter).connect(ng).connect(master); noise.start();
   } catch { /* Không phát được thì bao vẫn mở bình thường. */ }
-  try {
-    const synth = window.speechSynthesis;
-    if (synth) {
-      synth.cancel();
-      const utter = new SpeechSynthesisUtterance('Happy New Year 2027!');
-      utter.lang = 'en-US'; utter.rate = 0.95; utter.pitch = 1.15; utter.volume = 1;
-      const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
-      const best = voices.find((v) => /samantha|zira|aria|jenny|google us english/i.test(v.name)) || voices[0];
-      if (best) utter.voice = best;
-      window.setTimeout(() => synth.speak(utter), 950);
-    }
-  } catch { /* Không có giọng đọc thì vẫn có tiếng xu. */ }
+  try { window.speechSynthesis?.cancel(); } catch { /* Chỉ giữ tiếng rich rich rich, không giọng đọc. */ }
 }
 
 const SAMPLE_RESULT: Record<Asset, string> = {
@@ -125,18 +114,13 @@ const SAMPLE_RESULT: Record<Asset, string> = {
 const styles = `
   .leh-overlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,47,46,.68);backdrop-filter:blur(3px)}
   .leh-card{width:min(980px,100%);max-height:calc(100dvh - 24px);text-align:center;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;animation:none}
-  .leh-card-opened{width:min(760px,100%);display:flex;flex-direction:column;justify-content:center}
+  .leh-card-opened{width:min(760px,100%);display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.42)}
   .leh-card-opened .leh-art img{max-height:48dvh}
   .leh-card-opened .leh-hny{margin-top:10px;font-size:clamp(24px,5vw,36px);line-height:1.15}
   .leh-card-opened .leh-amount{margin-top:4px;font-size:clamp(28px,6vw,40px);line-height:1.15}
   .leh-card-opened .leh-wish{margin-top:4px;font-size:14px;line-height:1.45}
   .leh-card-opened .leh-later{margin-top:8px;padding:9px 22px}
   .leh-card-opened .leh-send{margin-top:8px;padding:12px}
-  .leh-overlay-opened{background:transparent;backdrop-filter:none}
-  .leh-card-opened .leh-art{box-shadow:none;border-radius:0;overflow:visible;background:transparent}
-  .leh-card-opened .leh-art img{-webkit-mask-image:radial-gradient(ellipse 68% 74% at 50% 48%,#000 60%,transparent 98%);mask-image:radial-gradient(ellipse 68% 74% at 50% 48%,#000 60%,transparent 98%)}
-  .leh-card-opened .leh-hny,.leh-card-opened .leh-amount{text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 22px rgba(0,0,0,.55)}
-  .leh-card-opened .leh-wish{color:#fff;font-weight:800;text-shadow:0 1px 5px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.6)}
   .leh-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;border:0;box-shadow:0 18px 44px rgba(0,0,0,.38);background:transparent}
   .leh-art img{display:block;width:auto;max-width:100%;height:auto;max-height:92dvh;object-fit:contain}
   .leh-open-art .leh-burst{top:42%}
@@ -147,7 +131,7 @@ const styles = `
   .leh-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:leh-reveal-breathe 1.45s ease-in-out infinite}
   .leh-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-reveal-send:active{transform:scale(.97)}
-  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-float-hung{position:fixed;top:5px;right:148px;z-index:180;width:66px;height:48px;padding:0;border:0;border-radius:0;overflow:visible;background:transparent;cursor:pointer;box-shadow:none;animation:none}.leh-float-hung img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;-webkit-mask-image:radial-gradient(ellipse 70% 78% at 50% 50%,#000 58%,transparent 98%);mask-image:radial-gradient(ellipse 70% 78% at 50% 50%,#000 58%,transparent 98%)}@media(max-width:640px){.leh-float-hung{top:6px;right:118px;width:56px;height:42px}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .leh-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:leh-glow 1.8s ease-in-out infinite}@keyframes leh-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.leh-float-hung{position:fixed;top:2px;right:186px;z-index:999;width:78px;height:54px;filter:drop-shadow(0 3px 8px rgba(153,27,27,.55)) drop-shadow(0 0 10px rgba(251,191,36,.8));padding:0;border:0;border-radius:0;overflow:visible;background:transparent;cursor:pointer;box-shadow:none;animation:none}.leh-float-hung img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;-webkit-mask-image:radial-gradient(ellipse 84% 90% at 50% 50%,#000 72%,transparent 99%);mask-image:radial-gradient(ellipse 84% 90% at 50% 50%,#000 72%,transparent 99%)}@media(max-width:640px){.leh-float-hung{top:4px;right:154px;width:64px;height:46px}}.leh-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .leh-assets{display:flex;gap:10px;margin:12px 0 0}
   .leh-assets button{flex:1;padding:12px;border-radius:999px;border:2px solid rgba(253,230,138,.75);background:rgba(255,255,255,.14);color:#fff;font-weight:1000;cursor:pointer;font-size:15px}
   .leh-assets button.leh-on{background:linear-gradient(180deg,#fde68a,#d9a441);color:#713f12}
@@ -470,14 +454,14 @@ export function LuckyEnvelopeHomeBanner() {
         </section>
       )}
 
-      {hung && hung.remaining > 0 && phase === 'settled' && !openMode && (
-        <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" title="Mở bao lì xì" onClick={() => openEnvelope('hung')}>
+      {phase === 'settled' && !openMode && (!hung || hung.remaining > 0) && (
+        <button type="button" className="leh-float-hung" aria-label="Bao lì xì đang treo gần nút nhạc, bấm để mở" title="Mở bao lì xì" onClick={() => openEnvelope(hung ? 'hung' : 'reveal')}>
           <img src={luckyEnvelopeOpenImage} alt="" width={1600} height={975} draggable={false} />
         </button>
       )}
 
       {openMode && (
-        <div className={`leh-overlay ${openMode === 'reveal' ? '' : 'leh-overlay-opened'}`} role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
+        <div className="leh-overlay" role="dialog" aria-modal="true" aria-label={openMode === 'reveal' ? 'Bao lì xì rực rỡ, bấm Phát lì xì để tặng quà' : 'Đã mở Bao Lì Xì Yêu Thương mẫu'}>
           <div className={`leh-card ${openMode === 'reveal' ? '' : 'leh-card-opened'}`} data-testid={openMode === 'reveal' ? 'lucky-envelope-home-reveal' : 'lucky-envelope-home-opened'}>
             <div style={{ position: 'relative' }}>
               {openMode === 'reveal' ? (
