@@ -198,3 +198,8 @@
 ## 21:09 KL 31/12/2026 — Xoá đợt phải bền qua vào lại
 - Ái Vân báo đã xoá ô Angel Ái Vân nhưng vào lại vẫn hiện 3 đợt và Xoá × còn đó; nguyên nhân trạng thái xoá chỉ lưu sessionStorage.
 - Sửa localStorage bền qua reload/đăng nhập lại cùng trình duyệt, chuyển session cũ, đồng bộ tab; đợt thật thử ghi status cancelled (RLS người tạo). Chỉ người tạo xoá; badge/thẻ nhỏ dùng cùng danh sách đã lọc.
+
+## Đang làm 2026-12-31 21:14 KL — Mobile bấm Xem bao chỉ mờ màn hình
+- Ái Vân báo trên điện thoại bấm Xem bao thì màn hình mờ và không thấy danh sách Bao Lì Xì.
+- Nhánh `fix/aivan-lucky-envelope-mobile-list` từ `main` `f344279`; Ái Vân đã dặn làm đến đâu lên chính luôn, không đợi duyệt.
+- Phạm vi: đưa modal danh sách ra portal ở body để không bị cột mobile/transform/filter cắt hoặc chìm dưới lớp mờ; z-index cao, chiều cao theo dvh/safe-area iPhone, danh sách cuộn trong thẻ, tiêu đề/nút Phát lì xì tiếp/Đóng luôn thấy trong một màn hình, bấm nền hoặc Đóng/X đóng được.
