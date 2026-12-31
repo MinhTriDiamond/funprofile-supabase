@@ -200,7 +200,9 @@ export async function loadLuckyRequestRounds(): Promise<LuckyRequestRound[]> {
   });
 }
 
-export async function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipientId: string) {
+const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alreadyRequested: boolean }>>();
+
+async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientId: string) {
   if (recipientId === round.senderId) throw new Error('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
   const { data: profile, error: profileError } = await (supabase as any).from('public_profiles')
     .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
@@ -217,14 +219,46 @@ export async function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipie
   }
   if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true };
   if (round.requests.some((r) => r.id === recipientId)) return { alreadyPaid: false, alreadyRequested: true };
-  if (round.requests.length >= round.envelopeCount) throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
+
+  // Kiểm tra tươi ngay trước khi tạo yêu cầu: snapshot danh sách có thể cũ,
+  // user có thể đã bấm ở tab/thiết bị khác hoặc đã được trả tiền. Mỗi user
+  // chỉ có tối đa một yêu cầu và một lần nhận cho mỗi đợt.
+  const [{ data: freshRequests, error: freshError }, { data: paidRows }] = await Promise.all([
+    (supabase as any).from('comments')
+      .select('id,user_id,created_at')
+      .eq('post_id', round.id)
+      .ilike('content', `${LUCKY_REQUEST_COMMENT_PREFIX}%`)
+      .order('created_at', { ascending: true })
+      .limit(2000),
+    (supabase as any).from('donations')
+      .select('id')
+      .eq('sender_id', round.senderId)
+      .eq('recipient_id', recipientId)
+      .ilike('message', `${LUCKY_REQUEST_PAYMENT_PREFIX}${round.id}:%`)
+      .limit(1),
+  ]);
+  if (paidRows?.length) return { alreadyPaid: true, alreadyRequested: true };
+  if (!freshError) {
+    const requesterIds = Array.from(new Set((freshRequests ?? [])
+      .map((row: any) => row.user_id)
+      .filter((id: string) => id && id !== round.senderId)));
+    if (requesterIds.includes(recipientId)) return { alreadyPaid: false, alreadyRequested: true };
+    if (requesterIds.length >= round.envelopeCount) throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
+  } else if (round.requests.length >= round.envelopeCount) {
+    throw new Error('Đợt Bao Lì Xì này đã hết bao rồi ạ.');
+  }
 
   const { error } = await (supabase as any).from('comments').insert({
     post_id: round.id,
     user_id: recipientId,
     content: `${LUCKY_REQUEST_COMMENT_PREFIX} [LE_REQ:${person.walletAddress}]`,
   });
-  if (error) throw error;
+  if (error) {
+    // Unique index production (khi migration được chạy) chặn hai tab cùng
+    // insert; coi như đã yêu cầu, không tạo thêm và không báo lỗi cho user.
+    if ((error as any)?.code === '23505') return { alreadyPaid: false, alreadyRequested: true };
+    throw error;
+  }
   // Thông báo thật cho người tặng; nếu RLS chặn thì yêu cầu vẫn hiện trong
   // danh sách chờ xác nhận của người tặng nhờ dấu comments ở trên.
   await (supabase as any).from('notifications').insert({
@@ -236,4 +270,15 @@ export async function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipie
   }).then(() => undefined, () => undefined);
   window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
   return { alreadyPaid: false, alreadyRequested: false };
+}
+
+
+export function requestOpenLuckyEnvelope(round: LuckyRequestRound, recipientId: string) {
+  const key = `${round.id}:${recipientId}`;
+  const existing = openRequestInFlight.get(key);
+  if (existing) return existing;
+  const task = requestOpenLuckyEnvelopeOnce(round, recipientId)
+    .finally(() => { openRequestInFlight.delete(key); });
+  openRequestInFlight.set(key, task);
+  return task;
 }

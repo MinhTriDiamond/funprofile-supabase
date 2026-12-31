@@ -277,3 +277,7 @@
 - Root: màn “Đang kiểm tra...” là LawOfLightGuard chờ `supabase.auth.getSession()`/profile; auth lock/token refresh hoặc bundle/service worker cũ có thể giữ initial check, lượt check đến sau bị bỏ qua khi check cũ đang treo.
 - Sửa: guard timeout 4,5 giây + watchdog độc lập 6 giây + xếp hàng lượt check mới; trang công khai fallback vào như khách, route bảo vệ vẫn fail-closed; `useCurrentUser` timeout session 5 giây; boot guard rút xuống 8 giây và tự recovery có ngân sách; SW kill-switch v5, boot keys v6; version check tự hard-update khi thấy “Đang kiểm tra” (trừ đang ký/live). Không xóa phiên đăng nhập/ví.
 - Bun transpile 3 file TS/TSX + node --check boot/SW đạt. Chưa xác minh bằng mắt trên thiết bị Ái Vân; bé đóng tab cũ/mở lại fun.rich hoặc tải lại cứng một lần để nhận bundle mới.
+
+## 31/12/2026 23:12 KL — mỗi user chỉ nhận 1 lần mỗi đợt Bao Lì Xì
+- Ái Vân chốt thêm: mỗi user chỉ nhận 1 lần cho mỗi đợt bao; bấm lại không tạo yêu cầu và không trả tiền trùng. Sửa lên chính khẩn.
+- Phạm vi: khóa bấm đúp/hai tab ở yêu cầu mở bao, kiểm tra tươi comments/donations trước khi tạo yêu cầu và trước khi người tặng ký, dedupe danh sách theo user/đợt, khóa xác nhận trả tiền theo đợt+người nhận. Không đổi số tiền/luồng MetaMask.
