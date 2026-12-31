@@ -15,7 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
-import { LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
+import { LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
@@ -228,7 +228,7 @@ export default function LuckyEnvelopePage() {
   const [peopleSearch, setPeopleSearch] = useState("");
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [loveHubOpen, setLoveHubOpen] = useState(false);
-  const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>({});
+  const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>(LOVEHUB_MEMBER_NAMES);
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const [desiredRecipients, setDesiredRecipients] = useState("");
   const [randomPicking, setRandomPicking] = useState(false);
@@ -391,7 +391,7 @@ export default function LuckyEnvelopePage() {
           if (key && name) names[key] = name;
           if (rawKey && name) names[rawKey] = name;
         });
-        setLoveHubNames(names);
+        setLoveHubNames({ ...names, ...LOVEHUB_MEMBER_NAMES });
       } catch { /* vẫn hiện đủ 35 @username từ sheet */ }
     })();
     return () => { cancelled = true; };
@@ -411,7 +411,7 @@ export default function LuckyEnvelopePage() {
         supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
       ]);
       if (byUsername.error && byNormalized.error) throw byUsername.error;
-      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])];
+      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].filter((row: any) => (LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()));
     } else {
       // Lấy nhiều trang rồi xáo trộn để không chỉ chọn quanh nhóm đầu danh sách.
       const pages = await Promise.all([0, 500, 1000, 1500].map((from) =>
@@ -508,7 +508,7 @@ export default function LuckyEnvelopePage() {
         ]);
         const unique = new Map<string, RealPerson>();
         [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
-          if (row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
+          if ((LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()) && row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
             unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
           }
         });
