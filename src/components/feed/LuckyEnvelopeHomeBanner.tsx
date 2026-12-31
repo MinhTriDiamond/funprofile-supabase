@@ -170,7 +170,7 @@ function CoinBurst({ asset, burstKey, mixed = false }: { asset: Asset; burstKey:
 
 export function LuckyEnvelopeHomeBanner() {
   const navigate = useNavigate();
-  const [asset, setAsset] = useState<Asset>('CAMLY');
+  const asset: Asset = 'CAMLY';
   const [phase, setPhase] = useState<Phase>(() => {
     try {
       return readHung() || window.sessionStorage.getItem(SEEN_KEY) === '1' ? 'settled' : 'intro';
@@ -290,10 +290,6 @@ export function LuckyEnvelopeHomeBanner() {
     return [hung.usdt > 0 ? `${fmtNum((hung.usdt / hung.recipients) * factor)} USDT` : '', hung.camly > 0 ? `${fmtNum((hung.camly / hung.recipients) * factor, 0)} CAMLY` : ''].filter(Boolean).join(' + ');
   })() : '';
 
-  const chooseAsset = (next: Asset) => {
-    setAsset(next);
-    setBurstKey((value) => value + 1);
-  };
 
   const artButton = (onClick: () => void, label: string, withBurst = false, openArt = false, mixedBurst = false) => (
     <button type="button" className={`leh-art${openArt ? ' leh-open-art' : ''}`} onClick={onClick} aria-label={label}>
@@ -308,20 +304,6 @@ export function LuckyEnvelopeHomeBanner() {
     </button>
   );
 
-  const assetButtons = (
-    <div className="leh-assets" aria-label="Chọn tài sản mẫu">
-      {(['CAMLY', 'USDT'] as Asset[]).map((item) => (
-        <button
-          key={item}
-          type="button"
-          className={asset === item ? 'leh-on' : ''}
-          onClick={() => chooseAsset(item)}
-        >
-          {item}
-        </button>
-      ))}
-    </div>
-  );
 
   const settledBlock = hung ? (
     <section aria-label="Bao lì xì đỏ đang treo trên Trang chủ" data-testid="lucky-envelope-home-hung" className="leh-hung">
@@ -332,9 +314,6 @@ export function LuckyEnvelopeHomeBanner() {
       </div>
       <button type="button" className="leh-settled-cta" onClick={() => openEnvelope('hung')}>
         Mở Bao Ngay! 🧧
-      </button>
-      <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
-        {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
       </button>
     </section>
   ) : (
@@ -377,8 +356,6 @@ export function LuckyEnvelopeHomeBanner() {
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <div className="leh-sample">Bản xem trước · Số liệu mẫu · Chưa dùng tiền thật</div>
-            {assetButtons}
             <button type="button" className="leh-cta" onClick={() => openEnvelope('reveal')}>
               Mở Bao Ngay! 🧧
             </button>
@@ -423,17 +400,7 @@ export function LuckyEnvelopeHomeBanner() {
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            {openMode === 'reveal' ? (
-              <>
-                <div className="leh-sample">Bấm “Phát lì xì” trên bao để hiện chỗ tặng quà · Số liệu mẫu</div>
-                <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
-                  {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
-                </button>
-                <button type="button" className="leh-later" onClick={() => setOpenMode(null)}>
-                  Đóng
-                </button>
-              </>
-            ) : (
+            {openMode === 'reveal' ? null : (
               <>
               <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
               <div className="leh-amount">{hung ? hungPer : SAMPLE_RESULT[asset]}</div>
@@ -442,7 +409,6 @@ export function LuckyEnvelopeHomeBanner() {
                 <br />
                 Số tiền mẫu · Chưa dùng tiền thật
               </div>
-              {assetButtons}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
