@@ -100,7 +100,7 @@ export const LeftSidebar = ({ onItemClick, luckyEnvelopeSlot = false }: Facebook
   return (
     <div className="space-y-3">
       {/* Card 1: FUN ECOSYSTEM */}
-      <div className="bg-card rounded-xl border-2 border-yellow-400 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300 min-h-[80px] flex flex-col">
+      <div className="bg-card/70 rounded-xl border-2 border-yellow-400/50 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300 min-h-[80px] flex flex-col">
         <div className="flex items-center gap-2 mb-3">
           <img 
             src="/fun-ecosystem-logo-36.webp" 
@@ -143,7 +143,7 @@ export const LeftSidebar = ({ onItemClick, luckyEnvelopeSlot = false }: Facebook
 
 
       {/* Card 2: Your Shortcuts */}
-      <div className="bg-card rounded-xl border-2 border-yellow-400 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300">
+      <div className="bg-card/70 rounded-xl border-2 border-yellow-400/50 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300">
         <h3 className="font-bold text-sm mb-3 text-muted-foreground">
           {t('yourShortcuts')}
         </h3>
@@ -178,7 +178,7 @@ export const LeftSidebar = ({ onItemClick, luckyEnvelopeSlot = false }: Facebook
 
 
       {/* Card 3: Menu */}
-      <div className="bg-card rounded-xl border-2 border-yellow-400 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300">
+      <div className="bg-card/70 rounded-xl border-2 border-yellow-400/50 p-4 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(250,204,21,0.3)] transition-all duration-300">
         <h3 className="font-bold text-sm mb-3 text-muted-foreground">
           Menu
         </h3>
