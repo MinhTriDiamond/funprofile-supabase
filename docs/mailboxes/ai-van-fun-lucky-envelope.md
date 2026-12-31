@@ -128,3 +128,8 @@
 - Nhánh: `fix/aivan-lucky-envelope-user-dropdown` từ `main` mới nhất (`8407533`).
 - Phạm vi: nhấp/gõ ô tìm tên user thì danh sách user thật xổ xuống ngay dưới ô tìm để chọn luôn; bỏ ô danh sách bên dưới; chọn nhiều người, người đã chọn hiện gọn, số người nhận tự khớp.
 - Preview trước, chưa merge/live. Giữ khóa tiền thật mặc định, không Mainnet/tiền thật/database/Connector.
+## Đang làm 2026-12-31 19:48 KL — Tặng thật trực tiếp Chọn người nhận
+- Ái Vân: “muse làm luôn đi”; đã gộp dropdown PR #395.
+- Nhánh: `feat/aivan-lucky-envelope-direct-gift`.
+- Phạm vi: Chọn người nhận chuyển trực tiếp MetaMask BSC CAMLY/USDT tới ví người nhận, tái dùng record-donation/biên nhận; chỉ thành công sau receipt, chống gửi trùng, hiện từng giao dịch.
+- Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Không tự ký/trừ tiền thay bé.
