@@ -89,3 +89,4 @@
 - Bổ sung 18:43 KL 31/12/2026: Ái Vân báo khúc trên hình mở bao bị cắt mất đồng tiền. Thu nhỏ/hiện trọn hình phong bì, thấy trọn đồng tiền phía trên, không cắt mất chỗ nào. Vẫn PR #389 nháp, chưa merge/live.
 
 - Bổ sung 18:44 KL 31/12/2026: Ái Vân dặn cho về giao diện ban đầu như hình bé gửi làm mặc định: hình phong bì logo/chữ/nút Phát lì xì phía trên, dưới xanh emerald gift card Happy New Year 2027, số tiền mẫu, lời chúc, Âm thanh/Phát lì xì tiếp/Đóng. Hình hiện trọn không cắt đồng tiền phía trên, màu xanh gift card giữ. Vẫn PR #389 nháp, chưa merge/live, không ví/tiền thật/Mainnet/Production/database/Connector.
+- Bổ sung 18:45 KL 31/12/2026: Ái Vân nhấn màu xanh đúng màu xanh gift card Khoảnh Khắc Trao Quà đang live. Phần dưới/nút màn hình mở bao dùng đúng tông emerald gift card (#1a7d45→#166534→#0d4a2a, nút #57a85c→#1f6230). Vẫn PR #389 nháp, chưa merge/live.
