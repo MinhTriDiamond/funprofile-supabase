@@ -179,3 +179,7 @@
 - Ảnh live 20:35: popup Bao Lì Xì đang treo (3), ô Angel Ái Vân @angelaivan chưa thấy Xoá; góc phải có thông báo Có bản cập nhật mới, cho thấy trình duyệt còn giữ bundle cũ trước PR #403.
 - Kiểm tra PR #403 đã merge `a2918e4`; sửa thêm nhận diện người tạo: đợt mẫu chỉ `isOwn` khi username đăng nhập khớp username người tạo, đợt thật khớp `sender_id` hoặc username; tra username qua `public_profiles`. Chỉ người tạo thấy Xoá.
 - Ái Vân dặn làm đến đâu lên chính luôn; merge ngay sau kiểm tra, rồi bấm Cập nhật ngay/tải lại để nhận bundle mới.
+
+## 20:41 KL 31/12/2026 — Trang chủ tách hẳn Chọn người nhận
+- Ái Vân báo bấm Trang chủ vẫn bị bắt chọn/tặng 1 người. Đúng phải là mọi người vào FUN Profile thấy bao, ai đến trước nhận trước; nhập tổng + số bao, ví dụ 5 bao cho 5 người đầu tiên, mỗi người 1 bao, còn giảm dần, hết biến mất.
+- Sửa luồng Trang chủ không chọn người, không tự chuyển sang Chọn người nhận. Hộp giữ tiền/escrow chưa deploy/cấu hình nên Xác nhận chỉ báo rõ blocker, chưa trừ tiền và không treo bao giả.
