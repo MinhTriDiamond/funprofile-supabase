@@ -19,6 +19,7 @@ import type { UnifiedFilters, UnifiedScope, UnifiedTransactionRow } from './type
 import { getBscScanTxUrl } from '@/lib/bscScanHelpers';
 import { getExplorerTxUrl } from '@/lib/chainTokenMapping';
 import { getGiftTokenBaseSymbol, getGiftTokenChainFilter, getGiftTokenLabel } from '@/lib/giftTokenLabel';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 
 interface Props {
@@ -63,7 +64,7 @@ function rowsFromUnified(rows: UnifiedTransactionRow[]): TxExportRow[] {
       chain: r.chain ?? null,
       txHash: r.tx_hash,
       explorerUrl: r.tx_hash ? (r.chain_id != null ? getExplorerTxUrl(r.tx_hash, r.chain_id) : getBscScanTxUrl(r.tx_hash, r.token_symbol ?? undefined)) : null,
-      note: r.memo ?? '',
+      note: r.memo ? displayGiftMessage(r.memo) : '',
       source: r.source_table,
       sourceId: r.source_id,
     };

@@ -6,6 +6,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { formatDistanceToNow } from 'date-fns';
 import { Globe, Lock, Repeat2, Users } from 'lucide-react';
 import { FacebookPostCard } from './FacebookPostCard';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 import type { PostStats, SharedPostData } from './types';
 
 interface SharedPostCardProps {
@@ -74,7 +75,7 @@ export const SharedPostCard = memo(function SharedPostCard({
 
         {sharedPost.caption && (
           <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-6 text-foreground">
-            {sharedPost.caption}
+            {displayGiftMessage(sharedPost.caption)}
           </p>
         )}
       </div>

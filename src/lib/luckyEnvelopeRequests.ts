@@ -199,7 +199,13 @@ async function loadAllLuckyForChunks(
   const worker = async () => {
     while (next < chunks.length) {
       const index = next++;
-      pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to));
+      try {
+        pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to));
+      } catch {
+        // Thử lại một lần cho cụm lỗi để không thiếu yêu cầu mở bao/biên
+        // nhận, tránh badge đếm đợt đã hết hoặc đã nhận là còn nhận được.
+        pages[index] = await loadAllLuckyPages((from, to) => build(chunks[index], from, to));
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));

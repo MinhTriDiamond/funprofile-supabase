@@ -144,6 +144,26 @@ export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: str
   });
 }
 
+/**
+ * Một nguồn đếm duy nhất cho badge thanh trên, tiêu đề danh sách và các đợt
+ * user thật sự bấm nhận được: còn bao, không phải đợt của mình/tặng thẳng đã
+ * xong, và đã qua lọc quyền + đã nhận/chờ duyệt + lọc trùng ở hook bên dưới.
+ */
+export function isClaimableLuckyRound(round: LuckyRound): boolean {
+  return Boolean(
+    !round.isOwn
+    && !round.direct
+    && round.remaining > 0
+    && (round.requestRound || round.escrowRound)
+    && !round.myRequest
+    && !round.myPaid
+    && !['pending', 'requested', 'claimed', 'recorded', 'paid'].includes(round.myClaimStatus || ''),
+  );
+}
+export function claimableLuckyRounds(rounds: LuckyRound[]): LuckyRound[] {
+  return rounds.filter(isClaimableLuckyRound);
+}
+
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
 const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -249,9 +269,14 @@ const LUCKY_ROUND_PAGE_SIZE = 1000;
 async function loadAllRoundPages(build: (from: number, to: number) => PromiseLike<any>): Promise<any[]> {
   const rows: any[] = [];
   for (let from = 0; ; from += LUCKY_ROUND_PAGE_SIZE) {
-    const result = await withTimeout(build(from, from + LUCKY_ROUND_PAGE_SIZE - 1), { data: null, error: true } as any, 8000);
-    if ((result as any)?.error) break;
-    const page = Array.isArray((result as any)?.data) ? (result as any).data : [];
+    let page: any[] | null = null;
+    // Thử lại từng trang thay vì dừng ở trang lỗi/timeout rồi để badge và
+    // danh sách thiếu đợt. Chỉ khi cả hai lần đều lỗi mới trả phần đã đọc.
+    for (let attempt = 0; attempt < 2 && page === null; attempt += 1) {
+      const result = await withTimeout(build(from, from + LUCKY_ROUND_PAGE_SIZE - 1), { data: null, error: true } as any, 12000);
+      if (!(result as any)?.error) page = Array.isArray((result as any)?.data) ? (result as any).data : [];
+    }
+    if (page === null) break;
     rows.push(...page);
     if (page.length < LUCKY_ROUND_PAGE_SIZE) break;
   }
@@ -355,13 +380,27 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           if (cached && Date.now() - cached.at < 5 * 60_000) {
             currentUsernames = cached.value;
           } else {
-            const { data: currentProfile } = await supabase
-              .from('public_profiles')
-              .select('username,username_normalized')
-              .eq('id', userId)
-              .maybeSingle();
+            let currentProfile: any = null;
+            for (let attempt = 0; attempt < 2 && !currentProfile?.username; attempt += 1) {
+              const { data } = await supabase
+                .from('public_profiles')
+                .select('username,username_normalized')
+                .eq('id', userId)
+                .maybeSingle();
+              currentProfile = data;
+            }
+            if (!currentProfile?.username) {
+              const { data } = await (supabase as any)
+                .from('profiles')
+                .select('username,username_normalized')
+                .eq('id', userId)
+                .maybeSingle();
+              currentProfile = data;
+            }
             currentUsernames = [currentProfile?.username, currentProfile?.username_normalized].filter(Boolean) as string[];
-            usernameCache.set(userId, { at: Date.now(), value: currentUsernames });
+            // Không nhớ kết quả rỗng: một lần đọc hồ sơ lỗi không được làm
+            // mất quyền xem bao LoveHUB trong 5 phút tiếp theo.
+            if (currentUsernames.length) usernameCache.set(userId, { at: Date.now(), value: currentUsernames });
           }
         }
         // Ba nguồn đợt độc lập tải song song thay vì nối tiếp; thứ tự hiển thị
@@ -539,7 +578,11 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: 1,
-    placeholderData: (prev) => prev,
+    // Không mượn dữ liệu của guest/user trước khi auth đổi userId: badge và
+    // danh sách phải cùng quyền của đúng user đang đăng nhập.
+    placeholderData: (prev, prevQuery) => (
+      prevQuery?.queryKey?.[1] === (userId || 'guest') ? prev : undefined
+    ),
   });
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -639,8 +682,9 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     // Badge và mọi danh sách dùng chung rounds đã lọc trùng này.
     return dedupeLuckyRoundsForDisplay(visible);
   }, [query.data, claimed, deleted]);
-  const activeCount = rounds.filter((r) => !r.isOwn && !r.direct && r.remaining > 0 && Boolean(r.requestRound || r.escrowRound)).length;
-  return { rounds, activeCount, isSample: false };
+  const claimableRounds = useMemo(() => claimableLuckyRounds(rounds), [rounds]);
+  const activeCount = claimableRounds.length;
+  return { rounds, claimableRounds, activeCount, isSample: false };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -658,9 +702,10 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
-  const [visibleCount, setVisibleCount] = useState(100);
   const displayRounds = dedupeLuckyRoundsForDisplay(rounds);
-  const shown = compact ? displayRounds.slice(0, 3) : displayRounds.slice(0, visibleCount);
+  // Danh sách đầy đủ hiện hết mọi đợt đã tải (badge 85 thì cuộn đủ 85),
+  // không cắt 100 đợt rồi bắt bấm Xem thêm mới thấy phần còn lại.
+  const shown = compact ? displayRounds.slice(0, 3) : displayRounds;
   if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
@@ -691,12 +736,6 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
       ))}
       {compact && displayRounds.length > shown.length && (
         <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {displayRounds.length - shown.length} đợt nữa — bấm bao chính giữa thanh trên để xem hết ạ</div>
-      )}
-      {!compact && displayRounds.length > shown.length && (
-        <button type="button" onClick={() => setVisibleCount((count) => count + 100)}
-          style={{ border: '2px solid #f6d365', borderRadius: 999, padding: '10px 16px', background: '#ecfdf5', color: '#065f46', fontWeight: 1000, cursor: 'pointer' }}>
-          Xem thêm {Math.min(100, displayRounds.length - shown.length)} đợt nữa
-        </button>
       )}
     </div>
   );

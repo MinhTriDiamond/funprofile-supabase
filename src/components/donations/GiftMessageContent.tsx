@@ -6,11 +6,12 @@ import { Fragment } from 'react';
  * only the title and blessing are displayed.
  */
 export function displayGiftMessage(message: string): string {
+  if (!message) return message;
   return message
-    .replace(/^🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
-    .replace(/^🧧 Bao Lì Xì Yêu Thương · (?:Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt [0-9a-f]{8}:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
-    .replace(/^🧧 Bao Lì Xì tự động qua hộp:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
-    .replace(/(🧧 Bao Lì Xì Yêu Thương)(?: · [^:\n]+)? · Đợt [0-9a-f-]{8,36}:\s*/i, '$1: ')
+    // Mã đợt có thể nằm đầu câu, giữa câu, trong dấu ngoặc kép khi chia sẻ,
+    // hoặc sau tên phạm vi. Chỉ ẩn mã nội bộ; giữ nguyên lời chúc phía sau.
+    .replace(/(🧧\s*)?Bao Lì Xì Yêu Thương(?:\s*·\s*[^:\n·]+)*\s*·\s*Đợt\s+[0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\s*:\s*/gi, '🧧 Bao Lì Xì Yêu Thương: ')
+    .replace(/(🧧\s*)?Bao Lì Xì tự động qua hộp\s*:\s*/gi, '🧧 Bao Lì Xì Yêu Thương: ')
     .replace(/\s*\[(?:LE_REQ|LE_CANCEL):[^\]]+\]/g, '')
     .trimEnd();
 }

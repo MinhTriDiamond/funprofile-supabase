@@ -1,4 +1,5 @@
 import { CollapsibleGiftMessage, expandGiftMessagesForCapture } from './CollapsibleGiftMessage';
+import { displayGiftMessage } from './GiftMessageContent';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -180,7 +181,7 @@ export const GiftCelebrationModal = ({
   const handlePostToProfile = async () => {
     setIsPosting(true);
     try {
-      const content = `🎁 Đã tặng ${Number(data.amount).toLocaleString()} ${data.tokenSymbol} cho @${data.recipientUsername}!\n\n${data.message ? `"${data.message}"\n\n` : ''}#FUNProfile #ManhThuongQuan #TangThuong`;
+      const content = `🎁 Đã tặng ${Number(data.amount).toLocaleString()} ${data.tokenSymbol} cho @${data.recipientUsername}!\n\n${data.message ? `"${displayGiftMessage(data.message)}"\n\n` : ''}#FUNProfile #ManhThuongQuan #TangThuong`;
 
       const { error } = await supabase.functions.invoke('create-post', {
         body: { content, media_urls: [], visibility: 'public' },

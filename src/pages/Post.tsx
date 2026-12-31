@@ -12,6 +12,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { SEOHead, buildArticleJsonLd } from '@/components/seo/SEOHead';
 import type { PostMetadata } from '@/components/feed/types';
 import { POST_DETAIL_SELECT } from './postDetailQuery';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 interface PostProfileData {
   username: string;
@@ -196,7 +197,7 @@ const Post = () => {
   const seoData = useMemo(() => {
     if (!post) return null;
     const authorName = post.profiles?.display_name || post.profiles?.username || 'FUN User';
-    const postContent = (post.content || '').slice(0, 155);
+    const postContent = displayGiftMessage(post.content || '').slice(0, 155);
     const postUsername = post.profiles?.username;
     const canonicalPath = postUsername && post.public_id
       ? `/${postUsername}/posts/${post.public_id}`

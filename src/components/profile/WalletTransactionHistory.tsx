@@ -34,6 +34,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { GIFT_TOKEN_DISPLAY_ORDER, getGiftTokenBaseSymbol, getGiftTokenLabel } from '@/lib/giftTokenLabel';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 interface Props {
   userId: string;
@@ -505,7 +506,8 @@ function SwapCard({ d }: { d: DonationRecord }) {
 
 const MSG_TRUNCATE_LENGTH = 80;
 
-function CollapsibleMessage({ message }: { message: string }) {
+function CollapsibleMessage({ message: rawMessage }: { message: string }) {
+  const message = displayGiftMessage(rawMessage);
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const isLong = message.length > MSG_TRUNCATE_LENGTH;

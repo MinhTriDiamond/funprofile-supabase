@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dedupeLuckyRoundsForDisplay, filterLuckyRoundsForViewer, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
+import { claimableLuckyRounds, dedupeLuckyRoundsForDisplay, filterLuckyRoundsForViewer, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
+import { displayGiftMessage } from "@/components/donations/GiftMessageContent";
 
 const round = (patch: Partial<LuckyRound>): LuckyRound => ({
   id: "r1",
@@ -72,6 +73,32 @@ describe("filterLuckyRoundsForViewer", () => {
       round({ id: "own-pending", remaining: 0, isOwn: true, pendingRequests: [{} as never] }),
     ]);
     expect(result.map((r) => r.id)).toEqual(["available", "own-pending"]);
+  });
+});
+
+describe("badge equals claimable list", () => {
+  it("counts only rounds the viewer can still claim", () => {
+    const visible = dedupeLuckyRoundsForDisplay(filterLuckyRoundsForViewer([
+      round({ id: "claimable", remaining: 5 }),
+      round({ id: "own", senderId: "me", isOwn: true, remaining: 5 }),
+      round({ id: "direct", senderId: "user-2", direct: true, remaining: 0, requestRound: undefined }),
+      round({ id: "empty", senderId: "user-3", remaining: 0 }),
+      round({ id: "waiting", senderId: "user-4", remaining: 5, myRequest: {} as never }),
+      round({ id: "paid", senderId: "user-5", remaining: 5, myPaid: true }),
+    ]));
+    expect(claimableLuckyRounds(visible).map((r) => r.id)).toEqual(["claimable"]);
+  });
+});
+
+describe("displayGiftMessage", () => {
+  it("hides round codes on every surface and keeps the blessing", () => {
+    const uuid = "9745a643-df1b-49ca-bc16-7e7a1e894221";
+    expect(displayGiftMessage(`🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ${uuid}: Chúc bé hạnh phúc`))
+      .toBe("🧧 Bao Lì Xì Yêu Thương: Chúc bé hạnh phúc");
+    expect(displayGiftMessage(`"🧧 Bao Lì Xì Yêu Thương · Trang chủ · Đợt 9745a643: Chúc bé hạnh phúc"`))
+      .toBe('"🧧 Bao Lì Xì Yêu Thương: Chúc bé hạnh phúc"');
+    expect(displayGiftMessage("🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ. [LE_REQ:0xabc]"))
+      .toBe("🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.");
   });
 });
 

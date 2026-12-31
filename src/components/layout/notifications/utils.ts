@@ -6,6 +6,7 @@ import { NotificationWithDetails, NotificationGroups, NotificationMetadata, REAC
 import { Bell, MessageCircle, Share2, Gift, Shield, UserPlus, UserCheck, UserX, Wallet, Radio, Sparkles, ShieldCheck, Award, Scale, KeyRound, Users, Clock, Trash2, Tags, PenLine, CheckCircle2, Target, Flame, Package, PawPrint, Swords, ShoppingBag, HeartHandshake, Fuel, Coins, FileSearch, VideoOff, RefreshCw, Square } from 'lucide-react';
 import React from 'react';
 import { SYSTEM_NOTIF_TEXT } from './systemNotifications';
+import { displayGiftMessage } from '@/components/donations/GiftMessageContent';
 
 
 /** Icon riêng cho các loại thông báo hệ thống bổ sung */
@@ -191,7 +192,8 @@ export const getNotificationIcon = (type: string): React.ReactNode => {
  */
 export const truncateContent = (content: string | null | undefined, maxLength: number = 50): string => {
   if (!content) return '';
-  return content.length > maxLength ? content.slice(0, maxLength) + '...' : content;
+  const displayContent = displayGiftMessage(content);
+  return displayContent.length > maxLength ? displayContent.slice(0, maxLength) + '...' : displayContent;
 };
 
 /**
@@ -343,7 +345,7 @@ export const getNotificationText = (
       break;
     }
     case 'reward_adjustment': {
-      const adjustMsg = metadata?.message || tr('notifRewardAdjustmentDefault');
+      const adjustMsg = metadata?.message ? displayGiftMessage(metadata.message) : tr('notifRewardAdjustmentDefault');
       main = React.createElement(React.Fragment, null,
         '⚖️ ',
         React.createElement('strong', null, tr('notifRewardAdjustmentSender')),
@@ -352,10 +354,10 @@ export const getNotificationText = (
       break;
     }
     case 'epoch_reset_info': {
-      const title = (metadata as Record<string, unknown>)?.title as string | undefined
-        || tr('notifEpochResetTitle');
-      const message = (metadata as Record<string, unknown>)?.message as string | undefined
-        || tr('notifEpochResetMessage');
+      const rawTitle = (metadata as Record<string, unknown>)?.title as string | undefined;
+      const title = rawTitle ? displayGiftMessage(rawTitle) : tr('notifEpochResetTitle');
+      const rawMessage = (metadata as Record<string, unknown>)?.message as string | undefined;
+      const message = rawMessage ? displayGiftMessage(rawMessage) : tr('notifEpochResetMessage');
       main = React.createElement(React.Fragment, null,
         React.createElement('strong', { className: 'block mb-0.5' }, title),
         React.createElement('span', { className: 'block text-muted-foreground' }, message)
@@ -364,8 +366,8 @@ export const getNotificationText = (
     }
     case 'mint_request_rejected': {
       const m = (metadata as Record<string, unknown>) || {};
-      const title = (m.title as string) || tr('gnuMintRejectedTitleDefault');
-      const message = (m.message as string) || tr('gnuMintRejectedMsgDefault');
+      const title = m.title ? displayGiftMessage(m.title as string) : tr('gnuMintRejectedTitleDefault');
+      const message = m.message ? displayGiftMessage(m.message as string) : tr('gnuMintRejectedMsgDefault');
       const reason = m.reason as string | undefined;
       main = React.createElement(React.Fragment, null,
         React.createElement('strong', { className: 'block mb-0.5 text-destructive' }, '⛔ ' + title),
@@ -462,7 +464,10 @@ export const getNotificationText = (
       // Các loại thông báo hệ thống (nhiệm vụ, hộp bí ẩn, Lumi, identity, treasury, live…)
       const build = SYSTEM_NOTIF_TEXT[type];
       if (build) {
-        const { title, desc, tone } = build(metadata as Record<string, unknown> | null | undefined, tr, fmt);
+        const built = build(metadata as Record<string, unknown> | null | undefined, tr, fmt);
+        const title = displayGiftMessage(built.title);
+        const desc = displayGiftMessage(built.desc);
+        const tone = built.tone;
         main = React.createElement(React.Fragment, null,
           React.createElement('strong', { className: `block mb-0.5 ${TONE_CLASS[tone || 'default']}` }, title),
           React.createElement('span', { className: 'block text-muted-foreground' }, desc)
