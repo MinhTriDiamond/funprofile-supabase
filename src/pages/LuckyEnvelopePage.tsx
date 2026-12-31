@@ -55,13 +55,13 @@ const styles = `
   .le-page{min-height:100dvh;background:linear-gradient(160deg,#064e3b 0%,#047857 48%,#065f46 100%);color:#fff;padding:10px 12px 16px;font-family:inherit}
   .le-shell{max-width:680px;margin:0 auto}
   .le-back{color:#fde68a;font-weight:800;text-decoration:none;font-size:15px}
-  .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:le-pop .55s cubic-bezier(.2,1.4,.4,1)}
-  .le-art{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
-  .le-art img{display:block;width:100%;height:auto;aspect-ratio:1952/1088;object-fit:contain}
+  .le-card{margin-top:14px;background:radial-gradient(circle at 50% 0%,rgba(253,230,138,.55),transparent 52%),linear-gradient(165deg,#065f46,#047857);border:2px solid #e7c66a;border-radius:26px;padding:14px 14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:none}
+  .le-art{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.9);box-shadow:0 14px 34px rgba(0,0,0,.35);background:#064e3b}
+  .le-art img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
-  .le-art-wrap img{display:block;width:100%;height:auto;aspect-ratio:1920/1170;object-fit:contain}
+  .le-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .le-art-wrap .le-burst{top:42%}
-  @keyframes le-reveal-breathe{0%,100%{transform:scale(1);box-shadow:0 0 18px 5px rgba(255,205,46,.75),0 0 42px 12px rgba(255,150,0,.45)}50%{transform:scale(1.035);box-shadow:0 0 30px 10px rgba(255,226,92,.98),0 0 72px 24px rgba(255,150,0,.72)}}
+  @keyframes le-reveal-breathe{0%,100%{box-shadow:0 0 18px 5px rgba(255,205,46,.75),0 0 42px 12px rgba(255,150,0,.45)}50%{box-shadow:0 0 30px 10px rgba(255,226,92,.98),0 0 72px 24px rgba(255,150,0,.72)}}
   .le-reveal-send{position:absolute;left:29.6%;bottom:1.8%;z-index:9;width:41.8%;min-height:11.6%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.45s ease-in-out infinite}
   .le-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-reveal-send:active{transform:scale(.97)}
@@ -71,8 +71,8 @@ const styles = `
   @keyframes le-cta-breathe{0%,100%{transform:scale(1);border-color:#fbbf24;box-shadow:0 10px 20px rgba(153,27,27,.32),0 0 0 0 rgba(251,191,36,.45)}50%{transform:scale(1.03);border-color:#fff7cc;box-shadow:0 12px 26px rgba(153,27,27,.42),0 0 30px 8px rgba(251,191,36,.55)}}
   @keyframes le-cta-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
   @keyframes le-pop{from{transform:scale(.82) translateY(28px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
-  .le-later{width:100%;margin-top:10px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
-  .le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .le-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+  .le-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:le-glow 1.8s ease-in-out infinite}@keyframes le-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .le-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
   .le-coin{position:absolute;border-radius:50%;border:2px solid #fde68a;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.35);animation:le-coin-fly 1.35s cubic-bezier(.15,.75,.3,1) forwards}
   .le-coin img{width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 6px rgba(251,191,36,.8))}
@@ -201,7 +201,7 @@ export default function LuckyEnvelopePage() {
 
         {step === "welcome" && (
           <section className="le-card" aria-label="Bao Lì Xì Yêu Thương chào đón">
-            <button type="button" className="le-art" onClick={openBao} aria-label="Bấm vào bao để mở">
+            <div className="le-art" onClick={openBao} role="button" aria-label="Bấm vào bao để mở">
               <img
                 src={luckyEnvelopeWelcomeImage}
                 alt="FUN Lucky Envelope – Bao Lì Xì Yêu Thương. Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn."
@@ -210,10 +210,8 @@ export default function LuckyEnvelopePage() {
                 draggable={false}
               />
               <CoinBurst burstKey={burstKey} />
-            </button>
-            <button type="button" className="le-cta" onClick={openBao}>
-              Mở Bao Ngay! 🧧
-            </button>
+              <button type="button" className="le-welcome-open" aria-label="Mở Bao Ngay!" onClick={(event) => { event.stopPropagation(); openBao(); }}>Mở Bao Ngay! 🧧</button>
+            </div>
             <button type="button" className="le-later" onClick={() => navigate("/")}>
               Để sau
             </button>
