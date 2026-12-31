@@ -1,0 +1,8 @@
+# Bao Lì Xì: quay về chọn tiếp — 01/01/2027
+
+Ái Vân yêu cầu khi đang ở trình duyệt, bấm Nhận tiền lì xì xong có nút quay về để chọn tiếp, không bị tắt đi.
+
+- Sau khi bấm nhận/chờ xác nhận/đã nhận, hiện nút xanh rõ **← Quay về chọn tiếp 🧧** ngay dưới trạng thái nhận bao.
+- Bấm nút quay về danh sách **Bao đang treo** trong cùng popup, không đóng popup hay trình duyệt.
+- Làm mới danh sách khi quay về để đợt vừa nhận ẩn khỏi danh sách của người nhận; các đợt chưa nhận vẫn chọn tiếp được.
+- Không đổi luồng tiền, quyền mở bao hay trạng thái chờ người tặng xác nhận.

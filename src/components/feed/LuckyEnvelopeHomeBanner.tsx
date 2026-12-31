@@ -163,6 +163,8 @@ const styles = `
   .leh-claim-cta:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.95),transparent);transform:skewX(-18deg);animation:leh-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .leh-claim-cta:active{transform:scale(.97)}
   .leh-claim-cta:disabled{cursor:default;filter:saturate(.75);animation:none}
+  .leh-back-choose{flex:0 0 min(560px,94%);width:min(560px,94%);margin-top:8px;border:3px solid #fff7cc;border-radius:999px;padding:11px 18px;background:linear-gradient(180deg,#22c55e,#15803d 55%,#14532d);color:#fff;font-size:clamp(18px,3.2dvh,23px);line-height:1.15;font-weight:1000;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.35),0 0 24px rgba(34,197,94,.75),inset 0 2px 0 rgba(255,255,255,.65)}
+  .leh-back-choose:active{transform:scale(.97)}
   @keyframes leh-claim-glow{0%,100%{transform:translateY(2px) scale(.99);box-shadow:0 0 22px 5px rgba(255,205,46,.9),0 0 48px 12px rgba(255,150,0,.55),inset 0 2px 0 #fff}50%{transform:translateY(-3px) scale(1.025);box-shadow:0 0 38px 12px rgba(255,240,140,1),0 0 78px 24px rgba(255,150,0,.85),inset 0 2px 0 #fff}}
   .leh-card-opened>div{flex-basis:100%}.leh-card-opened>.leh-open-art{flex-basis:auto}.leh-list-card>div,.leh-list-card .leh-hny,.leh-list-card .leh-wish{flex-basis:auto}.leh-list-card>.leh-list-scroll{flex:1 1 auto;min-height:0}
   @media(max-width:640px){.leh-card-opened:not(.leh-list-card){padding:6px 10px 8px;border-radius:20px}.leh-open-art{width:min(100%,calc(23dvh*16/9))}.leh-card-opened:not(.leh-list-card) .leh-hny{font-size:clamp(19px,3.4dvh,24px)}.leh-card-opened:not(.leh-list-card) .leh-amount{font-size:clamp(22px,4.2dvh,28px)}.leh-card-opened:not(.leh-list-card) .leh-wish{font-size:12px;line-height:1.3}.leh-claim-cta{padding:9px 14px;font-size:20px}.leh-card-opened:not(.leh-list-card)>.leh-later,.leh-card-opened:not(.leh-list-card)>.leh-send{padding:7px 6px;font-size:13px}}
@@ -408,6 +410,14 @@ export function LuckyEnvelopeHomeBanner() {
     setClaimStatus(''); setClaimError(''); setClaimResult('');
     openEnvelope('hung');
   }, [openEnvelope]);
+  // Sau khi bấm nhận, quay lại danh sách trong cùng popup để chọn đợt tiếp;
+  // không đóng popup/trình duyệt. Đợt vừa nhận được làm mới để ẩn khỏi danh sách của bé.
+  const backToChooseNext = useCallback(() => {
+    setOpenMode(null); setSelectedRound(null);
+    setClaimStatus(''); setClaimError(''); setClaimResult('');
+    setListTab('rounds'); setListOpen(true);
+    window.dispatchEvent(new CustomEvent('fun-lucky-envelope:rounds-changed'));
+  }, []);
   useEffect(() => {
     const openAllRounds = () => {
       try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
@@ -847,6 +857,11 @@ export function LuckyEnvelopeHomeBanner() {
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}
               {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
               {claimResult && <div className="leh-wish" style={{ fontWeight: 1000 }}>{claimResult}</div>}
+              {(claimResult || selectedRound?.myRequest || selectedRound?.myPaid || selectedRound?.direct) && (
+                <button type="button" className="leh-back-choose" onClick={backToChooseNext}>
+                  ← Quay về chọn tiếp 🧧
+                </button>
+              )}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>
@@ -866,8 +881,8 @@ export function LuckyEnvelopeHomeBanner() {
                   </button>
                 ) : <div className="leh-wish">Bao tự động của bé đang treo trong hộp giữ tiền ạ 🧧 Người nhận mở bao là hộp tự trả, bé không cần duyệt từng người.</div>
               )}
-              <button type="button" className="leh-send" onClick={() => { setOpenMode(null); setSelectedRound(null); setListOpen(true); }}>
-                Xem tất cả đợt 🧧
+              <button type="button" className="leh-send" onClick={backToChooseNext}>
+                ← Quay về chọn tiếp 🧧
               </button>
               <button type="button" className="leh-send" onClick={() => navigate('/lucky-envelope?tab=send')}>
                 Phát lì xì tiếp 🧧
