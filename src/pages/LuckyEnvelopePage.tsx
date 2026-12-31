@@ -94,8 +94,8 @@ const styles = `
   .le-art-wrap{position:relative;border-radius:20px;overflow:hidden;border:2px solid rgba(253,230,138,.95);box-shadow:0 16px 36px rgba(127,29,29,.35);background:#7f1d1d;cursor:pointer}
   .le-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .le-art-wrap .le-burst{top:42%}
-  @keyframes le-reveal-breathe{0%,100%{box-shadow:0 0 18px 5px rgba(255,205,46,.75),0 0 42px 12px rgba(255,150,0,.45)}50%{box-shadow:0 0 30px 10px rgba(255,226,92,.98),0 0 72px 24px rgba(255,150,0,.72)}}
-  .le-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:hidden;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.45s ease-in-out infinite}
+  @keyframes le-reveal-breathe{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 30px 10px rgba(255,205,46,.98),0 0 76px 26px rgba(255,150,0,.72),inset 0 0 26px rgba(255,255,210,.9)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 50px 18px rgba(255,240,140,1),0 0 110px 42px rgba(255,150,0,.95),inset 0 0 40px rgba(255,255,230,1)}}
+  .le-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.05s ease-in-out infinite}
   .le-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-reveal-send:active{transform:scale(.97)}
   .le-cta{position:relative;overflow:hidden;width:100%;margin-top:16px;border:2px solid #fde68a;border-radius:999px;padding:16px;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);color:#fff;font-size:18px;font-weight:1000;cursor:pointer;animation:le-cta-breathe 1.8s ease-in-out infinite}
@@ -105,7 +105,7 @@ const styles = `
   @keyframes le-cta-sheen{0%,55%{left:-70%}90%,100%{left:125%}}
   @keyframes le-pop{from{transform:scale(.82) translateY(28px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
   .le-later{width:auto;min-width:180px;margin-top:10px;padding:9px 26px;border:2px solid rgba(253,230,138,.8);border-radius:999px;padding:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
-  .le-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:le-glow 1.8s ease-in-out infinite}@keyframes le-glow{0%,100%{box-shadow:0 0 14px 3px rgba(255,205,46,.45)}50%{box-shadow:0 0 30px 9px rgba(255,226,92,.9)}}.le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
+  .le-welcome-open{position:absolute;left:39%;top:81.5%;z-index:9;width:20.5%;height:9%;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;box-shadow:0 0 18px 4px rgba(255,205,46,.55);animation:le-glow 1.05s ease-in-out infinite}@keyframes le-glow{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 26px 8px rgba(255,205,46,.95),0 0 64px 22px rgba(255,150,0,.65),inset 0 0 22px rgba(255,255,210,.85)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 44px 16px rgba(255,240,140,1),0 0 96px 36px rgba(255,150,0,.9),inset 0 0 34px rgba(255,255,230,1)}}.le-tap-hand{position:absolute;right:-4%;top:38%;z-index:10;font-size:clamp(26px,4.5vw,46px);line-height:1;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,220,90,.95));animation:le-tap-press 1.05s ease-in-out infinite}@keyframes le-tap-press{0%,100%{transform:translate(6px,-4px) rotate(-18deg) scale(1)}45%{transform:translate(-3px,4px) rotate(-18deg) scale(.86)}60%{transform:translate(-3px,4px) rotate(-18deg) scale(.9)}}.le-sample{margin-top:12px;color:#ecfdf5;font-size:13px;font-weight:800}
   .le-burst{position:absolute;left:50%;top:58%;width:0;height:0;z-index:8;pointer-events:none}
   .le-coin{position:absolute;background:transparent;animation:le-coin-fly 1.55s cubic-bezier(.15,.75,.3,1) forwards}
   .le-coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(251,191,36,.75))}
@@ -135,7 +135,7 @@ const styles = `
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
   .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
   @media(max-width:560px){.le-page{padding:8px 10px 12px}.le-page-give{background-attachment:scroll;background-position:center top;padding:12px 10px}.le-give{padding:10px 11px 9px}.le-two{gap:7px}.le-pill{padding:7px 10px;font-size:12px}.le-people-list{grid-template-columns:1fr 1fr}}
-  @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send{animation:none}.le-burst{display:none}}
+  @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send,.le-welcome-open,.le-tap-hand{animation:none}.le-burst{display:none}}
 `;
 
 function CoinBurst({ burstKey }: { burstKey: number }) {
@@ -273,7 +273,7 @@ export default function LuckyEnvelopePage() {
                 draggable={false}
               />
               <CoinBurst burstKey={burstKey} />
-              <button type="button" className="le-welcome-open" aria-label="Mở Bao Ngay!" onClick={(event) => { event.stopPropagation(); openBao(); }}>Mở Bao Ngay! 🧧</button>
+              <button type="button" className="le-welcome-open" aria-label="Mở Bao Ngay!" onClick={(event) => { event.stopPropagation(); openBao(); }}>Mở Bao Ngay! 🧧<span className="le-tap-hand" aria-hidden="true">👆</span></button>
             </div>
                       </section>
         )}
@@ -296,7 +296,7 @@ export default function LuckyEnvelopePage() {
                 onClick={(event) => { event.stopPropagation(); openGiveDefault(); }}
               >
                 Phát lì xì 🧧
-              </button>
+              <span className="le-tap-hand" aria-hidden="true">👆</span></button>
             </div>
             <button type="button" className="le-later" onClick={() => setSoundOn((v) => !v)}>
               {soundOn ? "🔊 Âm thanh: Bật" : "🔇 Âm thanh: Tắt"}

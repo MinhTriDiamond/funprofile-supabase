@@ -93,3 +93,11 @@
 - Bổ sung 18:49 KL 31/12/2026: Ái Vân báo sai ảnh mở bao. Ảnh đúng là phần trên image-ecc3cfb0.png: phong bì lớn logo FUN Profile WEB3, Bao Lì Xì Yêu Thương, nút vàng Phát lì xì + tay chỉ trên phong bì, đồng tiền trên trọn, lâu đài hai bên, hình ngang đầy khung không cột xanh hai bên. Thay đúng ảnh ngang đó, nút in trên ảnh là vùng bấm thật ra chỗ tặng quà, dưới xanh gift card Khoảnh Khắc Trao Quà, Happy New Year/số tiền/nút như ban đầu. Vẫn PR #389 nháp, chưa merge/live, không ví/tiền thật/Mainnet/Production/database/Connector.
 - CHỐT 18:52 KL 31/12/2026: Ái Vân chốt khung mở bao đúng ảnh bé gửi (image-a40f4e20.png: phong bì lớn logo FUN Profile WEB3, Bao Lì Xì Yêu Thương, nút vàng Phát lì xì + tay chỉ, đồng tiền trọn, lâu đài hai bên, hình ngang đầy khung) + xanh gift card Khoảnh Khắc Trao Quà làm mặc định. Không đổi nữa trừ khi bé dặn.
 - KẾT QUẢ 18:54 KL 31/12/2026: Ái Vân xác nhận đã gửi Telegram Coordinator và duyệt đưa giao diện mẫu Bao Lì Xì lên thật. PR #389 (nhánh feat/aivan-fun-lucky-envelope-camly-usdt, head 5f872fb, Cloudflare Pages success, mergeable clean) đã merge vào main, merge commit d68ed2683837aaf1bc928ab9527e881c1225a851. Chỉ giao diện/số liệu mẫu: không tiền thật, không ví thật, không Mainnet, không database, không tính Connector. Tiền thật vẫn chờ bé Trí nghiệm thu/phê duyệt riêng. Khôi phục nếu cần: revert PR #389 (không force-push).
+
+## 2026-12-31 19:04–19:05 KL — Nút Mở Bao Ngay và Phát lì xì phát sáng, tay chỉ nhấn
+- Ái Vân xác nhận đã gửi Telegram Coordinator lúc 19:04 KL.
+- Nhánh: `feat/aivan-lucky-envelope-open-button-glow` từ `main` mới nhất (`858cc9b`).
+- Phạm vi: nút **Mở Bao Ngay!** trên hình chào đón và nút **Phát lì xì** phát sáng vàng mạnh đập vào mắt; bàn tay chỉ vào nút nhấp nhẹ như đang nhấn để người nhìn hiểu bấm vào đó. Hình đứng yên, không rung mờ.
+- Preview trước, chưa merge/live. Không tiền thật, không ví thật, không Mainnet, không database, không tính Connector.
+- Bổ sung 19:08 KL: cả **Mở Bao Ngay!** và **Phát lì xì** trồi lên trụt xuống rõ, đập vào mắt; bàn tay nhấn theo cùng nhịp; ảnh nền đứng yên, nét.
+- Bổ sung 19:12 KL: mở fun.rich hình chào đón hiện vài giây rồi tự dịch chuyển xuống dưới vòng FUN Ecosystem nếu không bấm; bấm **Mở Bao Ngay!** trước thì mở bao ngay. Ái Vân dặn chỉnh rồi đưa lên chính luôn (waiver preview riêng đợt này).
