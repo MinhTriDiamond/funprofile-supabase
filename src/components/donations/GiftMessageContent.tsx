@@ -1,8 +1,23 @@
 import { Fragment } from 'react';
 
+/**
+ * Hide internal Lucky Envelope round codes from people-facing text.
+ * The stored message is unchanged, so payment/request matching keeps its code;
+ * only the title and blessing are displayed.
+ */
+export function displayGiftMessage(message: string): string {
+  return message
+    .replace(/^🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
+    .replace(/^🧧 Bao Lì Xì Yêu Thương · (?:Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt [0-9a-f]{8}:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
+    .replace(/^🧧 Bao Lì Xì tự động qua hộp:\s*/i, '🧧 Bao Lì Xì Yêu Thương: ')
+    .replace(/(🧧 Bao Lì Xì Yêu Thương)(?: · [^:\n]+)? · Đợt [0-9a-f-]{8,36}:\s*/i, '$1: ')
+    .replace(/\s*\[(?:LE_REQ|LE_CANCEL):[^\]]+\]/g, '')
+    .trimEnd();
+}
+
 /** Render a small, text-only formatting subset. Raw HTML is always React-escaped. */
 export function GiftMessageContent({ message, className = '' }: { message: string; className?: string }) {
-  const parts = message.split(/(\*\*[^*\n]+\*\*|_[^_\n]+_)/g);
+  const parts = displayGiftMessage(message).split(/(\*\*[^*\n]+\*\*|_[^_\n]+_)/g);
   return <div className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed ${className}`}>
     {parts.map((part, i) => part.startsWith('**') && part.endsWith('**')
       ? <strong key={i}>{part.slice(2, -2)}</strong>

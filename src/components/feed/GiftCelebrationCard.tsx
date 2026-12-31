@@ -1,4 +1,4 @@
-import { GiftMessageContent } from '@/components/donations/GiftMessageContent';
+import { GiftMessageContent, displayGiftMessage } from '@/components/donations/GiftMessageContent';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAbsolutePostShareUrl } from '@/lib/slug';
@@ -353,8 +353,9 @@ const GiftCelebrationCardComponent = ({
   // so the last line runs full with no gap and no covered text.
   const messageBoxRef = useRef<HTMLDivElement>(null);
   const [collapsedMessage, setCollapsedMessage] = useState<string | null>(null);
-  const flatMessage = post.gift_message ? post.gift_message.replace(/\s*\n\s*/g, ' ') : '';
-  const messageIsLong = !!post.gift_message && (post.gift_message.length > 120 || post.gift_message.includes('\n'));
+  const displayMessage = post.gift_message ? displayGiftMessage(post.gift_message) : '';
+  const flatMessage = displayMessage.replace(/\s*\n\s*/g, ' ');
+  const messageIsLong = !!displayMessage && (displayMessage.length > 120 || displayMessage.includes('\n'));
   useEffect(() => {
     const el = messageBoxRef.current;
     if (!el || !messageIsLong || showFullMessage) { setCollapsedMessage(null); return; }
@@ -808,7 +809,7 @@ const GiftCelebrationCardComponent = ({
             <div ref={messageBoxRef} className="relative">
               {showFullMessage ? (
                 <>
-                  <GiftMessageContent message={post.gift_message} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white" />
+                  <GiftMessageContent message={displayMessage} className="inline text-[clamp(13px,1.75cqw,23px)] font-normal leading-[1.32] text-white" />
                   {messageIsLong && (
                     <button type="button" onClick={() => setShowFullMessage(false)} className="whitespace-nowrap pl-[clamp(6px,0.8cqw,12px)] text-[clamp(13px,1.7cqw,22px)] font-extrabold leading-[1.32] text-white hover:underline">
                       {t('collapseText')} {'\u25b2'}
