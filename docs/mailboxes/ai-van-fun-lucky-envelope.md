@@ -149,3 +149,4 @@
 - Ái Vân xem preview, thấy danh sách 3 bao ở cột trái dài/nặng và dặn thu gọn: cột trái chỉ một thẻ nhỏ hiện số đợt + nút **Xem bao / Phát lì xì tiếp**; bấm Xem bao hoặc bao nhỏ cạnh nút nhạc mới hiện danh sách đầy đủ để chọn nhận.
 - Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt đang treo.
 - Ái Vân dặn làm lên chính luôn: thu gọn xong tự kiểm tra, cập nhật `main` mới nhất để không mất tặng thật trực tiếp, rồi merge PR #397 lên fun.rich, ghi thư kết quả và soạn Telegram hoàn tất.
+- Bổ sung chữ khóa Trang chủ/LoveHUB: bỏ chữ chờ bé Trí duyệt/testnet; Ái Vân nói duyệt rồi. Chữ hiển thị: **Đang chuẩn bị hộp giữ tiền, chưa trừ tiền.**
