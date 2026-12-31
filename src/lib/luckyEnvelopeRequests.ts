@@ -162,25 +162,25 @@ export async function createLuckyRequestRound(input: {
 let roundsCache: { at: number; value: LuckyRequestRound[] } | null = null;
 let roundsInFlight: Promise<LuckyRequestRound[]> | null = null;
 async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
-  // Ba đường query dự phòng: metadata JSON, post_type, nội dung. Một đường
-  // bị RLS/PostgREST chặn không được làm mất toàn bộ badge/danh sách.
-  const queries = [
-    (supabase as any).from('posts')
-      .select('id,user_id,metadata,created_at')
-      .eq('metadata->>kind', LUCKY_REQUEST_KIND)
-      .order('created_at', { ascending: false }).limit(40),
-    (supabase as any).from('posts')
+  // Một query chính duy nhất để không quét posts ba lần khi nhiều bé treo
+  // bao cùng lúc; chỉ khi query chính lỗi mới thử đường dự phòng.
+  let rows: any[] = [];
+  const primary = await (supabase as any).from('posts')
+    .select('id,user_id,metadata,created_at')
+    .eq('metadata->>kind', LUCKY_REQUEST_KIND)
+    .order('created_at', { ascending: false }).limit(40)
+    .then((r: any) => r, () => ({ data: null, error: true }));
+  if (!primary.error && primary.data?.length) rows = primary.data;
+  else {
+    const fallback = await (supabase as any).from('posts')
       .select('id,user_id,metadata,created_at')
       .eq('post_type', 'lucky_envelope')
-      .order('created_at', { ascending: false }).limit(40),
-    (supabase as any).from('posts')
-      .select('id,user_id,metadata,created_at')
-      .ilike('content', '🧧 Bao Lì Xì Yêu Thương đang treo%')
-      .order('created_at', { ascending: false }).limit(40),
-  ];
-  const results = await Promise.all(queries.map((q: any) => q.then((r: any) => r, () => ({ data: [] }))));
+      .order('created_at', { ascending: false }).limit(40)
+      .then((r: any) => r, () => ({ data: [] }));
+    rows = fallback.data ?? [];
+  }
   const byId = new Map<string, any>();
-  [...readLocalRoundPosts(), ...results.flatMap((r: any) => r?.data ?? [])].forEach((p: any) => {
+  [...readLocalRoundPosts(), ...rows].forEach((p: any) => {
     if (p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND && !byId.has(p.id)) byId.set(p.id, p);
   });
   const roundPosts = Array.from(byId.values())
