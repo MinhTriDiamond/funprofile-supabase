@@ -410,7 +410,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
-  const [visibleCount, setVisibleCount] = useState(30);
+  const [visibleCount, setVisibleCount] = useState(100);
   const shown = compact ? rounds.slice(0, 3) : rounds.slice(0, visibleCount);
   if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
@@ -429,7 +429,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: 'block', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận ›' : r.myRequest ? 'Đang chờ ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Mở bao ›'}</b>
+          <b style={{ color: '#b91c1c', whiteSpace: 'nowrap', position: 'absolute', right: 14, bottom: compact ? 10 : 14 }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận tiền ›' : r.myRequest ? 'Chờ xác nhận ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Nhận tiền lì xì ›'}</b>
         </button>
         {r.isOwn && (
           <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"
@@ -441,12 +441,12 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
         </div>
       ))}
       {compact && rounds.length > shown.length && (
-        <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {rounds.length - shown.length} đợt nữa — bấm bao nhỏ cạnh nút nhạc để xem hết ạ</div>
+        <div style={{ textAlign: 'center', color: '#fff7cc', fontWeight: 900, fontSize: 13 }}>Còn {rounds.length - shown.length} đợt nữa — bấm bao chính giữa thanh trên để xem hết ạ</div>
       )}
       {!compact && rounds.length > shown.length && (
-        <button type="button" onClick={() => setVisibleCount((count) => count + 30)}
+        <button type="button" onClick={() => setVisibleCount((count) => count + 100)}
           style={{ border: '2px solid #f6d365', borderRadius: 999, padding: '10px 16px', background: '#ecfdf5', color: '#065f46', fontWeight: 1000, cursor: 'pointer' }}>
-          Xem thêm {Math.min(30, rounds.length - shown.length)} đợt nữa
+          Xem thêm {Math.min(100, rounds.length - shown.length)} đợt nữa
         </button>
       )}
     </div>

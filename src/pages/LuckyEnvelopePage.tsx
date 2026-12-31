@@ -91,7 +91,7 @@ const styles = `
   .le-art-wrap{width:fit-content;max-width:100%;margin:0 auto}.le-art-wrap img{display:block;width:auto;max-width:100%;height:auto;max-height:76dvh;object-fit:contain}
   .le-art-wrap .le-burst{top:42%}
   @keyframes le-reveal-breathe{0%,100%{transform:translateY(4px) scale(.985);box-shadow:0 0 30px 10px rgba(255,205,46,.98),0 0 76px 26px rgba(255,150,0,.72),inset 0 0 26px rgba(255,255,210,.9)}50%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 50px 18px rgba(255,240,140,1),0 0 110px 42px rgba(255,150,0,.95),inset 0 0 40px rgba(255,255,230,1)}}
-  .le-reveal-send{position:absolute;left:26.8%;bottom:1.2%;z-index:9;width:41%;min-height:10.8%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.05s ease-in-out infinite}
+  .le-reveal-send{position:absolute;left:35.4%;bottom:6.8%;z-index:9;width:29.2%;min-height:9.4%;overflow:visible;border:0;border-radius:999px;background:transparent;color:transparent;cursor:pointer;animation:le-reveal-breathe 1.05s ease-in-out infinite}
   .le-reveal-send:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,230,.9),transparent);transform:skewX(-18deg);animation:le-cta-sheen 1.8s ease-in-out infinite;pointer-events:none}
   .le-reveal-send:active{transform:scale(.97)}
   .le-cta{position:relative;overflow:hidden;width:100%;margin-top:16px;border:2px solid #fde68a;border-radius:999px;padding:16px;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);color:#fff;font-size:18px;font-weight:1000;cursor:pointer;animation:le-cta-breathe 1.8s ease-in-out infinite}
@@ -987,9 +987,9 @@ export default function LuckyEnvelopePage() {
             <div className="le-art-wrap" onClick={() => setBurstKey((value) => value + 1)}>
               <img
                 src={luckyEnvelopeOpenImage}
-                alt="Bao Lì Xì Yêu Thương đỏ vàng, nơ vàng tim xanh, đồng CAMLY FUN Money Bitcoin USDT tung tóe"
-                width={1600}
-                height={975}
+                alt="Cha Vũ Trụ và bé Ly treo Bao Lì Xì Yêu Thương, đồng CAMLY FUN Money Bitcoin USDT"
+                width={1671}
+                height={941}
                 draggable={false}
               />
               <CoinBurst burstKey={burstKey} />
