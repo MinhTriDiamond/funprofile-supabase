@@ -138,3 +138,94 @@
 - Chọn người nhận: MetaMask BSC chuyển trực tiếp CAMLY/USDT tới ví người nhận; receipt success mới báo thành công; record-donation ghi biên nhận; khóa chống gửi trùng; hiện từng giao dịch + BscScan.
 - Trang chủ/LoveHUB escrow giữ khóa chờ hộp giữ tiền. Chưa tự ký/trừ tiền; chờ Ái Vân test 10.000 CAMLY cho Thùy Trâm.
 - Khôi phục nếu cần: revert PR #398 (không force-push).
+## Đang làm 2026-12-31 19:44 KL — Danh sách nhiều Bao Lì Xì đang treo
+- Telegram Coordinator: Ái Vân xác nhận đã gửi 19:44 KL 31/12/2026.
+- Nhánh: `feat/aivan-lucky-envelope-round-list` từ `main` mới nhất (`8407533`).
+- Phạm vi: bao nhỏ cạnh nút nhạc hiện số đợt; bấm hiện danh sách bao đang treo gồm người tặng, tổng CAMLY/USDT, còn bao nhiêu người nhận và lời chúc để chọn nhận; bao tặng riêng chỉ người được chọn thấy; dưới FUN Ecosystem hiện danh sách gọn; 1 user chỉ 1 bao mỗi đợt; hết bao/hết hạn tự mất khỏi danh sách.
+- Preview trước, chưa merge/live. Tránh xung đột dropdown chọn người nhận (PR #395) và phần mở tiền thật đang làm; không tự mở Mainnet/tiền thật.
+- Phụ thuộc dữ liệu thật: danh sách thật cần migration/indexer/escrow của phần tiền thật chạy và ghi đợt `open` sau finality; khi chưa có đợt thật, bản xem trước dùng đợt mẫu ghi rõ mẫu để Ái Vân duyệt giao diện, không trừ tiền và không ghi nhận quà thật.
+
+## Cập nhật 2026-12-31 19:56 KL — Thu gọn danh sách Bao Lì Xì và đưa lên chính
+- Ái Vân xem preview, thấy danh sách 3 bao ở cột trái dài/nặng và dặn thu gọn: cột trái chỉ một thẻ nhỏ hiện số đợt + nút **Xem bao / Phát lì xì tiếp**; bấm Xem bao hoặc bao nhỏ cạnh nút nhạc mới hiện danh sách đầy đủ để chọn nhận.
+- Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt đang treo.
+- Ái Vân dặn làm lên chính luôn: thu gọn xong tự kiểm tra, cập nhật `main` mới nhất để không mất tặng thật trực tiếp, rồi merge PR #397 lên fun.rich, ghi thư kết quả và soạn Telegram hoàn tất.
+- Bổ sung chữ khóa Trang chủ/LoveHUB: bỏ chữ chờ bé Trí duyệt/testnet; Ái Vân nói duyệt rồi. Chữ hiển thị: **Đang chuẩn bị hộp giữ tiền, chưa trừ tiền.**
+
+## Thư kết quả 2026-12-31 19:56 KL — Danh sách Bao Lì Xì thu gọn lên chính
+- Ái Vân dặn thu gọn rồi làm lên chính luôn. PR #397 đã cập nhật `main` mới nhất (`1a7c1aa`, gồm tặng thật trực tiếp Chọn người nhận), Cloudflare Pages preview success và merge vào `main`, merge commit `1819bc9ddb63537b495c4feb61550ae6585c3dd7`.
+- Cột trái/dưới FUN Ecosystem chỉ một thẻ nhỏ hiện số đợt + **Xem bao / Phát lì xì tiếp**; bấm Xem bao hoặc bao nhỏ cạnh nút nhạc mới hiện danh sách đầy đủ người tặng, tổng CAMLY/USDT, còn người nhận và lời chúc để chọn nhận. Bao nhỏ cạnh nút nhạc giữ huy hiệu số đợt.
+- Chữ khóa Trang chủ/LoveHUB: **Đang chuẩn bị hộp giữ tiền, chưa trừ tiền.** Không còn chữ chờ bé Trí duyệt/testnet trên giao diện.
+- Kiểm chứng preview bundle: thẻ thu gọn, Xem bao, chữ hộp giữ tiền và tặng trực tiếp MetaMask đều có; không mất tặng thật trực tiếp.
+- Đợt thật Trang chủ/LoveHUB vẫn phụ thuộc hộp giữ tiền/indexer ghi đợt open sau finality; chưa có đợt thật thì danh sách mẫu ghi rõ Mẫu, không trừ tiền/không ghi nhận quà thật. Bao tặng riêng chỉ người được chọn thấy; 1 user 1 bao/đợt; hết/hết hạn tự mất.
+- Khôi phục nếu cần: revert PR #397 (không force-push).
+
+## Đang làm 2026-12-31 20:21 KL — Sửa tìm người nhận và toàn luồng tặng thật
+- Ái Vân chụp lỗi gõ “trang” báo “Chưa tìm được user thật”, nói còn lỗi nhiều, bấm chọn chưa tặng được; dặn đưa lên chính nhanh và gộp nút xoá PR #401 nếu sạch.
+- Nhánh: `fix/aivan-lucky-envelope-search-gift-flow` từ `main` mới nhất (`1496f66`).
+- Phạm vi: tìm người nhận dùng `public_profiles` như tìm kiếm FUN Profile, không dấu; “trang”, “thuy tram”, “angel_thuytram” ra user; dropdown không đè lời chúc, bấm chọn không bị đóng trước khi chọn; rà Chọn người nhận → Xác nhận → MetaMask BSC → receipt → record-donation/biên nhận, chống gửi trùng, báo lỗi dễ hiểu.
+- Nhóm LoveHUB: hiện rõ chỉ thành viên thấy/nhận và nhận thông báo; dữ liệu thành viên/điều kiện chưa xác định trong hệ thống hiện tại thì ghi rõ chưa xác định, không bịa số/danh sách.
+- Không tự ký/trừ tiền thay Ái Vân. Trang chủ/LoveHUB vẫn chờ hộp giữ tiền.
+
+## Thư kết quả 2026-12-31 20:21 KL — Sửa tìm người nhận, luồng tặng thật và nút Xoá
+- PR #402 merge vào `main`, merge commit `04596d452e21b25a6037790610c3f6b10e0a83e0`.
+- Tìm người nhận dùng `public_profiles` như tìm kiếm FUN Profile, không dấu; dropdown nằm trong luồng trang, không đè lời chúc; bấm ô user chọn được, không bị đóng trước khi chọn.
+- Số tiền kiểu Việt Nam `10.000`/`1.000.000` hiểu đúng; kiểm tra MetaMask, BNB phí mạng và số dư CAMLY/USDT trước ký; receipt success mới báo; record-donation ghi biên nhận, chống gửi trùng; lỗi hủy ký/thiếu tiền báo dễ hiểu.
+- Nhóm LoveHUB ghi rõ chỉ thành viên thấy/nhận và nhận thông báo; số thành viên đủ điều kiện/danh sách ghi chưa xác định vì chưa có dữ liệu nhóm kiểm chứng, không bịa.
+- PR #401 nút Xoá xung đột mailbox sau PR #402 nên áp lại đúng hai file nút Xoá lên `main` mới nhất: chỉ người tạo đợt thấy/bấm Xoá đợt của mình.
+- Chưa tự ký/trừ tiền; Ái Vân test Chọn người nhận → gõ trang/thuy tram/angel_thuytram → chọn → Xác nhận → Mở MetaMask duyệt.
+- Khôi phục nếu cần: revert PR #402 và commit nút Xoá (không force-push).
+
+## Đang làm 2026-12-31 20:35 KL — Nút Xoá chưa hiện trên màn hình Ái Vân
+- Ảnh live 20:35: popup Bao Lì Xì đang treo (3), ô Angel Ái Vân @angelaivan chưa thấy Xoá; góc phải có thông báo Có bản cập nhật mới, cho thấy trình duyệt còn giữ bundle cũ trước PR #403.
+- Kiểm tra PR #403 đã merge `a2918e4`; sửa thêm nhận diện người tạo: đợt mẫu chỉ `isOwn` khi username đăng nhập khớp username người tạo, đợt thật khớp `sender_id` hoặc username; tra username qua `public_profiles`. Chỉ người tạo thấy Xoá.
+- Ái Vân dặn làm đến đâu lên chính luôn; merge ngay sau kiểm tra, rồi bấm Cập nhật ngay/tải lại để nhận bundle mới.
+
+## 20:41 KL 31/12/2026 — Trang chủ tách hẳn Chọn người nhận
+- Ái Vân báo bấm Trang chủ vẫn bị bắt chọn/tặng 1 người. Đúng phải là mọi người vào FUN Profile thấy bao, ai đến trước nhận trước; nhập tổng + số bao, ví dụ 5 bao cho 5 người đầu tiên, mỗi người 1 bao, còn giảm dần, hết biến mất.
+- Sửa luồng Trang chủ không chọn người, không tự chuyển sang Chọn người nhận. Hộp giữ tiền/escrow chưa deploy/cấu hình nên Xác nhận chỉ báo rõ blocker, chưa trừ tiền và không treo bao giả.
+
+## 20:44 KL 31/12/2026 — Danh sách thành viên LoveHUB từ sheet Điểm danh Love House
+- Ái Vân gửi sheet Điểm danh Love House và dặn cập nhật giúp bé, làm đến đâu lên chính luôn.
+- Danh sách chốt 35 username thành viên LoveHUB; giao diện Nhóm LoveHUB hiện số 35 và nút xem danh sách tên/@username, không hiện mã ví.
+- Chỉ 35 username này thấy/mở nhận bao Nhóm LoveHUB; người ngoài danh sách không thấy đợt LoveHUB.
+- Hộp giữ tiền Trang chủ/LoveHUB vẫn chưa sẵn sàng nên chưa trừ tiền/chưa treo bao thật; không hiện quà giả.
+
+## Đang làm 2026-12-31 20:51 KL — Hoàn thiện escrow Trang chủ/LoveHUB, khóa tiền thật tới khi cấu hình
+- Ái Vân dặn thực thi hoàn thiện, không đợi duyệt, lên chính từng mốc an toàn. Nhánh `feat/aivan-lucky-envelope-escrow-complete` từ `main` `adbd980` (PR #406 LoveHUB 35 đã merge).
+- Phạm vi: (1) modal Trang chủ chỉ Đã hiểu/quay lại khi chưa cấu hình, không chuyển sang Chọn người nhận; (2) frontend tạo đợt Trang chủ/LoveHUB trên BSC 56 khi đủ `VITE_LUCKY_ENVELOPE_REAL_ENABLED` + địa chỉ escrow: parse tiền Việt Nam, tối đa 999 bao, simulate, approve đúng số, `createRound` đúng scope, parse `RoundCreated`, đăng ký đợt; thiếu cấu hình không trừ tiền; (3) migration MỚI (không sửa migration cũ) bổ sung raw text/BigInt, số tiền từng bao, RPC cấp bao nguyên tử chống race/bao cuối nhận phần dư, unique profile/wallet/nonce, RLS; (4) edge functions đăng ký đợt (verify receipt/event/finality/sender), voucher cấp khi mở bao sau auth/ví liên kết/tuổi tài khoản/LoveHUB 35/loại người tặng rồi ký raw string, indexer quét `RoundCreated`/`Claimed` cập nhật claimed/exhausted/expired; `config.toml` verify_jwt đúng; (5) claim UI đợt thật: Mở bao → voucher → MetaMask `claimWithVoucher` → receipt → record-donation/biên nhận, chống trùng, lỗi rõ; (6) giữ Chọn người nhận direct và danh sách LoveHUB 35; (7) runbook ví đội deploy signer/guardian/secrets/env ngắn nhất, cờ bật sau test.
+- Không tự deploy contract, không secret, không chuyển tiền. Tiền thật vẫn khóa tới khi đội deploy escrow + cấu hình secrets/env + chạy migration/edge functions + test số nhỏ.
+
+## 21:09 KL 31/12/2026 — Xoá đợt phải bền qua vào lại
+- Ái Vân báo đã xoá ô Angel Ái Vân nhưng vào lại vẫn hiện 3 đợt và Xoá × còn đó; nguyên nhân trạng thái xoá chỉ lưu sessionStorage.
+- Sửa localStorage bền qua reload/đăng nhập lại cùng trình duyệt, chuyển session cũ, đồng bộ tab; đợt thật thử ghi status cancelled (RLS người tạo). Chỉ người tạo xoá; badge/thẻ nhỏ dùng cùng danh sách đã lọc.
+
+## Thư kết quả 2026-12-31 21:14 KL — Hoàn thiện escrow Trang chủ/LoveHUB lên chính, tiền thật vẫn khóa
+- PR #407 (nhánh `feat/aivan-lucky-envelope-escrow-complete`, head `2a0ff0a`, Cloudflare Pages success) đã merge vào `main`, merge commit `3713c964799e966b9a84ee2d14c0563f6414a297`.
+- Đã xong trong code: modal Trang chủ thiếu cấu hình chỉ **Đã hiểu, quay lại** (không nút chuyển sang Chọn người nhận); frontend tạo đợt BSC 56 khi đủ `VITE_LUCKY_ENVELOPE_REAL_ENABLED` + `VITE_LUCKY_ENVELOPE_ESCROW_ADDRESS` (parse tiền Việt Nam chấm nghìn/phẩy thập phân, tối đa 999 bao, simulate, approve đúng số, `createRound` scope 0/1, parse `RoundCreated`, đăng ký đợt, chống tạo trùng); migration MỚI `20261231210000` (raw text, bảng từng bao, RPC cấp bao nguyên tử, unique profile/wallet/nonce, RLS); edge functions `lucky-envelope-register-round`/`lucky-envelope-voucher`/`lucky-envelope-indexer` + nhánh claim escrow trong `record-donation` (không tính Connector); claim UI đợt thật voucher → MetaMask `claimWithVoucher` → receipt → biên nhận; giữ Chọn người nhận direct + LoveHUB 35; runbook `docs/fun-lucky-envelope-real-gift/RUNBOOK.md`.
+- Kiểm chứng: vitest `luckyEnvelopeReal` 6/6; esbuild syntax 9 file frontend/edge; voucher ký raw hash khớp digest contract (viem recover); bundle live fun.rich sau merge có "Đã hiểu, quay lại", "Hộp giữ tiền chưa sẵn sàng: chưa trừ tiền…", "Mở bao nhận thật" và không có "Chuyển sang Chọn người nhận" (code escrow bị loại khỏi bundle khóa vì chưa đặt env, đúng thiết kế).
+- Blocker dashboard còn lại (đội làm theo RUNBOOK): deploy escrow bằng ví đội (signer/guardian), chạy migration mới, deploy 3 edge functions + `record-donation`, đặt secrets, cron indexer, test số rất nhỏ, rồi mới đặt env Cloudflare và redeploy để bật cờ. Chưa bước nào trong số này đã làm; chưa trừ tiền thật Trang chủ/LoveHUB.
+- Khôi phục nếu cần: revert PR #407 (không force-push).
+
+## Đang làm 2026-12-31 21:14 KL — Mobile bấm Xem bao chỉ mờ màn hình
+- Ái Vân báo trên điện thoại bấm Xem bao thì màn hình mờ và không thấy danh sách Bao Lì Xì.
+- Nhánh `fix/aivan-lucky-envelope-mobile-list-v2` từ `main` mới nhất; Ái Vân đã dặn làm đến đâu lên chính luôn, không đợi duyệt.
+- Phạm vi: đưa modal danh sách ra portal ở body để không bị cột mobile/transform/filter cắt hoặc chìm dưới lớp mờ; z-index cao, chiều cao theo dvh/safe-area iPhone, danh sách cuộn trong thẻ, tiêu đề/nút Phát lì xì tiếp/Đóng luôn thấy trong một màn hình, bấm nền hoặc Đóng/X đóng được.
+
+## 2026-12-31 21:26 KL — Xoá hết đợt mẫu
+Ái Vân yêu cầu xoá hết đợt mẫu trong Bao Lì Xì đang treo, lên chính ngay. Bỏ toàn bộ sample rounds; badge/thẻ/danh sách chỉ hiện đợt thật, chưa có đợt thật thì danh sách trống + Phát lì xì.
+
+
+## Đang làm 2026-12-31 21:30 KL — Điện thoại vẫn mờ khi Xem bao sau PR #413
+- Ái Vân báo vẫn mờ. Kiểm tra: PR #413 merge 21:27 KL, các commit main tiếp theo tới 21:30 KL và Cloudflare còn deploy nên điện thoại có thể còn bundle cũ; đồng thời bỏ hẳn backdrop blur và khóa kích thước thẻ danh sách theo svh để iOS không render mờ/trống.
+- Kiểm tra bản mới rút xuống 30 giây và bump kill-switch service worker để ép cập nhật; lên chính ngay theo dặn của Ái Vân, chỉ báo xong sau khi xác minh deploy/bundle.
+
+## 2026-12-31 22:14 KL — Bỏ hộp giữ tiền, tặng thẳng MetaMask
+
+- Ái Vân chốt: không cần hộp giữ tiền/escrow; cá nhân bấm tặng, kết nối MetaMask, xác nhận/ký và chuyển thẳng.
+- Phạm vi: Trang chủ chọn ngẫu nhiên đủ số user thật có ví; LoveHUB chọn ngẫu nhiên trong 35 thành viên; Chọn người nhận giữ nguyên. Cả ba ký MetaMask chuyển thẳng từng người, biên nhận/thông báo qua record-donation, danh sách đợt thật từ donations, chống gửi trùng và luồng ký mượt.
+- Nhánh: `feat/aivan-lucky-envelope-direct-all-scopes`. Ái Vân đã cho đưa lên chính để test ngay.
+
+### Kết quả 2026-12-31 22:20 KL
+- PR #425 đã merge `main`, merge commit `4606b3f3fe190a7d5541d6e8241263f925de90fa`; Cloudflare Pages PR completed/success, esbuild 3 file đạt.
+- Trang chủ/LoveHUB/Chọn người nhận đều kết nối MetaMask, user ký chuyển thẳng; không còn khóa hộp giữ tiền trong luồng tặng.
+- Chưa xác minh bằng mắt/giao dịch thật trên thiết bị Ái Vân; bé bấm Cập nhật ngay/tải lại rồi test. Nhánh `feat/aivan-lucky-envelope-direct-all-scopes` còn residue vì connector không có xoá nhánh.
