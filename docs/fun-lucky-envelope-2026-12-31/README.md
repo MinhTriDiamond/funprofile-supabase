@@ -18,7 +18,7 @@ Trạng thái: GATE 0 đã được bé Trí phê duyệt; Product Design v0.1, 
 
 ## 2. Phạm vi GATE 0
 
-- Tài sản giai đoạn đầu: CAMLY hoặc BNB. Bitcoin ở giai đoạn sau.
+- Tài sản tập trung giai đoạn đầu theo định hướng của Ái Vân 31/12/2026: CAMLY và USDT. Thư bàn giao gốc ghi CAMLY hoặc BNB, Bitcoin giai đoạn sau; BNB và Bitcoin để giai đoạn sau, cần đối chiếu với Master Plan V2.0.
 - Người phát chọn ngân sách, số lượng bao, thời hạn nhận, chia đều hoặc chia may mắn, lời chúc yêu thương; ký quỹ một lần vào Smart Contract.
 - Ba phạm vi trao tặng: trang chủ FUN Profile, nhóm LoveHUB, danh sách người nhận chọn trước (tùy chọn).
 - Người nhận mở bao có hiệu ứng, nhận trực tiếp về ví cá nhân, có thể gửi lời chúc/tri ân và nhờ Angel AI sáng tạo lời chúc.

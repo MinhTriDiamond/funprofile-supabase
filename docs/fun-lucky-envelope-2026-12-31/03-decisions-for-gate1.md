@@ -11,7 +11,8 @@ Trạng thái: Chờ Ái Vân, bé Trí và hai tài liệu nền tảng Master 
 4. Danh sách chọn trước: riêng tư hiển thị, sửa danh sách sau ký quỹ, người được chọn không nhận thì bao xử lý ra sao.
 5. Hiển thị số tiền: khoảng giá trị trước khi mở, số tiền người nhận trong danh sách vinh danh, người may mắn nhất.
 6. Lời chúc đáp lại: công khai, chỉ người phát thấy, hay người nhận chọn.
-7. Chương trình mở đầu: ngày hội năm mới, tri ân Steward, sinh nhật, hay ngày hội hạnh phúc LoveHUB.
+7. Giá trị tối thiểu mỗi bao riêng cho CAMLY và USDT; mỗi đợt một tài sản hay ghép CAMLY + USDT.
+8. Chương trình mở đầu: ngày hội năm mới, tri ân Steward, sinh nhật, hay ngày hội hạnh phúc LoveHUB.
 
 ## B. Quyết định bảo mật
 
@@ -19,7 +20,7 @@ Trạng thái: Chờ Ái Vân, bé Trí và hai tài liệu nền tảng Master 
 2. Cơ chế xác nhận đủ điều kiện, chống bot, xét duyệt và khiếu nại.
 3. Ví nhận: ví gắn hồ sơ hay ví chọn lúc mở; khóa đổi ví.
 4. Ai trả phí mạng khi mở bao; giới hạn chống lạm dụng nếu hệ thống trả thay.
-5. Tiêu chí finality cho CAMLY và BNB.
+5. Tiêu chí finality cho CAMLY và USDT.
 6. Quyền tạm dừng khẩn cấp, nhật ký quản trị, khôi phục sự cố.
 7. Phạm vi kiểm toán Smart Contract và tiêu chí đạt trước nghiệm thu.
 

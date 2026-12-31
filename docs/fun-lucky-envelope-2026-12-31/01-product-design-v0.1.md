@@ -38,7 +38,7 @@ Nguyên tắc cảm xúc:
 ## 3. Luồng người phát
 
 1. Chọn phạm vi: trang chủ, nhóm LoveHUB, hoặc danh sách chọn trước.
-2. Chọn tài sản CAMLY hoặc BNB. Bitcoin để giai đoạn sau.
+2. Chọn tài sản CAMLY hoặc USDT. BNB và Bitcoin để giai đoạn sau.
 3. Chọn ngân sách, số lượng bao, thời hạn nhận.
 4. Chọn chia đều hoặc chia may mắn. Nếu chia may mắn, hiện khoảng giá trị mỗi bao trước khi xác nhận.
 5. Viết lời chúc yêu thương; có thể nhờ Angel AI gợi ý, người phát duyệt lại trước khi phát.
@@ -65,6 +65,12 @@ Trạng thái cần thiết kế rõ: chưa đủ điều kiện, đã nhận đ
 - Chia đều: mỗi bao bằng nhau; nếu ngân sách không chia hết, phần lẻ xử lý theo quy tắc công bố trước, tổng luôn khớp ngân sách.
 - Chia may mắn: mỗi bao nằm trong khoảng tối thiểu–tối đa đã công bố; tổng các bao khớp đúng ngân sách; bao cuối không bị ép thành số tiền bất thường ngoài khoảng.
 - Người phát chọn cách chia trước khi ký quỹ; sau khi đợt mở, không đổi cách chia, ngân sách, số bao hay điều kiện nhận.
+
+### Tập trung CAMLY và USDT
+- CAMLY: số lượng thường lớn, hiển thị dấu phân cách hàng nghìn rõ ràng, không rút gọn làm người nhận hiểu nhầm số tiền.
+- USDT: giá trị ổn định, dễ hiểu theo USD; hiển thị số thập phân gọn, không hiện quá nhiều số lẻ gây rối.
+- Mỗi đợt chỉ dùng một tài sản để người phát và người nhận dễ hiểu, dễ đối chiếu. Ghép CAMLY + USDT trong cùng một bao để giai đoạn sau nếu cộng đồng cần.
+- Giá trị tối thiểu mỗi bao chốt riêng cho CAMLY và USDT ở GATE 1.
 
 ## 6. Lời chúc và Angel AI
 

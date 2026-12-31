@@ -68,6 +68,12 @@ Khóa cần có:
 - Người nhận không trả phí để nhận quà. Cần chốt ai trả phí mạng khi mở bao; nếu hệ thống trả thay, cần ngân sách vận hành riêng, giới hạn theo đợt/ngày và chống lạm dụng làm cạn phí.
 - Ví sai, ví mất quyền truy cập, giao dịch thất bại: bao không bị mất im lặng; trạng thái hiện rõ và có đường xử lý đã chốt trước.
 
+### Riêng cho CAMLY và USDT
+- Mỗi đợt khóa một tài sản duy nhất trong Smart Contract; không đổi tài sản sau ký quỹ.
+- Địa chỉ hợp đồng token CAMLY và USDT phải được xác minh chính thức trước kiểm toán; không nhận token giả cùng tên.
+- Số thập phân, đơn vị nhỏ nhất và làm tròn chốt riêng cho CAMLY và USDT; tổng chia luôn khớp ngân sách ký quỹ.
+- BNB và Bitcoin để giai đoạn sau, không nằm trong phạm vi kiểm toán đợt đầu.
+
 ## 7. Ghi nhận, Honor Board và chống ghi trùng
 
 - Chỉ ghi lịch sử quà, hiệu ứng thành công và Honor Board sau xác minh và finality.
@@ -95,5 +101,5 @@ Khóa cần có:
 - Cơ chế xác nhận đủ điều kiện và chống bot.
 - Ai trả phí mạng và giới hạn chống lạm dụng.
 - Quyền tạm dừng khẩn cấp và khôi phục sự cố.
-- Tiêu chí finality cho CAMLY và BNB.
+- Tiêu chí finality cho CAMLY và USDT.
 - Phạm vi kiểm toán và tiêu chí đạt.
