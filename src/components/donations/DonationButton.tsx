@@ -76,6 +76,10 @@ export const DonationButton = ({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const openDialog = useCallback(() => {
+    // Tặng quà cho user là tặng thường, không phải tạo Bao Lì Xì: báo cho
+    // lớp Bao Lì Xì đóng lại và bỏ cờ mở danh sách bao còn sót.
+    try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
+    window.dispatchEvent(new CustomEvent('fun-gift-dialog:open'));
     preloadGiftStack();
     setHasOpened(true);
     setIsDialogOpen(true);

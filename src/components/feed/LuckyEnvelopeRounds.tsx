@@ -133,7 +133,12 @@ export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: str
     rounds.filter((round) => !round.isOwn && isClaimedByViewer(round)).map(luckyRoundDedupeKey),
   );
   return rounds.filter((round) => {
-    if (isClaimedByViewer(round) || deletedIds.includes(round.id)) return false;
+    if (deletedIds.includes(round.id)) return false;
+    // Bao của chính người tạo luôn hiện để quản lý/xoá, kể cả đã có người
+    // nhận, chờ duyệt, đã nhận một phần hoặc hết bao. Badge nhận được vẫn
+    // đếm riêng bằng claimableLuckyRounds nên không bị cộng nhầm bao của mình.
+    if (round.isOwn) return true;
+    if (isClaimedByViewer(round)) return false;
     if (!round.isOwn && claimedKeys.has(luckyRoundDedupeKey(round))) return false;
     return Boolean(
       round.direct
@@ -694,8 +699,14 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
     return dedupeLuckyRoundsForDisplay(visible);
   }, [query.data, claimed, deleted]);
   const claimableRounds = useMemo(() => claimableLuckyRounds(rounds), [rounds]);
+  // Bao của mình lấy từ dữ liệu gốc, không qua lọc đã nhận/lọc trùng: người
+  // tạo thấy đủ từng bao của mình để xoá, kể cả bao trùng số tiền/lời chúc.
+  const ownRounds = useMemo(
+    () => (query.data || []).filter((round) => round.isOwn && !deleted.includes(round.id)),
+    [query.data, deleted],
+  );
   const activeCount = claimableRounds.length;
-  return { rounds, claimableRounds, activeCount, isSample: false };
+  return { rounds, claimableRounds, ownRounds, activeCount, isSample: false };
 }
 
 export const fmtRoundAmount = (r: LuckyRound) => [
@@ -709,21 +720,22 @@ export const fmtRoundAmount = (r: LuckyRound) => [
 export const scopeLabel = (s: LuckyRound['scope']) =>
   s === 'preselected' ? 'Tặng riêng cho bé' : s === 'lovehub' ? 'Nhóm LoveHUB' : 'Trang chủ';
 
-export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: {
+export function LuckyRoundList({ rounds, isSample, onSelect, compact = false, dedupe = true, emptyText }: {
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
+  dedupe?: boolean; emptyText?: string;
 }) {
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
-  const displayRounds = dedupeLuckyRoundsForDisplay(rounds);
+  const displayRounds = dedupe ? dedupeLuckyRoundsForDisplay(rounds) : rounds;
   // Danh sách đầy đủ hiện hết mọi đợt đã tải (badge 85 thì cuộn đủ 85),
   // không cắt 100 đợt rồi bắt bấm Xem thêm mới thấy phần còn lại.
   const shown = compact ? displayRounds.slice(0, 3) : displayRounds;
-  if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />Chưa có đợt Bao Lì Xì thật nào ạ<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
+  if (!shown.length) return <div style={{ padding: '22px 16px', textAlign: 'center', fontWeight: 900, color: '#065f46', background: 'linear-gradient(165deg,#fff7cc,#ecfdf5)', border: '2px dashed #f6d365', borderRadius: 16, lineHeight: 1.55 }}>🧧<br />{emptyText || 'Chưa có đợt Bao Lì Xì thật nào ạ'}<br /><span style={{ fontWeight: 700, fontSize: 13 }}>Bé bấm Phát lì xì để tặng đợt đầu tiên nhé</span></div>;
   return (
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
       {shown.map((r) => (
         <div key={r.id} style={{ position: 'relative' }}>
         <button type="button" onClick={() => onSelect(r)}
-          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', paddingRight: r.isOwn ? 76 : 12, background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
+          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
           {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
             ? <img src={getAvatarUrl(r.senderAvatarUrl, 'sm')} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
             : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
@@ -734,14 +746,19 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false }: 
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2, overflowWrap: 'anywhere' }}>“{r.wish}”</span>}
           </span>
-          <b style={{ color: '#b91c1c', flex: '0 1 76px', minWidth: 62, textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{r.direct ? 'Xem bao ›' : r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.myPaid ? 'Đã nhận tiền ›' : r.myRequest ? 'Chờ xác nhận ›' : r.escrowRound?.status === 'expired' && r.isOwn ? 'Rút tiền thừa ›' : 'Nhận tiền lì xì ›'}</b>
+          <b style={{ color: '#b91c1c', flex: '0 1 76px', minWidth: 62, textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{r.isOwn && r.pendingRequests?.length ? 'Xác nhận ›' : r.isOwn ? 'Bao của bé ›' : r.direct ? 'Xem bao ›' : r.myPaid ? 'Đã nhận tiền ›' : r.myRequest ? 'Chờ xác nhận ›' : r.escrowRound?.status === 'expired' ? 'Rút tiền thừa ›' : 'Nhận tiền lì xì ›'}</b>
         </button>
         {r.isOwn && (
-          <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"
-            onClick={(e) => { e.stopPropagation(); deleteOwnRound(r.id); }}
-            style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, border: '2px solid #fecaca', borderRadius: 999, padding: '4px 10px', background: '#fff1f2', color: '#be123c', fontWeight: 1000, fontSize: 13, lineHeight: 1.2, cursor: 'pointer', boxShadow: '0 3px 10px rgba(190,18,60,.22)' }}>
-            Xoá ×
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+            <button type="button" aria-label={`Xoá đợt Bao Lì Xì của ${r.senderName}`} title="Xoá đợt của bé"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (window.confirm('Bé xoá bao lì xì này khỏi danh sách của bé nhé? Giao dịch và tiền đã chuyển (nếu có) không bị xoá ạ.')) deleteOwnRound(r.id);
+              }}
+              style={{ border: '2px solid #fecaca', borderRadius: 999, padding: '6px 14px', minHeight: 36, background: '#fff1f2', color: '#be123c', fontWeight: 1000, fontSize: 13, lineHeight: 1.2, cursor: 'pointer', boxShadow: '0 3px 10px rgba(190,18,60,.22)' }}>
+              Xoá bao của bé ×
+            </button>
+          </div>
         )}
         </div>
       ))}

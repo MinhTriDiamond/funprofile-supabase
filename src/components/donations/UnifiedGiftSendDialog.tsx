@@ -1734,7 +1734,7 @@ export const UnifiedGiftSendDialog = ({
     <>
       <Dialog open={showMainDialog} onOpenChange={(open) => !open && handleDialogClose()}>
         <DialogContent
-          className="!grid-rows-none !flex !flex-col w-[100vw] sm:w-[95vw] max-w-md lg:max-w-[720px] h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[90vh] rounded-none sm:rounded-lg p-0 sm:p-0 overflow-hidden"
+          className="z-[10010] !grid-rows-none !flex !flex-col w-[100vw] sm:w-[95vw] max-w-md lg:max-w-[720px] h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[90vh] rounded-none sm:rounded-lg p-0 sm:p-0 overflow-hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div className="px-4 pt-4 sm:px-6 sm:pt-6 pb-2" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 1rem)' }}>
@@ -1972,7 +1972,7 @@ export const UnifiedGiftSendDialog = ({
 
       {celebrationData && externalTransferRecipients.length > 0 && (
         <Dialog open={showCelebration} onOpenChange={(open) => { if (!open) handleCloseCelebration(); }}>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogContent className="z-[10010] max-h-[85dvh] overflow-y-auto">
             <DialogHeader><DialogTitle>Đã gửi giao dịch lên mạng</DialogTitle></DialogHeader>
             <p className="text-sm text-muted-foreground">Kiểm tra trạng thái xác nhận trên trình khám phá blockchain.</p>
             <p className="text-sm font-medium">{celebrationData.amount} {celebrationData.tokenSymbol}</p>

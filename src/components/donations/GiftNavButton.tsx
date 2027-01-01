@@ -51,6 +51,8 @@ export const GiftNavButton = memo(({ variant, className = '' }: GiftNavButtonPro
     e.stopPropagation();
     e.preventDefault();
     if (!isAuthenticated) return;
+    try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
+    window.dispatchEvent(new CustomEvent('fun-gift-dialog:open'));
     setHasOpened(true);
     setIsDialogOpen(true);
   };
