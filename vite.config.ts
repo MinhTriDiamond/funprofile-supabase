@@ -42,6 +42,18 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     sourcemap: mode === 'development',
+    // Không preload các gói nặng chỉ dùng khi bấm ví/live/admin/xuất Excel.
+    // Chunk vẫn được tải bình thường khi route/tính năng tương ứng mở.
+    modulePreload: {
+      resolveDependencies: (_filename, deps) => deps.filter((dep) => !(
+        dep.includes('vendor-web3')
+        || dep.includes('vendor-agora')
+        || dep.includes('vendor-hls')
+        || dep.includes('vendor-charts')
+        || dep.includes('vendor-effects')
+        || dep.includes('vendor-excel')
+      )),
+    },
     rollupOptions: {
       output: {
         manualChunks: mode === 'production' ? (id) => {
@@ -66,6 +78,10 @@ export default defineConfig(({ mode }) => ({
           // HLS video player — chỉ load khi xem stream
           if (id.includes('hls.js')) {
             return 'vendor-hls';
+          }
+          // Excel — chỉ Admin/xuất báo cáo dùng
+          if (id.includes('exceljs')) {
+            return 'vendor-excel';
           }
           // Charts — chỉ Admin/Founder dùng
           if (id.includes('recharts')) {
