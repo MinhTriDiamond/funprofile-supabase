@@ -34,6 +34,21 @@ export const normalizeUsername = (v?: string | null) =>
 export const isLoveHubMember = (username?: string | null) =>
   LOVEHUB_MEMBER_USERNAMES.has(normalizeUsername(username));
 
+// Bé Gấu thật là tài khoản cũ wallet_d7242f38lw2k, ví đuôi 89a2a. Username
+// angelhuukiet từng bị một tài khoản mới ví đuôi 089 giữ nhầm, nên phía máy
+// chủ kiểm tra cả mã tài khoản: tài khoản nhầm không mở được bao LoveHUB,
+// tài khoản Bé Gấu cũ mở được dù username lưu trong database chưa sửa gốc.
+export const ANGEL_HUU_KIET_CANONICAL_USER_ID = "018c6aa1-a3ba-4bbd-b07c-1c1d6146b740";
+export const ANGEL_HUU_KIET_WRONG_USER_ID = "ce0b52c6-cd6f-4978-9ab7-6d36562bb49a";
+export const isLoveHubMemberIdentity = (
+  username?: string | null,
+  userId?: string | null,
+) => {
+  if (userId === ANGEL_HUU_KIET_WRONG_USER_ID) return false;
+  if (userId === ANGEL_HUU_KIET_CANONICAL_USER_ID) return true;
+  return isLoveHubMember(username);
+};
+
 // deno-lint-ignore no-explicit-any
 export function serviceClient(): any {
   const url = Deno.env.get("SUPABASE_URL")!;

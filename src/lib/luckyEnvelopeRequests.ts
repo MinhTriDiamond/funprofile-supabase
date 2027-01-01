@@ -379,7 +379,7 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   }
   if (round.scope === 'lovehub' && !isLoveHubMemberIdentity(person.username, person.id)
     && !isLoveHubMemberIdentity(profile.username_normalized, profile.id)) {
-    throw new Error('Bao này chỉ dành cho 35 thành viên LoveHUB ạ.');
+    throw new Error('Bao này chỉ dành cho 37 thành viên LoveHUB ạ.');
   }
   if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true, notificationSent: false };
   if (round.requests.some((r) => r.id === recipientId)) return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
