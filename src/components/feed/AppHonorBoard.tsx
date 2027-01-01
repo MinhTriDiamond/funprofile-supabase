@@ -36,8 +36,31 @@ function formatCompactUsd(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+const HONOR_STATS_CACHE_KEY = 'fun-honor-board-stats-v1';
+
+function readHonorStatsCache(): AppStats | undefined {
+  try {
+    const raw = localStorage.getItem(HONOR_STATS_CACHE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<AppStats>;
+    const stats = {
+      totalUsers: Number(parsed.totalUsers) || 0,
+      totalRewards: Number(parsed.totalRewards) || 0,
+      totalCamlyClaimed: Number(parsed.totalCamlyClaimed) || 0,
+      totalVideosCombined: Number(parsed.totalVideosCombined) || 0,
+      totalSentUsd: Number(parsed.totalSentUsd) || 0,
+      totalReceivedUsd: Number(parsed.totalReceivedUsd) || 0,
+    };
+    return stats.totalUsers > 0 ? stats : undefined;
+  } catch { return undefined; }
+}
+
+function writeHonorStatsCache(stats: AppStats) {
+  try { localStorage.setItem(HONOR_STATS_CACHE_KEY, JSON.stringify(stats)); } catch { /* bỏ qua nếu trình duyệt chặn lưu trữ */ }
+}
+
 export const AppHonorBoard = memo(() => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const { data: prices } = useTokenPrices();
 
@@ -58,13 +81,16 @@ export const AppHonorBoard = memo(() => {
   const pricesUnavailable = Object.keys(priceMap).length === 0;
   const priceKey = JSON.stringify(priceMap);
 
-  const { data: stats, isLoading, isError } = useQuery({
+  const { data: stats, isLoading, isError, refetch } = useQuery({
     queryKey: ['app-honor-board-stats', priceKey],
     queryFn: async (): Promise<AppStats> => {
-      const { data, error } = await supabase.rpc('get_app_stats', { p_prices: priceMap });
+      const { data, error } = await Promise.race([
+        supabase.rpc('get_app_stats', { p_prices: priceMap }),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('HONOR_STATS_TIMEOUT')), 10000)),
+      ]);
       if (error) throw error;
       const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null ?? {};
-      return {
+      const nextStats = {
         totalUsers: Number(row.total_users) || 0,
         totalRewards: Number(row.total_rewards) || 0,
         totalCamlyClaimed: Number(row.total_camly_claimed) || 0,
@@ -72,25 +98,16 @@ export const AppHonorBoard = memo(() => {
         totalSentUsd: Number(row.total_sent_usd) || 0,
         totalReceivedUsd: Number(row.total_received_usd) || 0,
       };
+      writeHonorStatsCache(nextStats);
+      return nextStats;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    placeholderData: (prev) => prev,
+    placeholderData: (prev) => prev ?? readHonorStatsCache(),
     retry: 1,
   });
 
-
-  if (isLoading || (!stats && !isError)) {
-    return (
-      <div className="fb-card p-4">
-        <Skeleton className="h-6 w-32 mb-4" />
-        <div className="grid grid-cols-1 gap-2">
-          {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      </div>
-    );
-  }
 
   type StatItem = {
     icon: LucideIcon;
@@ -150,6 +167,39 @@ export const AppHonorBoard = memo(() => {
       modalType: 'claimed',
     },
   ], [t, stats, pricesUnavailable]);
+
+  // Mọi hook phải chạy trước lệnh return sớm. Trước đây useMemo nằm sau
+  // trạng thái loading nên khi dữ liệu về, React lỗi thứ tự hook và khung
+  // bảo vệ ẩn mất toàn bộ cột phải.
+  if ((isLoading || (!stats && !isError)) && !stats) {
+    return (
+      <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card shadow-lg p-3" aria-busy="true">
+        <Skeleton className="mx-auto mb-3 h-8 w-44" />
+        <div className="grid grid-cols-1 gap-2">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="flex h-11 items-center rounded-full border-[3px] border-[#D4AF37] bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] px-4">
+              <Skeleton className="h-3 w-2/3 bg-white/25" />
+              <Skeleton className="ml-auto h-3 w-14 bg-[#FFD700]/50" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (isError && !stats) {
+    return (
+      <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card shadow-lg p-4 text-center">
+        <h3 className="mb-2 text-xl font-black uppercase tracking-wider text-emerald-800">Honor Board</h3>
+        <p className="text-sm text-muted-foreground">
+          {language === 'vi' ? 'Chưa tải được số liệu Honor Board.' : 'Honor Board data could not be loaded yet.'}
+        </p>
+        <button type="button" onClick={() => refetch()} className="mt-3 rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+          {language === 'vi' ? 'Tải lại' : 'Reload'}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card shadow-lg">

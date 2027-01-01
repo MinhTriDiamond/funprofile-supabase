@@ -8,6 +8,8 @@ import { AppHonorBoard } from './AppHonorBoard';
 import { TopRanking } from './TopRanking';
 import { LiveAvatarBadge } from '@/components/live/LiveAvatarBadge';
 import { getProfileLiveState } from '@/components/live/getProfileLiveState';
+import { LuckyEnvelopeErrorBoundary } from './LuckyEnvelopeErrorBoundary';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface OnlineContact {
   id: string;
@@ -50,8 +52,20 @@ export const RightSidebar = memo(() => {
 
   return (
     <div className="space-y-4">
-      <div className="min-h-[80px] flex flex-col"><AppHonorBoard /></div>
-      <TopRanking />
+      <div className="min-h-[80px] flex flex-col">
+        <LuckyEnvelopeErrorBoundary
+          label="honor-board"
+          fallback={<div className="rounded-2xl border-2 border-gold/60 bg-card p-4 shadow-lg"><Skeleton className="mx-auto mb-3 h-7 w-40" /><div className="space-y-2">{[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-11 w-full rounded-full" />)}</div></div>}
+        >
+          <AppHonorBoard />
+        </LuckyEnvelopeErrorBoundary>
+      </div>
+      <LuckyEnvelopeErrorBoundary
+        label="light-community"
+        fallback={<div className="rounded-2xl border bg-card p-4 shadow-sm"><Skeleton className="mx-auto mb-3 h-6 w-44" /><div className="space-y-2">{[1,2,3,4].map(i => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div></div>}
+      >
+        <TopRanking />
+      </LuckyEnvelopeErrorBoundary>
 
       <div className="bg-card rounded-lg border border-border p-4">
         <h3 className="font-semibold text-muted-foreground mb-3">{t('sponsored')}</h3>

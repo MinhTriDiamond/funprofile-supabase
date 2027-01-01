@@ -29,7 +29,18 @@ const getLevelStyle = (level: string) => {
   }
 };
 
-let cachedMembers: LightCommunityMember[] | null = null;
+const LIGHT_COMMUNITY_CACHE_KEY = "fun-light-community-v1";
+
+function readLightCommunityCache(): LightCommunityMember[] | null {
+  try {
+    const raw = sessionStorage.getItem(LIGHT_COMMUNITY_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed as LightCommunityMember[] : null;
+  } catch { return null; }
+}
+
+let cachedMembers: LightCommunityMember[] | null = readLightCommunityCache();
 
 export const TopRanking = memo(() => {
   const navigate = useNavigate();
@@ -43,11 +54,18 @@ export const TopRanking = memo(() => {
 
   const fetchLightCommunity = async () => {
     try {
-      const { data, error } = await supabase.rpc("get_light_community", { p_limit: 10 });
+      const { data, error } = await Promise.race([
+        supabase.rpc("get_light_community", { p_limit: 10 }),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("LIGHT_COMMUNITY_TIMEOUT")), 10000)),
+      ]);
       if (error) throw error;
       if (data) {
         const next = data as LightCommunityMember[];
-        if (JSON.stringify(next) !== JSON.stringify(cachedMembers)) { cachedMembers = next; setMembers(next); }
+        if (JSON.stringify(next) !== JSON.stringify(cachedMembers)) {
+          cachedMembers = next;
+          setMembers(next);
+          try { sessionStorage.setItem(LIGHT_COMMUNITY_CACHE_KEY, JSON.stringify(next)); } catch { /* bỏ qua nếu trình duyệt chặn lưu trữ */ }
+        }
       }
     } catch (error) {
       console.error("Error fetching light community:", error);
@@ -60,10 +78,19 @@ export const TopRanking = memo(() => {
     navigate(`/profile/${userId}`);
   };
 
-  if (loading) {
+  if (loading && members.length === 0) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-[400px] w-full" />
+      <div className="rounded-2xl overflow-hidden border bg-card shadow-sm p-4" aria-busy="true">
+        <Skeleton className="mx-auto mb-3 h-6 w-44" />
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm">
+              <Skeleton className="h-8 w-8 rounded-full" />
+              <div className="flex-1 space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-16" /></div>
+              <Skeleton className="h-5 w-24 rounded-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
