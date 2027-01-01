@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { canonicalizeLoveHubProfileRow, isCanonicalAngelHuuKietAccount, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { splitExact } from '@/lib/luckyEnvelopeReal';
 import { GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, selectPublicProfilesWithGiftEligibility } from '@/lib/giftEligibility';
+import { profileDisplayName } from '@/lib/profileSearch';
 
 /**
  * Luồng không hộp giữ tiền (chốt 31/12/2026):
@@ -117,7 +118,7 @@ const asPerson = (input: any): LuckyRequestPerson | null => {
   if (!isGiftEligibleProfile(row)) return null;
   return {
     id: row.id,
-    name: row.full_name || row.display_name || row.name || row.username,
+    name: profileDisplayName(row),
     username: row.username,
     avatarUrl: row.avatar_url || row.avatarUrl || null,
     walletAddress: row.public_wallet_address || row.walletAddress,
@@ -338,7 +339,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
     const base: LuckyRequestRound = {
       id: post.id,
       senderId: post.user_id,
-      senderName: (() => { const sp = canonicalizeLoveHubProfileRow(profileById.get(post.user_id)); return sp?.full_name || sp?.display_name || sp?.username || undefined; })(),
+      senderName: (() => { const sp = canonicalizeLoveHubProfileRow(profileById.get(post.user_id)); return profileDisplayName(sp) || undefined; })(),
       senderUsername: canonicalizeLoveHubProfileRow(profileById.get(post.user_id))?.username || undefined,
       senderAvatarUrl: canonicalizeLoveHubProfileRow(profileById.get(post.user_id))?.avatar_url || null,
       scope: m.scope,
@@ -348,7 +349,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       envelopeCount: Math.max(1, Number(m.envelope_count) || 1),
       seed: Number(m.seed) >>> 0,
       wish: String(m.wish || 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'),
-      preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && !isWrongAngelHuuKietAccount(p.id) && walletOk(p.walletAddress)) : [],
+      preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && !isWrongAngelHuuKietAccount(p.id) && walletOk(p.walletAddress)).map((p: any) => ({ ...p, name: profileDisplayName(p) })) : [],
       excluded: parseLuckyExcludedPeople(m.excluded),
       createdAt: post.created_at,
       requests: [],
