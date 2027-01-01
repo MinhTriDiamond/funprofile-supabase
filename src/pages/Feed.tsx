@@ -68,7 +68,7 @@ const MemoRightSidebar = memo(FacebookRightSidebar);
 MemoRightSidebar.displayName = 'MemoRightSidebar';
 
 const Feed = () => {
-  const { userId: currentUserId } = useCurrentUser();
+  const { userId: currentUserId, isLoading: isAuthLoading } = useCurrentUser();
   const { t } = useLanguage();
   const feedScrollRef = useRef<HTMLElement>(null);
   const refreshingHome = useHomeButtonRefresh(feedScrollRef, currentUserId);
@@ -206,17 +206,17 @@ const Feed = () => {
       <main ref={feedScrollRef} data-app-scroll aria-busy={refreshingHome} className="app-main app-pb-nav">
         <PullToRefreshContainer onRefresh={handlePullRefresh}>
           {refreshingHome && <div role="status" className="pointer-events-none fixed left-1/2 top-[calc(var(--header-h)+8px)] z-40 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-background/90 px-3 py-1.5 text-sm text-primary shadow"><Loader2 className="h-4 w-4 animate-spin" />{t('loadingShort')}</div>}
-          <div className="w-full max-w-screen-2xl mx-auto px-0 sm:px-6 lg:px-2">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-2 md:gap-4 pt-0 pb-2 md:pb-4">
-              {/* Left Sidebar - Hidden on mobile/tablet */}
-              <aside className="hidden lg:block lg:col-span-3 min-w-0">
+          <div className="w-full max-w-screen-2xl mx-auto px-0 sm:px-4 min-[900px]:px-2">
+            <div className="grid grid-cols-1 min-[900px]:grid-cols-12 gap-0 sm:gap-2 min-[900px]:gap-3 xl:gap-4 pt-0 pb-2 md:pb-4">
+              {/* Left Sidebar - ba cột từ tablet rộng 900px như hình mẫu */}
+              <aside className="hidden min-[900px]:block min-[900px]:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pr-2 scrollbar-thin">
-                  <LuckyEnvelopeErrorBoundary label="left-sidebar" fallback={null}><MemoLeftSidebar luckyEnvelopeSlot /></LuckyEnvelopeErrorBoundary>
+                  <LuckyEnvelopeErrorBoundary label="left-sidebar" fallback={<SidebarSkeleton />}><MemoLeftSidebar luckyEnvelopeSlot /></LuckyEnvelopeErrorBoundary>
                 </div>
               </aside>
 
               {/* Main Feed - Full width on mobile */}
-              <div className="col-span-1 lg:col-span-6 w-full min-w-0 px-0">
+              <div className="col-span-1 min-[900px]:col-span-6 w-full min-w-0 px-0">
                 
 
                 
@@ -283,7 +283,7 @@ const Feed = () => {
                   miniHeight={72}
                   reducedMotion={reducedMotion}
                 >
-                  <LuckyEnvelopeErrorBoundary label="stories" fallback={null}><StoriesBar currentUserId={currentUserId || ''} /></LuckyEnvelopeErrorBoundary>
+                  <LuckyEnvelopeErrorBoundary label="stories" fallback={null}><StoriesBar currentUserId={currentUserId || ''} authLoading={isAuthLoading} /></LuckyEnvelopeErrorBoundary>
                 </FeedCollapsible>
 
 
@@ -303,7 +303,7 @@ const Feed = () => {
                 {currentUserId && <LuckyEnvelopeErrorBoundary label="account-banner" fallback={null}><AccountUpgradeBanner /></LuckyEnvelopeErrorBoundary>}
                 {currentUserId && <LuckyEnvelopeErrorBoundary label="social-banner" fallback={null}><SocialLinkReminderBanner /></LuckyEnvelopeErrorBoundary>}
 
-                {!currentUserId && (
+                {!currentUserId && !isAuthLoading && (
                   <div className="fb-card p-4 mb-4 text-center">
                     <p className="text-muted-foreground">{t('loginToPost')}</p>
                   </div>
@@ -351,10 +351,10 @@ const Feed = () => {
                 )}
               </div>
 
-              {/* Right Sidebar - Hidden on mobile/tablet */}
-              <aside className="hidden lg:block lg:col-span-3 min-w-0">
+              {/* Right Sidebar - Honor Board + Light Community từ tablet rộng 900px */}
+              <aside className="hidden min-[900px]:block min-[900px]:col-span-3 min-w-0">
                 <div className="sticky top-0 max-h-[calc(100dvh-var(--header-h)-var(--safe-top))] overflow-y-auto pl-2 scrollbar-thin">
-                  <LuckyEnvelopeErrorBoundary label="right-sidebar" fallback={null}><MemoRightSidebar /></LuckyEnvelopeErrorBoundary>
+                  <LuckyEnvelopeErrorBoundary label="right-sidebar" fallback={<SidebarSkeleton />}><MemoRightSidebar /></LuckyEnvelopeErrorBoundary>
                 </div>
               </aside>
 

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 import { getAvatarUrl } from '@/lib/imageTransform';
-import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
+import { isExcludedFromLuckyRound, loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, normalizeLuckyUsername, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
 
 /**
  * Danh sách đợt Bao Lì Xì thật.
@@ -82,11 +82,16 @@ export function luckyRoundDedupeKey(round: LuckyRound): string {
   const senderKey = round.senderId
     || normalizeUsername(round.senderUsername)
     || normalizeWishForDedupe(round.senderName);
+  const excludedKey = (round.requestRound?.excluded || [])
+    .map((person) => person.id || normalizeLuckyUsername(person.username))
+    .sort()
+    .join(',');
   return [
     senderKey,
     amountKeyForDedupe(round),
     round.scope,
     normalizeWishForDedupe(round.wish),
+    excludedKey,
   ].join('|');
 }
 
@@ -235,7 +240,8 @@ function saveOptimisticRound(round: LuckyRequestRound) {
   } catch { /* cache giao diện vẫn cập nhật ngay bên dưới */ }
 }
 const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null, sender?: any): LuckyRound => {
-  const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid && !isWrongAngelHuuKietAccount(r.id));
+  const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid && !isWrongAngelHuuKietAccount(r.id)
+    && !isExcludedFromLuckyRound(round, r.id, [r.username]));
   const myRequest = userId
     ? round.requests.find((r) => r.id === userId)
       || ((round.requesterIds || []).includes(userId)
@@ -438,6 +444,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
               || round.requests.some((r) => r.id === userId)
               || (round.requesterIds || []).includes(userId));
             if (round.scope === 'preselected' && !related) return;
+            if (round.scope === 'lovehub' && round.senderId !== userId && isExcludedFromLuckyRound(round, userId, currentUsernames)) return;
             if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMemberIdentity(u, userId))) return;
             visible.push(toVisibleRequestRound(round, userId, requestSenderById.get(round.senderId)));
           });
@@ -648,7 +655,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
         saveOptimisticRound(round);
         const showOptimistic = (effectiveUserId?: string | null) => {
           const visibleToMe = round.senderId === effectiveUserId || round.scope === 'homepage'
-            || round.scope === 'lovehub'
+            || (round.scope === 'lovehub' && !isExcludedFromLuckyRound(round, effectiveUserId))
             || round.preselected.some((p) => p.id === effectiveUserId);
           if (!visibleToMe) return;
           // Navbar/banner có thể đang giữ key guest trong lúc auth fallback,

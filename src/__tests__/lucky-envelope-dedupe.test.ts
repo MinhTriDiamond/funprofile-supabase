@@ -115,3 +115,51 @@ describe("badge/list after claiming a deduplicated round", () => {
     expect(visible.map((r) => r.id)).toEqual(["other"]);
   });
 });
+
+describe("LoveHUB per-round exclusion", () => {
+  it("matches excluded people by id or username and keeps others eligible", async () => {
+    const { isExcludedFromLuckyRound, parseLuckyExcludedPeople } = await import("@/lib/luckyEnvelopeRequests");
+    const excluded = parseLuckyExcludedPeople([
+      { id: "user-37", username: "@AngelHuuKiet" },
+      "camlyd",
+      { username: "camlyd" },
+      { username: "" },
+    ]);
+    expect(excluded).toEqual([
+      { username: "angelhuukiet", id: "user-37" },
+      { username: "camlyd", id: undefined },
+    ]);
+    expect(isExcludedFromLuckyRound({ excluded }, "user-37", [])).toBe(true);
+    expect(isExcludedFromLuckyRound({ excluded }, "other-id", ["@camlyd"])).toBe(true);
+    expect(isExcludedFromLuckyRound({ excluded }, "other-id", ["father"])).toBe(false);
+  });
+
+  it("does not dedupe away a round with a different exclusion list", () => {
+    const baseRequestRound = {
+      id: "round-a",
+      senderId: "user-1",
+      scope: "lovehub",
+      split: "equal",
+      totalUsdtRaw: "2000000000000000000",
+      totalCamlyRaw: "20000000",
+      envelopeCount: 20,
+      seed: 1,
+      wish: "Chúc cả nhà hạnh phúc",
+      preselected: [],
+      excluded: [],
+      createdAt: "2027-01-01T00:00:00.000Z",
+      requests: [],
+      requesterIds: [],
+      paidRecipientIds: [],
+    } as never;
+    const result = dedupeLuckyRoundsForDisplay([
+      round({ id: "all-37", scope: "lovehub", requestRound: baseRequestRound }),
+      round({
+        id: "exclude-one",
+        scope: "lovehub",
+        requestRound: { ...(baseRequestRound as object), id: "round-b", excluded: [{ username: "camlyd" }] } as never,
+      }),
+    ]);
+    expect(result.map((r) => r.id)).toEqual(["all-37", "exclude-one"]);
+  });
+});
