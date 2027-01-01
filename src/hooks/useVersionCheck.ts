@@ -3,6 +3,21 @@ import { applyHardUpdate, clearReloadBudget } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
 const CHECK_INTERVAL = 20 * 1000; // 20s: máy tính cũng tự nhận bản mới, không kẹt bundle cũ
+const AUTO_UPDATE_ATTEMPT_KEY = "fun:auto-update:attempted-in-session";
+
+export function claimAutoUpdateAttempt(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  latestLabel: string,
+): boolean {
+  try {
+    if (storage.getItem(AUTO_UPDATE_ATTEMPT_KEY)) return false;
+    storage.setItem(AUTO_UPDATE_ATTEMPT_KEY, latestLabel || "unknown");
+    return true;
+  } catch {
+    // If session storage is unavailable, do not risk a reload loop.
+    return false;
+  }
+}
 
 function extractScriptSrc(html: string): string | null {
   const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
@@ -83,17 +98,12 @@ export function useVersionCheck() {
         ));
         const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [data-state="open"][role="dialog"]'));
         const safeToAutoUpdate = !signing && !liveActive && !editing && !dialogOpen;
-        const autoUpdateKey = `fun:auto-update:${latestLabel || 'unknown'}`;
-        let autoUpdateAttempts = 0;
-        try {
-          const savedAttempts = Number(sessionStorage.getItem(autoUpdateKey));
-          if (Number.isFinite(savedAttempts) && savedAttempts > 0) autoUpdateAttempts = savedAttempts;
-        } catch { /* ignore */ }
-        // Tối đa 3 lần cho cùng một bản: đủ để qua CDN/cache chậm, không reload vô hạn.
-        // Trước đây chỉ thử 1 lần và ngân sách reload chống lỗi có thể đã hết sau
-        // nhiều lần deploy liên tiếp, khiến tab cũ đứng yên ở giao diện cũ.
-        if (autoUpdateAttempts < 3 && safeToAutoUpdate) {
-          try { sessionStorage.setItem(autoUpdateKey, String(autoUpdateAttempts + 1)); } catch { /* ignore */ }
+        // Chỉ tự tải lại tối đa một lần trong một phiên trình duyệt. Nếu CDN
+        // luân phiên hai buildId hoặc version.json chưa đồng bộ, việc thử
+        // 3 lần cho từng nhãn có thể làm trang cá nhân tải lại/nhấp nháy
+        // liên tục. Sau lần tự tải đầu tiên, giữ thông báo "Cập nhật ngay"
+        // để người dùng chủ động áp dụng nếu bản mới vẫn chưa khớp.
+        if (safeToAutoUpdate && claimAutoUpdateAttempt(sessionStorage, latestLabel || 'unknown')) {
           clearReloadBudget();
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
           return;

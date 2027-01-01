@@ -27,6 +27,17 @@ const isProtectedPath = (pathname: string) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export function isAuthUserSwitch(
+  previousKnown: boolean,
+  previousUserId: string | null,
+  nextUserId: string | null,
+): boolean {
+  // The first session arriving late is not a user switch. Treating
+  // null -> user as a switch hid the whole page behind "Đang kiểm tra"
+  // and then showed it again, creating a visible flicker.
+  return previousKnown && previousUserId !== nextUserId;
+}
+
 export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -41,6 +52,7 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
   const checkGenerationRef = useRef(0);
   const checkControllerRef = useRef<AbortController | null>(null);
   const authUserIdRef = useRef<string | null>(null);
+  const authKnownRef = useRef(false);
   const pathRef = useRef(location.pathname);
   pathRef.current = location.pathname;
 
@@ -108,6 +120,7 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
       if (sessionError) throw sessionError;
       pathname = pathRef.current;
       authUserIdRef.current = session?.user.id ?? null;
+      authKnownRef.current = true;
 
       if (!session) {
         lawStatusRef.current = 'unknown';
@@ -210,8 +223,9 @@ export const LawOfLightGuard = ({ children }: LawOfLightGuardProps) => {
           signOutTimerRef.current = null;
         }
         if (session) {
-          const changedUser = authUserIdRef.current !== session.user.id;
+          const changedUser = isAuthUserSwitch(authKnownRef.current, authUserIdRef.current, session.user.id);
           authUserIdRef.current = session.user.id;
+          authKnownRef.current = true;
           // Đăng nhập mới → phải xác thực lại cổng Luật Ánh Sáng
           if (changedUser || event === 'SIGNED_IN') {
             lawStatusRef.current = 'unknown';
