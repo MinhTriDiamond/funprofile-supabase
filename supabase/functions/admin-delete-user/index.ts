@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const tombstone = `deleted_${targetUserId.slice(0, 8)}`;
       const patch: Record<string, unknown> = {
         username: tombstone,
-        username_normalized: tombstone,
+        // username_normalized là generated column, tự sinh từ username.
         full_name: null,
         display_name: null,
         avatar_url: null,
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
       if (tombstoneError) {
         // Một số cột có thể khác tên theo production; thử bản tối thiểu.
         const minimal = {
-          username: tombstone, username_normalized: tombstone,
+          username: tombstone,
           display_name: null, avatar_url: null, public_wallet_address: null,
           is_banned: true, updated_at: new Date().toISOString(),
         };

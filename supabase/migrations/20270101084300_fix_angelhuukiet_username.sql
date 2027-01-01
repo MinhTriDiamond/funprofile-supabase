@@ -121,8 +121,9 @@ begin
     end if;
 
     update public.profiles
+    -- username_normalized là generated column: chỉ gán username,
+    -- PostgreSQL tự sinh username_normalized tương ứng.
     set username = wrong_new_username,
-        username_normalized = wrong_new_username,
         is_banned = true,
         updated_at = now()
     where id = wrong_id;
@@ -138,8 +139,8 @@ begin
   end if;
 
   update public.profiles
+  -- username_normalized là generated column, không gán trực tiếp.
   set username = 'angelhuukiet',
-      username_normalized = 'angelhuukiet',
       display_name = coalesce(nullif(display_name, ''), 'Bé Gấu'),
       updated_at = now()
   where id = canonical_id;

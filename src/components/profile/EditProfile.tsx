@@ -613,7 +613,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
 
       const updateData: Record<string, unknown> = {
         username: trimmedUsername,
-        username_normalized: normalizeUsername(trimmedUsername),
+        // username_normalized là generated column trong database, tự sinh từ username.
         display_name: displayName,
         full_name: fullName,
         bio,
