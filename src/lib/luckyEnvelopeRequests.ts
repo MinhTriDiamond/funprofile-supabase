@@ -177,7 +177,6 @@ export async function createLuckyRequestRound(input: {
   return data.id as string;
 }
 
-export const LUCKY_REQUEST_ROUNDS_CACHE_MS = 45_000;
 let roundsCache: { at: number; value: LuckyRequestRound[] } | null = null;
 let roundsInFlight: Promise<LuckyRequestRound[]> | null = null;
 
@@ -372,7 +371,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
 }
 
 export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound[]> {
-  if (!force && roundsCache && Date.now() - roundsCache.at < LUCKY_REQUEST_ROUNDS_CACHE_MS) return Promise.resolve(roundsCache.value);
+  if (!force && roundsCache && Date.now() - roundsCache.at < 10_000) return Promise.resolve(roundsCache.value);
   if (roundsInFlight) {
     // Vòng tải bắt đầu trước lúc treo bao lì xì có thể thiếu đợt mới: force chờ xong tải lại.
     return force ? roundsInFlight.catch(() => [] as LuckyRequestRound[]).then(() => loadLuckyRequestRounds(true)) : roundsInFlight;
