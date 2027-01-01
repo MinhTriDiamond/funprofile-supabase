@@ -17,6 +17,7 @@ import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
 import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_MEMBER_WALLETS, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount, resolveConfirmedLoveHubWallet } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
+import { GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, selectPublicProfilesWithGiftEligibility } from "@/lib/giftEligibility";
 
 /**
  * Bao Lì Xì Yêu Thương — bản xem trước đơn giản đúng 3 bước (Ái Vân chốt 15:25 KL 31/12/2026):
@@ -311,11 +312,12 @@ export default function LuckyEnvelopePage() {
     if (!roundId || !requesterId) return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.from("public_profiles")
-        .select("id,username,full_name,display_name,avatar_url,public_wallet_address,is_banned")
-        .eq("id", requesterId).maybeSingle();
-      if (cancelled || !data || data.is_banned || isWrongAngelHuuKietAccount(data.id) || !/^0x[a-fA-F0-9]{40}$/.test(data.public_wallet_address || "")) {
-        if (!cancelled) setFormError(isWrongAngelHuuKietAccount(requesterId) ? "Yêu cầu này thuộc tài khoản ví đuôi 089 đã bị chặn nên không xác nhận tặng vào đó nữa ạ." : "Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
+      const { data } = await selectPublicProfilesWithGiftEligibility(
+        (fields) => supabase.from("public_profiles").select(fields).eq("id", requesterId).maybeSingle(),
+        "id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned",
+      );
+      if (cancelled || !data || data.is_banned || isWrongAngelHuuKietAccount(data.id) || !isGiftEligibleProfile(data) || !/^0x[a-fA-F0-9]{40}$/.test(data.public_wallet_address || "")) {
+        if (!cancelled) setFormError(isWrongAngelHuuKietAccount(requesterId) ? "Yêu cầu này thuộc tài khoản ví đuôi 089 đã bị chặn nên không xác nhận tặng vào đó nữa ạ." : data && !isGiftEligibleProfile(data) ? `${GIFT_REGISTRATION_REQUIRED_MESSAGE}. Yêu cầu chờ của hồ sơ tạm này không được xác nhận tặng ạ.` : "Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
         return;
       }
       const usdtRaw = /^\d+$/.test(searchParams.get("usdtRaw") || "") ? BigInt(searchParams.get("usdtRaw") as string) : 0n;
@@ -350,12 +352,12 @@ export default function LuckyEnvelopePage() {
         const fields = "id, username, username_normalized, full_name, display_name, avatar_url, public_wallet_address, is_banned";
         let ranked: any[];
         if (query.length < 2) {
-          const { data, error } = await supabase.from("public_profiles").select(fields).not("public_wallet_address", "is", null).limit(50);
+          const { data, error } = await selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).not("public_wallet_address", "is", null).limit(50), fields);
           if (error) throw error;
           ranked = data ?? [];
         } else {
           const settled = await Promise.allSettled(buildProfileSearchOrSets(query).map(async (or) => {
-            const { data, error } = await supabase.from("public_profiles").select(fields).not("public_wallet_address", "is", null).or(or).limit(100);
+            const { data, error } = await selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).not("public_wallet_address", "is", null).or(or).limit(100), fields);
             if (error) throw error;
             return data ?? [];
           }));
@@ -366,12 +368,12 @@ export default function LuckyEnvelopePage() {
         }
         ranked = ranked.map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean);
         if (/huu\s*kiet|huukiet/i.test(query) && !ranked.some((row: any) => row.id === ANGEL_HUU_KIET_CANONICAL.userId)) {
-          const { data: canonical } = await supabase.from("public_profiles").select(fields).eq("id", ANGEL_HUU_KIET_CANONICAL.userId).maybeSingle();
+          const { data: canonical } = await selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).eq("id", ANGEL_HUU_KIET_CANONICAL.userId).maybeSingle(), fields);
           const row = canonical ? canonicalizeLoveHubProfileRow(canonical as any) : null;
           if (row) ranked = [row, ...ranked];
         }
         if (cancelled) return;
-        setPeopleResults(ranked.filter((row, index, all) => row.id && row.username && row.id !== userId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "") && all.findIndex((r) => r.id === row.id || String(r.username).toLowerCase() === String(row.username).toLowerCase() || String(r.public_wallet_address).toLowerCase() === String(row.public_wallet_address).toLowerCase()) === index).slice(0, 30).map((row) => ({
+        setPeopleResults(ranked.filter((row, index, all) => row.id && row.username && row.id !== userId && !row.is_banned && isGiftEligibleProfile(row) && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "") && all.findIndex((r) => r.id === row.id || String(r.username).toLowerCase() === String(row.username).toLowerCase() || String(r.public_wallet_address).toLowerCase() === String(row.public_wallet_address).toLowerCase()) === index).slice(0, 30).map((row) => ({
           id: row.id,
           name: row.full_name || row.display_name || row.username,
           username: row.username,
@@ -392,8 +394,8 @@ export default function LuckyEnvelopePage() {
       try {
         const fields = "id, username, username_normalized, full_name, display_name, avatar_url, public_wallet_address";
         const [byUsername, byNormalized] = await Promise.all([
-          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
-          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+          selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
+          selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
         ]);
         if (cancelled) return;
         const names: Record<string, string> = {};
@@ -449,20 +451,20 @@ export default function LuckyEnvelopePage() {
     let rows: any[] = [];
     if (forScope === "Nhóm LoveHUB") {
       const [byUsername, byNormalized] = await Promise.all([
-        supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
-        supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
+        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
       ]);
       if (byUsername.error && byNormalized.error) throw byUsername.error;
       rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).filter((row: any) => isLoveHubMemberIdentity(row.username, row.id));
     } else {
       // Lấy nhiều trang rồi xáo trộn để không chỉ chọn quanh nhóm đầu danh sách.
       const pages = await Promise.all([0, 500, 1000, 1500].map((from) =>
-        supabase.from("public_profiles").select(fields).not("public_wallet_address", "is", null).range(from, from + 499)));
+        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).not("public_wallet_address", "is", null).range(from, from + 499), fields)));
       if (pages.every((page) => page.error)) throw pages[0].error;
       rows = pages.flatMap((page) => page.data ?? []);
     }
     rows = rows.map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean);
-    const pool = rows.filter((row: any) => row.id && row.username && row.id !== userId && !row.is_banned
+    const pool = rows.filter((row: any) => row.id && row.username && row.id !== userId && !row.is_banned && isGiftEligibleProfile(row)
       && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || ""))
       .map((row: any) => ({ id: row.id, name: row.full_name || row.display_name || row.username,
         username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address }));
@@ -547,12 +549,12 @@ export default function LuckyEnvelopePage() {
       if (scope === "Nhóm LoveHUB") {
         const fields = "id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned";
         const [byUsername, byNormalized] = await Promise.all([
-          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
-          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+          selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
+          selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
         ]);
         const unique = new Map<string, RealPerson>();
         [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).forEach((row: any) => {
-          if (isLoveHubMemberIdentity(row.username, row.id) && row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
+          if (isLoveHubMemberIdentity(row.username, row.id) && row.id && row.id !== senderId && !row.is_banned && isGiftEligibleProfile(row) && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
             unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
           }
         });

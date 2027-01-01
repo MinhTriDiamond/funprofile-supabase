@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { canonicalizeLoveHubProfileRow, isCanonicalAngelHuuKietAccount, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { splitExact } from '@/lib/luckyEnvelopeReal';
+import { GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, selectPublicProfilesWithGiftEligibility } from '@/lib/giftEligibility';
 
 /**
  * Luồng không hộp giữ tiền (chốt 31/12/2026):
@@ -83,6 +84,7 @@ const asPerson = (input: any): LuckyRequestPerson | null => {
   if (isWrongAngelHuuKietAccount(input?.id)) return null;
   const row = isCanonicalAngelHuuKietAccount(input?.id) ? canonicalizeLoveHubProfileRow(input) : input;
   if (!row?.id || !row?.username || !walletOk(row.public_wallet_address || row.walletAddress)) return null;
+  if (!isGiftEligibleProfile(row)) return null;
   return {
     id: row.id,
     name: row.full_name || row.display_name || row.name || row.username,
@@ -276,10 +278,13 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   const comments = [...(requestComments ?? []), ...(cancelComments ?? [])].sort((a: any, b: any) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() || String(a.id).localeCompare(String(b.id)));
   const requesterIds = Array.from(new Set([...senderIds, ...(comments ?? []).map((c: any) => c.user_id).filter(Boolean)]));
   const profiles = requesterIds.length
-    ? await loadAllLuckyForChunks(requesterIds, (chunk, from, to) => (supabase as any).from('public_profiles')
-      .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
-      .in('id', chunk)
-      .range(from, to)).catch(() => [])
+    ? await loadAllLuckyForChunks(requesterIds, (chunk, from, to) => selectPublicProfilesWithGiftEligibility(
+      (fields) => (supabase as any).from('public_profiles')
+        .select(fields)
+        .in('id', chunk)
+        .range(from, to),
+      'id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned',
+    )).catch(() => [])
     : [];
   const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
   const commentsByRound = new Map<string, any[]>();
@@ -333,9 +338,13 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       // loại khỏi bảng chờ duyệt và không chiếm bao nữa. Nếu đã trả tiền,
       // vẫn giữ dấu đã nhận để không mở lại bao đã chi và không xoá lịch sử.
       if (isWrongAngelHuuKietAccount(c.user_id) && !paid.has(c.user_id)) return;
+      const profile = profileById.get(c.user_id);
+      // Hồ sơ tạm chỉ đăng nhập bằng ví, chưa hoàn tất đăng ký: yêu cầu chờ
+      // chưa trả tiền không hiện cho người tặng và không chiếm bao. Khoản đã
+      // trả tiền vẫn giữ dấu đã nhận để không mở lại bao đã chi.
+      if (!paid.has(c.user_id) && profile && !isGiftEligibleProfile(profile)) return;
       seen.add(c.user_id);
       base.requesterIds = [...(base.requesterIds || []), c.user_id];
-      const profile = profileById.get(c.user_id);
       const person = isWrongAngelHuuKietAccount(c.user_id)
         ? { id: c.user_id, name: '', username: '', avatarUrl: null, walletAddress: profile?.public_wallet_address || '' }
         : asPerson(profile);
@@ -378,10 +387,21 @@ const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alre
 async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientId: string) {
   if (isWrongAngelHuuKietAccount(recipientId) || isWrongAngelHuuKietAccount(round.senderId)) throw new Error('Tài khoản này đã bị chặn nhận/tặng Bao Lì Xì ạ.');
   if (recipientId === round.senderId) throw new Error('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
-  const { data: profile, error: profileError } = await (supabase as any).from('public_profiles')
-    .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
-    .eq('id', recipientId).maybeSingle();
+  const [{ data: profile, error: profileError }, { data: ownProfile }] = await Promise.all([
+    selectPublicProfilesWithGiftEligibility(
+      (fields) => (supabase as any).from('public_profiles')
+        .select(fields)
+        .eq('id', recipientId).maybeSingle(),
+      'id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned',
+    ),
+    (supabase as any).from('profiles')
+      .select('id,username,username_normalized,full_name,display_name,avatar_url,is_banned,account_status,signup_method,reward_locked')
+      .eq('id', recipientId).maybeSingle(),
+  ]);
   if (profileError || !profile) throw new Error('Chưa đọc được hồ sơ của bé, bé thử lại giúp Muse nhé.');
+  if (!isGiftEligibleProfile(ownProfile || profile)) {
+    throw new Error(GIFT_REGISTRATION_REQUIRED_MESSAGE);
+  }
   const person = asPerson(profile);
   if (!person || profile.is_banned) throw new Error('Hồ sơ của bé chưa liên kết ví BSC hợp lệ nên chưa mở bao được ạ.');
   if (round.scope === 'preselected' && !round.preselected.some((p) => p.id === recipientId)) {
@@ -446,6 +466,9 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
     // Unique index production (khi migration được chạy) chặn hai tab cùng
     // insert; coi như đã yêu cầu, không tạo thêm và không báo lỗi cho user.
     if ((error as any)?.code === '23505') return { alreadyPaid: false, alreadyRequested: true, notificationSent: false };
+    if (/registration_incomplete|Hãy đăng ký\/hoàn tất tài khoản trước khi nhận quà/i.test(String((error as any)?.message || ''))) {
+      throw new Error(GIFT_REGISTRATION_REQUIRED_MESSAGE);
+    }
     throw error;
   }
   // Thông báo thật cho người tặng và kiểm chứng insert đã vào bảng

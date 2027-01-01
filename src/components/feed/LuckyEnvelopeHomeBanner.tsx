@@ -10,6 +10,8 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from '@/assets/bitcoin-coin
 import { usdtCoinLuckyImage as usdtCoinImage } from '@/assets/usdt-coin-lucky';
 import { funMoneyCoinImage } from '@/assets/fun-money-coin-lucky';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useAccountCapabilities } from '@/hooks/useAccountCapabilities';
+import { GIFT_REGISTRATION_REQUIRED_MESSAGE } from '@/lib/giftEligibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useAccount, useConnect, useSwitchChain, useWriteContract } from 'wagmi';
 import { injected } from 'wagmi/connectors';
@@ -279,12 +281,14 @@ export function LuckyEnvelopeHomeBanner() {
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimStatus, setClaimStatus] = useState('');
   const [claimError, setClaimError] = useState('');
+  const [showRegistrationPrompt, setShowRegistrationPrompt] = useState(false);
   const [claimResult, setClaimResult] = useState('');
   const [deletingRequestId, setDeletingRequestId] = useState('');
   const [deletedPendingIds, setDeletedPendingIds] = useState<Set<string>>(new Set());
   const [pendingDeleteMessage, setPendingDeleteMessage] = useState('');
   const [pendingDeleteError, setPendingDeleteError] = useState('');
   const { userId } = useCurrentUser();
+  const { canReceiveGifts, giftRegistrationIncomplete, isLoading: capabilitiesLoading } = useAccountCapabilities();
   const { address, isConnected, chainId } = useAccount();
   const { connectAsync } = useConnect();
   const { switchChainAsync } = useSwitchChain();
@@ -489,13 +493,24 @@ export function LuckyEnvelopeHomeBanner() {
     return wallet;
   };
 
+  const requireGiftRegistration = () => {
+    if (!capabilitiesLoading && giftRegistrationIncomplete && !canReceiveGifts) {
+      setClaimStatus('');
+      setClaimError(GIFT_REGISTRATION_REQUIRED_MESSAGE);
+      setShowRegistrationPrompt(true);
+      return false;
+    }
+    setShowRegistrationPrompt(false);
+    return true;
+  };
+
   // Mở bao tự động: backend cấp voucher (Trang chủ/LoveHUB) hoặc xác nhận
   // người được chọn; người nhận ký claim một lần, hộp tự trả ngay. Người
   // tặng không duyệt thủ công. Mỗi profile/ví chỉ nhận một lần/đợt.
   const claimEscrowRound = async () => {
     const round = selectedRound;
     if (!round?.escrowRound || claimBusy) return;
-    setClaimError(''); setClaimResult('');
+    setClaimError(''); setClaimResult(''); setShowRegistrationPrompt(false);
     if (!LUCKY_ENVELOPE_AUTO_ESCROW_READY || !LUCKY_ENVELOPE_ESCROW_ADDRESS) {
       setClaimError(LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE); return;
     }
@@ -504,7 +519,8 @@ export function LuckyEnvelopeHomeBanner() {
     }
     const { data: { session } } = await supabase.auth.getSession();
     const claimerId = session?.user.id || userId;
-    if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
+    if (!claimerId) { setClaimError(GIFT_REGISTRATION_REQUIRED_MESSAGE); setShowRegistrationPrompt(true); return; }
+    if (!requireGiftRegistration()) return;
     if (round.myPaid) { markRoundClaimed(round.id); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Mỗi bé chỉ nhận một lần cho mỗi đợt.'); return; }
     setClaimBusy(true);
     try {
@@ -573,7 +589,9 @@ export function LuckyEnvelopeHomeBanner() {
       scheduleBackToChooseNext();
     } catch (error) {
       setClaimStatus('');
-      setClaimError(error instanceof Error ? error.message : 'Chưa mở được bao tự động, bé thử lại giúp Muse nhé.');
+      const message = error instanceof Error ? error.message : 'Chưa mở được bao tự động, bé thử lại giúp Muse nhé.';
+      setClaimError(message);
+      if (message.includes(GIFT_REGISTRATION_REQUIRED_MESSAGE)) setShowRegistrationPrompt(true);
     } finally { setClaimBusy(false); }
   };
 
@@ -608,12 +626,13 @@ export function LuckyEnvelopeHomeBanner() {
   const claimRealRound = async () => {
     const round = selectedRound;
     if (!round || claimBusy) return;
-    setClaimError(''); setClaimResult('');
+    setClaimError(''); setClaimResult(''); setShowRegistrationPrompt(false);
     if (round.escrowRound) { await claimEscrowRound(); return; }
     if (round.requestRound) {
       const { data: { session } } = await supabase.auth.getSession();
       const claimerId = session?.user.id || userId;
-      if (!claimerId) { setClaimError('Bé đăng nhập FUN Profile trước giúp Muse nhé.'); return; }
+      if (!claimerId) { setClaimError(GIFT_REGISTRATION_REQUIRED_MESSAGE); setShowRegistrationPrompt(true); return; }
+      if (!requireGiftRegistration()) return;
       if (round.myPaid) { markRoundClaimed(round.id); setClaimResult('Bé đã nhận bao đợt này rồi ạ 🧧 Biên nhận đã ghi.'); return; }
       if (round.myRequest) { markRoundClaimed(round.id); setClaimResult('Bé đã bấm mở bao rồi ạ 🧧 Đang chờ người tặng vào xác nhận MetaMask chuyển thẳng.'); return; }
       setClaimBusy(true);
@@ -629,7 +648,9 @@ export function LuckyEnvelopeHomeBanner() {
         scheduleBackToChooseNext();
       } catch (error) {
         setClaimStatus('');
-        setClaimError(error instanceof Error ? error.message : 'Chưa gửi được yêu cầu mở bao, bé thử lại giúp Muse nhé.');
+        const message = error instanceof Error ? error.message : 'Chưa gửi được yêu cầu mở bao, bé thử lại giúp Muse nhé.';
+        setClaimError(message);
+        if (message.includes(GIFT_REGISTRATION_REQUIRED_MESSAGE)) setShowRegistrationPrompt(true);
       } finally { setClaimBusy(false); }
       return;
     }
@@ -898,6 +919,11 @@ export function LuckyEnvelopeHomeBanner() {
               {selectedRound?.direct && <div className="leh-wish" style={{ fontWeight: 1000 }}>Đợt này đã tặng thẳng xong rồi ạ 🧧 Bé chọn đợt khác để nhận tiền lì xì nhé.</div>}
               {claimStatus && <div className="leh-wish">{claimStatus}</div>}
               {claimError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{claimError}</div>}
+              {showRegistrationPrompt && (
+                <button type="button" className="leh-send" onClick={() => navigate(userId ? '/settings/security' : '/auth')}>
+                  Đăng ký / hoàn tất tài khoản
+                </button>
+              )}
               <button type="button" className="leh-later" onClick={() => setSoundOn((v) => !v)}>
                 {soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
               </button>

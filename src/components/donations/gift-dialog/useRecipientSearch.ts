@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import logger from '@/lib/logger';
 import type { ResolvedRecipient } from './types';
 import { canonicalizeLoveHubProfileRow, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
+import { isGiftEligibleProfile } from '@/lib/giftEligibility';
 
 function resolveWalletAddress(profile: Record<string, unknown>): string | null {
   return (profile.public_wallet_address || profile.external_wallet_address || profile.wallet_address) as string | null;
@@ -53,7 +54,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
     setIsSearching(true);
     setSearchError('');
     try {
-      const selectFields = 'id, username, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address, btc_address';
+      const selectFields = 'id, username, username_normalized, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address, btc_address, is_banned, account_status, signup_method, reward_locked';
       if (tab === 'username') {
         const cleanQuery = query.replace(/^@/, '').toLowerCase().trim();
         if (cleanQuery.length < 2) { setSearchResults([]); setIsSearching(false); return; }
@@ -64,7 +65,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           .limit(20);
         if (version !== searchVersion.current) return;
         if (error) throw error;
-        const visible = (data || []).filter((p: any) => !isWrongAngelHuuKietAccount(p.id));
+        const visible = (data || []).filter((p: any) => !isWrongAngelHuuKietAccount(p.id) && isGiftEligibleProfile(p));
         if (visible.length > 0) {
           setSearchResults(visible.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
         } else {
@@ -86,9 +87,9 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           .limit(1);
         if (version !== searchVersion.current) return;
         if (error) throw error;
-        if (data?.some((p: any) => isWrongAngelHuuKietAccount(p.id))) {
+        if (data?.some((p: any) => isWrongAngelHuuKietAccount(p.id) || !isGiftEligibleProfile(p))) {
           setSearchResults([]);
-          setSearchError('Tài khoản này đã bị chặn tặng quà.');
+          setSearchError('Tài khoản này chưa đăng ký/hoàn tất nên chưa nhận quà qua hồ sơ được ạ.');
         } else if (data && data.length > 0) {
           setSearchResults(data.map((p) => ({ ...mapProfileToRecipient(p as unknown as Record<string, unknown>), walletAddress: addr.toLowerCase() })));
         } else {

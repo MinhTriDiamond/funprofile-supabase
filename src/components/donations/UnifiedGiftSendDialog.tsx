@@ -65,6 +65,7 @@ import { GiftFormStep } from './gift-dialog/GiftFormStep';
 import { GiftConfirmStep } from './gift-dialog/GiftConfirmStep';
 import type { ResolvedRecipient, MultiSendResult } from './gift-dialog/types';
 import { isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
+import { GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, selectPublicProfilesWithGiftEligibility } from '@/lib/giftEligibility';
 
 // Cờ tính năng vòng #31: tín hiệu websocket trình duyệt cho ví ngoài.
 const BTC_BROWSER_WS_SIGNAL = true;
@@ -250,11 +251,33 @@ export const UnifiedGiftSendDialog = ({
     return () => { cancelled = true; };
   }, [isOpen, presetRecipient?.id, presetRecipient?.walletAddress]);
 
+  const [presetGiftEligible, setPresetGiftEligible] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!isOpen || !presetRecipient?.id) { setPresetGiftEligible(null); return; }
+    let cancelled = false;
+    (async () => {
+      const { data } = await selectPublicProfilesWithGiftEligibility(
+        (fields) => supabase.from('public_profiles').select(fields).eq('id', presetRecipient.id).maybeSingle(),
+        'id,username,username_normalized,full_name,display_name,avatar_url,is_banned',
+      );
+      if (cancelled) return;
+      const eligible = data ? isGiftEligibleProfile(data as any) : isGiftEligibleProfile({
+        id: presetRecipient.id,
+        username: presetRecipient.username,
+        display_name: presetRecipient.displayName,
+        avatar_url: presetRecipient.avatarUrl,
+      });
+      setPresetGiftEligible(eligible);
+      if (!eligible) toast.error(`${GIFT_REGISTRATION_REQUIRED_MESSAGE}. Hồ sơ tạm này chưa nhận quà qua fun.rich được ạ.`);
+    })().catch(() => { if (!cancelled) setPresetGiftEligible(null); });
+    return () => { cancelled = true; };
+  }, [isOpen, presetRecipient?.id, presetRecipient?.username, presetRecipient?.displayName, presetRecipient?.avatarUrl]);
+
   // ── Effective recipients (preset + extras merged, dedupe theo id và walletAddress) ──
   const effectiveRecipients = useMemo(() => {
     // Recovery locks the dialog to the unresolved gift's recipient only.
     if (recoveryRecipient) return [recoveryRecipient];
-    const preset = presetRecipient?.id && presetRecipient?.username && !isWrongAngelHuuKietAccount(presetRecipient.id) ? {
+    const preset = presetRecipient?.id && presetRecipient?.username && presetGiftEligible !== false && !isWrongAngelHuuKietAccount(presetRecipient.id) ? {
       id: presetRecipient.id,
       username: presetRecipient.username,
       displayName: presetRecipient.displayName ?? null,
@@ -277,7 +300,7 @@ export const UnifiedGiftSendDialog = ({
       if (wl) seenWallets.add(wl);
     }
     return list;
-  }, [presetRecipient, search.resolvedRecipients, freshWallet, recoveryRecipient]);
+  }, [presetRecipient, presetGiftEligible, search.resolvedRecipients, freshWallet, recoveryRecipient]);
 
   const isBtcNetworkEarly = selectedChainId === BTC_MAINNET;
   const recipientsWithWallet = effectiveRecipients.filter(r => isBtcNetworkEarly ? !!r.btcAddress : !!r.walletAddress);
@@ -1348,6 +1371,28 @@ export const UnifiedGiftSendDialog = ({
 
   const handleSendInner = async () => {
     if (isSendDisabled) return;
+    const internalRecipientIds = effectiveRecipients
+      .filter((recipient) => recipient.id && !recipient.isExternal && !recipient.id.startsWith('external:') && !recipient.id.startsWith('addr:'))
+      .map((recipient) => recipient.id);
+    if (internalRecipientIds.length) {
+      const { data: recipientProfiles } = await selectPublicProfilesWithGiftEligibility(
+        (fields) => supabase.from('public_profiles').select(fields).in('id', internalRecipientIds),
+        'id,username,username_normalized,full_name,display_name,avatar_url,is_banned',
+      );
+      const profileById = new Map((recipientProfiles || []).map((profile: any) => [profile.id, profile]));
+      const blocked = effectiveRecipients.find((recipient) => {
+        if (!internalRecipientIds.includes(recipient.id)) return false;
+        const profile = profileById.get(recipient.id);
+        return profile ? !isGiftEligibleProfile(profile) : !isGiftEligibleProfile({
+          id: recipient.id, username: recipient.username,
+          display_name: recipient.displayName, avatar_url: recipient.avatarUrl,
+        });
+      });
+      if (blocked) {
+        toast.error(`${GIFT_REGISTRATION_REQUIRED_MESSAGE}. @${blocked.username} chưa nhận quà qua hồ sơ được ạ.`);
+        return;
+      }
+    }
     if (!isBtcNetwork) clearPendingGiftIntent();
     setExternalTransferResults([]);
     setExternalTransferRecipients(recipientsWithWallet.some(r => r.isExternal) ? recipientsWithWallet.map(r => ({ ...r })) : []);

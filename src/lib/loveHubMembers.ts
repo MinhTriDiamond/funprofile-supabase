@@ -86,13 +86,18 @@ export const LOVEHUB_MEMBER_NAMES: Record<string, string> = {
 };
 
 /**
- * Mã ví đối chiếu từ sheet Điểm danh Love House cho 35 thành viên trong sheet.
- * Cha Vũ Trụ (@father) và Bé Ly (@camlyd) được bổ sung đầu danh sách ngày
- * 01/01/2027 nên không có mã ví trong sheet; giao diện đọc mã ví đang lưu
- * trên hồ sơ thật của hai tài khoản này. Nếu hồ sơ thật đã đổi ví, mã ví
- * trên hồ sơ thắng mã dự phòng ở đây.
+ * Mã ví đối chiếu đủ 37 thành viên LoveHUB.
+ * - 35 thành viên trong sheet Điểm danh Love House dùng mã ví từ sheet.
+ * - Cha Vũ Trụ (@father) và Bé Ly (@camlyd) không có trong sheet; Ái Vân đã
+ *   gửi và xác nhận trực tiếp hai mã ví chính thức ngày 01/01/2027.
+ * Với 35 thành viên sheet, mã ví đang lưu trên hồ sơ thật thắng mã dự phòng.
+ * Riêng @father/@camlyd dùng mã đã xác nhận ở CONFIRMED_LOVEHUB_WALLETS cho
+ * tới khi migration cập nhật hồ sơ thật được chạy, để danh sách/tìm kiếm/
+ * tặng quà không lệch nhau nếu hồ sơ production còn thiếu hoặc cũ.
  */
 export const LOVEHUB_MEMBER_WALLETS: Record<string, string> = {
+  father: '0xf6dbe280ec7e9262364c41cc6cf90c956b7ed47d',
+  camlyd: '0x5367de0785335b9d54293bf9edcfd3777bc2cdff',
   leminhtri: '0x847b5b6c39a266e53f97b7624fb18056336262e0',
   angelquangvu: '0x79ea70b2b8864752c619954eba73551481aabec3',
   angeltotam: '0x18cf8de294cec7b3fd96e07a5f74d9c7a1c4180b',
@@ -139,6 +144,23 @@ export const isLoveHubMember = (username?: string | null) =>
   LOVEHUB_MEMBER_SET.has(normalizeLoveHubUsername(username));
 
 /**
+ * Hai mã ví chính thức Ái Vân xác nhận ngày 01/01/2027. Chỉ áp dụng đúng
+ * @father và @camlyd, không áp dụng username cũ/trùng như @angelfather hay
+ * @camly_duong. Migration 20270101094100_update_father_camlyd_wallets.sql
+ * cập nhật cùng hai mã này vào hồ sơ thật khi được chạy trên production.
+ */
+export const CONFIRMED_LOVEHUB_WALLETS: Record<string, string> = {
+  father: LOVEHUB_MEMBER_WALLETS.father,
+  camlyd: LOVEHUB_MEMBER_WALLETS.camlyd,
+};
+
+export const resolveConfirmedLoveHubWallet = (
+  username?: string | null,
+  profileWallet?: string | null,
+) => CONFIRMED_LOVEHUB_WALLETS[normalizeLoveHubUsername(username)]
+  || (profileWallet && /^0x[a-fA-F0-9]{40}$/.test(profileWallet) ? profileWallet : null);
+
+/**
  * Bé Gấu trong sheet Điểm danh Love House là tài khoản cũ
  * wallet_d7242f38lw2k (Kiet Nguyen Huu), ví 0xd724…d89a2a, có avatar/bìa.
  * Username angelhuukiet hiện đang gắn nhầm một tài khoản mới tạo 30/12/2026,
@@ -177,9 +199,17 @@ export const isLoveHubMemberIdentity = (
 
 export function canonicalizeLoveHubProfileRow<T extends Record<string, any>>(row: T): T | null {
   if (!row || isWrongAngelHuuKietAccount(row.id)) return null;
-  if (!isCanonicalAngelHuuKietAccount(row.id)) return row;
+  const confirmedWallet = resolveConfirmedLoveHubWallet(
+    row.username_normalized || row.username,
+    row.public_wallet_address,
+  );
+  const withConfirmedWallet = confirmedWallet
+    && confirmedWallet !== row.public_wallet_address
+    ? { ...row, public_wallet_address: confirmedWallet }
+    : row;
+  if (!isCanonicalAngelHuuKietAccount(row.id)) return withConfirmedWallet;
   return {
-    ...row,
+    ...withConfirmedWallet,
     username: ANGEL_HUU_KIET_CANONICAL.username,
     username_normalized: ANGEL_HUU_KIET_CANONICAL.username,
     display_name: ANGEL_HUU_KIET_CANONICAL.displayName,

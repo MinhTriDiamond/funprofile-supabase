@@ -350,3 +350,9 @@
 
 ### 2026-12-31 23:46 KL — bao chính giữa thanh trên
 - Ái Vân: bao vẫn sát nút nhạc chưa ra giữa; đưa bao absolute chính giữa thanh trên, badge lớn rõ, không chồng nhạc. Query đợt treo giảm còn 1 query chính + dự phòng khi lỗi (61 đợt thật/200 bài mới nhất, query chậm 15–33 giây lúc nhiều bé treo).
+
+## 01/01/2027 09:40–09:41 KL — mã ví @father/@camlyd và bấm xem hồ sơ trong danh sách 37 LoveHUB
+- Ái Vân gửi và xác nhận mã ví chính thức: Cha Vũ Trụ @father `0xf6dbe280…7ed47d`, Bé Ly @camlyd `0x5367de07…c2cdff`; yêu cầu cập nhật vào hồ sơ luôn.
+- Ái Vân bổ sung: danh sách 37 user LoveHUB bấm vào xem trang cá nhân được; vùng hình đại diện + tên + @username đều bấm được, nút Sao chép chỉ sao chép.
+- Phạm vi: bổ sung hai mã đã xác nhận vào danh sách 37/tìm kiếm người nhận/tặng quà, avatar + tên + @username trong danh sách 37 là một vùng bấm lớn tới đúng hồ sơ, Bé Gấu @angelhuukiet vẫn trỏ tài khoản thật ví đuôi 89a2a; migration cập nhật ba trường ví trong hồ sơ thật của đúng @father/@camlyd.
+- An toàn: không áp mã xác nhận cho username cũ @angelfather/@camly_duong, không ký MetaMask, không chuyển tiền, không đổi tên/username/hình/quyền. Supabase connector của Muse hiện chỉ đọc và trả 401 nên migration production cần bé Trí/admin chạy một lần trong SQL Editor; trước khi chạy, giao diện dùng mã dự phòng đã được Ái Vân xác nhận.
