@@ -166,3 +166,52 @@ grant execute on function public.repair_angelhuukiet_username() to authenticated
 select public.repair_angelhuukiet_username();
 
 commit;
+
+-- Đường xoá cứng hẹp cho admin-delete-user:
+-- Trigger cũ chặn mọi DELETE profiles qua PostgREST, kể cả service-role
+-- Edge Function, nên nút “Xoá vĩnh viễn” luôn lỗi ở bước profile/auth.
+-- Chỉ RPC service-role dưới đây được đặt cờ cục bộ trong đúng transaction
+-- để xoá một profile; anon/authenticated thường vẫn bị chặn như cũ.
+begin;
+
+create or replace function public.block_profile_delete_postgrest()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+begin
+  if current_setting('application_name', true) like 'PostgREST%'
+     and coalesce(current_setting('app.allow_profile_delete', true), '') <> 'on' then
+    raise exception 'Profile deletion via PostgREST is blocked' using errcode = '42501';
+  end if;
+  return old;
+end;
+$fn$;
+
+create or replace function public.admin_delete_profile_hard(p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_user_id is null then
+    raise exception 'p_user_id is required';
+  end if;
+  -- Không bao giờ xoá nhầm Bé Gấu thật qua đường xử lý tài khoản 089.
+  if p_user_id = '018c6aa1-a3ba-4bbd-b07c-1c1d6146b740'::uuid then
+    raise exception 'Protected canonical Angel Huu Kiet account';
+  end if;
+  perform set_config('app.allow_profile_delete', 'on', true);
+  delete from public.profiles where id = p_user_id;
+  return found;
+end;
+$$;
+
+revoke all on function public.admin_delete_profile_hard(uuid) from public;
+revoke all on function public.admin_delete_profile_hard(uuid) from anon;
+revoke all on function public.admin_delete_profile_hard(uuid) from authenticated;
+grant execute on function public.admin_delete_profile_hard(uuid) to service_role;
+
+commit;
