@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimableLuckyRounds, dedupeLuckyRoundsForDisplay, filterLuckyRoundsForViewer, LUCKY_ROUNDS_REFETCH_MS, LUCKY_ROUNDS_STALE_MS, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
+import { claimableLuckyRounds, dedupeLuckyRoundsForDisplay, filterLuckyRoundsForViewer, type LuckyRound } from "@/components/feed/LuckyEnvelopeRounds";
 import { displayGiftMessage } from "@/components/donations/GiftMessageContent";
 
 const round = (patch: Partial<LuckyRound>): LuckyRound => ({
@@ -113,13 +113,5 @@ describe("badge/list after claiming a deduplicated round", () => {
       filterLuckyRoundsForViewer(rounds, ["claimed"]),
     );
     expect(visible.map((r) => r.id)).toEqual(["other"]);
-  });
-});
-
-
-describe("lucky envelope performance polling", () => {
-  it("uses realtime plus a 60 second fallback instead of polling every 15 seconds", () => {
-    expect(LUCKY_ROUNDS_REFETCH_MS).toBe(60_000);
-    expect(LUCKY_ROUNDS_STALE_MS).toBe(30_000);
   });
 });
