@@ -15,7 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
-import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_MEMBER_WALLETS, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity } from "@/lib/loveHubMembers";
+import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_MEMBER_WALLETS, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
@@ -313,8 +313,8 @@ export default function LuckyEnvelopePage() {
       const { data } = await supabase.from("public_profiles")
         .select("id,username,full_name,display_name,avatar_url,public_wallet_address,is_banned")
         .eq("id", requesterId).maybeSingle();
-      if (cancelled || !data || data.is_banned || !/^0x[a-fA-F0-9]{40}$/.test(data.public_wallet_address || "")) {
-        if (!cancelled) setFormError("Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
+      if (cancelled || !data || data.is_banned || isWrongAngelHuuKietAccount(data.id) || !/^0x[a-fA-F0-9]{40}$/.test(data.public_wallet_address || "")) {
+        if (!cancelled) setFormError(isWrongAngelHuuKietAccount(requesterId) ? "Yêu cầu này thuộc tài khoản ví đuôi 089 đã bị chặn nên không xác nhận tặng vào đó nữa ạ." : "Chưa đọc được người vừa bấm mở bao hoặc người đó chưa có ví BSC hợp lệ ạ.");
         return;
       }
       const usdtRaw = /^\d+$/.test(searchParams.get("usdtRaw") || "") ? BigInt(searchParams.get("usdtRaw") as string) : 0n;
@@ -325,7 +325,8 @@ export default function LuckyEnvelopePage() {
       setWish((searchParams.get("wish") || wish).slice(0, 500));
       setTotalUsdt(usdtRaw > 0n ? formatUnits(usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals) : "");
       setTotalCamly(camlyRaw > 0n ? formatUnits(camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals) : "");
-      const requester = canonicalizeLoveHubProfileRow(data as any) || data;
+      const requester = canonicalizeLoveHubProfileRow(data as any);
+      if (!requester) { setFormError("Yêu cầu này đã bị chặn, không xác nhận tặng vào tài khoản đó nữa ạ."); return; }
       setSelectedPeople([{ id: requester.id, name: requester.full_name || requester.display_name || requester.username, username: requester.username, avatarUrl: requester.avatar_url ?? null, walletAddress: requester.public_wallet_address }]);
       setDesiredRecipients("1");
       setStep("give");
@@ -431,7 +432,8 @@ export default function LuckyEnvelopePage() {
     setCopiedLoveHubWallet(username);
     window.setTimeout(() => setCopiedLoveHubWallet((current) => current === username ? "" : current), 1800);
   };
-  const syncSelectedPeople = (next: RealPerson[]) => {
+  const syncSelectedPeople = (input: RealPerson[]) => {
+    const next = input.filter((person) => !isWrongAngelHuuKietAccount(person.id));
     setSelectedPeople(next);
     setDesiredRecipients(next.length ? String(next.length) : "");
     setDirectSeed(Math.floor(Math.random() * 0xffffffff) >>> 0);
@@ -530,6 +532,7 @@ export default function LuckyEnvelopePage() {
     const { data: { session } } = await supabase.auth.getSession();
     const senderId = session?.user.id || userId;
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (isWrongAngelHuuKietAccount(senderId) || selectedPeople.some((person) => isWrongAngelHuuKietAccount(person.id)) || isWrongAngelHuuKietAccount(requestContext?.requesterId)) { setTxError("Tài khoản ví đuôi 089 đã bị chặn tặng/nhận Bao Lì Xì, không gửi vào đó nữa ạ."); return; }
     if (scope === "Chọn người nhận" && !selectedPeople.length) { setTxError("Bé chọn người nhận trước giúp Muse nhé."); return; }
     setCreatingRound(true);
     try {
@@ -587,6 +590,7 @@ export default function LuckyEnvelopePage() {
     const { data: { session } } = await supabase.auth.getSession();
     const senderId = session?.user.id || userId;
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (isWrongAngelHuuKietAccount(senderId) || selectedPeople.some((person) => isWrongAngelHuuKietAccount(person.id)) || isWrongAngelHuuKietAccount(requestContext?.requesterId)) { setTxError("Tài khoản ví đuôi 089 đã bị chặn tặng/nhận Bao Lì Xì, không gửi vào đó nữa ạ."); return; }
     if (scope === "Chọn người nhận" && (!selectedPeople.length || selectedPeople.some((p) => !p.walletAddress))) {
       setTxError("Bé chọn người nhận có ví BSC hợp lệ trước giúp Muse nhé."); return;
     }
@@ -697,6 +701,7 @@ export default function LuckyEnvelopePage() {
     const { data: { session: liveSession } } = await supabase.auth.getSession();
     const senderId = liveSession?.user.id || userId;
     if (!senderId) { setTxError("Bé đăng nhập FUN Profile trước giúp Muse nhé."); return; }
+    if (isWrongAngelHuuKietAccount(senderId) || selectedPeople.some((person) => isWrongAngelHuuKietAccount(person.id)) || isWrongAngelHuuKietAccount(requestContext?.requesterId)) { setTxError("Tài khoản ví đuôi 089 đã bị chặn tặng/nhận Bao Lì Xì, không gửi vào đó nữa ạ."); return; }
     if (isSigning) return;
     if (!selectedPeople.length || selectedPeople.some((p) => !p.walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(p.walletAddress))) {
       setTxError("Có người nhận chưa có ví BSC hợp lệ, bé chọn người đã có ví giúp Muse nhé."); return;

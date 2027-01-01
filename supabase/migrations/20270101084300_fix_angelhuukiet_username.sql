@@ -4,8 +4,11 @@
 -- Username angelhuukiet đang gắn nhầm tài khoản mới không tên/avatar,
 -- ví đuôi 089. Vì username/username_normalized là duy nhất, Bé Gấu thật
 -- tự đổi username không được cho tới khi tên được giải phóng.
--- Migration này chỉ đổi username hai tài khoản đã xác minh, không đổi ví/tiền,
--- không xóa tài khoản/giao dịch. Chạy lại khi đã sửa xong vẫn an toàn.
+-- Migration này trả username cho Bé Gấu thật, khoá tài khoản 089, huỷ vĩnh
+-- viễn lệnh bấm nhận quà chưa trả tiền của tài khoản 089 bằng dấu huỷ,
+-- xoá thông báo yêu cầu mở bao liên quan và ẩn riêng tư bao do tài khoản
+-- đó tạo. Không đổi ví/tiền, không xoá tài khoản/giao dịch/biên nhận đã
+-- hoàn tất. Chạy lại khi đã sửa xong vẫn an toàn và không huỷ trùng.
 begin;
 
 create or replace function public.repair_angelhuukiet_username()
@@ -21,6 +24,10 @@ declare
   wrong_username text;
   wrong_new_username text := 'wallet_0x7cc137d9b3facdbe';
   changed boolean := false;
+  cancelled_requests integer := 0;
+  deleted_notifications integer := 0;
+  hidden_rounds integer := 0;
+  marker_user_id uuid;
 begin
   -- Chỉ Bé Gấu thật hoặc admin mới gọi được. Khi chạy migration trực tiếp
   -- trong SQL Editor, auth.uid() có thể trống; trường hợp đó là người có
@@ -45,8 +52,60 @@ begin
     raise exception 'Angel Huu Kiet profiles not found as expected';
   end if;
 
+  -- Huỷ mọi lệnh chờ chưa trả tiền của tài khoản 089. Dấu huỷ giữ comment
+  -- gốc làm bằng chứng; giao dịch/biên nhận đã hoàn tất không bị chạm tới.
+  marker_user_id := coalesce(auth.uid(), canonical_id);
+  with unpaid as (
+    select req.id, req.post_id
+    from public.comments req
+    where req.user_id = wrong_id
+      and req.content like '🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.%'
+      and not exists (
+        select 1 from public.donations paid
+        where paid.recipient_id = wrong_id
+          and paid.message like '🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ' || req.post_id::text || ':%'
+      )
+      and not exists (
+        select 1 from public.comments cancelled
+        where cancelled.post_id = req.post_id
+          and cancelled.content like '%[LE_CANCEL:' || req.id::text || ':' || wrong_id::text || ']%'
+      )
+  ), inserted as (
+    insert into public.comments (post_id, user_id, content)
+    select post_id, marker_user_id,
+      '🧧 Người tặng đã xoá yêu cầu mở Bao Lì Xì chờ duyệt ạ. [LE_CANCEL:' || id::text || ':' || wrong_id::text || ']'
+    from unpaid
+    returning id
+  )
+  select count(*) into cancelled_requests from inserted;
+
+  with deleted as (
+    delete from public.notifications
+    where (actor_id = wrong_id and type = 'lucky_envelope_open_request')
+       or (user_id = wrong_id and type in ('lucky_envelope_open_request', 'lucky_envelope_available'))
+    returning id
+  )
+  select count(*) into deleted_notifications from deleted;
+
+  with hidden as (
+    update public.posts
+    set visibility = 'private'
+    where user_id = wrong_id
+      and post_type = 'lucky_envelope'
+      and coalesce(visibility, '') <> 'private'
+    returning id
+  )
+  select count(*) into hidden_rounds from hidden;
+
   if canonical_username = 'angelhuukiet' and wrong_username <> 'angelhuukiet' then
-    return jsonb_build_object('ok', true, 'changed', false, 'username', 'angelhuukiet');
+    update public.profiles set is_banned = true, updated_at = now() where id = wrong_id;
+    return jsonb_build_object(
+      'ok', true, 'changed', false, 'username', 'angelhuukiet',
+      'cancelled_unpaid_requests', cancelled_requests,
+      'deleted_notifications', deleted_notifications,
+      'hidden_wrong_rounds', hidden_rounds,
+      'wrong_account_banned', true
+    );
   end if;
 
   if canonical_username <> 'wallet_d7242f38lw2k' then
@@ -64,6 +123,7 @@ begin
     update public.profiles
     set username = wrong_new_username,
         username_normalized = wrong_new_username,
+        is_banned = true,
         updated_at = now()
     where id = wrong_id;
 
@@ -91,7 +151,11 @@ begin
     'ok', true,
     'changed', true,
     'wrong_account_released', changed,
-    'username', 'angelhuukiet'
+    'username', 'angelhuukiet',
+    'cancelled_unpaid_requests', cancelled_requests,
+    'deleted_notifications', deleted_notifications,
+    'hidden_wrong_rounds', hidden_rounds,
+    'wrong_account_banned', true
   );
 end;
 $$;

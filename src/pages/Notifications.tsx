@@ -121,7 +121,12 @@ const Notifications = () => {
         .limit(100);
 
       if (error) throw error;
-      return (data || []) as unknown as NotificationWithActor[];
+      return ((data || []) as unknown as NotificationWithActor[]).filter((notification) => !(
+        notification.type === "lucky_envelope_open_request"
+        && (isWrongAngelHuuKietAccount(notification.actor?.id)
+          || isWrongAngelHuuKietAccount(notification.metadata?.recipient_id)
+          || isWrongAngelHuuKietAccount(notification.metadata?.requester_id))
+      ));
     },
     enabled: !!userId,
   });

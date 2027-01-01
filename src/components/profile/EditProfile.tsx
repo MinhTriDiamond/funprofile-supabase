@@ -536,6 +536,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
 
     try {
       if (!userId) throw new Error('No user found');
+      if (isWrongAngelHuuKietAccount(userId)) throw new Error('Tài khoản này đã bị chặn sửa hồ sơ/tặng/nhận quà.');
 
       // Validate wallet address if provided
       const isValidWallet = publicWalletAddress ? /^0x[a-fA-F0-9]{40}$/.test(publicWalletAddress) : false;

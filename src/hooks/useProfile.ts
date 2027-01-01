@@ -8,7 +8,7 @@ import type { PostStats } from '@/hooks/useFeedPosts';
 import type { ProfilePostItem, OriginalProfilePost, SharedProfilePost, BasePostFields, ProfilePostProfile, ProfilePostReaction, ProfilePostComment } from '@/types/profilePosts';
 import { isLiveLikePost } from '@/components/feed/livePostDetection';
 import { OWN_PROFILE_COLUMNS } from '@/lib/profileColumns';
-import { ANGEL_HUU_KIET_CANONICAL, isCanonicalAngelHuuKietAccount, resolveCanonicalProfileUserId } from '@/lib/loveHubMembers';
+import { ANGEL_HUU_KIET_CANONICAL, isCanonicalAngelHuuKietAccount, isWrongAngelHuuKietAccount, resolveCanonicalProfileUserId } from '@/lib/loveHubMembers';
 
 export interface FriendPreview {
   id: string;
@@ -519,6 +519,7 @@ export const useProfile = () => {
   }, []);
 
   const fetchProfile = useCallback(async (profileId: string, authUserId?: string, mode: ProfileFetchMode = 'initial') => {
+    if (isWrongAngelHuuKietAccount(profileId)) { setProfile(null); setAllPosts([]); setOriginalPosts([]); setLoading(false); setTimelineLoading(false); return; }
     if (mode !== 'initial' && backgroundRefreshInFlightRef.current) return;
     if (mode !== 'initial') backgroundRefreshInFlightRef.current = true;
     const requestId = ++fetchRequestIdRef.current;
@@ -708,7 +709,8 @@ export const useProfile = () => {
       ]).then(([{ data: normalizedProfile }, { data: exactProfile }]) => {
           const profileData = normalizedProfile || exactProfile;
           if (cancelled) return;
-          if (profileData) {
+          if (profileData && isWrongAngelHuuKietAccount(profileData.id)) { setLoading(false); setTimelineLoading(false); setProfile(null); }
+          else if (profileData) {
             activeProfileIdRef.current = profileData.id;
             setIsOwnProfile(currentUserId ? profileData.id === currentUserId : false);
             fetchProfile(profileData.id, currentUserId || undefined);
