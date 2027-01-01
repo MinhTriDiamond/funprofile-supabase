@@ -29,7 +29,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { describeBackendError } from '@/lib/errors';
+import { describeBackendError, describeEdgeFunctionError } from '@/lib/errors';
 
 import { useToast } from '@/hooks/use-toast';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -56,8 +56,26 @@ const Users = () => {
     return emails.filter(e => e.toLowerCase().includes(q));
   }, [emailsMap, emailFilter]);
 
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; username: string } | null>(null);
+  type DeleteTarget = {
+    id: string;
+    username: string;
+    full_name: string | null;
+    avatar_url: string | null;
+    wallet_address: string | null;
+  };
+  const [deleteTargets, setDeleteTargets] = useState<DeleteTarget[]>([]);
+  const [selectedDeleteIds, setSelectedDeleteIds] = useState<Set<string>>(new Set());
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteResults, setDeleteResults] = useState<Array<{ username: string; ok: boolean; message: string }>>([]);
   const [isDeleting, setIsDeleting] = useState(false);
+  const PROTECTED_USER_ID = '018c6aa1-a3ba-4bbd-b07c-1c1d6146b740';
+  const PROTECTED_USERNAMES = new Set(['angelhuukiet', 'father', 'camlyd']);
+  const isProtectedDeleteUser = (user: { id: string; username: string }) =>
+    user.id === authUserId || user.id === PROTECTED_USER_ID || PROTECTED_USERNAMES.has(user.username.toLowerCase());
+  const displayNameOf = (user: { username: string; full_name: string | null }) => {
+    const name = (user.full_name || '').trim();
+    return name && name.toLowerCase() !== user.username.toLowerCase() ? name : '';
+  };
 
   // Hover status action states
   const [hoverUserId, setHoverUserId] = useState<string | null>(null);
@@ -68,26 +86,81 @@ const Users = () => {
   const shortenAddr = (addr: string | null) => addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : '—';
   const fmtDate = (d: string | null) => d ? new Date(d).toLocaleDateString(loc) : '—';
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setIsDeleting(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await supabase.functions.invoke('admin-delete-user', {
-        body: { user_id: deleteTarget.id },
+  const openDeleteDialog = (targets: DeleteTarget[]) => {
+    const blocked = targets.filter(isProtectedDeleteUser);
+    const allowed = targets.filter((user) => !isProtectedDeleteUser(user));
+    if (blocked.length > 0) {
+      toast({
+        title: 'Có tài khoản được bảo vệ',
+        description: blocked.map((user) => `@${user.username}`).join(', ') + ' sẽ không bị xoá.',
+        variant: 'destructive',
       });
-      if (res.error) throw res.error;
-      toast({ title: t('usrDeletedTitle'), description: `@${deleteTarget.username}${t('usrDeletedDescSuffix')}` });
+    }
+    if (allowed.length === 0) return;
+    setDeleteResults([]);
+    setDeleteConfirmText('');
+    setDeleteTargets(allowed);
+  };
+
+  const handleDelete = async () => {
+    if (deleteTargets.length === 0 || deleteConfirmText.trim().toUpperCase() !== 'XOA') return;
+    setIsDeleting(true);
+    const results: Array<{ username: string; ok: boolean; message: string }> = [];
+    try {
+      // Xử lý từng user riêng để một lỗi không làm mất kết quả các user khác
+      // và không tự thử lại xoá mù.
+      for (const target of deleteTargets) {
+        if (isProtectedDeleteUser(target)) {
+          results.push({ username: target.username, ok: false, message: 'Tài khoản được bảo vệ, không xoá.' });
+          continue;
+        }
+        try {
+          const res = await supabase.functions.invoke('admin-delete-user', {
+            body: {
+              user_id: target.id,
+              confirm_username: target.username,
+              confirm_wallet_suffix: (target.wallet_address || '').slice(-5).toLowerCase(),
+            },
+          });
+          if (res.error) throw res.error;
+          if (res.data?.error) throw new Error([res.data.error, res.data.details].filter(Boolean).join(' — '));
+          if (!res.data?.success) throw new Error('Máy chủ chưa xác nhận đã xoá tài khoản.');
+          results.push({
+            username: target.username,
+            ok: true,
+            message: res.data.mode === 'anonymized_locked_financial_tombstone'
+              ? 'Đã ẩn danh/khoá đăng nhập, giữ bản ghi đối chiếu giao dịch.'
+              : 'Đã xoá vĩnh viễn tài khoản.',
+          });
+        } catch (err: unknown) {
+          console.error('[Users] admin-delete-user failed', { userId: target.id, err });
+          results.push({
+            username: target.username,
+            ok: false,
+            message: await describeEdgeFunctionError(err, t('usrDeleteFail')),
+          });
+        }
+        setDeleteResults([...results]);
+      }
+      const okCount = results.filter((r) => r.ok).length;
+      toast({
+        title: okCount === results.length ? 'Đã xử lý xong' : 'Đã xử lý, có user chưa xoá được',
+        description: `${okCount}/${results.length} user thành công. Xem kết quả từng user trong hộp thoại.`,
+        variant: okCount === results.length ? undefined : 'destructive',
+      });
+      setSelectedDeleteIds((prev) => {
+        const next = new Set(prev);
+        results.filter((r) => r.ok).forEach((r) => {
+          const target = deleteTargets.find((u) => u.username === r.username);
+          if (target) next.delete(target.id);
+        });
+        return next;
+      });
       queryClient.invalidateQueries({ queryKey: ['user-directory'] });
       queryClient.invalidateQueries({ queryKey: ['user-directory-admin-check'] });
       queryClient.invalidateQueries({ queryKey: ['admin-user-server-search'] });
-    } catch (err: unknown) {
-      console.error('[Users] admin-delete-user failed', { userId: deleteTarget?.id, err });
-      toast({ title: t('usrErrorTitle'), description: describeBackendError(err, t('usrDeleteFail')), variant: 'destructive' });
-
     } finally {
       setIsDeleting(false);
-      setDeleteTarget(null);
     }
   };
 
@@ -216,6 +289,37 @@ const Users = () => {
           )}
         </p>
 
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <span className="text-sm text-muted-foreground">Đã chọn <strong className="text-foreground">{selectedDeleteIds.size}</strong> user trên trang/kết quả đang hiện</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedDeleteIds(new Set(users.filter((user) => !isProtectedDeleteUser(user)).map((user) => user.id)))}
+              disabled={users.length === 0 || isDeleting}
+            >
+              Chọn tất cả trang này
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedDeleteIds(new Set())}
+              disabled={selectedDeleteIds.size === 0 || isDeleting}
+            >
+              Bỏ chọn tất cả
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={selectedDeleteIds.size === 0 || isDeleting}
+              onClick={() => openDeleteDialog(users.filter((user) => selectedDeleteIds.has(user.id)))}
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Xoá các user đã chọn ({selectedDeleteIds.size})
+            </Button>
+          </div>
+        )}
+
         {/* Table — khi đang tìm phía server thì không để skeleton của
             lượt tải directory nền che mất kết quả tìm đã/đang về */}
         {isLoading && users.length === 0 && !isSearchingServer ? (
@@ -227,6 +331,19 @@ const Users = () => {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
+                  {isAdmin && (
+                    <TableHead className="w-10 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả user trên trang này"
+                        checked={users.length > 0 && users.filter((user) => !isProtectedDeleteUser(user)).every((user) => selectedDeleteIds.has(user.id))}
+                        onChange={(e) => setSelectedDeleteIds(e.target.checked
+                          ? new Set(users.filter((user) => !isProtectedDeleteUser(user)).map((user) => user.id))
+                          : new Set())}
+                        disabled={isDeleting}
+                      />
+                    </TableHead>
+                  )}
                   <TableHead className="w-10 text-center">#</TableHead>
                   <TableHead className="min-w-[160px]">
                     <div className="flex items-center gap-1">
@@ -308,7 +425,7 @@ const Users = () => {
               <TableBody>
                 {users.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isAdmin ? 15 : 13} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={isAdmin ? 16 : 13} className="text-center py-12 text-muted-foreground">
                       <UsersIcon className="w-10 h-10 mx-auto mb-3 opacity-40" />
                       <p>{isSearchingServer ? t('usrSearching') : t('usrNoMembers')}</p>
                     </TableCell>
@@ -320,6 +437,23 @@ const Users = () => {
                       className="cursor-pointer hover:bg-muted/30 transition-colors"
                       onClick={() => navigate(`/profile/${user.id}`)}
                     >
+                      {isAdmin && (
+                        <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn @${user.username} để xoá`}
+                            checked={selectedDeleteIds.has(user.id)}
+                            disabled={isDeleting || isProtectedDeleteUser(user)}
+                            title={isProtectedDeleteUser(user) ? 'Tài khoản được bảo vệ' : `Chọn @${user.username}`}
+                            onChange={(e) => setSelectedDeleteIds((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(user.id);
+                              else next.delete(user.id);
+                              return next;
+                            })}
+                          />
+                        </TableCell>
+                      )}
                       <TableCell className="text-center text-xs text-muted-foreground">
                         {page * 50 + idx + 1}
                       </TableCell>
@@ -333,8 +467,8 @@ const Users = () => {
                           </Avatar>
                           <div className="min-w-0">
                             <p className="font-medium text-sm truncate">@{user.username}</p>
-                            {user.full_name && (
-                              <p className="text-xs text-muted-foreground truncate">{user.full_name}</p>
+                            {displayNameOf(user) && (
+                              <p className="text-xs text-muted-foreground truncate">{displayNameOf(user)}</p>
                             )}
                           </div>
                         </div>
@@ -469,9 +603,11 @@ const Users = () => {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            disabled={isDeleting || isProtectedDeleteUser(user)}
+                            title={isProtectedDeleteUser(user) ? 'Tài khoản được bảo vệ' : `Xoá vĩnh viễn @${user.username}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setDeleteTarget({ id: user.id, username: user.username });
+                              openDeleteDialog([user]);
                             }}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -502,22 +638,58 @@ const Users = () => {
       <MobileBottomNav />
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
+      <AlertDialog open={deleteTargets.length > 0} onOpenChange={(open) => { if (!open && !isDeleting) setDeleteTargets([]); }}>
+        <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('usrDeleteDialogA')}{deleteTarget?.username}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Xoá vĩnh viễn {deleteTargets.length} user đã chọn?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('usrDeleteDialogDesc')}
+              Hành động này không thể hoàn tác. User còn giao dịch đã hoàn tất sẽ bị ẩn danh/khoá đăng nhập và chỉ giữ bản ghi đối chiếu; user không còn giao dịch tài chính mới bị xoá cứng profile/auth. Tài khoản được bảo vệ không bị xoá.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="max-h-[320px] overflow-y-auto space-y-2">
+            {deleteTargets.map((user) => {
+              const result = deleteResults.find((r) => r.username === user.username);
+              return (
+                <div key={user.id} className="flex items-center gap-3 border rounded-lg p-3">
+                  <Avatar className="w-10 h-10">
+                    <AvatarImage src={user.avatar_url || undefined} />
+                    <AvatarFallback>{user.username?.[0]?.toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    {displayNameOf(user) && <p className="font-medium text-sm truncate">{displayNameOf(user)}</p>}
+                    <p className="text-sm truncate">@{user.username}</p>
+                    <p className="text-xs text-muted-foreground font-mono">
+                      {user.wallet_address ? `Ví ${shortenAddr(user.wallet_address)}` : 'Chưa có ví'}
+                    </p>
+                    {result && (
+                      <p className={result.ok ? 'text-xs text-emerald-600 mt-1' : 'text-xs text-destructive mt-1'}>
+                        {result.ok ? '✅ ' : '❌ '}{result.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div>
+            <p className="text-sm mb-2">Nhập <strong>XOA</strong> để xác nhận đã kiểm tra đúng danh sách trên:</p>
+            <Input
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="Nhập XOA để xác nhận"
+              disabled={isDeleting}
+            />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>{t('usrCancel')}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
-              disabled={isDeleting}
+              onClick={(e) => { e.preventDefault(); handleDelete(); }}
+              disabled={isDeleting || deleteConfirmText.trim().toUpperCase() !== 'XOA'}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? t('usrDeleting') : t('usrDeleteForever')}
+              {isDeleting ? t('usrDeleting') : `Xoá ${deleteTargets.length} user đã chọn`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

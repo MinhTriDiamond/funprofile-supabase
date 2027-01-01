@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Trash2, Ban, AlertTriangle, Mail, UserX, Loader2 } from "lucide-react";
 import { useAdminUserServerSearch } from "@/hooks/useAdminUserServerSearch";
+import { describeEdgeFunctionError } from "@/lib/errors";
 
 interface UserData {
   id: string;
@@ -238,19 +239,7 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
       });
 
       if (error) {
-        // Edge Function trả lỗi thật trong body; FunctionsHttpError chỉ hiện
-        // câu chung chung nên phải đọc context để admin thấy đúng nguyên nhân.
-        let detail = error.message || "Lỗi khi xóa tài khoản";
-        try {
-          const payload = await (error as any).context?.json?.();
-          if (payload) {
-            const failed = payload.deletionResults
-              ? Object.entries(payload.deletionResults).filter(([, v]) => String(v).startsWith("Error")).map(([k, v]) => `${k}: ${v}`).join("; ")
-              : "";
-            detail = [payload.error, payload.details, failed].filter(Boolean).join(" — ") || detail;
-          }
-        } catch { /* giữ lỗi gốc */ }
-        throw new Error(detail);
+        throw new Error(await describeEdgeFunctionError(error, "Lỗi khi xóa tài khoản"));
       }
       if (data?.error) throw new Error([data.error, data.details].filter(Boolean).join(" — "));
       if (!data?.success) throw new Error("Máy chủ chưa xác nhận đã xoá tài khoản.");
