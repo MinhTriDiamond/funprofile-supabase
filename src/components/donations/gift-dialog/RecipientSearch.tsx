@@ -12,6 +12,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import type { ResolvedRecipient } from './types';
 import { BulkRecipientInput } from './BulkRecipientInput';
 import { BulkRecipientPreview } from './BulkRecipientPreview';
+import { isGiftEligibleProfile } from '@/lib/giftEligibility';
 
 interface RecipientSearchProps {
   resolvedRecipients: ResolvedRecipient[];
@@ -47,7 +48,7 @@ export function RecipientSearch({
     setIsSearching(true);
     setSearchError('');
     try {
-      const selectFields = 'id, username, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address';
+      const selectFields = 'id, username, username_normalized, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address, is_banned, account_status, signup_method, reward_locked';
       if (tab === 'username') {
         const cleanQuery = query.replace(/^@/, '').toLowerCase().trim();
         if (cleanQuery.length < 2) { setSearchResults([]); setIsSearching(false); return; }
@@ -57,8 +58,9 @@ export function RecipientSearch({
           .or(`username_normalized.ilike.%${cleanQuery}%,full_name.ilike.%${cleanQuery}%`)
           .limit(20);
         if (error) throw error;
-        if (data && data.length > 0) {
-          setSearchResults(data.map((p) => ({
+        const eligible = (data || []).filter((p: any) => isGiftEligibleProfile(p));
+        if (eligible.length > 0) {
+          setSearchResults(eligible.map((p) => ({
             id: p.id,
             username: p.username,
             displayName: p.display_name || null,
@@ -84,8 +86,9 @@ export function RecipientSearch({
           .or(`wallet_address.ilike.${addr},public_wallet_address.ilike.${addr},external_wallet_address.ilike.${addr}`)
           .limit(1);
         if (error) throw error;
-        if (data && data.length > 0) {
-          setSearchResults(data.map((p) => ({
+        const eligible = (data || []).filter((p: any) => isGiftEligibleProfile(p));
+        if (eligible.length > 0) {
+          setSearchResults(eligible.map((p) => ({
             id: p.id,
             username: p.username,
             displayName: p.display_name || null,
@@ -95,7 +98,7 @@ export function RecipientSearch({
           })));
         } else {
           setSearchResults([]);
-          setSearchError('Không tìm thấy FUN username cho địa chỉ này.');
+          setSearchError(data?.length ? 'Tài khoản này chưa đăng ký/hoàn tất nên chưa nhận quà qua hồ sơ được ạ.' : 'Không tìm thấy FUN username cho địa chỉ này.');
         }
       }
     } catch (err) {

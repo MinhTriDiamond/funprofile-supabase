@@ -14,8 +14,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { supabase } from '@/integrations/supabase/client';
+import { isGiftEligibleProfile } from '@/lib/giftEligibility';
 
 interface AccountCapData {
+  id: string;
+  username: string | null;
+  username_normalized: string | null;
   reward_locked: boolean | null;
   signup_method: string | null;
   account_status: string | null;
@@ -37,6 +41,10 @@ export interface AccountCapabilities {
   canAccrueRewards: boolean;
   /** Cho phép claim/mint/withdraw */
   canExtractRewards: boolean;
+  /** Đã đăng ký/hoàn tất đủ để nhận quà qua fun.rich */
+  canReceiveGifts: boolean;
+  /** Chưa đăng nhập hoặc hồ sơ ví tạm chưa hoàn tất đăng ký */
+  giftRegistrationIncomplete: boolean;
   /** Account được tạo bằng wallet-first flow */
   isWalletFirstAccount: boolean;
   /** Account đang ở trạng thái giới hạn */
@@ -54,7 +62,7 @@ export function useAccountCapabilities(): AccountCapabilities {
     queryFn: async () => {
       const { data } = await supabase
         .from('profiles')
-        .select('reward_locked, signup_method, account_status, is_banned')
+        .select('id, username, username_normalized, reward_locked, signup_method, account_status, is_banned')
         .eq('id', userId!)
         .single();
       return data as AccountCapData | null;
@@ -69,6 +77,7 @@ export function useAccountCapabilities(): AccountCapabilities {
   const isBanned = data?.is_banned ?? false;
 
   const isActive = accountStatus === 'active' && !isBanned;
+  const giftEligible = Boolean(userId) && Boolean(data) && isGiftEligibleProfile(data);
 
   return {
     canViewContent: true,
@@ -78,6 +87,8 @@ export function useAccountCapabilities(): AccountCapabilities {
     canChat: isActive,
     canAccrueRewards: true,
     canExtractRewards: !rewardLocked && isActive,
+    canReceiveGifts: giftEligible,
+    giftRegistrationIncomplete: !userLoading && !queryLoading && !giftEligible,
     isWalletFirstAccount: signupMethod === 'wallet',
     isLimitedAccount: accountStatus === 'limited',
     limitedReason: isBanned ? 'banned' : (accountStatus === 'limited' ? 'email_not_verified' : null),

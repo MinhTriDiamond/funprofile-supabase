@@ -6,7 +6,8 @@ import { isBtcDonationTombstoned } from "../_shared/btcScannerGuard.ts";
 import { detectConnectorFailSafe } from "../_shared/connectorDetect.ts";
 import {
   CAMLY_ADDRESS, CAMLY_DECIMALS, CLAIMED_TOPIC, USDT_ADDRESS, USDT_DECIMALS,
-  confirmationsOf, escrowAddress, escrowEnabled, formatRaw, getReceipt, hexToBigInt,
+  confirmationsOf, escrowAddress, escrowEnabled, formatRaw, getReceipt,
+  GIFT_REGISTRATION_REQUIRED_MESSAGE, hexToBigInt, isGiftEligibleProfile,
   latestBlock, recordConfirmations, topicAddress, wordAt,
 } from "../_shared/luckyEnvelope.ts";
 
@@ -375,6 +376,25 @@ serve(async (req: Request) => {
     if (senderStatus?.is_banned) {
       return new Response(
         JSON.stringify({ error: "Tài khoản đã bị cấm. Không thể thực hiện giao dịch." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Hồ sơ tạm chỉ đăng nhập bằng ví, chưa hoàn tất đăng ký thì không nhận
+    // quà qua hồ sơ fun.rich: không ghi biên nhận/Honor/Connector tại đây.
+    // Chuyển tiền trực tiếp ngoài giao diện không bị hàm này ngăn tuyệt đối,
+    // nhưng fun.rich không công nhận món quà đó cho hồ sơ chưa hoàn tất.
+    const { data: recipientEligibilityProfile } = await supabase
+      .from("profiles")
+      .select("id,username,username_normalized,is_banned,account_status,signup_method,reward_locked")
+      .eq("id", body.recipient_id)
+      .maybeSingle();
+    if (!recipientEligibilityProfile || !isGiftEligibleProfile(recipientEligibilityProfile)) {
+      return new Response(
+        JSON.stringify({
+          error: "registration_incomplete",
+          message: GIFT_REGISTRATION_REQUIRED_MESSAGE,
+        }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
