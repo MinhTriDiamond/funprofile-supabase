@@ -457,11 +457,45 @@ export default function LuckyEnvelopePage() {
       if (byUsername.error && byNormalized.error) throw byUsername.error;
       rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).filter((row: any) => isLoveHubMemberIdentity(row.username, row.id));
     } else {
-      // Lấy nhiều trang rồi xáo trộn để không chỉ chọn quanh nhóm đầu danh sách.
-      const pages = await Promise.all([0, 500, 1000, 1500].map((from) =>
-        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).not("public_wallet_address", "is", null).range(from, from + 499), fields)));
+      // Lọc đủ điều kiện ngay phía máy chủ và chỉ lấy đủ ứng viên để xáo
+      // trộn, thay vì luôn tải 2.000 hồ sơ. LoveHUB vẫn được cộng riêng để
+      // giữ đúng quyền nhận của 37 thành viên, Bé Gấu thật, @father/@camlyd.
+      const candidateCount = Math.min(2000, Math.max(250, wanted * 4));
+      const pageSize = 500;
+      const starts = Array.from(
+        { length: Math.ceil(candidateCount / pageSize) },
+        (_, index) => index * pageSize,
+      );
+      const loadCandidatePages = (filterEligible: boolean) => Promise.all(starts.map((from) => {
+        let query: any = supabase.from("public_profiles").select(`${fields},gift_eligible`)
+          .not("public_wallet_address", "is", null)
+          .eq("is_banned", false);
+        if (filterEligible) query = query.eq("gift_eligible", true);
+        if (userId) query = query.neq("id", userId);
+        return query.range(from, Math.min(from + pageSize - 1, candidateCount - 1));
+      }));
+      let pages: any[] = await loadCandidatePages(true);
+      if (pages.every((page) => page.error)) {
+        // Production cũ chưa có gift_eligible: quay về cách lọc ở giao diện.
+        pages = await Promise.all(starts.map((from) =>
+          selectPublicProfilesWithGiftEligibility((selectFields) => {
+            let query: any = supabase.from("public_profiles").select(selectFields)
+              .not("public_wallet_address", "is", null)
+              .eq("is_banned", false);
+            if (userId) query = query.neq("id", userId);
+            return query.range(from, Math.min(from + pageSize - 1, candidateCount - 1));
+          }, fields)));
+      }
       if (pages.every((page) => page.error)) throw pages[0].error;
-      rows = pages.flatMap((page) => page.data ?? []);
+      const [loveHubByUsername, loveHubByNormalized] = await Promise.all([
+        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
+        selectPublicProfilesWithGiftEligibility((selectFields) => supabase.from("public_profiles").select(selectFields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]), fields),
+      ]);
+      rows = [
+        ...pages.flatMap((page) => page.data ?? []),
+        ...(loveHubByUsername.data ?? []),
+        ...(loveHubByNormalized.data ?? []),
+      ];
     }
     rows = rows.map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean);
     const pool = rows.filter((row: any) => row.id && row.username && row.id !== userId && !row.is_banned && isGiftEligibleProfile(row)

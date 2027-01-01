@@ -172,6 +172,10 @@ export function claimableLuckyRounds(rounds: LuckyRound[]): LuckyRound[] {
   return rounds.filter(isClaimableLuckyRound);
 }
 
+export const LUCKY_ROUNDS_STALE_MS = 30_000;
+export const LUCKY_ROUNDS_REFETCH_MS = 60_000;
+export const LUCKY_ROUNDS_RAW_CACHE_MS = 45_000;
+
 const CLAIMED_KEY = 'fun-lucky-envelope-claimed-rounds-v1';
 const DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v2';
 const LEGACY_DELETED_KEY = 'fun-lucky-envelope-deleted-own-rounds-v1';
@@ -314,6 +318,41 @@ async function loadAllRoundPagesForChunks(
   return pages.flat();
 }
 
+type CachedRoundRows = { at: number; value: any[] };
+const rawRoundRowsCache = new Map<string, CachedRoundRows>();
+const rawRoundRowsInFlight = new Map<string, Promise<any[]>>();
+
+/**
+ * Cache ngắn cho hai nguồn phụ (escrow/tặng thẳng). Vòng polling thường dùng
+ * cache này; sự kiện realtime/treo bao/nhận bao gọi force=true nên vẫn đọc
+ * dữ liệu mới. Không giới hạn số đợt và không đổi cách lọc/hiển thị.
+ */
+async function loadCachedRoundRows(
+  key: 'escrow' | 'direct',
+  force: boolean,
+  loader: () => Promise<any[]>,
+): Promise<any[]> {
+  const cached = rawRoundRowsCache.get(key);
+  if (!force && cached && Date.now() - cached.at < LUCKY_ROUNDS_RAW_CACHE_MS) {
+    return cached.value;
+  }
+  const inFlight = rawRoundRowsInFlight.get(key);
+  if (inFlight) {
+    // Một vòng force không dùng kết quả của vòng tải cũ có thể thiếu đợt mới.
+    return force ? inFlight.catch(() => []).then(() => loadCachedRoundRows(key, true, loader)) : inFlight;
+  }
+  const task = loader()
+    .then((value) => {
+      rawRoundRowsCache.set(key, { at: Date.now(), value });
+      return value;
+    })
+    .finally(() => {
+      if (rawRoundRowsInFlight.get(key) === task) rawRoundRowsInFlight.delete(key);
+    });
+  rawRoundRowsInFlight.set(key, task);
+  return task;
+}
+
 type SenderIdentity = { id: string; username?: string | null; full_name?: string | null; display_name?: string | null; avatar_url?: string | null };
 const senderIdentityCache = new Map<string, { at: number; value: SenderIdentity }>();
 async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderIdentity>> {
@@ -450,12 +489,12 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // đợt on-chain. RLS/column grant không lộ split_seed hay danh sách
         // người được chọn của người khác.
         try {
-          const escrowRows = await loadAllRoundPages((from, to) => supabase.from('lucky_envelope_rounds')
+          const escrowRows = await loadCachedRoundRows('escrow', force, () => loadAllRoundPages((from, to) => supabase.from('lucky_envelope_rounds')
             .select('id,sender_id,scope,split_mode,total_usdt_raw,total_camly_raw,envelope_count,claimed_count,allocated_count,wish,expires_at,status,onchain_round_id,escrow_address,created_at')
             .in('status', ['open', 'exhausted', 'expired'])
             .order('created_at', { ascending: false })
             .order('id', { ascending: false })
-            .range(from, to));
+            .range(from, to)));
           const escrowIds = (escrowRows ?? []).map((r: any) => r.id);
           const [myClaims, myRecipientRows] = userId && escrowIds.length
             ? await Promise.all([
@@ -510,12 +549,12 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
         // Gom các khoản cùng mã đợt; Trang chủ hiện công khai, LoveHUB chỉ
         // thành viên/người liên quan, tặng riêng chỉ người tặng/người nhận.
         try {
-          const directRows = await loadAllRoundPages((from, to) => supabase.from('donations')
+          const directRows = await loadCachedRoundRows('direct', force, () => loadAllRoundPages((from, to) => supabase.from('donations')
             .select('id,sender_id,recipient_id,amount,token_symbol,message,created_at,status')
             .ilike('message', '🧧 Bao Lì Xì Yêu Thương ·%')
             .order('created_at', { ascending: false })
             .order('id', { ascending: false })
-            .range(from, to));
+            .range(from, to)));
           const groups = new Map<string, any[]>();
           (directRows ?? []).filter((row: any) => !isWrongAngelHuuKietAccount(row.sender_id) && !isWrongAngelHuuKietAccount(row.recipient_id)).forEach((row: any) => {
             const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
@@ -588,9 +627,11 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   const query = useQuery({
     queryKey: ['lucky-envelope-rounds', userId || 'guest'],
     queryFn: () => loadVisibleLuckyRounds(userId),
-    staleTime: 10_000,
+    staleTime: LUCKY_ROUNDS_STALE_MS,
     gcTime: 5 * 60_000,
-    refetchInterval: 15_000,
+    // Realtime vẫn báo đợt/yêu cầu mới; polling chỉ là lưới dự phòng 60 giây
+    // để không quét lại toàn bộ posts/comments/donations mỗi 15 giây.
+    refetchInterval: LUCKY_ROUNDS_REFETCH_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: 1,
@@ -602,16 +643,25 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
   });
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const scheduleReload = (delay = 1200) => {
+    let lastReloadAt = 0;
+    const scheduleReload = (delay = 2500, urgent = false) => {
+      if (timer && !urgent) return;
       if (timer) clearTimeout(timer);
       // Gom nhiều sự kiện tặng/mở bao liên tiếp thành một lần tải lại.
+      // Focus/realtime/storage không được phép kích hoạt quét toàn bộ liên
+      // tục; treo bao/nhận bao/xoá bao của chính user vẫn tải lại ngay.
+      const wait = urgent
+        ? delay
+        : Math.max(delay, 15_000 - (Date.now() - lastReloadAt));
       timer = setTimeout(() => {
+        timer = null;
+        lastReloadAt = Date.now();
         void queryClient.fetchQuery({
           queryKey: ['lucky-envelope-rounds', userId || 'guest'],
           queryFn: () => loadVisibleLuckyRounds(userId, true),
           staleTime: 0,
         });
-      }, delay);
+      }, wait);
     };
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<{ round?: LuckyRequestRound; claimedRoundId?: string }>).detail;
@@ -631,8 +681,7 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
               && (r.isOwn || !claimedKeys.has(luckyRoundDedupeKey(r)))
             )));
           });
-        void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
-        scheduleReload();
+        scheduleReload(1200, true);
         // Dừng tại đây: không đọc lại claimed từ storage ghi đè trạng thái
         // vừa nhận (storage bị chặn/thiếu sẽ làm badge nhảy số trở lại).
         return;
@@ -667,21 +716,19 @@ export function useLuckyEnvelopeRounds(userId?: string | null) {
             .then(({ data: { session } }) => showOptimistic(session?.user?.id || null))
             .catch(() => undefined);
         }
-        void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
-        scheduleReload(300);
+        scheduleReload(300, true);
         return;
       }
       setDeleted((prev) => Array.from(new Set([...prev, ...readDeletedRounds()])));
       setClaimed((prev) => Array.from(new Set([...prev, ...readClaimedRounds()])));
-      void queryClient.invalidateQueries({ queryKey: ['lucky-envelope-rounds'] });
-      scheduleReload();
+      scheduleReload(1200, true);
     };
     const onStorage = (e: StorageEvent) => {
       if (e.key === CLAIMED_KEY) setClaimed((prev) => Array.from(new Set([...prev, ...readClaimedRounds()])));
-      if (e.key === DELETED_KEY || e.key === CLAIMED_KEY || e.key === OPTIMISTIC_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) scheduleReload(300);
+      if (e.key === DELETED_KEY || e.key === CLAIMED_KEY || e.key === OPTIMISTIC_KEY || e.key === LUCKY_LOCAL_ROUNDS_KEY) scheduleReload(300, true);
     };
-    const onFocus = () => scheduleReload(300);
-    const onVisible = () => { if (document.visibilityState === 'visible') scheduleReload(300); };
+    const onFocus = () => scheduleReload();
+    const onVisible = () => { if (document.visibilityState === 'visible') scheduleReload(); };
     window.addEventListener('fun-lucky-envelope:rounds-changed', onChange);
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocus);

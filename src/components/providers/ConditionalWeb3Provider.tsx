@@ -117,12 +117,39 @@ export const ConditionalWeb3Provider = ({ children }: ConditionalWeb3ProviderPro
     if (isWeb3Rescued()) return false;
     return needsWeb3(location.pathname);
   }, [location.pathname]);
+  const critical = isCriticalWeb3Route(location.pathname);
+  const [web3Ready, setWeb3Ready] = useState(false);
 
-  if (!requiresWeb3) {
+  useEffect(() => {
+    if (!requiresWeb3 || critical || web3Ready) return undefined;
+    // Trang chủ/profile vẫn render ngay; gói ví nặng chỉ tải khi trình duyệt
+    // rảnh hoặc người dùng bắt đầu tương tác. Route ví/admin vẫn tải ngay.
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const activate = () => setWeb3Ready(true);
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(activate, { timeout: 3500 });
+    } else {
+      timer = window.setTimeout(activate, 2500);
+    }
+    window.addEventListener('pointerdown', activate, { once: true, passive: true });
+    window.addEventListener('keydown', activate, { once: true });
+    return () => {
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('keydown', activate);
+    };
+  }, [requiresWeb3, critical, web3Ready]);
+
+  if (!requiresWeb3 || (!critical && !web3Ready)) {
     return <>{children}</>;
   }
 
-  const critical = isCriticalWeb3Route(location.pathname);
   if (!critical) {
     return (
       <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)} fallback={children}>
