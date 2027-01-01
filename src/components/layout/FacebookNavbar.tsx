@@ -69,6 +69,7 @@ function useLuckyEnvelopeGapLeft() {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [compact, setCompact] = useState(false);
+  const [width, setWidth] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     const button = buttonRef.current;
@@ -91,7 +92,12 @@ function useLuckyEnvelopeGapLeft() {
         }
         const next = (petRect.right + musicRect.left) / 2 - containerRect.left;
         setLeft((prev) => (prev !== null && Math.abs(prev - next) < 0.5 ? prev : next));
-        const nextCompact = musicRect.left - petRect.right < 64;
+        // Bao chỉ rộng trong khoảng trống mèo–nhạc, không phủ lên nút Tặng
+        // quà/nút nhạc bên cạnh làm bấm tặng thường thành mở Bao Lì Xì.
+        const gap = musicRect.left - petRect.right;
+        const nextWidth = Math.max(32, Math.min(56, gap - 8));
+        setWidth((prev) => (prev !== null && Math.abs(prev - nextWidth) < 0.5 ? prev : nextWidth));
+        const nextCompact = gap < 64;
         setCompact((prev) => prev === nextCompact ? prev : nextCompact);
       });
     };
@@ -110,7 +116,7 @@ function useLuckyEnvelopeGapLeft() {
     };
   }, []);
 
-  return { buttonRef, left, compact };
+  return { buttonRef, left, compact, width };
 }
 
 /**
@@ -120,7 +126,7 @@ function useLuckyEnvelopeGapLeft() {
 function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | null }) {
   const navigate = useNavigate();
   const { activeCount: luckyActiveCount } = useLuckyEnvelopeRounds(currentUserId);
-  const { buttonRef, left, compact } = useLuckyEnvelopeGapLeft();
+  const { buttonRef, left, compact, width } = useLuckyEnvelopeGapLeft();
   return (
     <button
     ref={buttonRef}
@@ -138,7 +144,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       }
     }}
     className={`${luckyNavButtonClassName} ${compact ? 'w-10 sm:w-10' : ''}`}
-    style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
+    style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}), ...(width !== null ? { width } : {}) }}
   >
     <img
       src={luckyEnvelopeOpenImage}
@@ -160,7 +166,7 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
 
 function LuckyEnvelopeNavFallback() {
   const navigate = useNavigate();
-  const { buttonRef, left, compact } = useLuckyEnvelopeGapLeft();
+  const { buttonRef, left, compact, width } = useLuckyEnvelopeGapLeft();
   return (
     <button
       ref={buttonRef}
@@ -169,7 +175,7 @@ function LuckyEnvelopeNavFallback() {
       title="Mở Bao Lì Xì"
       onClick={() => navigate('/lucky-envelope')}
       className={`${luckyNavButtonClassName} ${compact ? 'w-10 sm:w-10' : ''}`}
-      style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}) }}
+      style={{ ...luckyNavButtonStyle, ...(left !== null ? { left } : {}), ...(width !== null ? { width } : {}) }}
     >
       <img
         src={luckyEnvelopeOpenImage}

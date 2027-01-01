@@ -20,7 +20,7 @@ import {
   LUCKY_ENVELOPE_CHAIN_ID, LUCKY_ENVELOPE_ESCROW_ABI, LUCKY_ENVELOPE_ESCROW_ADDRESS,
   LUCKY_ENVELOPE_TOKENS, formatRawAmount,
 } from '@/lib/luckyEnvelopeReal';
-import { LuckyRoundList, deleteOwnRound, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
+import { LuckyRoundList, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 import { cancelLuckyOpenRequest, requestOpenLuckyEnvelope, type LuckyOpenRequest } from '@/lib/luckyEnvelopeRequests';
 
 /**
@@ -273,7 +273,7 @@ export function LuckyEnvelopeHomeBanner() {
   });
   const [openMode, setOpenMode] = useState<OpenMode | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [listTab, setListTab] = useState<'rounds' | 'pending'>('rounds');
+  const [listTab, setListTab] = useState<'rounds' | 'pending' | 'mine'>('rounds');
   const [selectedRound, setSelectedRound] = useState<LuckyRound | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimStatus, setClaimStatus] = useState('');
@@ -288,7 +288,7 @@ export function LuckyEnvelopeHomeBanner() {
   const { connectAsync } = useConnect();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
-  const { rounds, claimableRounds } = useLuckyEnvelopeRounds(userId);
+  const { rounds, claimableRounds, ownRounds } = useLuckyEnvelopeRounds(userId);
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
   const [burstKey, setBurstKey] = useState(1);
@@ -452,7 +452,17 @@ export function LuckyEnvelopeHomeBanner() {
     } catch { /* sự kiện trực tiếp vẫn mở danh sách */ }
     const onOpenMini = openAllRounds;
     window.addEventListener('fun-lucky-envelope:open-mini', onOpenMini);
-    return () => window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
+    // Bấm Tặng quà cho một user là tặng thường: đóng mọi lớp Bao Lì Xì đang
+    // phủ trên màn hình để hộp tặng thường hiện rõ, không hiện tạo bao.
+    const onGiftDialogOpen = () => {
+      try { window.sessionStorage.removeItem('fun-lucky-envelope:open-list'); } catch { /* không sao */ }
+      setListOpen(false); setOpenMode(null); setSelectedRound(null); markSeen(); settle();
+    };
+    window.addEventListener('fun-gift-dialog:open', onGiftDialogOpen);
+    return () => {
+      window.removeEventListener('fun-lucky-envelope:open-mini', onOpenMini);
+      window.removeEventListener('fun-gift-dialog:open', onGiftDialogOpen);
+    };
   }, [hung, openEnvelope, rounds.length, markSeen]);
 
 
@@ -693,22 +703,17 @@ export function LuckyEnvelopeHomeBanner() {
     </div>
   );
 
-  const ownRounds = rounds.filter((r) => r.isOwn);
   const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || [])
     .filter((request) => !deletedPendingIds.has(request.requestId))
     .map((request) => ({ round, request })));
-  const settledBlock = claimableRounds.length || pendingApprovals.length ? (
+  const settledBlock = claimableRounds.length || pendingApprovals.length || ownRounds.length ? (
     <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
-      {ownRounds.length > 0 && (
-        <button type="button" aria-label="Xoá đợt Bao Lì Xì của bé" title="Xoá đợt của bé"
-          onClick={() => ownRounds.forEach((r) => deleteOwnRound(r.id))}
-          style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, border: '2px solid #fecaca', borderRadius: 999, padding: '4px 10px', background: '#fff1f2', color: '#be123c', fontWeight: 1000, fontSize: 13, lineHeight: 1.2, cursor: 'pointer', boxShadow: '0 3px 10px rgba(190,18,60,.22)' }}>
-          Xoá ×
-        </button>
-      )}
-      <div className="leh-hung-info" style={{ fontSize: 14, paddingRight: ownRounds.length ? 76 : 0 }}>🧧 {claimableRounds.length} đợt Bao Lì Xì bé nhận được{ownRounds.some((r) => r.pendingRequests?.length) ? ` · 🔔 ${ownRounds.reduce((sum, r) => sum + (r.pendingRequests?.length || 0), 0)} yêu cầu mở bao chờ bé xác nhận` : ''}</div>
+      <div className="leh-hung-info" style={{ fontSize: 14 }}>🧧 {claimableRounds.length} đợt Bao Lì Xì bé nhận được{ownRounds.length ? ` · ❤️ ${ownRounds.length} bao của bé` : ''}{ownRounds.some((r) => r.pendingRequests?.length) ? ` · 🔔 ${ownRounds.reduce((sum, r) => sum + (r.pendingRequests?.length || 0), 0)} yêu cầu mở bao chờ bé xác nhận` : ''}</div>
       <div className="leh-hung-actions">
-        <button type="button" className="leh-settled-cta" onClick={() => setListOpen(true)}>{pendingApprovals.length ? `🔔 ${pendingApprovals.length} chờ duyệt` : 'Xem bao 🧧'}</button>
+        <button type="button" className="leh-settled-cta" onClick={() => { setListTab(pendingApprovals.length ? 'pending' : 'rounds'); setListOpen(true); }}>{pendingApprovals.length ? `🔔 ${pendingApprovals.length} chờ duyệt` : 'Xem bao 🧧'}</button>
+        {ownRounds.length > 0 && (
+          <button type="button" className="leh-settled-cta" onClick={() => { setListTab('mine'); setListOpen(true); }}>❤️ Bao của bé ({ownRounds.length})</button>
+        )}
         <button type="button" className="leh-send-next" onClick={() => navigate('/lucky-envelope?tab=send')}>Phát lì xì tiếp 🧧</button>
       </div>
     </section>
@@ -813,7 +818,11 @@ export function LuckyEnvelopeHomeBanner() {
               </button>
               <button type="button" role="tab" aria-selected={listTab === 'rounds'} onClick={() => setListTab('rounds')}
                 style={{ flex: 1, border: listTab === 'rounds' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'rounds' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'rounds' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                🧧 {claimableRounds.length} Bao lì xì đang treo
+                🧧 {claimableRounds.length} đang treo
+              </button>
+              <button type="button" role="tab" aria-selected={listTab === 'mine'} onClick={() => setListTab('mine')}
+                style={{ flex: 1, border: listTab === 'mine' ? '2px solid #f6d365' : '2px solid transparent', borderRadius: 999, padding: '7px 8px', background: listTab === 'mine' ? 'linear-gradient(180deg,#fff3b0,#ffd93b)' : 'transparent', color: listTab === 'mine' ? '#991b1b' : '#fff7cc', fontWeight: 1000, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                ❤️ {ownRounds.length} bao của bé
               </button>
             </div>
             {listTab === 'pending' ? (
@@ -825,6 +834,13 @@ export function LuckyEnvelopeHomeBanner() {
                   {pendingDeleteMessage && <div style={{ color: '#065f46', fontWeight: 900 }}>{pendingDeleteMessage}</div>}
                   {pendingDeleteError && <div style={{ color: '#b91c1c', fontWeight: 900 }}>{pendingDeleteError}</div>}
                 </section>
+              </div>
+            ) : listTab === 'mine' ? (
+              <div className="leh-list-scroll">
+                <div style={{ color: '#fff7cc', fontWeight: 900, fontSize: 13, margin: '0 2px 8px', lineHeight: 1.45 }}>
+                  Đây là các bao do bé tạo ạ. Bé bấm “Xoá bao của bé ×” dưới từng bao để xoá bao đó; giao dịch và tiền đã chuyển không bị xoá.
+                </div>
+                <LuckyRoundList rounds={ownRounds} isSample={false} onSelect={selectRound} dedupe={false} emptyText="Bé chưa có bao lì xì nào đang treo ạ" />
               </div>
             ) : (
               <div className="leh-list-scroll">
