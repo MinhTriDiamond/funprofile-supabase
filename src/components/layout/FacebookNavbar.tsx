@@ -1,5 +1,5 @@
 import funEcosystemMintAsset from '@/assets/tokens/fun-ecosystem-mint.gif.asset.json';
-import { useState, useRef, useLayoutEffect } from 'react';
+import { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { InlineSearch } from './InlineSearch';
 import { NotificationDropdown } from './NotificationDropdown';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { useIsMobileOrTablet } from '@/hooks/use-mobile';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
   Home,
@@ -57,7 +56,7 @@ import {
 } from '@/components/ui/tooltip';
 import { forceAppUpdate } from '@/hooks/useVersionCheck';
 
-const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-11 w-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-14";
+const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-16";
 const luckyNavButtonStyle = {} as const;
 
 /**
@@ -95,7 +94,7 @@ function useLuckyEnvelopeGapLeft() {
         // Bao chỉ rộng trong khoảng trống mèo–nhạc, không phủ lên nút Tặng
         // quà/nút nhạc bên cạnh làm bấm tặng thường thành mở Bao Lì Xì.
         const gap = musicRect.left - petRect.right;
-        const nextWidth = Math.max(32, Math.min(56, gap - 8));
+        const nextWidth = Math.max(40, Math.min(64, gap - 8));
         setWidth((prev) => (prev !== null && Math.abs(prev - nextWidth) < 0.5 ? prev : nextWidth));
         const nextCompact = gap < 64;
         setCompact((prev) => prev === nextCompact ? prev : nextCompact);
@@ -152,8 +151,8 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       width={1672}
       height={941}
       draggable={false}
-      className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
-      style={{ objectPosition: 'center center', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
+      className={`block h-11 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
+      style={{ objectPosition: 'center 62%', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
     />
     {luckyActiveCount > 0 && (
       <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
@@ -183,8 +182,8 @@ function LuckyEnvelopeNavFallback() {
         width={1672}
         height={941}
         draggable={false}
-        className={`block aspect-video h-auto max-h-11 max-w-full object-contain ${compact ? 'w-10 sm:w-10' : 'w-12 sm:w-14'}`}
-        style={{ objectPosition: 'center center', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
+        className={`block h-11 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
+        style={{ objectPosition: 'center 62%', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
       />
     </button>
   );
@@ -194,7 +193,17 @@ export const AppNavbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, language, setLanguage } = useLanguage();
-  const isMobileOrTablet = useIsMobileOrTablet();
+  // Tablet rộng từ 900px dùng thanh trên/ba cột như hình mẫu; điện thoại và
+  // tablet hẹp vẫn giữ bố cục gọn cũ.
+  const [isWideNav, setIsWideNav] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 900px)');
+    const onChange = () => setIsWideNav(query.matches);
+    query.addEventListener('change', onChange);
+    onChange();
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  const isCompactNav = !isWideNav;
   const [showLanguages, setShowLanguages] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAngelChatOpen, setIsAngelChatOpen] = useState(false);
@@ -242,9 +251,9 @@ export const AppNavbar = () => {
           <LuckyEnvelopeNavButton currentUserId={currentUserId} />
         </LuckyEnvelopeErrorBoundary>
         {/* Left Section - Menu Button & Logo & Search */}
-        <div data-lucky-nav-anchor={isMobileOrTablet ? 'pet' : undefined} className="flex min-w-0 items-center gap-1 sm:gap-2 flex-shrink-0 lg:w-[240px] xl:w-[280px]">
+        <div data-lucky-nav-anchor={isCompactNav ? 'pet' : undefined} className="flex min-w-0 items-center gap-1 sm:gap-2 flex-shrink-0 min-[900px]:w-[210px] lg:w-[240px] xl:w-[280px]">
           {/* Sidebar - mở bằng cách bấm vào Logo trên mobile/tablet */}
-          {isMobileOrTablet && (
+          {isCompactNav && (
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
               <SheetContent side="left" className="w-[300px] max-w-[100vw] p-4 overflow-y-auto">
                 <LeftSidebar onItemClick={() => setIsSidebarOpen(false)} />
@@ -259,15 +268,15 @@ export const AppNavbar = () => {
             width={36}
             height={36}
             className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full cursor-pointer flex-shrink-0"
-            onClick={() => { if (isMobileOrTablet) setIsSidebarOpen(true); else navigate('/'); }}
-            title={isMobileOrTablet ? t('navMenu') : 'FUN Profile'}
+            onClick={() => { if (isCompactNav) setIsSidebarOpen(true); else navigate('/'); }}
+            title={isCompactNav ? t('navMenu') : 'FUN Profile'}
             loading="eager"
           />
           <InlineSearch />
         </div>
 
         {/* Center Section - Navigation (Desktop only, hidden on tablet) */}
-        <nav className="hidden lg:flex items-center justify-center flex-1 min-w-0 max-w-[700px] h-full gap-1">
+        <nav className="hidden min-[900px]:flex items-center justify-center flex-1 min-w-0 max-w-[700px] h-full gap-1">
           {/* Icon Navigation Items (Home, Friends, Chat, Wallet) */}
           <TooltipProvider delayDuration={200}>
             {iconNavItems.map((item) => (
@@ -358,17 +367,17 @@ export const AppNavbar = () => {
         </nav>
 
         {/* Right Section - Actions (độ rộng cũ, không thu hẹp) */}
-        <div data-lucky-nav-anchor={isMobileOrTablet ? 'music' : undefined} className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0 lg:w-[280px] justify-end">
-          {isMobileOrTablet && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
+        <div data-lucky-nav-anchor={isCompactNav ? 'music' : undefined} className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0 min-[900px]:w-[240px] lg:w-[280px] justify-end">
+          {isCompactNav && <HeaderGridMenu isLoggedIn={isLoggedIn} onStartLive={() => setShowStartLiveDialog(true)} />}
 
           {/* Nhạc trên mobile/tablet - bên phải icon 9 chấm, bên trái icon Thông báo */}
-          {isMobileOrTablet && <ValentineMusicButton variant="mobile" />}
+          {isCompactNav && <ValentineMusicButton variant="mobile" />}
 
           {/* Notification for mobile/tablet */}
-          {isMobileOrTablet && <NotificationDropdown />}
+          {isCompactNav && <NotificationDropdown />}
 
           {/* Desktop only: Music button for all users */}
-          {!isMobileOrTablet && (
+          {!isCompactNav && (
             <span data-lucky-nav-anchor="music" className="flex flex-shrink-0 items-center">
               <ValentineMusicButton variant="desktop" />
             </span>
@@ -377,7 +386,7 @@ export const AppNavbar = () => {
           {/* Shared account menu on desktop, tablet and mobile */}
           {isLoggedIn && currentUserId && (
             <div className="flex items-center gap-3">
-              {!isMobileOrTablet && <>
+              {!isCompactNav && <>
                 <GiftNavButton variant="desktop" />
                 <NotificationDropdown />
               </>}

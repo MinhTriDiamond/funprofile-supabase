@@ -297,7 +297,7 @@ export function LuckyEnvelopeHomeBanner() {
   const [hung, setHung] = useState<HungEnvelope | null>(() => readHung());
   const [soundOn, setSoundOn] = useState(true);
   const [burstKey, setBurstKey] = useState(1);
-  const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 1024px)'));
+  const [isDesktop, setIsDesktop] = useState(() => matchMediaSafe('(min-width: 900px)'));
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
   const [flyStyle, setFlyStyle] = useState<CSSProperties | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -331,7 +331,7 @@ export function LuckyEnvelopeHomeBanner() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(min-width: 1024px)');
+    const query = window.matchMedia('(min-width: 900px)');
     const onChange = () => setIsDesktop(query.matches);
     onChange();
     query.addEventListener?.('change', onChange);
