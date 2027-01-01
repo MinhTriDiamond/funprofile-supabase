@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { applyHardUpdate } from "@/lib/appUpdateRecovery";
+import { applyHardUpdate, clearReloadBudget } from "@/lib/appUpdateRecovery";
 import logger from "@/lib/logger";
 
 const CHECK_INTERVAL = 20 * 1000; // 20s: máy tính cũng tự nhận bản mới, không kẹt bundle cũ
@@ -27,7 +27,7 @@ function getCurrentScriptSrc(): string | null {
 }
 
 export function forceAppUpdate() {
-  applyHardUpdate({ resetRecovery: true, fallbackToHome: true, reason: 'unknown' });
+  applyHardUpdate({ userInitiated: true, resetRecovery: true, fallbackToHome: true, reason: 'unknown' });
 }
 
 export function useVersionCheck() {
@@ -84,10 +84,17 @@ export function useVersionCheck() {
         const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [data-state="open"][role="dialog"]'));
         const safeToAutoUpdate = !signing && !liveActive && !editing && !dialogOpen;
         const autoUpdateKey = `fun:auto-update:${latestLabel || 'unknown'}`;
-        let alreadyAutoUpdated = false;
-        try { alreadyAutoUpdated = sessionStorage.getItem(autoUpdateKey) === '1'; } catch { /* ignore */ }
-        if (!alreadyAutoUpdated && safeToAutoUpdate) {
-          try { sessionStorage.setItem(autoUpdateKey, '1'); } catch { /* ignore */ }
+        let autoUpdateAttempts = 0;
+        try {
+          const savedAttempts = Number(sessionStorage.getItem(autoUpdateKey));
+          if (Number.isFinite(savedAttempts) && savedAttempts > 0) autoUpdateAttempts = savedAttempts;
+        } catch { /* ignore */ }
+        // Tối đa 3 lần cho cùng một bản: đủ để qua CDN/cache chậm, không reload vô hạn.
+        // Trước đây chỉ thử 1 lần và ngân sách reload chống lỗi có thể đã hết sau
+        // nhiều lần deploy liên tiếp, khiến tab cũ đứng yên ở giao diện cũ.
+        if (autoUpdateAttempts < 3 && safeToAutoUpdate) {
+          try { sessionStorage.setItem(autoUpdateKey, String(autoUpdateAttempts + 1)); } catch { /* ignore */ }
+          clearReloadBudget();
           applyHardUpdate({ resetRecovery: true, fallbackToHome: false, reason: 'unknown' });
           return;
         }

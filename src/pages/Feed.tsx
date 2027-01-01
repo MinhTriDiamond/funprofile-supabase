@@ -197,19 +197,10 @@ const Feed = () => {
   }, [currentUserId, postStats, refetch]);
 
   return (
-    <div className="min-h-screen overflow-hidden relative">
-      {/* Video nền trang chủ */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="fixed inset-0 hidden h-full w-full object-cover z-0 pointer-events-none md:block"
-        src="/videos/hero-bg.mp4"
-        preload="none"
-      />
-      <div className="fixed inset-0 z-0 pointer-events-none" />
-      <div className="relative z-[1]">
+    <div className="min-h-screen overflow-hidden relative bg-background">
+      {/* Nền trắng kem đặc như ảnh mẫu Ái Vân chốt: không video/pháo hoa phủ sau
+          bố cục 3 cột, để cột trái/phải và gift hiện đúng màu. */}
+      <div className="relative z-[1] bg-background">
         <LuckyEnvelopeErrorBoundary label="navbar" fallback={null}><FacebookNavbar /></LuckyEnvelopeErrorBoundary>
       
       <main ref={feedScrollRef} data-app-scroll aria-busy={refreshingHome} className="app-main app-pb-nav">
