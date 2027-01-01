@@ -16,6 +16,7 @@ import { SocialLinksEditor } from './SocialLinksEditor';
 import type { SocialLink } from './AvatarOrbit';
 
 import { normalizeUsername, USERNAME_MAX_LENGTH } from '@/lib/username-validation';
+import { ANGEL_HUU_KIET_CANONICAL, isCanonicalAngelHuuKietAccount, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { WALLET_TOKENS } from '@/lib/tokens';
 import { normalizeAddressForCompare } from '@/lib/btc/addressNormalize';
 import {
@@ -84,6 +85,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [username, setUsername] = useState('');
+  const [savedUsername, setSavedUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [fullName, setFullName] = useState('');
   const [bio, setBio] = useState('');
@@ -139,6 +141,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
     setSocialLinks([]);
     setSocialLinksDirty(false);
     setUsername('');
+    setSavedUsername('');
     setDisplayName('');
     setFullName('');
     setBio('');
@@ -207,6 +210,7 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       };
 
       setUsername(row.username || '');
+      setSavedUsername(row.username || '');
       setDisplayName(row.display_name || '');
       setFullName(row.full_name || '');
       setBio(row.bio || '');
@@ -231,7 +235,8 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       setRelationshipStatus(profileData.relationship_status || '');
       setSocialLinks(Array.isArray(profileData.social_links) ? profileData.social_links : []);
     } catch (error) {
-      // Error fetching profile - silent fail for security
+      console.error('[EditProfile] fetch profile failed', error);
+      toast.error('Chưa đọc được hồ sơ để đổi username. Bé tải lại trang rồi thử lại nhé.');
     }
   };
 
@@ -561,10 +566,11 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       }
 
       // Check username uniqueness via username_normalized
-      const { data: existing, error: existingErr } = await supabase
+      const normalizedUsername = normalizeUsername(trimmedUsername);
+      let { data: existing, error: existingErr } = await supabase
         .from('profiles')
         .select('id')
-        .eq('username_normalized', trimmedUsername)
+        .eq('username_normalized', normalizedUsername)
         .neq('id', userId)
         .limit(1);
 
@@ -573,14 +579,40 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
         throw existingErr;
       }
 
+      // Trường hợp đã xác minh: Bé Gấu thật đổi sang angelhuukiet nhưng
+      // username gốc còn gắn tài khoản ví đuôi 089. Nếu RPC sửa gốc đã được
+      // triển khai, Bé Gấu tự bấm lưu là hệ thống trả tên về đúng tài khoản;
+      // nếu chưa triển khai, báo rõ admin cần bấm nút sửa thay vì lỗi chung.
+      const isAngelHuuKietConflict = Boolean(
+        existing?.length
+        && isCanonicalAngelHuuKietAccount(userId)
+        && normalizedUsername === ANGEL_HUU_KIET_CANONICAL.username
+        && existing.some((row: { id: string }) => isWrongAngelHuuKietAccount(row.id)),
+      );
+      if (isAngelHuuKietConflict) {
+        const { error: repairError } = await (supabase as any).rpc('repair_angelhuukiet_username');
+        if (!repairError) {
+          const recheck = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('username_normalized', normalizedUsername)
+            .neq('id', userId)
+            .limit(1);
+          if (!recheck.error) existing = recheck.data;
+        }
+      }
+
       if (existing && existing.length > 0) {
-        toast.error(t('usernameTakenErr'));
+        toast.error(isAngelHuuKietConflict
+          ? 'Tên @angelhuukiet đang bị tài khoản ví đuôi 089 giữ trong hệ thống nên Bé Gấu chưa đổi được. Admin vào Admin → Users bấm “Trả username angelhuukiet cho Bé Gấu”, xong Bé Gấu đổi lại nhé.'
+          : t('usernameTakenErr'));
         setLoading(false);
         return;
       }
 
       const updateData: Record<string, unknown> = {
         username: trimmedUsername,
+        username_normalized: normalizeUsername(trimmedUsername),
         display_name: displayName,
         full_name: fullName,
         bio,
@@ -663,6 +695,13 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
       queryClient.invalidateQueries({ queryKey: ['profile-security'] });
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       setSavedPublicWalletAddress(publicWalletAddress || '');
+      if (savedUsername && savedUsername !== trimmedUsername) {
+        const { error: historyError } = await (supabase as any)
+          .from('username_history')
+          .insert({ user_id: userId, old_username: savedUsername, new_username: trimmedUsername });
+        if (historyError) console.warn('[EditProfile] username history insert failed', historyError);
+      }
+      setSavedUsername(trimmedUsername);
       toast.success(t('profileUpdated'));
       onSaved?.();
     } catch (error) {
@@ -747,6 +786,11 @@ export const EditProfile = ({ onSaved }: { onSaved?: () => void }) => {
                 placeholder={t('usernameHandlePlaceholder')}
                 className="font-mono text-sm"
               />
+              {isCanonicalAngelHuuKietAccount(userId) && savedUsername !== ANGEL_HUU_KIET_CANONICAL.username && (
+                <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Bé Gấu đổi username thành <strong>angelhuukiet</strong> nhé. Nếu hệ thống báo tên đang bị tài khoản ví đuôi 089 giữ, admin vào Admin → Users bấm nút trả username cho Bé Gấu rồi Bé Gấu lưu lại.
+                </p>
+              )}
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <a href={`https://fun.rich/${username || 'username'}`} target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline transition-colors cursor-pointer">{t('profileLinkPrefix', { name: username || 'username' })}</a>
                 <button
