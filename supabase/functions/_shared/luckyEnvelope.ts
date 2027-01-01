@@ -49,6 +49,33 @@ export const isLoveHubMemberIdentity = (
   return isLoveHubMember(username);
 };
 
+export const GIFT_REGISTRATION_REQUIRED_MESSAGE =
+  "Hãy đăng ký/hoàn tất tài khoản trước khi nhận quà";
+
+// Hồ sơ wallet-first chưa liên kết/xác thực email có account_status=limited
+// và reward_locked=true. Hồ sơ tạm đó chỉ được xem fun.rich; không được bấm
+// nhận Bao Lì Xì, không cấp voucher và không ghi biên nhận/Honor/Connector
+// qua fun.rich cho tới khi hoàn tất đăng ký. 37 LoveHUB/Bé Gấu thật/@father/
+// @camlyd luôn được nhận; tài khoản nhầm ví đuôi 089 và tài khoản bị cấm
+// luôn bị chặn.
+// deno-lint-ignore no-explicit-any
+export function isGiftEligibleProfile(profile: any): boolean {
+  if (!profile?.id) return false;
+  if (profile.id === ANGEL_HUU_KIET_WRONG_USER_ID) return false;
+  if (profile.is_banned) return false;
+  if (
+    isLoveHubMemberIdentity(profile.username, profile.id) ||
+    isLoveHubMemberIdentity(profile.username_normalized, profile.id)
+  ) return true;
+  if (profile.account_status === "limited") return false;
+  if (profile.reward_locked === true) return false;
+  if (
+    profile.signup_method === "wallet" &&
+    !(profile.account_status === "active" && profile.reward_locked === false)
+  ) return false;
+  return !profile.account_status || profile.account_status === "active";
+}
+
 // deno-lint-ignore no-explicit-any
 export function serviceClient(): any {
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -212,7 +239,7 @@ export async function requireUser(req: Request, supabase: any) {
 // deno-lint-ignore no-explicit-any
 export async function getProfile(supabase: any, userId: string) {
   const { data } = await supabase.from("profiles")
-    .select("id,username,username_normalized,created_at,is_banned,reward_status,public_wallet_address,external_wallet_address,login_wallet_address,wallet_address")
+    .select("id,username,username_normalized,full_name,display_name,avatar_url,created_at,is_banned,reward_status,account_status,signup_method,reward_locked,public_wallet_address,external_wallet_address,login_wallet_address,wallet_address")
     .eq("id", userId).maybeSingle();
   return data;
 }

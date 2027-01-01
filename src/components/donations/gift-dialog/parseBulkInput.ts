@@ -11,6 +11,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { ResolvedRecipient } from './types';
+import { isGiftEligibleProfile } from '@/lib/giftEligibility';
 
 export interface ParsedToken {
   raw: string;
@@ -262,7 +263,7 @@ export async function resolveBulkTokens(
   }
 
   const selectFields =
-    'id, username, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address';
+    'id, username, username_normalized, full_name, display_name, avatar_url, wallet_address, public_wallet_address, external_wallet_address, is_banned, account_status, signup_method, reward_locked';
 
   // Batch resolve usernames in chunks of 100
   const usernameProfiles = new Map<string, any>();
@@ -299,6 +300,14 @@ export async function resolveBulkTokens(
     const walletAddress =
       (profile.public_wallet_address || profile.external_wallet_address || profile.wallet_address || null) as string | null;
     if (!profile.id) return;
+    if (!isGiftEligibleProfile(profile)) {
+      result.notFound.push({
+        raw: displayRaw,
+        lineNo,
+        reason: 'Chưa đăng ký/hoàn tất tài khoản nên chưa nhận quà qua hồ sơ',
+      });
+      return;
+    }
     if (profile.id === senderUserId) {
       result.selfReferences.push({
         raw: displayRaw,

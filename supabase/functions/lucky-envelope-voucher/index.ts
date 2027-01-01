@@ -3,7 +3,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore Deno types
 import { privateKeyToAccount } from "https://esm.sh/viem@2.38.6/accounts";
 import {
-  BSC_CHAIN_ID, corsHeaders, escrowAddress, escrowEnabled, getProfile, isLoveHubMemberIdentity,
+  BSC_CHAIN_ID, corsHeaders, escrowAddress, escrowEnabled, getProfile,
+  GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, isLoveHubMemberIdentity,
   json, linkedWallet, minAccountAgeHours, profileIdHash, readVoucherSigner, requireUser,
   serviceClient, voucherInnerHash,
 } from "../_shared/luckyEnvelope.ts";
@@ -49,6 +50,12 @@ serve(async (req: Request) => {
   const profile = await getProfile(supabase, user.id);
   if (!profile) return json({ error: "profile_not_found" }, 404);
   if (profile.is_banned) return json({ error: "account_banned" }, 403);
+  if (!isGiftEligibleProfile(profile)) {
+    return json({
+      error: "registration_incomplete",
+      message: GIFT_REGISTRATION_REQUIRED_MESSAGE,
+    }, 403);
+  }
   const ageHours = (Date.now() - new Date(profile.created_at).getTime()) / 3600000;
   if (ageHours < minAccountAgeHours()) {
     return json({ error: "account_too_new", message: "Tài khoản còn mới, bé chờ thêm một chút rồi mở bao giúp Muse nhé." }, 403);
