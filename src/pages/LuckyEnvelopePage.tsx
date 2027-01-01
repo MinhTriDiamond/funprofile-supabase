@@ -15,7 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
-import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity } from "@/lib/loveHubMembers";
+import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_MEMBER_WALLETS, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
@@ -231,6 +231,8 @@ export default function LuckyEnvelopePage() {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [loveHubOpen, setLoveHubOpen] = useState(false);
   const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>(LOVEHUB_MEMBER_NAMES);
+  const [loveHubWallets, setLoveHubWallets] = useState<Record<string, string>>({ ...LOVEHUB_MEMBER_WALLETS });
+  const [copiedLoveHubWallet, setCopiedLoveHubWallet] = useState("");
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const [desiredRecipients, setDesiredRecipients] = useState("");
   const [randomPicking, setRandomPicking] = useState(false);
@@ -386,26 +388,49 @@ export default function LuckyEnvelopePage() {
     let cancelled = false;
     (async () => {
       try {
-        const fields = "username, username_normalized, full_name, display_name";
+        const fields = "id, username, username_normalized, full_name, display_name, public_wallet_address";
         const [byUsername, byNormalized] = await Promise.all([
           supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
           supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
         ]);
         if (cancelled) return;
         const names: Record<string, string> = {};
+        const wallets: Record<string, string> = {};
         [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).forEach((row: any) => {
+          if (!isLoveHubMemberIdentity(row.username, row.id) && !isLoveHubMemberIdentity(row.username_normalized, row.id)) return;
           const key = String(row.username_normalized || row.username || "").trim().replace(/^@/, "").toLowerCase();
           const rawKey = String(row.username || "").trim().replace(/^@/, "").toLowerCase();
           const name = row.full_name || row.display_name || row.username;
+          const wallet = /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "") ? row.public_wallet_address : "";
           if (key && name) names[key] = name;
           if (rawKey && name) names[rawKey] = name;
+          if (key && wallet) wallets[key] = wallet;
+          if (rawKey && wallet) wallets[rawKey] = wallet;
         });
         setLoveHubNames({ ...names, ...LOVEHUB_MEMBER_NAMES });
+        // Mã ví đang lưu trên hồ sơ thật thắng mã dự phòng trong sheet.
+        setLoveHubWallets({ ...LOVEHUB_MEMBER_WALLETS, ...wallets });
       } catch { /* vẫn hiện đủ 37 @username từ sheet */ }
     })();
     return () => { cancelled = true; };
   }, [scope, loveHubOpen]);
 
+  const copyLoveHubWallet = async (username: string, wallet: string) => {
+    try {
+      await navigator.clipboard.writeText(wallet);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = wallet;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    setCopiedLoveHubWallet(username);
+    window.setTimeout(() => setCopiedLoveHubWallet((current) => current === username ? "" : current), 1800);
+  };
   const syncSelectedPeople = (next: RealPerson[]) => {
     setSelectedPeople(next);
     setDesiredRecipients(next.length ? String(next.length) : "");
@@ -1099,7 +1124,7 @@ export default function LuckyEnvelopePage() {
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao lì xì treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao lì xì treo riêng cho <b>{LOVEHUB_MEMBER_USERNAMES.length} thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách ${LOVEHUB_MEMBER_USERNAMES.length} thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:220,overflowY:"auto",background:"#fff",border:"1px solid #a7f3d0",borderRadius:10,padding:"8px 10px",textAlign:"left"}}>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => <div key={username} style={{padding:"3px 0",borderBottom:i < LOVEHUB_MEMBER_USERNAMES.length - 1 ? "1px solid #ecfdf5" : "none"}}>{i + 1}. <b>{loveHubNames[username] || `@${username}`}</b>{loveHubNames[username] ? <span> (@{username})</span> : null}</div>)}</div>}</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao lì xì treo riêng cho <b>{LOVEHUB_MEMBER_USERNAMES.length} thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách ${LOVEHUB_MEMBER_USERNAMES.length} thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:340,overflowY:"auto",overflowX:"hidden",background:"#fffdf5",border:"1px solid #d9b45b",borderRadius:12,padding:"8px 10px",textAlign:"left",boxSizing:"border-box"}}><div style={{fontSize:12.5,lineHeight:1.45,color:"#52665a",padding:"2px 0 8px"}}>Danh sách đối chiếu đủ {LOVEHUB_MEMBER_USERNAMES.length} người. Mã ví hiện phần đầu và phần đuôi; bấm <b>Sao chép</b> để lấy mã ví đầy đủ.</div>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => { const wallet = loveHubWallets[username] || ""; const walletText = wallet ? `${wallet.slice(0, 10)}…${wallet.slice(-6)}` : "Chưa cập nhật mã ví trên hồ sơ"; return <div key={username} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderTop:i ? "1px solid #ecfdf5" : "none",minWidth:0}}><span style={{flex:"0 0 28px",fontWeight:900,color:"#047857"}}>{i + 1}.</span><span style={{flex:"1 1 auto",minWidth:0,lineHeight:1.35}}><b style={{overflowWrap:"anywhere"}}>{loveHubNames[username] || `@${username}`}</b> <Link to={`/${username}`} style={{color:"#047857",fontWeight:800,overflowWrap:"anywhere"}}>@{username}</Link><span style={{display:"block",fontFamily:"ui-monospace, SFMono-Regular, Menlo, monospace",fontSize:12.5,color:"#334155",overflowWrap:"anywhere"}}>Ví: {walletText}</span></span>{wallet ? <button type="button" onClick={() => copyLoveHubWallet(username, wallet)} aria-label={`Sao chép mã ví của ${loveHubNames[username] || username}`} style={{flex:"0 0 auto",minHeight:36,border:"1px solid #a7f3d0",borderRadius:999,background:copiedLoveHubWallet === username ? "#047857" : "#ecfdf5",color:copiedLoveHubWallet === username ? "#fff" : "#065f46",padding:"6px 10px",fontWeight:900,cursor:"pointer"}}>{copiedLoveHubWallet === username ? "Đã chép ✓" : "Sao chép"}</button> : null}</div>; })}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}

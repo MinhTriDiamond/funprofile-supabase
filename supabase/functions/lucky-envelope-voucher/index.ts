@@ -3,14 +3,14 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore Deno types
 import { privateKeyToAccount } from "https://esm.sh/viem@2.38.6/accounts";
 import {
-  BSC_CHAIN_ID, corsHeaders, escrowAddress, escrowEnabled, getProfile, isLoveHubMember,
+  BSC_CHAIN_ID, corsHeaders, escrowAddress, escrowEnabled, getProfile, isLoveHubMemberIdentity,
   json, linkedWallet, minAccountAgeHours, profileIdHash, readVoucherSigner, requireUser,
   serviceClient, voucherInnerHash,
 } from "../_shared/luckyEnvelope.ts";
 
 /**
  * Cấp voucher mở bao Trang chủ/LoveHUB (allocate-on-demand):
- * auth -> profile không bị cấm, tuổi tài khoản, LoveHUB 35 nếu scope lovehub,
+ * auth -> profile không bị cấm, tuổi tài khoản, LoveHUB 37 nếu scope lovehub,
  * loại người tặng, ví liên kết -> RPC cấp bao nguyên tử -> ký raw hash.
  * Signer key chỉ nằm trong secret dashboard; thiếu cấu hình là khóa (503),
  * không cấp voucher, không trừ tiền.
@@ -54,8 +54,8 @@ serve(async (req: Request) => {
     return json({ error: "account_too_new", message: "Tài khoản còn mới, bé chờ thêm một chút rồi mở bao giúp Muse nhé." }, 403);
   }
   if (round.scope === "lovehub" &&
-      !isLoveHubMember(profile.username) && !isLoveHubMember(profile.username_normalized)) {
-    return json({ error: "lovehub_only", message: "Bao này chỉ dành cho 35 thành viên LoveHUB ạ." }, 403);
+      !isLoveHubMemberIdentity(profile.username, profile.id) && !isLoveHubMemberIdentity(profile.username_normalized, profile.id)) {
+    return json({ error: "lovehub_only", message: "Bao này chỉ dành cho 37 thành viên LoveHUB ạ." }, 403);
   }
   const wallet = linkedWallet(profile);
   if (!wallet) {
