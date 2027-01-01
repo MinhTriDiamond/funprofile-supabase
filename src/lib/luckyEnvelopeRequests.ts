@@ -297,9 +297,9 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
     const base: LuckyRequestRound = {
       id: post.id,
       senderId: post.user_id,
-      senderName: profileById.get(post.user_id)?.full_name || profileById.get(post.user_id)?.display_name || profileById.get(post.user_id)?.username || undefined,
-      senderUsername: profileById.get(post.user_id)?.username || undefined,
-      senderAvatarUrl: profileById.get(post.user_id)?.avatar_url || null,
+      senderName: (() => { const sp = canonicalizeLoveHubProfileRow(profileById.get(post.user_id)); return sp?.full_name || sp?.display_name || sp?.username || undefined; })(),
+      senderUsername: canonicalizeLoveHubProfileRow(profileById.get(post.user_id))?.username || undefined,
+      senderAvatarUrl: canonicalizeLoveHubProfileRow(profileById.get(post.user_id))?.avatar_url || null,
       scope: m.scope,
       split: m.split === 'lucky' ? 'lucky' : 'equal',
       totalUsdtRaw: String(m.total_usdt_raw || '0'),
