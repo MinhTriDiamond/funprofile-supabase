@@ -12,6 +12,10 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 // Bé Gấu thật: không bao giờ xoá nhầm tài khoản này qua đường xoá 089.
 const PROTECTED_USER_ID = '018c6aa1-a3ba-4bbd-b07c-1c1d6146b740';
+const PROTECTED_USERNAMES = new Set(['angelhuukiet', 'father', 'camlyd']);
+// Tài khoản 089 đã nhận tiền thật nhưng biên nhận không gắn recipient_id đầy đủ;
+// luôn ẩn danh/khoá, không xoá cứng làm mất đối chiếu.
+const FINANCIAL_TOMBSTONE_USER_IDS = new Set(['ce0b52c6-cd6f-4978-9ab7-6d36562bb49a']);
 const REQUEST_PREFIX = '🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.';
 const PAYMENT_PREFIX = '🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ';
 const CANCEL_PREFIX = '🧧 Người tặng đã xoá yêu cầu mở Bao Lì Xì chờ duyệt ạ.';
@@ -35,10 +39,11 @@ Deno.serve(async (req) => {
     const adminId = user.id;
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { data: roleData } = await adminClient
+    const { data: roleData, error: roleError } = await adminClient
       .from('user_roles').select('role')
       .eq('user_id', adminId).eq('role', 'admin').maybeSingle();
-    if (!roleData) return json({ error: 'Admin access required' }, 403);
+    if (roleError) return json({ error: 'Chưa kiểm tra được quyền admin', details: roleError.message }, 500);
+    if (!roleData) return json({ error: 'Chỉ admin mới xoá vĩnh viễn tài khoản được.' }, 403);
 
     const body = await req.json().catch(() => ({}));
     const targetUserId = body.user_id as string | undefined;
@@ -52,37 +57,65 @@ Deno.serve(async (req) => {
 
     const { data: profile, error: profileReadError } = await adminClient
       .from('profiles')
-      .select('id,username,username_normalized,public_wallet_address,wallet_address,external_wallet_address,is_banned')
+      .select('id,username,username_normalized,public_wallet_address,wallet_address,external_wallet_address,is_banned,pending_reward,approved_reward')
       .eq('id', targetUserId).maybeSingle();
     if (profileReadError) return json({ error: 'Không đọc được tài khoản cần xoá', details: profileReadError.message }, 500);
     if (!profile) return json({ error: 'Không tìm thấy tài khoản cần xoá' }, 404);
+    if (PROTECTED_USERNAMES.has(String(profile.username || '').toLowerCase())) {
+      return json({ error: 'Tài khoản này được bảo vệ, không xoá qua đường này.' }, 400);
+    }
     if (confirmUsername !== profile.username) {
       return json({ error: 'Username xác nhận không khớp tài khoản cần xoá.' }, 400);
     }
     const wallet = String(profile.public_wallet_address || profile.wallet_address || profile.external_wallet_address || '');
-    if (wallet && confirmWalletSuffix && !wallet.toLowerCase().endsWith(confirmWalletSuffix)) {
+    if (wallet && confirmWalletSuffix.length < 3) {
+      return json({ error: 'Cần nhập đuôi ví để xác nhận đúng tài khoản cần xoá.' }, 400);
+    }
+    if (wallet && !wallet.toLowerCase().endsWith(confirmWalletSuffix)) {
       return json({ error: 'Đuôi ví xác nhận không khớp tài khoản cần xoá.' }, 400);
     }
-    const { data: targetRole } = await adminClient
+    const { data: targetRole, error: targetRoleError } = await adminClient
       .from('user_roles').select('role').eq('user_id', targetUserId).eq('role', 'admin').maybeSingle();
+    if (targetRoleError) return json({ error: 'Chưa kiểm tra được quyền của tài khoản cần xoá', details: targetRoleError.message }, 500);
     if (targetRole) return json({ error: 'Không xoá tài khoản admin qua đường này.' }, 400);
 
     const deletionResults: Record<string, string> = {};
-    const countRows = async (table: string, column: string) => {
+    const isMissingTable = (error: any) =>
+      error?.code === '42P01' || error?.code === 'PGRST205' || /does not exist|Could not find the table/i.test(String(error?.message || ''));
+    const countRows = async (table: string, column: string, value: string = targetUserId) => {
       const { count, error } = await adminClient.from(table)
-        .select('id', { count: 'exact', head: true }).eq(column, targetUserId);
-      return error ? 0 : (count || 0);
+        .select('id', { count: 'exact', head: true }).eq(column, value);
+      if (error) {
+        if (isMissingTable(error)) return 0;
+        throw new Error(`Chưa kiểm tra được ${table}.${column}: ${error.message}`);
+      }
+      return count || 0;
     };
 
     // Giao dịch/biên nhận đã hoàn tất không bao giờ bị xoá theo tài khoản.
-    const financialCounts = {
-      donations_sent: await countRows('donations', 'sender_id'),
-      donations_received: await countRows('donations', 'recipient_id'),
-      transactions: await countRows('transactions', 'user_id'),
-      financial_transactions: await countRows('financial_transactions', 'user_id'),
-      crypto_gifts_from: await countRows('crypto_gifts', 'from_user_id'),
-      crypto_gifts_to: await countRows('crypto_gifts', 'to_user_id'),
-    };
+    // Kiểm tra cả theo mã tài khoản và địa chỉ ví; lỗi kiểm tra thì dừng
+    // trước khi xoá bất cứ dữ liệu nào, không mặc định coi là không có tiền.
+    let financialCounts: Record<string, number>;
+    try {
+      financialCounts = {
+        donations_sent: await countRows('donations', 'sender_id'),
+        donations_received: await countRows('donations', 'recipient_id'),
+        donations_sent_by_wallet: wallet ? await countRows('donations', 'sender_address', wallet) : 0,
+        donations_received_by_wallet: wallet ? await countRows('donations', 'recipient_address', wallet) : 0,
+        transactions: await countRows('transactions', 'user_id'),
+        financial_transactions: await countRows('financial_transactions', 'user_id'),
+        crypto_gifts_from: await countRows('crypto_gifts', 'from_user_id'),
+        crypto_gifts_to: await countRows('crypto_gifts', 'to_user_id'),
+        pending_reward: Number(profile.pending_reward) > 0 ? 1 : 0,
+        approved_reward: Number(profile.approved_reward) > 0 ? 1 : 0,
+        known_financial_tombstone: FINANCIAL_TOMBSTONE_USER_IDS.has(targetUserId) ? 1 : 0,
+      };
+    } catch (error) {
+      return json({
+        error: 'Chưa xoá: chưa kiểm tra chắc chắn tài khoản có giao dịch tiền hay không.',
+        details: error instanceof Error ? error.message : String(error),
+      }, 500);
+    }
     const financialTotal = Object.values(financialCounts).reduce((a, b) => a + b, 0);
 
     // Huỷ lệnh bấm nhận quà chưa trả tiền bằng dấu huỷ, giữ comment gốc.
@@ -117,14 +150,35 @@ Deno.serve(async (req) => {
       ['cross_platform_tokens', 'user_id'], ['login_ip_logs', 'user_id'], ['search_logs', 'user_id'],
       ['username_history', 'user_id'], ['user_roles', 'user_id'],
     ];
-    for (const [table, column] of tables) {
+    const criticalTables = new Set([
+      'notifications.actor_id', 'notifications.user_id', 'friendships.user_id',
+      'friendships.friend_id', 'username_history.user_id', 'user_roles.user_id',
+      'comments.user_id', 'posts.user_id',
+    ]);
+    const deleteRows = async (table: string, column: string) => {
       const { error } = await adminClient.from(table).delete().eq(column, targetUserId);
-      deletionResults[`${table}.${column}`] = error ? `Error: ${error.message}` : 'OK';
-    }
-    // Bài/bình luận của tài khoản bị xoá; bài quà của người tặng khác giữ nguyên.
-    for (const [table, column] of [['comments', 'user_id'], ['posts', 'user_id'], ['messages', 'sender_id']] as Array<[string, string]>) {
-      const { error } = await adminClient.from(table).delete().eq(column, targetUserId);
-      deletionResults[`${table}.${column}`] = error ? `Error: ${error.message}` : 'OK';
+      const key = `${table}.${column}`;
+      if (error && isMissingTable(error)) {
+        deletionResults[key] = 'Skipped: table does not exist';
+        return;
+      }
+      deletionResults[key] = error ? `Error: ${error.message}` : 'OK';
+      if (error && criticalTables.has(key)) {
+        throw new Error(`${key}: ${error.message}`);
+      }
+    };
+    try {
+      for (const [table, column] of tables) await deleteRows(table, column);
+      // Bài/bình luận của tài khoản bị xoá; bài quà của người tặng khác giữ nguyên.
+      for (const [table, column] of [['comments', 'user_id'], ['posts', 'user_id'], ['messages', 'sender_id']] as Array<[string, string]>) {
+        await deleteRows(table, column);
+      }
+    } catch (error) {
+      return json({
+        error: 'Chưa xoá xong tài khoản. Một phần dữ liệu hiển thị có thể đã bị xoá, nhưng profile/đăng nhập chưa bị xoá.',
+        details: error instanceof Error ? error.message : String(error),
+        deletionResults, financialCounts,
+      }, 500);
     }
 
     let mode = 'hard_deleted';
@@ -139,7 +193,7 @@ Deno.serve(async (req) => {
       const tombstone = `deleted_${targetUserId.slice(0, 8)}`;
       const patch: Record<string, unknown> = {
         username: tombstone,
-        username_normalized: tombstone,
+        // username_normalized là generated column, tự sinh từ username.
         full_name: null,
         display_name: null,
         avatar_url: null,
@@ -157,7 +211,7 @@ Deno.serve(async (req) => {
       if (tombstoneError) {
         // Một số cột có thể khác tên theo production; thử bản tối thiểu.
         const minimal = {
-          username: tombstone, username_normalized: tombstone,
+          username: tombstone,
           display_name: null, avatar_url: null, public_wallet_address: null,
           is_banned: true, updated_at: new Date().toISOString(),
         };
@@ -198,13 +252,21 @@ Deno.serve(async (req) => {
       }
     }
 
-    await adminClient.from('audit_logs').insert({
+    const { error: auditError } = await adminClient.from('audit_logs').insert({
       admin_id: adminId,
       action: 'admin_delete_user',
       target_user_id: targetUserId,
       reason: mode === 'hard_deleted' ? 'Admin hard-deleted user account' : 'Admin anonymized/locked user with completed financial records',
-      details: { mode, username: profile.username, wallet_suffix: wallet.slice(-3), financialCounts, cancelledRequests, deletionResults },
+      details: { mode, username: profile.username, wallet_suffix: wallet.slice(-5), financialCounts, cancelledRequests, deletionResults },
     });
+    if (auditError) {
+      return json({
+        error: 'Tài khoản đã xử lý nhưng chưa ghi được nhật ký kiểm tra.',
+        details: auditError.message,
+        mode, profile_deleted: profileDeleted, auth_deleted: authDeleted,
+        login_banned: loginBanned, deletionResults, financialCounts,
+      }, 500);
+    }
 
     return json({
       success: true,

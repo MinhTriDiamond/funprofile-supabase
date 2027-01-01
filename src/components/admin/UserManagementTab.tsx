@@ -155,7 +155,7 @@ const AngelHuuKietUsernameRepair = ({ adminId, onRefresh }: { adminId: string; o
   ) => {
     const patch: Record<string, string | boolean> = {
       username: toUsername,
-      username_normalized: toUsername,
+      // username_normalized là generated column trong database, tự sinh từ username.
       updated_at: new Date().toISOString(),
     };
     if (displayName) patch.display_name = displayName;
@@ -186,7 +186,6 @@ const AngelHuuKietUsernameRepair = ({ adminId, onRefresh }: { adminId: string; o
     await runAdminSql(`
       update public.profiles
       set username = '${ANGEL_HUU_KIET_CANONICAL.wrongStoredUsername}',
-          username_normalized = '${ANGEL_HUU_KIET_CANONICAL.wrongStoredUsername}',
           is_banned = true,
           updated_at = now()
       where id = '${ANGEL_HUU_KIET_CANONICAL.wrongUserId}'
@@ -196,7 +195,6 @@ const AngelHuuKietUsernameRepair = ({ adminId, onRefresh }: { adminId: string; o
     await runAdminSql(`
       update public.profiles
       set username = '${ANGEL_HUU_KIET_CANONICAL.username}',
-          username_normalized = '${ANGEL_HUU_KIET_CANONICAL.username}',
           display_name = coalesce(nullif(display_name, ''), '${ANGEL_HUU_KIET_CANONICAL.displayName}'),
           updated_at = now()
       where id = '${ANGEL_HUU_KIET_CANONICAL.userId}'

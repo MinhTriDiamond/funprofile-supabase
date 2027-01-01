@@ -10,13 +10,17 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Trash2, Ban, AlertTriangle, Mail, UserX, Loader2 } from "lucide-react";
 import { useAdminUserServerSearch } from "@/hooks/useAdminUserServerSearch";
+import { describeEdgeFunctionError } from "@/lib/errors";
 
 interface UserData {
   id: string;
   username: string;
   full_name: string | null;
+  display_name?: string | null;
   avatar_url: string | null;
   wallet_address: string | null;
+  public_wallet_address?: string | null;
+  external_wallet_address?: string | null;
   is_banned: boolean;
   pending_reward: number;
   approved_reward: number;
@@ -38,6 +42,20 @@ const normalizeVi = (s: string | null | undefined): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Bé Gấu thật: không bao giờ xoá nhầm qua đường xử lý tài khoản 089.
+const PROTECTED_USER_ID = "018c6aa1-a3ba-4bbd-b07c-1c1d6146b740";
+const PROTECTED_USERNAMES = new Set(["angelhuukiet", "father", "camlyd"]);
+const walletOf = (user: UserData) =>
+  user.public_wallet_address || user.wallet_address || user.external_wallet_address || "";
+const walletTail = (user: UserData) => walletOf(user).slice(-5).toLowerCase();
+const displayNameOf = (user: UserData) => {
+  const name = (user.display_name || user.full_name || "").trim();
+  // Chỉ hiện tên khi user thật sự đặt tên; không lấy username/số mặc nhiên làm tên.
+  return name && name.toLowerCase() !== user.username.toLowerCase() ? name : "";
+};
+const isProtectedUser = (user: UserData, adminId: string) =>
+  user.id === adminId || user.id === PROTECTED_USER_ID || PROTECTED_USERNAMES.has(user.username.toLowerCase());
+
 interface QuickDeleteTabProps {
   users: UserData[];
   adminId: string;
@@ -58,6 +76,7 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteUser, setDeleteUser] = useState<UserData | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteConfirmWallet, setDeleteConfirmWallet] = useState("");
 
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -154,8 +173,15 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
   };
 
   const openDeleteDialog = (user: UserData) => {
+    if (isProtectedUser(user, adminId)) {
+      toast.error(user.id === adminId
+        ? "Không xoá tài khoản của chính mình qua đường này."
+        : "Tài khoản này được bảo vệ, không xoá qua đường này.");
+      return;
+    }
     setDeleteUser(user);
     setDeleteConfirmText("");
+    setDeleteConfirmWallet("");
     setDeleteDialogOpen(true);
   };
 
@@ -195,10 +221,15 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
       toast.error("Vui lòng nhập đúng username để xác nhận");
       return;
     }
+    const expectedWalletTail = walletTail(deleteUser);
+    if (expectedWalletTail && deleteConfirmWallet.trim().toLowerCase() !== expectedWalletTail) {
+      toast.error("Vui lòng nhập đúng 5 ký tự cuối của ví để xác nhận");
+      return;
+    }
 
     setLoading(deleteUser.id);
     try {
-      const walletSuffix = (deleteUser.wallet_address || "").slice(-3).toLowerCase();
+      const walletSuffix = expectedWalletTail;
       const { data, error } = await supabase.functions.invoke('admin-delete-user', {
         body: {
           user_id: deleteUser.id,
@@ -208,19 +239,7 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
       });
 
       if (error) {
-        // Edge Function trả lỗi thật trong body; FunctionsHttpError chỉ hiện
-        // câu chung chung nên phải đọc context để admin thấy đúng nguyên nhân.
-        let detail = error.message || "Lỗi khi xóa tài khoản";
-        try {
-          const payload = await (error as any).context?.json?.();
-          if (payload) {
-            const failed = payload.deletionResults
-              ? Object.entries(payload.deletionResults).filter(([, v]) => String(v).startsWith("Error")).map(([k, v]) => `${k}: ${v}`).join("; ")
-              : "";
-            detail = [payload.error, payload.details, failed].filter(Boolean).join(" — ") || detail;
-          }
-        } catch { /* giữ lỗi gốc */ }
-        throw new Error(detail);
+        throw new Error(await describeEdgeFunctionError(error, "Lỗi khi xóa tài khoản"));
       }
       if (data?.error) throw new Error([data.error, data.details].filter(Boolean).join(" — "));
       if (!data?.success) throw new Error("Máy chủ chưa xác nhận đã xoá tài khoản.");
@@ -262,12 +281,16 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
       
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className="font-semibold truncate">{user.username}</p>
+          <p className="font-semibold truncate">{displayNameOf(user) || `@${user.username}`}</p>
           {user.is_banned && <Badge variant="destructive">Đã cấm</Badge>}
+          {isProtectedUser(user, adminId) && <Badge variant="secondary">Được bảo vệ</Badge>}
           {showRisk && getRiskBadge(riskScore)}
         </div>
-        {user.full_name && (
-          <p className="text-sm text-foreground/80 truncate">{user.full_name}</p>
+        {displayNameOf(user) && (
+          <p className="text-sm text-foreground/80 truncate">@{user.username}</p>
+        )}
+        {walletOf(user) && (
+          <p className="text-xs text-muted-foreground font-mono truncate">Ví …{walletTail(user)}</p>
         )}
         {user.email && (
           <div className="flex items-center gap-1 mt-0.5">
@@ -303,7 +326,8 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
           variant="destructive"
           className="gap-1 bg-red-900 hover:bg-red-950"
           onClick={() => openDeleteDialog(user)}
-          disabled={loading === user.id}
+          disabled={loading === user.id || isProtectedUser(user, adminId)}
+          title={isProtectedUser(user, adminId) ? "Tài khoản được bảo vệ" : "Xóa vĩnh viễn tài khoản"}
         >
           <UserX className="w-4 h-4" />
           Xóa TK
@@ -491,13 +515,21 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
               </ul>
             </div>
             
-            <div>
+            <div className="flex items-center gap-3">
+              <Avatar className="w-12 h-12">
+                <AvatarImage src={deleteUser?.avatar_url || ""} />
+                <AvatarFallback>{deleteUser?.username?.[0]?.toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+              {deleteUser && displayNameOf(deleteUser) && (
+                <p className="text-sm font-semibold truncate">{displayNameOf(deleteUser)}</p>
+              )}
               <p className="text-sm mb-1">
-                Tài khoản: <strong>{deleteUser?.username}</strong>
+                Tài khoản: <strong>@{deleteUser?.username}</strong>
               </p>
-              {deleteUser?.wallet_address && (
+              {deleteUser && walletOf(deleteUser) && (
                 <p className="text-sm text-muted-foreground">
-                  Ví: …{deleteUser.wallet_address.slice(-3)}
+                  Ví: …{walletTail(deleteUser)}
                 </p>
               )}
               {deleteUser?.email && (
@@ -506,6 +538,7 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
                 </p>
               )}
               <p className="text-xs text-muted-foreground font-mono">{deleteUser?.id}</p>
+              </div>
             </div>
             
             <div>
@@ -518,6 +551,18 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
               />
             </div>
+            {deleteUser && walletOf(deleteUser) && (
+              <div>
+                <p className="text-sm mb-2">
+                  Nhập <strong>{walletTail(deleteUser)}</strong> (5 ký tự cuối của ví) để xác nhận đúng người:
+                </p>
+                <Input
+                  placeholder="Nhập đuôi ví để xác nhận"
+                  value={deleteConfirmWallet}
+                  onChange={(e) => setDeleteConfirmWallet(e.target.value)}
+                />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
@@ -526,7 +571,7 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
             <Button 
               variant="destructive" 
               onClick={handleDeleteAccount} 
-              disabled={loading !== null || deleteConfirmText !== deleteUser?.username}
+              disabled={loading !== null || deleteConfirmText !== deleteUser?.username || (!!deleteUser && !!walletOf(deleteUser) && deleteConfirmWallet.trim().toLowerCase() !== walletTail(deleteUser))}
               className="gap-2 bg-red-900 hover:bg-red-950"
             >
               <UserX className="w-4 h-4" />
