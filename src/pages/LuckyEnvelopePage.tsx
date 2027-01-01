@@ -117,6 +117,10 @@ const styles = `
   .le-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;background:#fff;font-weight:800;color:#12352a;font-size:15px;animation:none;transform:none;filter:none}
   textarea.le-input{min-height:38px;resize:vertical;line-height:1.35;font-size:13px;padding:7px 10px}
   .le-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .le-three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr);gap:8px}
+  .le-three .le-field{min-width:0}
+  .le-three .le-field label{white-space:nowrap}
+  .le-three .le-input{min-width:0}
   .le-pills{display:flex;gap:6px;flex-wrap:wrap}
   .le-pill{border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:999px;padding:7px 12px;font-weight:900;cursor:pointer;font-size:13px;animation:none;transform:none}
   .le-pill-on{background:#065f46;color:#fff}
@@ -138,7 +142,8 @@ const styles = `
   .le-approve-card{width:min(520px,100%);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#12352a;border:3px solid #f59e0b;border-radius:24px;padding:18px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
   .le-approve-sample{margin:12px auto;max-width:420px;background:rgba(255,251,235,.96);color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
   .le-confirm{width:100%;margin-top:8px;border:2px solid #fde68a;border-radius:999px;padding:11px;background:linear-gradient(180deg,#ef4444,#dc2626 55%,#991b1b);color:#fff;font-size:17px;font-weight:1000;cursor:pointer;animation:none;transform:none;filter:none}
-  @media(max-width:560px){.le-page{padding:max(8px,env(safe-area-inset-top)) 8px max(12px,env(safe-area-inset-bottom))}.le-page-give{padding:calc(env(safe-area-inset-top,0px) + 56px) 8px max(12px,env(safe-area-inset-bottom))}.le-page-give:before{background-size:100% 100%,contain;background-position:center}.le-page-give .le-back{top:max(8px,env(safe-area-inset-top));left:8px;padding:7px 12px;font-size:14px}.le-give{padding:10px 10px 9px;border-radius:18px}.le-give h1{font-size:19px}.le-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}.le-field{min-width:0}.le-input{min-height:44px;font-size:16px}.le-pill{min-height:40px;padding:7px 9px;font-size:12px}.le-pills{gap:5px}.le-scope-note,.le-per{font-size:12.5px;overflow-wrap:anywhere}.le-people-dropdown{max-height:min(220px,42dvh)}.le-person{min-height:48px}.le-selected-chip{max-width:100%;overflow-wrap:anywhere}.le-approve{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.le-approve-card{width:100%;max-height:calc(100dvh - 16px);padding:14px 12px;border-radius:20px}.le-confirm{min-height:50px;padding:10px 8px;font-size:16px}.le-later{min-width:0;width:min(100%,240px)}}
+  @media(max-width:560px){.le-page{padding:max(8px,env(safe-area-inset-top)) 8px max(12px,env(safe-area-inset-bottom))}.le-page-give{padding:calc(env(safe-area-inset-top,0px) + 56px) 8px max(12px,env(safe-area-inset-bottom))}.le-page-give:before{background-size:100% 100%,contain;background-position:center}.le-page-give .le-back{top:max(8px,env(safe-area-inset-top));left:8px;padding:7px 12px;font-size:14px}.le-give{padding:10px 10px 9px;border-radius:18px}.le-give h1{font-size:19px}.le-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}.le-three{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr);gap:6px}.le-three .le-field label{font-size:12px;letter-spacing:-.02em}.le-three .le-input{padding:8px 7px}.le-field{min-width:0}.le-input{min-height:44px;font-size:16px}.le-pill{min-height:40px;padding:7px 9px;font-size:12px}.le-pills{gap:5px}.le-scope-note,.le-per{font-size:12.5px;overflow-wrap:anywhere}.le-people-dropdown{max-height:min(220px,42dvh)}.le-person{min-height:48px}.le-selected-chip{max-width:100%;overflow-wrap:anywhere}.le-approve{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.le-approve-card{width:100%;max-height:calc(100dvh - 16px);padding:14px 12px;border-radius:20px}.le-confirm{min-height:50px;padding:10px 8px;font-size:16px}.le-later{min-width:0;width:min(100%,240px)}}
+  @media(max-width:380px){.le-three{gap:5px}.le-three .le-field label{font-size:11px}.le-three .le-input{padding:8px 6px}}
   @media(prefers-reduced-motion:reduce){.le-card,.le-cta,.le-cta:before,.le-reveal-send,.le-welcome-open,.le-tap-hand{animation:none}.le-burst{display:none}}
 `;
 
@@ -1109,7 +1114,7 @@ export default function LuckyEnvelopePage() {
             <h1>Phát lì xì 🧧</h1>
             <div className="le-give-sub">{deliveryMode === "auto-escrow" ? "Tự động qua hộp giữ tiền · Người nhận mở bao là hộp tự trả" : scope === "Trang chủ" ? "Thủ công · Bao lì xì treo Trang chủ · Người nhận mở, bé xác nhận chuyển thẳng" : scope === "Nhóm LoveHUB" ? "Thủ công · Bao lì xì treo LoveHUB · Người nhận mở, bé xác nhận chuyển thẳng" : "Thủ công · Chọn người nhận mở bao, bé xác nhận MetaMask chuyển thẳng"}</div>
 
-            <div className="le-two">
+            <div className="le-three">
               <div className="le-field">
                 <label htmlFor="le-total-usdt">Tổng USDT</label>
                 <input id="le-total-usdt" className="le-input" inputMode="decimal" value={totalUsdt} onChange={(e) => setTotalUsdt(e.target.value)} />
@@ -1118,13 +1123,13 @@ export default function LuckyEnvelopePage() {
                 <label htmlFor="le-total-camly">Tổng CAMLY</label>
                 <input id="le-total-camly" className="le-input" inputMode="numeric" value={totalCamly} onChange={(e) => setTotalCamly(e.target.value)} />
               </div>
+              <div className="le-field">
+                <label htmlFor="le-recipients">{scope === "Chọn người nhận" ? "Số người nhận" : "Số bao lì xì"}</label>
+                <input id="le-recipients" className="le-input" inputMode="numeric" pattern="[0-9]*" placeholder={scope === "Chọn người nhận" ? "Ví dụ 4" : "Số bao"} value={scope === "Chọn người nhận" ? desiredRecipients : recipients} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); if (scope === "Chọn người nhận") setDesiredRecipients(v); else setRecipients(v); }} style={{ minHeight: 48, fontSize: 16 }} />
+              </div>
             </div>
 
-            <div className="le-field">
-              <label htmlFor="le-recipients">{scope === "Chọn người nhận" ? "Số người nhận" : "Số bao lì xì"}</label>
-              <input id="le-recipients" className="le-input" inputMode="numeric" pattern="[0-9]*" placeholder={scope === "Chọn người nhận" ? "Nhập số người, ví dụ 4" : "Nhập số bao"} value={scope === "Chọn người nhận" ? desiredRecipients : recipients} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); if (scope === "Chọn người nhận") setDesiredRecipients(v); else setRecipients(v); }} style={{ minHeight: 48, fontSize: 16 }} />
-              {scope === "Chọn người nhận" ? <><div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay ở dưới. Đã chọn <b>{selectedPeople.length}/{desiredCount || 0} người</b>.</div><button type="button" className="le-pill" disabled={randomPicking || desiredCount < 1} onClick={pickRandomRecipients} style={{ width: "100%", minHeight: 48, marginTop: 6, fontSize: 15, opacity: randomPicking || desiredCount < 1 ? .55 : 1 }}>{randomPicking ? "Đang chọn ngẫu nhiên…" : `🎲 Chọn ngẫu nhiên đủ ${desiredCount || ""} người có ví`}</button>{peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}</> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao đang chờ người nhận bấm mở, mỗi người 1 bao.</div>}
-            </div>
+            {scope === "Chọn người nhận" ? <div className="le-field" style={{ marginTop: 0 }}><div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay ở dưới. Đã chọn <b>{selectedPeople.length}/{desiredCount || 0} người</b>.</div><button type="button" className="le-pill" disabled={randomPicking || desiredCount < 1} onClick={pickRandomRecipients} style={{ width: "100%", minHeight: 48, marginTop: 6, fontSize: 15, opacity: randomPicking || desiredCount < 1 ? .55 : 1 }}>{randomPicking ? "Đang chọn ngẫu nhiên…" : `🎲 Chọn ngẫu nhiên đủ ${desiredCount || ""} người có ví`}</button>{peopleError && <div className="le-error" style={{ textAlign: "left" }}>{peopleError}</div>}</div> : <div className="le-note" style={{ textAlign: "left", marginTop: 3 }}>{recipientCount} bao đang chờ người nhận bấm mở, mỗi người 1 bao.</div>}
 
             <div className="le-field">
               <label>Mỗi người nhận như nhau hay ngẫu nhiên?</label>
