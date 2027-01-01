@@ -110,31 +110,29 @@ function needsWeb3(pathname: string): boolean {
 export const ConditionalWeb3Provider = ({ children }: ConditionalWeb3ProviderProps) => {
   const location = useLocation();
   const [attempt, setAttempt] = useState(0);
+  const [web3Latched, setWeb3Latched] = useState(false);
   const Web3Provider = useMemo(createWeb3Provider, [attempt]);
-  const requiresWeb3 = useMemo(() => {
-    // Rescue mode: user chọn "Vào trang chủ không dùng ví" → cấm mọi route
-    // mount Web3 trong phiên này, kể cả /wallet (nếu lỡ điều hướng vào).
-    if (isWeb3Rescued()) return false;
-    return needsWeb3(location.pathname);
-  }, [location.pathname]);
+  const rescued = isWeb3Rescued();
+  const authRoute = AUTH_ONLY_ROUTES.has(location.pathname) || location.pathname.startsWith('/auth/');
+  const requiresWeb3 = !rescued && needsWeb3(location.pathname);
 
-  if (!requiresWeb3) {
+  useEffect(() => {
+    if (requiresWeb3) setWeb3Latched(true);
+  }, [requiresWeb3]);
+
+  // Once Web3 has mounted in this session, keep the same provider tree while
+  // moving between profile/home/chat/etc. Removing and re-adding the wrapper
+  // remounts the whole page (profile header, avatar, Honor and posts), which
+  // looks like continuous flicker. Auth/rescue routes remain Web3-free.
+  const shouldMountWeb3 = !rescued && !authRoute && (requiresWeb3 || web3Latched);
+  if (!shouldMountWeb3) {
     return <>{children}</>;
   }
 
   const critical = isCriticalWeb3Route(location.pathname);
-  if (!critical) {
-    return (
-      <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)} fallback={children}>
-        <Suspense fallback={children}>
-          <Web3Provider>{children}</Web3Provider>
-        </Suspense>
-      </Web3Boundary>
-    );
-  }
   return (
-    <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)}>
-      <Suspense fallback={<Web3Status />}>
+    <Web3Boundary key={attempt} onRetry={() => setAttempt((value) => value + 1)} fallback={children}>
+      <Suspense fallback={critical ? <Web3Status /> : <div aria-busy="true" className="min-h-screen bg-background" />}>
         <Web3Provider>{children}</Web3Provider>
       </Suspense>
     </Web3Boundary>

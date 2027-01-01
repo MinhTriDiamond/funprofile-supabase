@@ -114,6 +114,63 @@ const PROFILE_VISIBILITY_REFRESH_STALE_MS = 30000;
 
 type ProfileFetchMode = 'initial' | 'background' | 'timelineOnly';
 
+interface ProfileSnapshot {
+  profile: ProfileData;
+  allPosts: ProfilePostItem[];
+  originalPosts: OriginalProfilePost[];
+  friendsCount: number;
+  friendsPreview: FriendPreview[];
+  timelineCursor: string | null;
+  hasMoreTimelinePosts: boolean;
+}
+
+// Keep a small in-memory snapshot so returning to a profile paints the last
+// known public header/posts immediately and refreshes in the background,
+// instead of clearing to skeleton and rebuilding every section. Only public
+// profile fields are retained; own-profile private/financial columns are not
+// cached across mounts.
+const profileSnapshotCache = new Map<string, ProfileSnapshot>();
+const PROFILE_SNAPSHOT_CACHE_LIMIT = 12;
+
+export function publicProfileSnapshot(profile: ProfileData): ProfileData {
+  return {
+    id: profile.id,
+    username: profile.username,
+    display_name: profile.display_name,
+    avatar_url: profile.avatar_url,
+    full_name: profile.full_name,
+    bio: profile.bio,
+    cover_url: profile.cover_url,
+    created_at: profile.created_at,
+    public_wallet_address: profile.public_wallet_address,
+    btc_address: profile.btc_address,
+    social_links: profile.social_links,
+    is_banned: profile.is_banned,
+    location: profile.location,
+    workplace: profile.workplace,
+    education: profile.education,
+    relationship_status: profile.relationship_status,
+    pinned_post_id: profile.pinned_post_id,
+    fun_id: profile.fun_id,
+    is_live: profile.is_live,
+    current_live_session_id: profile.current_live_session_id,
+    live_started_at: profile.current_live_session_id ? profile.live_started_at : null,
+  };
+}
+
+function rememberProfileSnapshot(keys: string[], snapshot: ProfileSnapshot) {
+  const safeSnapshot = { ...snapshot, profile: publicProfileSnapshot(snapshot.profile) };
+  keys.filter(Boolean).forEach((key) => {
+    profileSnapshotCache.delete(key);
+    profileSnapshotCache.set(key, safeSnapshot);
+  });
+  while (profileSnapshotCache.size > PROFILE_SNAPSHOT_CACHE_LIMIT) {
+    const oldest = profileSnapshotCache.keys().next().value as string | undefined;
+    if (!oldest) break;
+    profileSnapshotCache.delete(oldest);
+  }
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -296,17 +353,19 @@ export const useProfile = () => {
   const { userId, username } = useParams();
   const { userId: authUserId, isLoading: authLoading } = useCurrentUser();
   const currentUserId = authUserId || '';
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [allPosts, setAllPosts] = useState<ProfilePostItem[]>([]);
-  const [originalPosts, setOriginalPosts] = useState<OriginalProfilePost[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialRouteKey = username ? `u:${username.replace(/^@/, '').toLowerCase()}` : userId ? `id:${userId}` : 'me';
+  const initialSnapshot = initialRouteKey === 'me' ? undefined : profileSnapshotCache.get(initialRouteKey);
+  const [profile, setProfile] = useState<ProfileData | null>(initialSnapshot?.profile ?? null);
+  const [allPosts, setAllPosts] = useState<ProfilePostItem[]>(initialSnapshot?.allPosts ?? []);
+  const [originalPosts, setOriginalPosts] = useState<OriginalProfilePost[]>(initialSnapshot?.originalPosts ?? []);
+  const [loading, setLoading] = useState(!initialSnapshot);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [loadingMorePosts, setLoadingMorePosts] = useState(false);
-  const [timelineCursor, setTimelineCursor] = useState<string | null>(null);
-  const [hasMoreTimelinePosts, setHasMoreTimelinePosts] = useState(false);
+  const [timelineCursor, setTimelineCursor] = useState<string | null>(initialSnapshot?.timelineCursor ?? null);
+  const [hasMoreTimelinePosts, setHasMoreTimelinePosts] = useState(initialSnapshot?.hasMoreTimelinePosts ?? false);
   const [isOwnProfile, setIsOwnProfile] = useState(false);
-  const [friendsCount, setFriendsCount] = useState(0);
-  const [friendsPreview, setFriendsPreview] = useState<FriendPreview[]>([]);
+  const [friendsCount, setFriendsCount] = useState(initialSnapshot?.friendsCount ?? 0);
+  const [friendsPreview, setFriendsPreview] = useState<FriendPreview[]>(initialSnapshot?.friendsPreview ?? []);
   const [activeTab, setActiveTab] = usePersistedTab('profile-tab', 'posts', ['posts', 'about', 'friends', 'photos', 'videos', 'honorboard', 'edit'] as const);
   const { isAdmin } = useAdminRole();
   const [displayedCount, setDisplayedCount] = useState(POSTS_PER_PAGE);
@@ -319,17 +378,20 @@ export const useProfile = () => {
   const currentUserIdRef = useRef(currentUserId);
   currentUserIdRef.current = currentUserId;
   const fetchRequestIdRef = useRef(0);
-  const activeProfileIdRef = useRef<string | null>(null);
+  const activeProfileIdRef = useRef<string | null>(initialSnapshot?.profile.id ?? null);
   const loadedRouteKeyRef = useRef<string | null>(null);
   const backgroundRefreshInFlightRef = useRef(false);
   const lastRealtimeRefreshAtRef = useRef(0);
   const hiddenAtRef = useRef<number | null>(null);
   const visibleProfilePostIdsRef = useRef<Set<string>>(new Set());
   const visibleLiveSessionIdsRef = useRef<Set<string>>(new Set());
-  const profileRef = useRef<ProfileData | null>(null);
-  const allPostsRef = useRef<ProfilePostItem[]>([]);
-  const originalPostsRef = useRef<OriginalProfilePost[]>([]);
-  const friendsPreviewRef = useRef<FriendPreview[]>([]);
+  const profileRef = useRef<ProfileData | null>(initialSnapshot?.profile ?? null);
+  const allPostsRef = useRef<ProfilePostItem[]>(initialSnapshot?.allPosts ?? []);
+  const originalPostsRef = useRef<OriginalProfilePost[]>(initialSnapshot?.originalPosts ?? []);
+  const friendsPreviewRef = useRef<FriendPreview[]>(initialSnapshot?.friendsPreview ?? []);
+  const friendsCountRef = useRef(initialSnapshot?.friendsCount ?? 0);
+  const timelineCursorRef = useRef<string | null>(initialSnapshot?.timelineCursor ?? null);
+  const hasMoreTimelinePostsRef = useRef(initialSnapshot?.hasMoreTimelinePosts ?? false);
 
   const fetchTimelinePage = useCallback(async (profileId: string, cursor: string | null) => {
     const startedAt = performance.now();
@@ -530,7 +592,8 @@ export const useProfile = () => {
     const shouldFetchHeader = mode !== 'timelineOnly';
     try {
       const isViewingOwnProfile = authUserId ? profileId === authUserId : profileId === currentUserIdRef.current;
-      if (isInitial) {
+      const hasCachedProfile = profileRef.current?.id === profileId;
+      if (isInitial && !hasCachedProfile) {
         setLoading(true);
         allPostsRef.current = [];
         originalPostsRef.current = [];
@@ -538,6 +601,8 @@ export const useProfile = () => {
         setOriginalPosts([]);
         setTimelineCursor(null);
         setHasMoreTimelinePosts(false);
+      } else if (isInitial) {
+        setLoading(false);
       }
       // Refresh nền/realtime giữ nguyên bài đang hiện; không bật skeleton,
       // không xoá cursor/hasMore trước khi dữ liệu mới về.
@@ -585,6 +650,18 @@ export const useProfile = () => {
           profileRef.current = data;
           setProfile(data);
         }
+        rememberProfileSnapshot(
+          [`id:${data.id}`, data.username ? `u:${data.username.toLowerCase()}` : '', isViewingOwnProfile ? 'me' : ''],
+          {
+            profile: data,
+            allPosts: allPostsRef.current,
+            originalPosts: originalPostsRef.current,
+            friendsCount: friendsCountRef.current,
+            friendsPreview: friendsPreviewRef.current,
+            timelineCursor: timelineCursorRef.current,
+            hasMoreTimelinePosts: hasMoreTimelinePostsRef.current,
+          },
+        );
         if (isInitial) setLoading(false);
 
         if (import.meta.env.DEV) {
@@ -598,10 +675,25 @@ export const useProfile = () => {
         fetchFriendsPreview(profileId)
           .then((friends) => {
             if (isStale()) return;
+            friendsCountRef.current = friends.count;
             setFriendsCount((prev) => prev === friends.count ? prev : friends.count);
             if (!sameJson(friendsPreviewRef.current, friends.preview)) {
               friendsPreviewRef.current = friends.preview;
               setFriendsPreview(friends.preview);
+            }
+            if (profileRef.current?.id === profileId) {
+              rememberProfileSnapshot(
+                [`id:${profileId}`, profileRef.current.username ? `u:${profileRef.current.username.toLowerCase()}` : ''],
+                {
+                  profile: profileRef.current,
+                  allPosts: allPostsRef.current,
+                  originalPosts: originalPostsRef.current,
+                  friendsCount: friends.count,
+                  friendsPreview: friends.preview,
+                  timelineCursor: timelineCursorRef.current,
+                  hasMoreTimelinePosts: hasMoreTimelinePostsRef.current,
+                },
+              );
             }
           })
           .catch((error) => console.error('Error fetching profile friends preview:', error));
@@ -617,8 +709,24 @@ export const useProfile = () => {
         originalPostsRef.current = timeline.originals;
         setOriginalPosts(timeline.originals);
       }
+      timelineCursorRef.current = timeline.cursor;
+      hasMoreTimelinePostsRef.current = timeline.hasMore;
       setTimelineCursor((prev) => prev === timeline.cursor ? prev : timeline.cursor);
       setHasMoreTimelinePosts((prev) => prev === timeline.hasMore ? prev : timeline.hasMore);
+      if (profileRef.current?.id === profileId) {
+        rememberProfileSnapshot(
+          [`id:${profileId}`, profileRef.current.username ? `u:${profileRef.current.username.toLowerCase()}` : ''],
+          {
+            profile: profileRef.current,
+            allPosts: timeline.posts,
+            originalPosts: timeline.originals,
+            friendsCount: friendsCountRef.current,
+            friendsPreview: friendsPreviewRef.current,
+            timelineCursor: timeline.cursor,
+            hasMoreTimelinePosts: timeline.hasMore,
+          },
+        );
+      }
 
       if (import.meta.env.DEV) {
         console.debug('[useProfile] total initial load timing', {
@@ -657,6 +765,31 @@ export const useProfile = () => {
       if (!authLoading) navigate('/', { replace: true });
       return;
     }
+    const cachedSnapshot = profileSnapshotCache.get(routeKey);
+    if (cachedSnapshot && (routeKey !== 'me' || cachedSnapshot.profile.id === currentUserId)) {
+      loadedRouteKeyRef.current = routeKey;
+      activeProfileIdRef.current = cachedSnapshot.profile.id;
+      profileRef.current = cachedSnapshot.profile;
+      allPostsRef.current = cachedSnapshot.allPosts;
+      originalPostsRef.current = cachedSnapshot.originalPosts;
+      friendsPreviewRef.current = cachedSnapshot.friendsPreview;
+      friendsCountRef.current = cachedSnapshot.friendsCount;
+      timelineCursorRef.current = cachedSnapshot.timelineCursor;
+      hasMoreTimelinePostsRef.current = cachedSnapshot.hasMoreTimelinePosts;
+      setProfile(cachedSnapshot.profile);
+      setAllPosts(cachedSnapshot.allPosts);
+      setOriginalPosts(cachedSnapshot.originalPosts);
+      setFriendsPreview(cachedSnapshot.friendsPreview);
+      setFriendsCount(cachedSnapshot.friendsCount);
+      setTimelineCursor(cachedSnapshot.timelineCursor);
+      setHasMoreTimelinePosts(cachedSnapshot.hasMoreTimelinePosts);
+      setIsOwnProfile(currentUserId ? cachedSnapshot.profile.id === currentUserId : false);
+      setLoading(false);
+      setTimelineLoading(false);
+      fetchProfile(cachedSnapshot.profile.id, currentUserId || undefined, 'background');
+      return () => { cancelled = true; };
+    }
+
     loadedRouteKeyRef.current = routeKey;
 
     fetchRequestIdRef.current += 1;
@@ -670,6 +803,9 @@ export const useProfile = () => {
     setAllPosts([]);
     setOriginalPosts([]);
     setFriendsPreview([]);
+    friendsCountRef.current = 0;
+    timelineCursorRef.current = null;
+    hasMoreTimelinePostsRef.current = false;
     setFriendsCount(0);
     setDisplayedCount(POSTS_PER_PAGE);
     setTimelineCursor(null);
@@ -860,6 +996,8 @@ export const useProfile = () => {
         page.originals.forEach((item) => byId.set(item.id, item));
         return Array.from(byId.values()).sort((a, b) => b._sortTime - a._sortTime);
       });
+      timelineCursorRef.current = page.cursor;
+      hasMoreTimelinePostsRef.current = page.hasMore;
       setTimelineCursor(page.cursor);
       setHasMoreTimelinePosts(page.hasMore);
     } catch (error) {
