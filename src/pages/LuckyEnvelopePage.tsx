@@ -16,8 +16,9 @@ import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
 import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_MEMBER_WALLETS, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount, resolveConfirmedLoveHubWallet } from "@/lib/loveHubMembers";
-import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
+import { createLuckyRequestRound, isExcludedFromLuckyRound, LUCKY_REQUEST_PAYMENT_PREFIX, parseLuckyExcludedPeople } from "@/lib/luckyEnvelopeRequests";
 import { GIFT_REGISTRATION_REQUIRED_MESSAGE, isGiftEligibleProfile, selectPublicProfilesWithGiftEligibility } from "@/lib/giftEligibility";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 /**
  * Bao Lì Xì Yêu Thương — bản xem trước đơn giản đúng 3 bước (Ái Vân chốt 15:25 KL 31/12/2026):
@@ -234,6 +235,8 @@ export default function LuckyEnvelopePage() {
   const [loveHubNames, setLoveHubNames] = useState<Record<string, string>>(LOVEHUB_MEMBER_NAMES);
   const [loveHubWallets, setLoveHubWallets] = useState<Record<string, string>>({ ...LOVEHUB_MEMBER_WALLETS });
   const [loveHubAvatars, setLoveHubAvatars] = useState<Record<string, string>>({});
+  const [loveHubIds, setLoveHubIds] = useState<Record<string, string>>({});
+  const [excludedLoveHubUsernames, setExcludedLoveHubUsernames] = useState<string[]>([]);
   const [copiedLoveHubWallet, setCopiedLoveHubWallet] = useState("");
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Set<string>>(new Set());
   const [desiredRecipients, setDesiredRecipients] = useState("");
@@ -291,6 +294,7 @@ export default function LuckyEnvelopePage() {
     setTotalCamly(DEFAULT_GIVE.totalCamly);
     setRecipients(DEFAULT_GIVE.recipients);
     setSelectedPeople([]); setDesiredRecipients("");
+    setExcludedLoveHubUsernames([]); setLoveHubOpen(false);
     setPeopleSearch(""); setPeopleOpen(false);
     setShowApprove(false);
     setTxStatus(""); setTxError(""); setTxResults([]); setTxDone(false);
@@ -328,6 +332,13 @@ export default function LuckyEnvelopePage() {
       setWish((searchParams.get("wish") || wish).slice(0, 500));
       setTotalUsdt(usdtRaw > 0n ? formatUnits(usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals) : "");
       setTotalCamly(camlyRaw > 0n ? formatUnits(camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals) : "");
+      const { data: roundPost } = await (supabase as any).from("posts").select("metadata").eq("id", roundId).maybeSingle();
+      if (cancelled) return;
+      const excluded = parseLuckyExcludedPeople(roundPost?.metadata?.excluded);
+      if (isExcludedFromLuckyRound({ excluded }, requesterId, [data.username, data.username_normalized])) {
+        setFormError("Người này đã bị loại khỏi danh sách nhận của riêng đợt Bao Lì Xì này nên không xác nhận tặng được ạ.");
+        return;
+      }
       const requester = canonicalizeLoveHubProfileRow(data as any);
       if (!requester) { setFormError("Yêu cầu này đã bị chặn, không xác nhận tặng vào tài khoản đó nữa ạ."); return; }
       setSelectedPeople([{ id: requester.id, name: requester.full_name || requester.display_name || requester.username, username: requester.username, avatarUrl: requester.avatar_url ?? null, walletAddress: requester.public_wallet_address }]);
@@ -401,6 +412,7 @@ export default function LuckyEnvelopePage() {
         const names: Record<string, string> = {};
         const wallets: Record<string, string> = {};
         const avatars: Record<string, string> = {};
+        const ids: Record<string, string> = {};
         [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).forEach((row: any) => {
           if (!isLoveHubMemberIdentity(row.username, row.id) && !isLoveHubMemberIdentity(row.username_normalized, row.id)) return;
           const key = String(row.username_normalized || row.username || "").trim().replace(/^@/, "").toLowerCase();
@@ -413,9 +425,12 @@ export default function LuckyEnvelopePage() {
           if (rawKey && wallet) wallets[rawKey] = wallet;
           if (key && row.avatar_url) avatars[key] = row.avatar_url;
           if (rawKey && row.avatar_url) avatars[rawKey] = row.avatar_url;
+          if (key && row.id) ids[key] = row.id;
+          if (rawKey && row.id) ids[rawKey] = row.id;
         });
         setLoveHubNames({ ...names, ...LOVEHUB_MEMBER_NAMES });
         setLoveHubAvatars(avatars);
+        setLoveHubIds(ids);
         // Hồ sơ thật thắng mã dự phòng sheet; riêng @father/@camlyd dùng mã
         // Ái Vân đã xác nhận cho tới khi migration hồ sơ thật được chạy.
         setLoveHubWallets({ ...LOVEHUB_MEMBER_WALLETS, ...wallets, father: LOVEHUB_MEMBER_WALLETS.father, camlyd: LOVEHUB_MEMBER_WALLETS.camlyd });
@@ -439,6 +454,18 @@ export default function LuckyEnvelopePage() {
     }
     setCopiedLoveHubWallet(username);
     window.setTimeout(() => setCopiedLoveHubWallet((current) => current === username ? "" : current), 1800);
+  };
+  const toggleLoveHubExcluded = (username: string) => {
+    setExcludedLoveHubUsernames((current) => {
+      const excluded = current.includes(username);
+      const next = excluded ? current.filter((item) => item !== username) : [...current, username];
+      const eligibleCount = Math.max(0, LOVEHUB_MEMBER_USERNAMES.length - next.length);
+      if (!excluded && parseEnvelopeCount(recipients) > eligibleCount) {
+        setRecipients(String(eligibleCount));
+      }
+      return next;
+    });
+    setTxError("");
   };
   const syncSelectedPeople = (input: RealPerson[]) => {
     const next = input.filter((person) => !isWrongAngelHuuKietAccount(person.id));
@@ -508,10 +535,12 @@ export default function LuckyEnvelopePage() {
   const recipientCount = scope === "Chọn người nhận" ? selectedPeople.length : parseEnvelopeCount(recipients);
   const totalUsdtRaw = parseTokenAmount(totalUsdt, LUCKY_ENVELOPE_TOKENS.USDT.decimals);
   const totalCamlyRaw = parseTokenAmount(totalCamly, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals);
-  const maxRecipients = scope === "Nhóm LoveHUB" ? maxEnvelopesForScope("lovehub") : 999;
+  const loveHubEligibleCount = Math.max(0, LOVEHUB_MEMBER_USERNAMES.length - excludedLoveHubUsernames.length);
+  const maxRecipients = scope === "Nhóm LoveHUB" ? Math.min(maxEnvelopesForScope("lovehub"), loveHubEligibleCount) : 999;
   const desiredCount = parseEnvelopeCount(desiredRecipients);
   const tokenInputInvalid = (usdtTotal > 0 && totalUsdtRaw === 0n) || (camlyTotal > 0 && totalCamlyRaw === 0n);
   const sendValid = !tokenInputInvalid && (totalUsdtRaw > 0n || totalCamlyRaw > 0n) && recipientCount > 0 && recipientCount <= maxRecipients
+    && !(scope === "Nhóm LoveHUB" && deliveryMode === "auto-escrow" && excludedLoveHubUsernames.length > 0)
     && (scope !== "Chọn người nhận" || desiredCount === selectedPeople.length);
   const perUsdt = recipientCount ? usdtTotal / recipientCount : 0;
   const perCamly = recipientCount ? camlyTotal / recipientCount : 0;
@@ -558,7 +587,7 @@ export default function LuckyEnvelopePage() {
             unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
           }
         });
-        notifyPeople = Array.from(unique.values());
+        notifyPeople = Array.from(unique.values()).filter((person) => !excludedLoveHubUsernames.includes(person.username.toLowerCase()));
       }
       const createdRoundId = await createLuckyRequestRound({
         senderId,
@@ -570,6 +599,7 @@ export default function LuckyEnvelopePage() {
         seed: directSeed,
         wish: wish.trim(),
         preselected: scope === "Chọn người nhận" ? selectedPeople.map((p) => ({ ...p, walletAddress: p.walletAddress || "" })) : [],
+        excluded: scope === "Nhóm LoveHUB" ? excludedLoveHubUsernames.map((username) => ({ username, id: loveHubIds[username] })) : [],
         scopeLabel: scope,
         totalLabel: totalText,
       });
@@ -593,6 +623,10 @@ export default function LuckyEnvelopePage() {
     setTxError(""); setTxStatus("");
     if (!LUCKY_ENVELOPE_AUTO_ESCROW_READY || !LUCKY_ENVELOPE_ESCROW_ADDRESS) {
       setTxError(LUCKY_ENVELOPE_AUTO_ESCROW_LOCKED_MESSAGE);
+      return;
+    }
+    if (scope === "Nhóm LoveHUB" && excludedLoveHubUsernames.length) {
+      setTxError("Đợt LoveHUB có người bị loại riêng chỉ treo thủ công được lúc này, để người bị loại không mở được bao. Bé chọn Treo bao lì xì thủ công hoặc khôi phục người đã loại nhé. Chưa trừ tiền.");
       return;
     }
     const { data: { session } } = await supabase.auth.getSession();
@@ -1137,7 +1171,7 @@ export default function LuckyEnvelopePage() {
                 ))}
               </div>
               {scope === "Trang chủ" && <div className="le-scope-note">🧧 Phát trên Trang chủ: bao lì xì treo cho mọi người thấy, <b>{recipientCount} người bấm mở trước</b> sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}</div>}
-              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao lì xì treo riêng cho <b>{LOVEHUB_MEMBER_USERNAMES.length} thành viên LoveHUB</b>; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách ${LOVEHUB_MEMBER_USERNAMES.length} thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:340,overflowY:"auto",overflowX:"hidden",background:"#fffdf5",border:"1px solid #d9b45b",borderRadius:12,padding:"8px 10px",textAlign:"left",boxSizing:"border-box"}}><div style={{fontSize:12.5,lineHeight:1.45,color:"#52665a",padding:"2px 0 8px"}}>Danh sách đối chiếu đủ {LOVEHUB_MEMBER_USERNAMES.length} người. Bấm hình, tên hoặc @username để xem trang cá nhân. Mã ví hiện phần đầu và phần đuôi; bấm <b>Sao chép</b> để lấy mã ví đầy đủ.</div>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => { const wallet = loveHubWallets[username] || ""; const walletText = wallet ? `${wallet.slice(0, 10)}…${wallet.slice(-6)}` : "Chưa cập nhật mã ví trên hồ sơ"; const displayName = loveHubNames[username] || `@${username}`; const avatarUrl = loveHubAvatars[username] || ""; return <div key={username} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderTop:i ? "1px solid #ecfdf5" : "none",minWidth:0}}><span style={{flex:"0 0 28px",fontWeight:900,color:"#047857"}}>{i + 1}.</span><Link to={`/${username}`} aria-label={`Xem trang cá nhân của ${displayName} @${username}`} style={{display:"flex",alignItems:"center",gap:9,flex:"1 1 auto",minWidth:0,minHeight:44,color:"inherit",textDecoration:"none",borderRadius:10,padding:"2px 0"}}>{avatarUrl ? <img src={avatarUrl} alt="" loading="lazy" decoding="async" style={{flex:"0 0 40px",width:40,height:40,borderRadius:"50%",objectFit:"cover",border:"1px solid #bbf7d0",background:"#ecfdf5"}} /> : <span aria-hidden="true" style={{flex:"0 0 40px",width:40,height:40,borderRadius:"50%",display:"grid",placeItems:"center",border:"1px solid #bbf7d0",background:"#ecfdf5",color:"#047857",fontWeight:900}}>{displayName.trim().charAt(0).toUpperCase() || "♡"}</span>}<span style={{flex:"1 1 auto",minWidth:0,lineHeight:1.35}}><b style={{overflowWrap:"anywhere"}}>{displayName}</b> <span style={{color:"#047857",fontWeight:800,overflowWrap:"anywhere"}}>@{username}</span><span style={{display:"block",fontFamily:"ui-monospace, SFMono-Regular, Menlo, monospace",fontSize:12.5,color:"#334155",overflowWrap:"anywhere"}}>Ví: {walletText}</span></span></Link>{wallet ? <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void copyLoveHubWallet(username, wallet); }} aria-label={`Sao chép mã ví của ${displayName}`} style={{flex:"0 0 auto",minHeight:44,border:"1px solid #a7f3d0",borderRadius:999,background:copiedLoveHubWallet === username ? "#047857" : "#ecfdf5",color:copiedLoveHubWallet === username ? "#fff" : "#065f46",padding:"6px 10px",fontWeight:900,cursor:"pointer"}}>{copiedLoveHubWallet === username ? "Đã chép ✓" : "Sao chép"}</button> : null}</div>; })}</div>}</div>}
+              {scope === "Nhóm LoveHUB" && <div className="le-scope-note">💚 Bao lì xì treo riêng cho <b>{loveHubEligibleCount}/{LOVEHUB_MEMBER_USERNAMES.length} thành viên LoveHUB còn được nhận trong đợt này</b>{excludedLoveHubUsernames.length ? <> · đã loại <b>{excludedLoveHubUsernames.length} người</b> chỉ khỏi đợt này</> : null}; {recipientCount} thành viên bấm mở trước sẽ nhận bao. {deliveryMode === "auto-escrow" ? "Người mở trước nhận tự động từ hộp giữ tiền." : "Bé nhận thông báo, vào bấm xác nhận rồi ký MetaMask chuyển thẳng từng người. Chưa trừ tiền lúc treo bao lì xì."}<br /><button type="button" className="le-pill" style={{marginTop:6}} onClick={() => setLoveHubOpen((v) => !v)}>{loveHubOpen ? "Ẩn danh sách" : `Xem danh sách ${LOVEHUB_MEMBER_USERNAMES.length} thành viên`}</button>{loveHubOpen && <div style={{marginTop:8,maxHeight:340,overflowY:"auto",overflowX:"hidden",background:"#fffdf5",border:"1px solid #d9b45b",borderRadius:12,padding:"8px 10px",textAlign:"left",boxSizing:"border-box"}}><div style={{fontSize:12.5,lineHeight:1.45,color:"#52665a",padding:"2px 0 8px"}}>Danh sách đối chiếu đủ {LOVEHUB_MEMBER_USERNAMES.length} người; còn <b>{loveHubEligibleCount} người</b> được nhận đợt này. Bấm hình, tên hoặc @username để xem trang cá nhân. <b>Sao chép</b> chỉ lấy mã ví đầy đủ. <b>Xoá</b> chỉ loại người đó khỏi đợt bao này, không xoá tài khoản/LoveHUB; bấm <b>Khôi phục</b> nếu bấm nhầm.</div>{LOVEHUB_MEMBER_USERNAMES.map((username, i) => { const wallet = loveHubWallets[username] || ""; const walletText = wallet ? `${wallet.slice(0, 10)}…${wallet.slice(-6)}` : "Chưa cập nhật mã ví trên hồ sơ"; const displayName = loveHubNames[username] || `@${username}`; const avatarUrl = loveHubAvatars[username] || ""; const excluded = excludedLoveHubUsernames.includes(username); const actionStyle: CSSProperties = {flex:"0 0 auto",height:30,minHeight:30,borderRadius:999,padding:"0 7px",fontSize:11.5,lineHeight:1,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",justifyContent:"center"}; const avatarInitials = displayName.trim().split(/\s+/).filter(Boolean).slice(-2).map((part) => part.charAt(0).toUpperCase()).join("") || "♡"; return <div key={username} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 0",borderTop:i ? "1px solid #ecfdf5" : "none",minWidth:0,opacity:excluded ? .62 : 1,background:excluded ? "#fff1f2" : "transparent",borderRadius:10}}><span style={{flex:"0 0 24px",fontWeight:900,color:"#047857"}}>{i + 1}.</span><Link to={`/${username}`} aria-label={`Xem trang cá nhân của ${displayName} @${username}`} style={{display:"flex",alignItems:"center",gap:8,flex:"1 1 auto",minWidth:0,minHeight:40,color:"inherit",textDecoration:"none",borderRadius:10,padding:"2px 0"}}><Avatar aria-hidden="true" style={{flex:"0 0 34px",width:34,height:34,border:"1px solid #bbf7d0",background:"#ecfdf5"}}><AvatarImage src={avatarUrl || undefined} alt="" sizeHint="sm" loading="lazy" decoding="async" referrerPolicy="no-referrer" /><AvatarFallback delayMs={0} style={{background:"linear-gradient(145deg,#d1fae5,#fef3c7)",color:"#047857",fontSize:12,fontWeight:1000}}>{avatarInitials}</AvatarFallback></Avatar><span style={{flex:"1 1 auto",minWidth:0,lineHeight:1.3}}><b style={{overflowWrap:"anywhere",textDecoration:excluded ? "line-through" : "none"}}>{displayName}</b> <span style={{color:"#047857",fontWeight:800,overflowWrap:"anywhere"}}>@{username}</span>{excluded && <span style={{display:"inline-block",marginLeft:6,borderRadius:999,background:"#ffe4e6",color:"#9f1239",padding:"1px 6px",fontSize:11,fontWeight:900}}>Đã loại khỏi đợt này</span>}<span style={{display:"block",fontFamily:"ui-monospace, SFMono-Regular, Menlo, monospace",fontSize:12,color:"#334155",overflowWrap:"anywhere"}}>Ví: {walletText}</span></span></Link><span style={{display:"flex",flex:"0 0 auto",flexWrap:"wrap",justifyContent:"flex-end",gap:3,maxWidth:138}}>{wallet ? <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void copyLoveHubWallet(username, wallet); }} aria-label={`Sao chép mã ví của ${displayName}`} style={{...actionStyle,border:"1px solid #a7f3d0",background:copiedLoveHubWallet === username ? "#047857" : "#ecfdf5",color:copiedLoveHubWallet === username ? "#fff" : "#065f46"}}>{copiedLoveHubWallet === username ? "Đã chép ✓" : "Sao chép"}</button> : null}<button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggleLoveHubExcluded(username); }} aria-label={excluded ? `Khôi phục ${displayName} vào đợt Bao Lì Xì này` : `Xoá ${displayName} khỏi đợt Bao Lì Xì này`} style={{...actionStyle,border:excluded ? "1px solid #6ee7b7" : "1px solid #fda4af",background:excluded ? "#d1fae5" : "#fff1f2",color:excluded ? "#065f46" : "#9f1239"}}>{excluded ? "Khôi phục" : "Xoá"}</button></span></div>; })}</div>}</div>}
               {scope === "Chọn người nhận" && (
                 <div className="le-people" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeopleOpen(false); }}>
                   <input className="le-input" placeholder="Nhấp để chọn, hoặc gõ tên / username thật…" value={peopleSearch}
@@ -1182,7 +1216,7 @@ export default function LuckyEnvelopePage() {
             </div>
 
             {formError && <div className="le-error">{formError}</div>}
-            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && recipientCount > LOVEHUB_MEMBER_USERNAMES.length ? `Nhóm LoveHUB có ${LOVEHUB_MEMBER_USERNAMES.length} thành viên nên bé phát tối đa ${LOVEHUB_MEMBER_USERNAMES.length} bao nhé.` : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
+            {!sendValid && <div className="le-error">{scope === "Chọn người nhận" && selectedPeople.length === 0 ? "Bé nhập số người rồi bấm chọn ngẫu nhiên, hoặc tick chọn tay giúp Muse nhé." : scope === "Chọn người nhận" && desiredCount !== selectedPeople.length ? `Bé đã nhập ${desiredCount} người nhưng mới chọn ${selectedPeople.length}. Bé bấm chọn ngẫu nhiên đủ ${desiredCount} người nhé.` : tokenInputInvalid ? "Có ô tiền nhập chưa đúng, bé kiểm tra lại giúp Muse nhé." : scope === "Chọn người nhận" ? "Bé nhập tổng tiền lớn hơn 0 và số người nhận lớn hơn 0 giúp Muse nhé." : scope === "Nhóm LoveHUB" && deliveryMode === "auto-escrow" && excludedLoveHubUsernames.length ? "Đợt LoveHUB có người bị loại riêng chỉ treo thủ công được lúc này. Bé chọn Treo bao lì xì thủ công hoặc khôi phục người đã loại nhé." : scope === "Nhóm LoveHUB" && recipientCount > loveHubEligibleCount ? `Đợt này còn ${loveHubEligibleCount}/${LOVEHUB_MEMBER_USERNAMES.length} thành viên được nhận nên bé phát tối đa ${loveHubEligibleCount} bao nhé.` : "Bé nhập tổng tiền lớn hơn 0 và số bao từ 1 tới 999 giúp Muse nhé."}</div>}
             <button
               type="button"
               className="le-confirm"

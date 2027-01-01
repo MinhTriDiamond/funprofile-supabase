@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -82,11 +82,12 @@ export const AppHonorBoard = memo(() => {
   const priceKey = JSON.stringify(priceMap);
 
   const { data: stats, isLoading, isError, refetch } = useQuery({
-    queryKey: ['app-honor-board-stats', priceKey],
+    // Khóa ổn định: giá token về sau không được hủy/gọi lại RPC nặng từ đầu.
+    queryKey: ['app-honor-board-stats'],
     queryFn: async (): Promise<AppStats> => {
       const { data, error } = await Promise.race([
         supabase.rpc('get_app_stats', { p_prices: priceMap }),
-        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('HONOR_STATS_TIMEOUT')), 10000)),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('HONOR_STATS_TIMEOUT')), 45000)),
       ]);
       if (error) throw error;
       const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null ?? {};
@@ -105,8 +106,16 @@ export const AppHonorBoard = memo(() => {
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     placeholderData: (prev) => prev ?? readHonorStatsCache(),
-    retry: 1,
+    retry: 2,
+    retryDelay: 2000,
   });
+
+  const pricedStatsKeyRef = useRef('');
+  useEffect(() => {
+    if (!stats || pricesUnavailable || pricedStatsKeyRef.current === priceKey) return;
+    pricedStatsKeyRef.current = priceKey;
+    void refetch();
+  }, [priceKey, pricesUnavailable, refetch, stats]);
 
 
   type StatItem = {
@@ -191,6 +200,14 @@ export const AppHonorBoard = memo(() => {
     return (
       <div className="rounded-2xl overflow-hidden border-2 border-gold/60 bg-card shadow-lg p-4 text-center">
         <h3 className="mb-2 text-xl font-black uppercase tracking-wider text-emerald-800">Honor Board</h3>
+        <div className="mb-3 grid grid-cols-1 gap-2" aria-hidden="true">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="flex h-11 items-center rounded-full border-[3px] border-[#D4AF37] bg-gradient-to-b from-[#1a7d45] via-[#166534] to-[#0d4a2a] px-4">
+              <Skeleton className="h-3 w-2/3 bg-white/25" />
+              <Skeleton className="ml-auto h-3 w-14 bg-[#FFD700]/50" />
+            </div>
+          ))}
+        </div>
         <p className="text-sm text-muted-foreground">
           {language === 'vi' ? 'Chưa tải được số liệu Honor Board.' : 'Honor Board data could not be loaded yet.'}
         </p>
