@@ -283,7 +283,7 @@ const Feed = () => {
                   miniHeight={72}
                   reducedMotion={reducedMotion}
                 >
-                  <LuckyEnvelopeErrorBoundary label="stories" fallback={null}><StoriesBar currentUserId={currentUserId || ''} /></LuckyEnvelopeErrorBoundary>
+                  <LuckyEnvelopeErrorBoundary label="stories" fallback={null}><StoriesBar currentUserId={currentUserId || ''} authLoading={isAuthLoading} /></LuckyEnvelopeErrorBoundary>
                 </FeedCollapsible>
 
 

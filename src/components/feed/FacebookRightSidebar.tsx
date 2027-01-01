@@ -51,8 +51,8 @@ export const RightSidebar = memo(() => {
   const sponsoredLogoUrl = '/fun-profile-logo-128.webp';
 
   return (
-    <div className="space-y-4">
-      <div className="min-h-[80px] flex flex-col">
+    <div className="min-h-[720px] space-y-4 bg-background" aria-label="Honor Board và Light Community">
+      <div className="flex min-h-[390px] flex-col">
         <LuckyEnvelopeErrorBoundary
           label="honor-board"
           fallback={<div className="rounded-2xl border-2 border-gold/60 bg-card p-4 shadow-lg"><Skeleton className="mx-auto mb-3 h-7 w-40" /><div className="space-y-2">{[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-11 w-full rounded-full" />)}</div></div>}

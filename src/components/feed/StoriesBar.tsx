@@ -3,6 +3,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LazyImage } from '@/components/ui/LazyImage';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -25,6 +26,7 @@ interface UserProfile {
 
 interface StoriesBarProps {
   currentUserId?: string;
+  authLoading?: boolean;
 }
 
 // Giữ ảnh stories trong bộ nhớ phiên: vào profile rồi quay lại trang chủ
@@ -33,7 +35,7 @@ let cachedCurrentUser: UserProfile | null = null;
 let cachedStories: Story[] = [];
 const sameStories = (a: Story[], b: Story[]) => a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
 
-export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
+export const StoriesBar = memo(({ currentUserId, authLoading = false }: StoriesBarProps) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(cachedCurrentUser?.id === currentUserId ? cachedCurrentUser : null);
@@ -46,8 +48,14 @@ export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
         .from('profiles')
         .select('id, username, display_name, avatar_url')
         .eq('id', currentUserId)
-        .single();
-      if (profile && JSON.stringify(profile) !== JSON.stringify(cachedCurrentUser)) { cachedCurrentUser = profile; setCurrentUser(profile); }
+        .maybeSingle();
+      const { data: publicProfile } = profile ? { data: null } : await supabase
+        .from('public_profiles')
+        .select('id, username, display_name, avatar_url')
+        .eq('id', currentUserId)
+        .maybeSingle();
+      const nextProfile = profile ?? publicProfile;
+      if (nextProfile && JSON.stringify(nextProfile) !== JSON.stringify(cachedCurrentUser)) { cachedCurrentUser = nextProfile; setCurrentUser(nextProfile); }
     };
 
     const fetchStories = async () => {
@@ -296,9 +304,14 @@ export const StoriesBar = memo(({ currentUserId }: StoriesBarProps) => {
           </div>
         ))}
 
-        {stories.length === 0 && !currentUser && (
+        {stories.length === 0 && !currentUser && !currentUserId && !authLoading && (
           <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
             {t('stbLoginToView')}
+          </div>
+        )}
+        {stories.length === 0 && !currentUser && (currentUserId || authLoading) && (
+          <div className="flex gap-2" aria-busy="true" aria-label="Đang tải tin">
+            {[1, 2, 3].map(i => <Skeleton key={i} className="h-[173px] w-28 shrink-0 rounded-xl" />)}
           </div>
         )}
         </div>

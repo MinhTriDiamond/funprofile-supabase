@@ -56,7 +56,7 @@ import {
 } from '@/components/ui/tooltip';
 import { forceAppUpdate } from '@/hooks/useVersionCheck';
 
-const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-16";
+const luckyNavButtonClassName = "absolute left-1/2 top-1/2 z-[60] flex h-11 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0 sm:w-16";
 const luckyNavButtonStyle = {} as const;
 
 /**
@@ -151,11 +151,11 @@ function LuckyEnvelopeNavButton({ currentUserId }: { currentUserId?: string | nu
       width={1672}
       height={941}
       draggable={false}
-      className={`block h-11 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
+      className={`block h-10 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
       style={{ objectPosition: 'center 62%', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
     />
     {luckyActiveCount > 0 && (
-      <span aria-hidden="true" className="absolute -right-1 -top-1 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
+      <span aria-hidden="true" className="absolute -right-1 top-0 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-black leading-none text-white shadow-[0_2px_8px_rgba(153,27,27,.65)]">
         {luckyActiveCount}
       </span>
     )}
@@ -182,7 +182,7 @@ function LuckyEnvelopeNavFallback() {
         width={1672}
         height={941}
         draggable={false}
-        className={`block h-11 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
+        className={`block h-10 w-full max-w-full rounded-lg object-cover ${compact ? 'min-w-10' : 'min-w-12 sm:min-w-14'}`}
         style={{ objectPosition: 'center 62%', borderRadius: 8, filter: 'drop-shadow(0 2px 6px rgba(153,27,27,.65)) drop-shadow(0 0 10px rgba(255,205,46,1))' }}
       />
     </button>

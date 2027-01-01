@@ -190,8 +190,8 @@ const styles = `
   .leh-hung .leh-art{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
   .leh-hung .leh-art img{display:block;width:100%;height:auto;aspect-ratio:1671/941;object-fit:contain;object-position:center;border-radius:12px}
   .leh-hung-info{color:#fff7cc;font-weight:1000;line-height:1.4;margin-top:6px;font-size:12.5px}
-  .leh-hung-actions{display:flex;gap:6px;margin-top:7px}
-  .leh-hung-actions button{flex:1;margin-top:0;padding:8px 4px;font-size:13px;white-space:nowrap}
+  .leh-hung-actions{display:flex;gap:6px;margin-top:7px;width:100%;min-width:0;overflow:hidden}
+  .leh-hung-actions button{flex:1 1 0;min-width:0;width:auto;margin-top:0;padding:8px 4px;font-size:clamp(11px,3.4vw,13px);line-height:1.15;white-space:normal;overflow-wrap:anywhere}
   .leh-hny{margin-top:14px;font-size:clamp(26px,6vw,40px);font-weight:1000;color:#fde68a;text-shadow:0 3px 14px rgba(0,0,0,.4)}
   .leh-amount{margin-top:14px;font-size:clamp(30px,7vw,44px);font-weight:1000;color:#fde68a;text-shadow:0 3px 12px rgba(0,0,0,.35)}
   .leh-wish{margin-top:6px;color:#ecfdf5;font-size:15px;line-height:1.55}

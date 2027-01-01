@@ -18,3 +18,12 @@ Nguyên nhân tìm thấy:
 - Không triển khai lại thay đổi hiệu năng PR #488 đã revert.
 
 Cần Ái Vân tải lại fun.rich trên máy thật để xác nhận desktop/tablet/mobile.
+
+## Bổ sung sau ảnh thật 12:17 ngày 01/01/2027
+
+- Ảnh máy Ái Vân đã đăng nhập cho thấy ba cột, Honor Board dữ liệu thật/pill emerald-viền vàng và Light Community danh sách thật đã đúng; gift card/dòng trao gửi rõ.
+- Kiểm tra RPC bằng quyền khách: `get_app_stats` và `get_light_community` đều trả 200 dữ liệu thật nhưng mất khoảng 24 giây, trong khi bản trước cắt chờ ở 10 giây nên khách mới không có cache bị báo lỗi/trống. Honor Board còn đổi khóa truy vấn khi giá token về, làm RPC nặng bị gọi lại.
+- Sửa tiếp: chờ RPC tối đa 45 giây, thử lại, khóa Honor Board ổn định, Light Community lưu danh sách thật trong localStorage; cột phải có khung/min-height ngay từ đầu.
+- StoriesBar không hiện “Đăng nhập để xem tin” khi đã có userId hoặc đang kiểm tra phiên; hồ sơ hiện tại có fallback `public_profiles`.
+- Ba nút thẻ đỏ cột trái co đều trong thẻ, không tràn/cắt; bao lì xì thanh trên thấp hơn một chút để huy hiệu không sát/cắt mép trên, vẫn giữa mèo/Lumi và nút nhạc.
+- Không triển khai lại hiệu năng PR #488, không đổi logic tiền/eligibility, không bảng xếp hạng Bao Lì Xì ngoài trang chủ.
