@@ -725,6 +725,7 @@ export const fmtRoundAmount = (r: LuckyRound) => [
 export const scopeLabel = (s: LuckyRound['scope']) =>
   s === 'preselected' ? 'Tặng riêng cho bé' : s === 'lovehub' ? 'Nhóm LoveHUB' : 'Trang chủ';
 
+// Bấm avatar/tên/@username người tặng để xem trang cá nhân; nút nhận bao tách riêng.
 export function LuckyRoundList({ rounds, isSample, onSelect, compact = false, dedupe = true, emptyText }: {
   rounds: LuckyRound[]; isSample: boolean; onSelect: (r: LuckyRound) => void; compact?: boolean;
   dedupe?: boolean; emptyText?: string;
