@@ -135,3 +135,49 @@ export function mergeProfileSearchCandidates<T extends { id: string }>(groups: T
     return true;
   });
 }
+
+export type ProfileDisplayNameSource = {
+  username?: string | null;
+  username_normalized?: string | null;
+  full_name?: string | null;
+  display_name?: string | null;
+  name?: string | null;
+};
+
+/**
+ * Chỉ trả tên user thật sự đã đặt trong hồ sơ.
+ *
+ * Không dùng username, mã mặc nhiên, hậu tố ngẫu nhiên hoặc chuỗi số dài
+ * làm tên hiển thị. Trả chuỗi rỗng để giao diện chỉ hiện @username.
+ */
+export function profileDisplayName(row: ProfileDisplayNameSource | null | undefined): string {
+  if (!row) return '';
+  const usernameKeys = [row.username, row.username_normalized]
+    .map((value) => String(value ?? '').trim().replace(/^@/, '').toLowerCase())
+    .filter(Boolean);
+
+  for (const rawCandidate of [row.full_name, row.display_name, row.name]) {
+    const candidate = String(rawCandidate ?? '').trim().replace(/\s+/g, ' ');
+    if (!candidate) continue;
+
+    if (!normalizeSearchCompact(candidate)) continue;
+    if (usernameKeys.includes(candidate.replace(/^@/, '').toLowerCase())) continue;
+    if (/^@/.test(candidate)) continue;
+    if (/^wallet[_-]/i.test(candidate)) continue;
+    if (/^0x[a-f0-9]{8,}$/i.test(candidate)) continue;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) continue;
+    if (/^[\d\s._-]+$/.test(candidate)) continue;
+
+    // Tên mặc nhiên thường là một token không dấu cách kèm hậu tố/mã số,
+    // ví dụ nhatnam_ac59c0, chidung115599 hoặc luongminhnghia130882n4744.
+    if (!/\s/.test(candidate) && (
+      /_[a-z0-9]{4,}$/i.test(candidate)
+      || /\d{4,}/.test(candidate)
+      || /^[a-z0-9._-]{18,}$/i.test(candidate)
+    )) continue;
+
+    return candidate;
+  }
+
+  return '';
+}
