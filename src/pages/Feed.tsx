@@ -29,6 +29,7 @@ import { GiftTransactionToast } from '@/components/feed/GiftTransactionToast';
 import { NewUserSocialGuideDialog } from '@/components/onboarding/NewUserSocialGuideDialog';
 import { LiveNowStrip } from '@/components/live/LiveNowStrip';
 import { LuckyEnvelopeHomeBanner } from '@/components/feed/LuckyEnvelopeHomeBanner';
+import { LuckyEnvelopeLeaderboard } from '@/components/feed/LuckyEnvelopeLeaderboard';
 import { LuckyEnvelopeErrorBoundary } from '@/components/feed/LuckyEnvelopeErrorBoundary';
 
 
@@ -233,6 +234,15 @@ const Feed = () => {
                     banner Giáng Sinh cũ — máy tính nằm dưới vòng FUN Ecosystem,
                     điện thoại nằm đầu trang chủ. */}
                 <LuckyEnvelopeErrorBoundary label="home-banner"><LuckyEnvelopeHomeBanner /></LuckyEnvelopeErrorBoundary>
+
+                {/* Bảng Bao Lì Xì 31/12/2026: điện thoại/máy tính bảng hiện
+                    ngay đầu trang chủ; máy tính hiện ở cột phải. Công khai,
+                    không cần đăng nhập. */}
+                <div className="px-2 pb-3 lg:hidden">
+                  <LuckyEnvelopeErrorBoundary label="lucky-envelope-leaderboard-mobile" fallback={null}>
+                    <LuckyEnvelopeLeaderboard anchorId="bao-li-xi-31-12-2026-mobile" />
+                  </LuckyEnvelopeErrorBoundary>
+                </div>
 
                 {/* Composer cuộn cùng Feed để dành diện tích cho bài viết. */}
                 <div className="-mx-3 px-3 bg-background border-b border-border/40 shadow-sm md:-mx-2 md:px-2">
