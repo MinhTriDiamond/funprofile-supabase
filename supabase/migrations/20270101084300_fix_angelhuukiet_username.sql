@@ -129,7 +129,8 @@ begin
     where id = wrong_id;
 
     insert into public.username_history (user_id, old_username, new_username)
-    values (wrong_id, 'angelhuukiet', wrong_new_username);
+    values (wrong_id, 'angelhuukiet', wrong_new_username)
+    on conflict (user_id, old_username) do nothing;
     changed := true;
   elsif exists (
     select 1 from public.profiles
@@ -146,7 +147,8 @@ begin
   where id = canonical_id;
 
   insert into public.username_history (user_id, old_username, new_username)
-  values (canonical_id, 'wallet_d7242f38lw2k', 'angelhuukiet');
+  values (canonical_id, 'wallet_d7242f38lw2k', 'angelhuukiet')
+  on conflict (user_id, old_username) do nothing;
 
   return jsonb_build_object(
     'ok', true,
@@ -203,6 +205,21 @@ begin
   -- Không bao giờ xoá nhầm Bé Gấu thật qua đường xử lý tài khoản 089.
   if p_user_id = '018c6aa1-a3ba-4bbd-b07c-1c1d6146b740'::uuid then
     raise exception 'Protected canonical Angel Huu Kiet account';
+  end if;
+  if exists (
+    select 1 from public.profiles
+    where id = p_user_id
+      and lower(coalesce(username, '')) in ('angelhuukiet', 'father', 'camlyd')
+  ) then
+    raise exception 'Protected account cannot be hard-deleted';
+  end if;
+  -- Còn giao dịch/biên nhận thì phải ẩn danh/khoá ở Edge Function,
+  -- không xoá cứng profile làm mất đối chiếu.
+  if exists (
+    select 1 from public.donations
+    where sender_id = p_user_id or recipient_id = p_user_id
+  ) then
+    raise exception 'Financial records exist; anonymize instead of hard delete';
   end if;
   perform set_config('app.allow_profile_delete', 'on', true);
   delete from public.profiles where id = p_user_id;
