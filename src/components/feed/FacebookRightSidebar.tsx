@@ -6,6 +6,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { Video, Search, MoreHorizontal } from 'lucide-react';
 import { AppHonorBoard } from './AppHonorBoard';
 import { TopRanking } from './TopRanking';
+import { LuckyEnvelopeLeaderboard } from './LuckyEnvelopeLeaderboard';
 import { LiveAvatarBadge } from '@/components/live/LiveAvatarBadge';
 import { getProfileLiveState } from '@/components/live/getProfileLiveState';
 
@@ -52,6 +53,7 @@ export const RightSidebar = memo(() => {
     <div className="space-y-4">
       <div className="min-h-[80px] flex flex-col"><AppHonorBoard /></div>
       <TopRanking />
+      <LuckyEnvelopeLeaderboard anchorId="bao-li-xi-31-12-2026" />
 
       <div className="bg-card/70 rounded-lg border border-border p-4">
         <h3 className="font-semibold text-muted-foreground mb-3">{t('sponsored')}</h3>
