@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { lazyNamedWithChunkRecovery } from '@/lib/appUpdateRecovery';
 import { OptionalWeb3Provider } from '@/components/providers/OptionalWeb3Provider';
+import { isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 
 // Lazy load — chỉ tải khi user mở dialog (tránh kéo wagmi vào route non-Web3)
 const UnifiedGiftSendDialog = lazyNamedWithChunkRecovery(
@@ -84,6 +85,7 @@ export const DonationButton = ({
     setHasOpened(true);
     setIsDialogOpen(true);
   }, []);
+  if (isWrongAngelHuuKietAccount(recipientId)) return null;
   const preloadProps = {
     onMouseEnter: preloadGiftStack,
     onFocus: preloadGiftStack,

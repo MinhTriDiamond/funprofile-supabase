@@ -64,6 +64,7 @@ import type { TokenSendSelection } from '@/components/wallet/tokenSendSelection'
 import { GiftFormStep } from './gift-dialog/GiftFormStep';
 import { GiftConfirmStep } from './gift-dialog/GiftConfirmStep';
 import type { ResolvedRecipient, MultiSendResult } from './gift-dialog/types';
+import { isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 
 // Cờ tính năng vòng #31: tín hiệu websocket trình duyệt cho ví ngoài.
 const BTC_BROWSER_WS_SIGNAL = true;
@@ -253,7 +254,7 @@ export const UnifiedGiftSendDialog = ({
   const effectiveRecipients = useMemo(() => {
     // Recovery locks the dialog to the unresolved gift's recipient only.
     if (recoveryRecipient) return [recoveryRecipient];
-    const preset = presetRecipient?.id && presetRecipient?.username ? {
+    const preset = presetRecipient?.id && presetRecipient?.username && !isWrongAngelHuuKietAccount(presetRecipient.id) ? {
       id: presetRecipient.id,
       username: presetRecipient.username,
       displayName: presetRecipient.displayName ?? null,
@@ -268,7 +269,7 @@ export const UnifiedGiftSendDialog = ({
       preset?.walletAddress ? [preset.walletAddress.toLowerCase()] : []
     );
     for (const r of search.resolvedRecipients) {
-      if (seenIds.has(r.id)) continue;
+      if (seenIds.has(r.id) || isWrongAngelHuuKietAccount(r.id)) continue;
       const wl = r.walletAddress?.toLowerCase();
       if (wl && seenWallets.has(wl)) continue;
       list.push(r);

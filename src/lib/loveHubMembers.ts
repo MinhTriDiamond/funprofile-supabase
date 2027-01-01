@@ -152,6 +152,7 @@ export const ANGEL_HUU_KIET_CANONICAL = {
   displayName: 'Bé Gấu',
   walletAddress: '0xd7242f38cc3470f1db0eef8b4648b8d422d89a2a',
   wrongUserId: 'ce0b52c6-cd6f-4978-9ab7-6d36562bb49a',
+  wrongStoredUsername: 'wallet_0x7cc137d9b3facdbe',
 } as const;
 
 export const isWrongAngelHuuKietAccount = (userId?: string | null) =>

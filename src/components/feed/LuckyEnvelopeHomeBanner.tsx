@@ -22,6 +22,7 @@ import {
 } from '@/lib/luckyEnvelopeReal';
 import { LuckyRoundList, fmtRoundAmount, markRoundClaimed, scopeLabel, useLuckyEnvelopeRounds, type LuckyRound } from './LuckyEnvelopeRounds';
 import { cancelLuckyOpenRequest, requestOpenLuckyEnvelope, type LuckyOpenRequest } from '@/lib/luckyEnvelopeRequests';
+import { isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 
 /**
  * Bao Lì Xì Yêu Thương trên trang chủ .
@@ -703,8 +704,8 @@ export function LuckyEnvelopeHomeBanner() {
     </div>
   );
 
-  const pendingApprovals = ownRounds.flatMap((round) => (round.pendingRequests || [])
-    .filter((request) => !deletedPendingIds.has(request.requestId))
+  const pendingApprovals = ownRounds.filter((round) => !isWrongAngelHuuKietAccount(round.senderId)).flatMap((round) => (round.pendingRequests || [])
+    .filter((request) => !deletedPendingIds.has(request.requestId) && !isWrongAngelHuuKietAccount(request.id))
     .map((request) => ({ round, request })));
   const settledBlock = claimableRounds.length || pendingApprovals.length || ownRounds.length ? (
     <section aria-label="Bao Lì Xì đang treo" data-testid="lucky-envelope-home-round-summary" className="leh-hung" style={{ position: 'relative' }}>
@@ -897,8 +898,8 @@ export function LuckyEnvelopeHomeBanner() {
               </button>
               {selectedRound?.requestRound && selectedRound.isOwn && (
                 <div style={{ width: 'min(560px,94%)', display: 'grid', gap: 6, marginTop: 6, maxHeight: 132, overflowY: 'auto' }}>
-                  {(selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).length
-                    ? (selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId)).map((request) => pendingApprovalRow(selectedRound, request, '🔔'))
+                  {(selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId) && !isWrongAngelHuuKietAccount(request.id)).length
+                    ? (selectedRound.pendingRequests || []).filter((request) => !deletedPendingIds.has(request.requestId) && !isWrongAngelHuuKietAccount(request.id)).map((request) => pendingApprovalRow(selectedRound, request, '🔔'))
                     : <div className="leh-wish">Bao lì xì của bé đang treo ạ 🧧 Khi có bé bấm mở bao, thông báo và nút xác nhận sẽ hiện tại đây.</div>}
                   {pendingDeleteMessage && <div className="leh-wish" style={{ fontWeight: 1000 }}>{pendingDeleteMessage}</div>}
                   {pendingDeleteError && <div className="leh-wish" style={{ color: '#fecaca', fontWeight: 900 }}>{pendingDeleteError}</div>}

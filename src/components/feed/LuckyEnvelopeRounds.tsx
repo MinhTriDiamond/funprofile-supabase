@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { isLoveHubMemberIdentity } from '@/lib/loveHubMembers';
+import { isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 import { getAvatarUrl } from '@/lib/imageTransform';
 import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
@@ -133,6 +133,7 @@ export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: str
     rounds.filter((round) => !round.isOwn && isClaimedByViewer(round)).map(luckyRoundDedupeKey),
   );
   return rounds.filter((round) => {
+    if (isWrongAngelHuuKietAccount(round.senderId)) return false;
     if (deletedIds.includes(round.id)) return false;
     // Bao của chính người tạo luôn hiện để quản lý/xoá, kể cả đã có người
     // nhận, chờ duyệt, đã nhận một phần hoặc hết bao. Badge nhận được vẫn
@@ -156,7 +157,8 @@ export function filterLuckyRoundsForViewer(rounds: LuckyRound[], claimedIds: str
  */
 export function isClaimableLuckyRound(round: LuckyRound): boolean {
   return Boolean(
-    !round.isOwn
+    !isWrongAngelHuuKietAccount(round.senderId)
+    && !round.isOwn
     && !round.direct
     && round.remaining > 0
     && (round.requestRound || round.escrowRound)
@@ -232,7 +234,7 @@ function saveOptimisticRound(round: LuckyRequestRound) {
   } catch { /* cache giao diện vẫn cập nhật ngay bên dưới */ }
 }
 const toVisibleRequestRound = (round: LuckyRequestRound, userId?: string | null, sender?: any): LuckyRound => {
-  const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid);
+  const pending = round.requests.slice(0, round.envelopeCount).filter((r) => !r.paid && !isWrongAngelHuuKietAccount(r.id));
   const myRequest = userId
     ? round.requests.find((r) => r.id === userId)
       || ((round.requesterIds || []).includes(userId)
@@ -379,6 +381,7 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
 
 async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false): Promise<LuckyRound[]> {
       let userId = userIdInput || null;
+      if (isWrongAngelHuuKietAccount(userId)) return [];
       if (!userId) {
         const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } } as any));
         userId = session?.user?.id || null;
@@ -424,7 +427,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           const serverRounds = await loadLuckyRequestRounds(force);
           // Đợt bao lì xì vừa treo hiện ngay cả khi vòng tải server chưa kịp thấy nó.
           const optimistic = readOptimisticRounds().filter((r) => !serverRounds.some((x) => x.id === r.id));
-          const requestRounds = [...optimistic, ...serverRounds];
+          const requestRounds = [...optimistic, ...serverRounds].filter((round) => !isWrongAngelHuuKietAccount(round.senderId));
           const requestSenderIds = Array.from(new Set(requestRounds.map((r) => r.senderId)));
           const requestSenderById = await loadSenderIdentities(requestSenderIds);
           requestRounds.forEach((round) => {
@@ -464,7 +467,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           const recipientRoundIds = new Set((myRecipientRows ?? []).map((r: any) => r.round_id));
           const escrowSenderIds = Array.from(new Set((escrowRows ?? []).map((r: any) => r.sender_id)));
           const escrowSenderById = await loadSenderIdentities(escrowSenderIds);
-          (escrowRows ?? []).forEach((round: any) => {
+          (escrowRows ?? []).filter((round: any) => !isWrongAngelHuuKietAccount(round.sender_id)).forEach((round: any) => {
             const related = Boolean(userId) && (round.sender_id === userId || recipientRoundIds.has(round.id) || claimByRound.has(round.id));
             if (round.scope === 'preselected' && !related) return;
             if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMemberIdentity(u, userId))) return;
@@ -512,7 +515,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             .order('id', { ascending: false })
             .range(from, to));
           const groups = new Map<string, any[]>();
-          (directRows ?? []).forEach((row: any) => {
+          (directRows ?? []).filter((row: any) => !isWrongAngelHuuKietAccount(row.sender_id) && !isWrongAngelHuuKietAccount(row.recipient_id)).forEach((row: any) => {
             const match = String(row.message || '').match(/^🧧 Bao Lì Xì Yêu Thương · (Trang chủ|Nhóm LoveHUB|Chọn người nhận) · Đợt ([a-f0-9]{8}): (.*)$/s);
             if (!match || !row.sender_id) return;
             const key = `${row.sender_id}:${match[2]}`;

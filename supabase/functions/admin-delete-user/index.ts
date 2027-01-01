@@ -3,231 +3,224 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+};
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+});
+
+// Bé Gấu thật: không bao giờ xoá nhầm tài khoản này qua đường xoá 089.
+const PROTECTED_USER_ID = '018c6aa1-a3ba-4bbd-b07c-1c1d6146b740';
+const REQUEST_PREFIX = '🧧 Bé bấm mở Bao Lì Xì Yêu Thương và chờ người tặng xác nhận ạ.';
+const PAYMENT_PREFIX = '🧧 Bao Lì Xì Yêu Thương · Yêu cầu mở bao · Đợt ';
+const CANCEL_PREFIX = '🧧 Người tặng đã xoá yêu cầu mở Bao Lì Xì chờ duyệt ạ.';
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = (Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY'))!;
     const supabaseServiceKey = (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!;
 
-    // Verify admin from JWT
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } }
+      global: { headers: { Authorization: authHeader } },
     });
-
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Invalid token' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
+    if (authError || !user) return json({ error: 'Invalid token' }, 401);
     const adminId = user.id;
-
-    // Admin client
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check admin role
     const { data: roleData } = await adminClient
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', adminId)
-      .eq('role', 'admin')
-      .maybeSingle();
+      .from('user_roles').select('role')
+      .eq('user_id', adminId).eq('role', 'admin').maybeSingle();
+    if (!roleData) return json({ error: 'Admin access required' }, 403);
 
-    if (!roleData) {
-      return new Response(JSON.stringify({ error: 'Admin access required' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+    const body = await req.json().catch(() => ({}));
+    const targetUserId = body.user_id as string | undefined;
+    const confirmUsername = String(body.confirm_username || '');
+    const confirmWalletSuffix = String(body.confirm_wallet_suffix || '').toLowerCase();
+    if (!targetUserId) return json({ error: 'user_id is required' }, 400);
+    if (targetUserId === adminId) return json({ error: 'Cannot delete your own account' }, 400);
+    if (targetUserId === PROTECTED_USER_ID) {
+      return json({ error: 'Tài khoản Bé Gấu thật ví đuôi 89a2a được bảo vệ, không xoá qua đường này.' }, 400);
     }
 
-    const { user_id: targetUserId } = await req.json();
-    if (!targetUserId) {
-      return new Response(JSON.stringify({ error: 'user_id is required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+    const { data: profile, error: profileReadError } = await adminClient
+      .from('profiles')
+      .select('id,username,username_normalized,public_wallet_address,wallet_address,external_wallet_address,is_banned')
+      .eq('id', targetUserId).maybeSingle();
+    if (profileReadError) return json({ error: 'Không đọc được tài khoản cần xoá', details: profileReadError.message }, 500);
+    if (!profile) return json({ error: 'Không tìm thấy tài khoản cần xoá' }, 404);
+    if (confirmUsername !== profile.username) {
+      return json({ error: 'Username xác nhận không khớp tài khoản cần xoá.' }, 400);
     }
-
-    // Prevent admin from deleting themselves
-    if (targetUserId === adminId) {
-      return new Response(JSON.stringify({ error: 'Cannot delete your own account' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+    const wallet = String(profile.public_wallet_address || profile.wallet_address || profile.external_wallet_address || '');
+    if (wallet && confirmWalletSuffix && !wallet.toLowerCase().endsWith(confirmWalletSuffix)) {
+      return json({ error: 'Đuôi ví xác nhận không khớp tài khoản cần xoá.' }, 400);
     }
-
-    console.log(`Admin ${adminId} deleting user: ${targetUserId}`);
+    const { data: targetRole } = await adminClient
+      .from('user_roles').select('role').eq('user_id', targetUserId).eq('role', 'admin').maybeSingle();
+    if (targetRole) return json({ error: 'Không xoá tài khoản admin qua đường này.' }, 400);
 
     const deletionResults: Record<string, string> = {};
+    const countRows = async (table: string, column: string) => {
+      const { count, error } = await adminClient.from(table)
+        .select('id', { count: 'exact', head: true }).eq(column, targetUserId);
+      return error ? 0 : (count || 0);
+    };
 
-    // Delete data in order (respect foreign key constraints)
-    // Child tables first, then parent tables
-    const tables = [
-      // Reactions & likes (leaf tables)
-      { table: 'reactions', column: 'user_id' },
-      { table: 'comment_likes', column: 'user_id' },
-      { table: 'message_reactions', column: 'user_id' },
-      { table: 'message_reads', column: 'user_id' },
-      { table: 'live_reactions', column: 'user_id' },
-      
-      // Comments & messages (reference posts/conversations)
-      { table: 'comments', column: 'user_id' },
-      { table: 'live_comments', column: 'user_id' },
-      { table: 'live_messages', column: 'user_id' },
-      
-      // Posts & shares
-      { table: 'shared_posts', column: 'user_id' },
-      { table: 'posts', column: 'user_id' },
-      
-      // Social
-      { table: 'friendships', column: 'user_id' },
-      { table: 'friendships', column: 'friend_id' },
-      { table: 'notifications', column: 'user_id' },
-      { table: 'notifications', column: 'actor_id' },
-      
-      // Rewards & finance
-      { table: 'reward_claims', column: 'user_id' },
-      { table: 'reward_approvals', column: 'user_id' },
-      { table: 'reward_adjustments', column: 'user_id' },
-      { table: 'transactions', column: 'user_id' },
-      { table: 'financial_transactions', column: 'user_id' },
-      { table: 'platform_financial_data', column: 'user_id' },
-      { table: 'platform_user_data', column: 'user_id' },
-      
-      // Donations (both sides)
-      { table: 'donations', column: 'sender_id' },
-      { table: 'donations', column: 'recipient_id' },
-      
-      // Crypto & wallets
-      { table: 'crypto_gifts', column: 'from_user_id' },
-      { table: 'crypto_gifts', column: 'to_user_id' },
-      
-      { table: 'blacklisted_wallets', column: 'user_id' },
-      
-      // Light system
-      { table: 'fun_distribution_logs', column: 'actor_id' },
-      { table: 'light_actions', column: 'user_id' },
-      { table: 'light_actions', column: 'actor_id' },
-      { table: 'light_reputation', column: 'user_id' },
-      { table: 'soul_nfts', column: 'user_id' },
-      
-      // Live & calls
-      { table: 'call_participants', column: 'user_id' },
-      { table: 'live_recordings', column: 'live_id', subquery: true, parentTable: 'live_sessions', parentColumn: 'host_user_id' },
-      { table: 'live_sessions', column: 'host_user_id' },
-      { table: 'live_sessions', column: 'owner_id' },
-      { table: 'livestreams', column: 'user_id' },
-      
-      // Chat
-      { table: 'chat_settings', column: 'user_id' },
-      { table: 'conversation_participants', column: 'user_id' },
-      
-      // Auth & security
-      { table: 'cross_platform_tokens', column: 'user_id' },
-      { table: 'login_ip_logs', column: 'user_id' },
-      { table: 'search_logs', column: 'user_id' },
-      { table: 'audit_logs', column: 'target_user_id' },
-      { table: 'user_roles', column: 'user_id' },
-      { table: 'username_history', column: 'user_id' },
+    // Giao dịch/biên nhận đã hoàn tất không bao giờ bị xoá theo tài khoản.
+    const financialCounts = {
+      donations_sent: await countRows('donations', 'sender_id'),
+      donations_received: await countRows('donations', 'recipient_id'),
+      transactions: await countRows('transactions', 'user_id'),
+      financial_transactions: await countRows('financial_transactions', 'user_id'),
+      crypto_gifts_from: await countRows('crypto_gifts', 'from_user_id'),
+      crypto_gifts_to: await countRows('crypto_gifts', 'to_user_id'),
+    };
+    const financialTotal = Object.values(financialCounts).reduce((a, b) => a + b, 0);
+
+    // Huỷ lệnh bấm nhận quà chưa trả tiền bằng dấu huỷ, giữ comment gốc.
+    let cancelledRequests = 0;
+    const { data: requestRows } = await adminClient.from('comments')
+      .select('id,post_id').eq('user_id', targetUserId).ilike('content', `${REQUEST_PREFIX}%`).limit(1000);
+    const { data: paidRows } = await adminClient.from('donations')
+      .select('message').eq('recipient_id', targetUserId).ilike('message', `${PAYMENT_PREFIX}%`).limit(1000);
+    const paidRoundIds = new Set((paidRows || []).map((row: any) =>
+      String(row.message || '').slice(PAYMENT_PREFIX.length).split(':')[0]));
+    const unpaid = (requestRows || []).filter((row: any) => !paidRoundIds.has(row.post_id));
+    if (unpaid.length) {
+      const { data: markers, error } = await adminClient.from('comments').insert(
+        unpaid.map((row: any) => ({
+          post_id: row.post_id,
+          user_id: adminId,
+          content: `${CANCEL_PREFIX} [LE_CANCEL:${row.id}:${targetUserId}]`,
+        })),
+      ).select('id');
+      deletionResults['lucky_unpaid_cancellations'] = error ? `Error: ${error.message}` : `OK (${markers?.length || 0})`;
+      cancelledRequests = error ? 0 : (markers?.length || 0);
+    }
+
+    // Xoá dữ liệu hiển thị/tương tác, không xoá bảng tài chính/audit.
+    const tables: Array<[string, string]> = [
+      ['notifications', 'actor_id'], ['notifications', 'user_id'],
+      ['reactions', 'user_id'], ['comment_likes', 'user_id'],
+      ['message_reactions', 'user_id'], ['message_reads', 'user_id'],
+      ['live_reactions', 'user_id'], ['live_comments', 'user_id'], ['live_messages', 'user_id'],
+      ['shared_posts', 'user_id'], ['friendships', 'user_id'], ['friendships', 'friend_id'],
+      ['chat_settings', 'user_id'], ['conversation_participants', 'user_id'],
+      ['cross_platform_tokens', 'user_id'], ['login_ip_logs', 'user_id'], ['search_logs', 'user_id'],
+      ['username_history', 'user_id'], ['user_roles', 'user_id'],
     ];
+    for (const [table, column] of tables) {
+      const { error } = await adminClient.from(table).delete().eq(column, targetUserId);
+      deletionResults[`${table}.${column}`] = error ? `Error: ${error.message}` : 'OK';
+    }
+    // Bài/bình luận của tài khoản bị xoá; bài quà của người tặng khác giữ nguyên.
+    for (const [table, column] of [['comments', 'user_id'], ['posts', 'user_id'], ['messages', 'sender_id']] as Array<[string, string]>) {
+      const { error } = await adminClient.from(table).delete().eq(column, targetUserId);
+      deletionResults[`${table}.${column}`] = error ? `Error: ${error.message}` : 'OK';
+    }
 
-    for (const entry of tables) {
-      const key = `${entry.table}.${entry.column}`;
-      try {
-        if ('subquery' in entry && entry.subquery) {
-          // For tables that reference another table's user column
-          // e.g., live_recordings -> live_sessions.host_user_id
-          const { data: parentIds } = await adminClient
-            .from(entry.parentTable!)
-            .select('id')
-            .eq(entry.parentColumn!, targetUserId);
-          
-          if (parentIds && parentIds.length > 0) {
-            const ids = parentIds.map((r: any) => r.id);
-            const { error } = await adminClient.from(entry.table).delete().in('live_id', ids);
-            deletionResults[key] = error ? `Error: ${error.message}` : `OK (${ids.length} parents)`;
-          } else {
-            deletionResults[key] = 'Skip: no parent records';
-          }
-        } else {
-          const { error } = await adminClient.from(entry.table).delete().eq(entry.column, targetUserId);
-          deletionResults[key] = error ? `Error: ${error.message}` : 'OK';
-        }
-      } catch (e) {
-        deletionResults[key] = `Skip: ${e instanceof Error ? e.message : 'unknown'}`;
+    let mode = 'hard_deleted';
+    let authDeleted = false;
+    let loginBanned = false;
+    let profileDeleted = false;
+
+    if (financialTotal > 0) {
+      // Còn giao dịch hoàn tất: profile thành bản ghi đối chiếu ẩn danh,
+      // username/ví/avatar bị gỡ, đăng nhập bị khoá vĩnh viễn.
+      mode = 'anonymized_locked_financial_tombstone';
+      const tombstone = `deleted_${targetUserId.slice(0, 8)}`;
+      const patch: Record<string, unknown> = {
+        username: tombstone,
+        username_normalized: tombstone,
+        full_name: null,
+        display_name: null,
+        avatar_url: null,
+        cover_url: null,
+        bio: null,
+        social_links: null,
+        public_wallet_address: null,
+        wallet_address: null,
+        external_wallet_address: null,
+        btc_address: null,
+        is_banned: true,
+        updated_at: new Date().toISOString(),
+      };
+      let { error: tombstoneError } = await adminClient.from('profiles').update(patch).eq('id', targetUserId);
+      if (tombstoneError) {
+        // Một số cột có thể khác tên theo production; thử bản tối thiểu.
+        const minimal = {
+          username: tombstone, username_normalized: tombstone,
+          display_name: null, avatar_url: null, public_wallet_address: null,
+          is_banned: true, updated_at: new Date().toISOString(),
+        };
+        const retry = await adminClient.from('profiles').update(minimal).eq('id', targetUserId);
+        tombstoneError = retry.error;
+      }
+      deletionResults['profiles.tombstone'] = tombstoneError ? `Error: ${tombstoneError.message}` : 'OK';
+      if (tombstoneError) {
+        return json({ error: 'Chưa ẩn danh/khoá được tài khoản', details: tombstoneError.message, deletionResults, financialCounts }, 500);
+      }
+      const { error: banError } = await adminClient.auth.admin.updateUserById(targetUserId, {
+        ban_duration: '876000h',
+        password: crypto.randomUUID() + crypto.randomUUID(),
+      } as any);
+      loginBanned = !banError;
+      deletionResults['auth.login_ban'] = banError ? `Error: ${banError.message}` : 'OK';
+      if (banError) {
+        return json({ error: 'Đã ẩn danh profile nhưng chưa khoá được đăng nhập', details: banError.message, deletionResults, financialCounts }, 500);
+      }
+    } else {
+      // Không còn giao dịch: xoá cứng profile qua RPC hẹp service-role.
+      // Trigger cũ chặn mọi delete qua PostgREST nên delete trực tiếp luôn lỗi.
+      const { error: rpcError } = await adminClient.rpc('admin_delete_profile_hard', { p_user_id: targetUserId });
+      deletionResults['profiles.hard_delete_rpc'] = rpcError ? `Error: ${rpcError.message}` : 'OK';
+      if (rpcError) {
+        return json({
+          error: 'Chưa xoá cứng được profile',
+          details: `${rpcError.message}. Cần chạy migration admin_delete_profile_hard và deploy lại admin-delete-user.`,
+          deletionResults, financialCounts,
+        }, 500);
+      }
+      profileDeleted = true;
+      const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(targetUserId);
+      authDeleted = !deleteUserError;
+      deletionResults['auth.delete'] = deleteUserError ? `Error: ${deleteUserError.message}` : 'OK';
+      if (deleteUserError) {
+        return json({ error: 'Đã xoá profile nhưng chưa xoá được auth user', details: deleteUserError.message, deletionResults, financialCounts }, 500);
       }
     }
 
-    // Delete messages sent by user (messages.sender_id)
-    try {
-      const { error } = await adminClient.from('messages').delete().eq('sender_id', targetUserId);
-      deletionResults['messages.sender_id'] = error ? `Error: ${error.message}` : 'OK';
-    } catch (e) {
-      deletionResults['messages.sender_id'] = `Skip: ${e instanceof Error ? e.message : 'unknown'}`;
-    }
-
-    // Delete profile
-    const { error: profileError } = await adminClient.from('profiles').delete().eq('id', targetUserId);
-    deletionResults['profiles'] = profileError ? `Error: ${profileError.message}` : 'OK';
-
-    // Delete auth user
-    const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(targetUserId);
-    if (deleteUserError) {
-      console.error('Error deleting auth user:', deleteUserError);
-      return new Response(JSON.stringify({
-        error: 'Failed to delete from auth system',
-        details: deleteUserError.message,
-        deletionResults
-      }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
-    // Log the action
     await adminClient.from('audit_logs').insert({
       admin_id: adminId,
       action: 'admin_delete_user',
       target_user_id: targetUserId,
-      reason: 'Admin deleted user account',
-      details: { deletionResults }
+      reason: mode === 'hard_deleted' ? 'Admin hard-deleted user account' : 'Admin anonymized/locked user with completed financial records',
+      details: { mode, username: profile.username, wallet_suffix: wallet.slice(-3), financialCounts, cancelledRequests, deletionResults },
     });
 
-    console.log(`Successfully deleted user: ${targetUserId}`);
-
-    return new Response(JSON.stringify({
+    return json({
       success: true,
-      message: 'User account deleted successfully',
-      deletionResults
-    }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      mode,
+      profile_deleted: profileDeleted,
+      auth_deleted: authDeleted,
+      login_banned: loginBanned,
+      cancelled_unpaid_requests: cancelledRequests,
+      financial_records_preserved: financialCounts,
+      deletionResults,
     });
-
   } catch (error) {
     console.error('Admin delete user error:', error);
-    return new Response(JSON.stringify({
+    return json({
       error: 'Internal server error',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
+      details: error instanceof Error ? error.message : 'Unknown error',
+    }, 500);
   }
 });

@@ -9,12 +9,14 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { toast } from 'sonner';
 import logger from '@/lib/logger';
 import type { ResolvedRecipient } from './types';
+import { canonicalizeLoveHubProfileRow, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 
 function resolveWalletAddress(profile: Record<string, unknown>): string | null {
   return (profile.public_wallet_address || profile.external_wallet_address || profile.wallet_address) as string | null;
 }
 
-function mapProfileToRecipient(p: Record<string, unknown>): ResolvedRecipient {
+function mapProfileToRecipient(input: Record<string, unknown>): ResolvedRecipient {
+  const p = (canonicalizeLoveHubProfileRow(input as any) || input) as Record<string, unknown>;
   return {
     id: p.id as string,
     username: p.username as string,
@@ -62,8 +64,9 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           .limit(20);
         if (version !== searchVersion.current) return;
         if (error) throw error;
-        if (data && data.length > 0) {
-          setSearchResults(data.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
+        const visible = (data || []).filter((p: any) => !isWrongAngelHuuKietAccount(p.id));
+        if (visible.length > 0) {
+          setSearchResults(visible.map((p) => mapProfileToRecipient(p as unknown as Record<string, unknown>)));
         } else {
           setSearchResults([]);
           setSearchError('Không tìm thấy người dùng');
@@ -83,7 +86,10 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
           .limit(1);
         if (version !== searchVersion.current) return;
         if (error) throw error;
-        if (data && data.length > 0) {
+        if (data?.some((p: any) => isWrongAngelHuuKietAccount(p.id))) {
+          setSearchResults([]);
+          setSearchError('Tài khoản này đã bị chặn tặng quà.');
+        } else if (data && data.length > 0) {
           setSearchResults(data.map((p) => ({ ...mapProfileToRecipient(p as unknown as Record<string, unknown>), walletAddress: addr.toLowerCase() })));
         } else {
           setSearchResults([]);
@@ -110,6 +116,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
   }, [debouncedQuery, searchTab, isOpen, isPresetMode, performSearch]);
 
   const handleSelectRecipient = useCallback((recipient: ResolvedRecipient) => {
+    if (isWrongAngelHuuKietAccount(recipient.id)) { toast.error('Tài khoản này đã bị chặn tặng quà.'); return; }
     if (resolvedRecipients.some(r => r.id === recipient.id)) {
       toast.info(`@${recipient.username} đã được chọn rồi`);
       return;
@@ -131,7 +138,7 @@ export function useRecipientSearch({ isOpen, isPresetMode, senderUserId, allowEx
     if (recipients.length === 0) return;
     setResolvedRecipients(prev => {
       const existingIds = new Set(prev.map(r => r.id));
-      const toAdd = recipients.filter(r => !existingIds.has(r.id) && r.id !== senderUserId);
+      const toAdd = recipients.filter(r => !existingIds.has(r.id) && r.id !== senderUserId && !isWrongAngelHuuKietAccount(r.id));
       if (toAdd.length === 0) {
         toast.info('Tất cả người nhận đã có trong danh sách');
         return prev;

@@ -198,14 +198,36 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
 
     setLoading(deleteUser.id);
     try {
+      const walletSuffix = (deleteUser.wallet_address || "").slice(-3).toLowerCase();
       const { data, error } = await supabase.functions.invoke('admin-delete-user', {
-        body: { user_id: deleteUser.id }
+        body: {
+          user_id: deleteUser.id,
+          confirm_username: deleteUser.username,
+          confirm_wallet_suffix: walletSuffix,
+        }
       });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        // Edge Function trả lỗi thật trong body; FunctionsHttpError chỉ hiện
+        // câu chung chung nên phải đọc context để admin thấy đúng nguyên nhân.
+        let detail = error.message || "Lỗi khi xóa tài khoản";
+        try {
+          const payload = await (error as any).context?.json?.();
+          if (payload) {
+            const failed = payload.deletionResults
+              ? Object.entries(payload.deletionResults).filter(([, v]) => String(v).startsWith("Error")).map(([k, v]) => `${k}: ${v}`).join("; ")
+              : "";
+            detail = [payload.error, payload.details, failed].filter(Boolean).join(" — ") || detail;
+          }
+        } catch { /* giữ lỗi gốc */ }
+        throw new Error(detail);
+      }
+      if (data?.error) throw new Error([data.error, data.details].filter(Boolean).join(" — "));
+      if (!data?.success) throw new Error("Máy chủ chưa xác nhận đã xoá tài khoản.");
       
-      toast.success(`Đã xóa vĩnh viễn tài khoản ${deleteUser.username}`);
+      toast.success(data.mode === "anonymized_locked_financial_tombstone"
+        ? `Đã xoá đăng nhập/ẩn danh vĩnh viễn ${deleteUser.username}; chỉ còn bản ghi đối chiếu giao dịch không hiển thị`
+        : `Đã xóa vĩnh viễn tài khoản ${deleteUser.username}`);
       setDeleteDialogOpen(false);
       setDeleteUser(null);
       setSearchResults(prev => prev.filter(u => u.id !== deleteUser.id));
@@ -462,8 +484,9 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
               </p>
               <ul className="text-sm text-red-800 mt-2 list-disc list-inside">
                 <li>Xóa toàn bộ dữ liệu trên 30+ bảng</li>
-                <li>Xóa tài khoản đăng nhập vĩnh viễn</li>
-                <li>Bài viết, bình luận, tin nhắn sẽ bị xóa hết</li>
+                <li>Xóa/khoá tài khoản đăng nhập vĩnh viễn</li>
+                <li>Bài viết, bình luận, tin nhắn và lệnh chờ chưa trả sẽ bị xóa/huỷ</li>
+                <li>Nếu đã có giao dịch hoàn tất, chỉ giữ bản ghi đối chiếu ẩn danh, không hiển thị và không tặng nhầm được</li>
                 <li>Không thể khôi phục bằng bất kỳ cách nào</li>
               </ul>
             </div>
@@ -472,6 +495,11 @@ const QuickDeleteTab = ({ users, adminId, onRefresh }: QuickDeleteTabProps) => {
               <p className="text-sm mb-1">
                 Tài khoản: <strong>{deleteUser?.username}</strong>
               </p>
+              {deleteUser?.wallet_address && (
+                <p className="text-sm text-muted-foreground">
+                  Ví: …{deleteUser.wallet_address.slice(-3)}
+                </p>
+              )}
               {deleteUser?.email && (
                 <p className="text-sm text-muted-foreground">
                   Email: {deleteUser.email}

@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { canonicalizeLoveHubProfileRow, isCanonicalAngelHuuKietAccount, isLoveHubMemberIdentity } from '@/lib/loveHubMembers';
+import { canonicalizeLoveHubProfileRow, isCanonicalAngelHuuKietAccount, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { splitExact } from '@/lib/luckyEnvelopeReal';
 
 /**
@@ -80,6 +80,7 @@ function rememberLocalRoundPost(post: LocalRoundPost) {
   } catch { /* query DB vẫn là nguồn chính */ }
 }
 const asPerson = (input: any): LuckyRequestPerson | null => {
+  if (isWrongAngelHuuKietAccount(input?.id)) return null;
   const row = isCanonicalAngelHuuKietAccount(input?.id) ? canonicalizeLoveHubProfileRow(input) : input;
   if (!row?.id || !row?.username || !walletOk(row.public_wallet_address || row.walletAddress)) return null;
   return {
@@ -120,6 +121,8 @@ export async function createLuckyRequestRound(input: {
   scopeLabel: string;
   totalLabel: string;
 }) {
+  if (isWrongAngelHuuKietAccount(input.senderId)) throw new Error('Tài khoản này đã bị chặn tặng/nhận Bao Lì Xì ạ.');
+  input = { ...input, preselected: input.preselected.filter((person) => !isWrongAngelHuuKietAccount(person.id)) };
   const metadata = {
     kind: LUCKY_REQUEST_KIND,
     version: 1,
@@ -242,7 +245,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
   [...readLocalRoundPosts(), ...rows].forEach((p: any) => {
     if (p?.id && p?.user_id && p?.metadata?.kind === LUCKY_REQUEST_KIND && !byId.has(p.id)) byId.set(p.id, p);
   });
-  const roundPosts = Array.from(byId.values())
+  const roundPosts = Array.from(byId.values()).filter((p: any) => !isWrongAngelHuuKietAccount(p.user_id))
     .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   if (!roundPosts.length) return [];
   const ids = roundPosts.map((p: any) => p.id);
@@ -304,7 +307,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       envelopeCount: Math.max(1, Number(m.envelope_count) || 1),
       seed: Number(m.seed) >>> 0,
       wish: String(m.wish || 'Trao tặng bằng yêu thương, đón nhận bằng lòng biết ơn.'),
-      preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && walletOk(p.walletAddress)) : [],
+      preselected: Array.isArray(m.preselected) ? m.preselected.filter((p: any) => p?.id && !isWrongAngelHuuKietAccount(p.id) && walletOk(p.walletAddress)) : [],
       createdAt: post.created_at,
       requests: [],
       requesterIds: [],
@@ -318,7 +321,7 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       if (cancellation) {
         // Chỉ người tặng mới xoá được yêu cầu chờ; yêu cầu đã chuyển tiền
         // không bị marker này chạm tới, giao dịch/biên nhận giữ nguyên.
-        if (c.user_id !== base.senderId || paid.has(cancellation.recipientId)) return;
+        if ((c.user_id !== base.senderId && !isWrongAngelHuuKietAccount(cancellation.recipientId)) || paid.has(cancellation.recipientId)) return;
         const index = base.requests.findIndex((r) => r.requestId === cancellation.requestId && r.id === cancellation.recipientId && !r.paid);
         if (index >= 0) base.requests.splice(index, 1);
         seen.delete(cancellation.recipientId);
@@ -326,10 +329,16 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
         return;
       }
       if (c.user_id === base.senderId || seen.has(c.user_id)) return;
+      // Tài khoản ví đuôi 089 không phải Bé Gấu: lệnh chờ chưa trả tiền bị
+      // loại khỏi bảng chờ duyệt và không chiếm bao nữa. Nếu đã trả tiền,
+      // vẫn giữ dấu đã nhận để không mở lại bao đã chi và không xoá lịch sử.
+      if (isWrongAngelHuuKietAccount(c.user_id) && !paid.has(c.user_id)) return;
       seen.add(c.user_id);
       base.requesterIds = [...(base.requesterIds || []), c.user_id];
       const profile = profileById.get(c.user_id);
-      const person = asPerson(profile);
+      const person = isWrongAngelHuuKietAccount(c.user_id)
+        ? { id: c.user_id, name: '', username: '', avatarUrl: null, walletAddress: profile?.public_wallet_address || '' }
+        : asPerson(profile);
       if (!person || profile?.is_banned) return;
       if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
       if (base.scope === 'lovehub' && !isLoveHubMemberIdentity(person.username, person.id)
@@ -367,6 +376,7 @@ export function loadLuckyRequestRounds(force = false): Promise<LuckyRequestRound
 const openRequestInFlight = new Map<string, Promise<{ alreadyPaid: boolean; alreadyRequested: boolean; notificationSent: boolean }>>();
 
 async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientId: string) {
+  if (isWrongAngelHuuKietAccount(recipientId) || isWrongAngelHuuKietAccount(round.senderId)) throw new Error('Tài khoản này đã bị chặn nhận/tặng Bao Lì Xì ạ.');
   if (recipientId === round.senderId) throw new Error('Bao của chính bé tặng thì bé không tự mở nhận được ạ.');
   const { data: profile, error: profileError } = await (supabase as any).from('public_profiles')
     .select('id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned')
@@ -415,8 +425,8 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
       .forEach((row: any) => {
         const cancellation = parseLuckyRequestCancellation(row.content);
         if (cancellation) {
-          if (row.user_id === round.senderId) activeRequestById.delete(cancellation.requestId);
-        } else if (row.user_id && row.user_id !== round.senderId && ![...activeRequestById.values()].includes(row.user_id)) {
+          if (row.user_id === round.senderId || isWrongAngelHuuKietAccount(cancellation.recipientId)) activeRequestById.delete(cancellation.requestId);
+        } else if (row.user_id && row.user_id !== round.senderId && (!isWrongAngelHuuKietAccount(row.user_id) || round.paidRecipientIds.includes(row.user_id)) && ![...activeRequestById.values()].includes(row.user_id)) {
           activeRequestById.set(row.id, row.user_id);
         }
       });
@@ -441,7 +451,7 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   // Thông báo thật cho người tặng và kiểm chứng insert đã vào bảng
   // notifications. Nếu RLS chặn, yêu cầu vẫn hiện trong danh sách chờ duyệt
   // nhờ dấu comments ở trên, nhưng giao diện không được nói dối là đã báo.
-  const requestIndex = Math.max(0, (freshRequests ?? []).filter((row: any) => row.user_id && row.user_id !== round.senderId).length);
+  const requestIndex = Math.max(0, (freshRequests ?? []).filter((row: any) => row.user_id && row.user_id !== round.senderId && (!isWrongAngelHuuKietAccount(row.user_id) || round.paidRecipientIds.includes(row.user_id))).length);
   const amounts = luckyRequestAmounts(round, Math.min(requestIndex, Math.max(0, round.envelopeCount - 1)));
   const { data: notification, error: notificationError } = await (supabase as any).from('notifications').insert({
     user_id: round.senderId,
