@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
+import { Link } from 'react-router-dom';
+import { canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity, isWrongAngelHuuKietAccount } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 import { getAvatarUrl } from '@/lib/imageTransform';
 import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
@@ -326,7 +327,8 @@ async function loadSenderIdentities(ids: string[]): Promise<Map<string, SenderId
   });
   const fields = 'id,username,full_name,display_name,avatar_url';
   const mergeRows = (rows: any[]) => {
-    rows.forEach((row: any) => {
+    rows.forEach((input: any) => {
+      const row = canonicalizeLoveHubProfileRow(input);
       if (!row?.id) return;
       const prev = result.get(row.id) || { id: row.id };
       result.set(row.id, {
@@ -737,14 +739,27 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false, de
     <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
       {shown.map((r) => (
         <div key={r.id} style={{ position: 'relative' }}>
+        <div style={{ border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
+          {r.senderUsername && !isWrongAngelHuuKietAccount(r.senderId) ? (
+            <Link to={`/${r.senderUsername}`} onClick={(event) => event.stopPropagation()} aria-label={`Xem trang cá nhân của ${r.senderName} (@${r.senderUsername})`}
+              style={{ display: 'flex', gap: 10, alignItems: 'center', textDecoration: 'none', minWidth: 0 }}>
+              {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
+                ? <img src={getAvatarUrl(r.senderAvatarUrl, 'sm')} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
+                : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ color: '#991b1b', overflowWrap: 'anywhere' }}>{r.senderName}</b>
+                <span style={{ color: '#065f46', fontWeight: 800, overflowWrap: 'anywhere' }}> @{r.senderUsername}</span>
+              </span>
+            </Link>
+          ) : (
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38 }}>🧧</span>
+              <b style={{ color: '#991b1b', overflowWrap: 'anywhere' }}>{r.senderName}</b>
+            </div>
+          )}
         <button type="button" onClick={() => onSelect(r)}
-          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: '2px solid #f6d365', borderRadius: 16, padding: compact ? '8px 10px' : '10px 12px', background: 'linear-gradient(165deg,#fff7cc,#fff 55%,#ecfdf5)', boxShadow: '0 6px 18px rgba(6,78,59,.18)' }}>
-          {r.senderAvatarUrl && !brokenAvatarIds.has(r.id)
-            ? <img src={getAvatarUrl(r.senderAvatarUrl, 'sm')} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenAvatarIds((prev) => new Set(prev).add(r.id))} style={{ width: compact ? 36 : 44, height: compact ? 36 : 44, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365' }} />
-            : <span aria-hidden="true" style={{ fontSize: compact ? 28 : 38, filter: 'drop-shadow(0 3px 6px rgba(153,27,27,.45))' }}>🧧</span>}
+          style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer', border: 'none', borderRadius: 12, padding: '6px 2px 2px', background: 'transparent' }}>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ color: '#991b1b', overflowWrap: 'anywhere' }}>{r.senderName}</b>
-            {r.senderUsername ? <span style={{ color: '#065f46', fontWeight: 800, overflowWrap: 'anywhere' }}> @{r.senderUsername}</span> : null}
             <span style={{ display: 'block', color: '#065f46', fontWeight: 1000 }}>Tổng {fmtRoundAmount(r)} · {r.direct ? `Đã tặng thẳng đủ ${r.recipients}/${r.recipients} người nhận` : r.requestRound ? `Còn ${r.remaining}/${r.recipients} bao · ${r.pendingRequests?.length || 0} chờ người tặng xác nhận` : r.escrowRound ? `Còn ${r.remaining}/${r.recipients} bao tự động` : `Còn ${r.remaining}/${r.recipients} người nhận`}</span>
             <span style={{ display: 'block', color: '#5b6b63', fontSize: 13, lineHeight: 1.4 }}>{scopeLabel(r.scope)} · {r.split}{r.expiresAt ? ` · Nhận trước ${new Date(r.expiresAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             {!compact && <span style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', color: '#374151', fontSize: 13, lineHeight: 1.45, marginTop: 2, overflowWrap: 'anywhere' }}>“{r.wish}”</span>}
@@ -763,6 +778,7 @@ export function LuckyRoundList({ rounds, isSample, onSelect, compact = false, de
             </button>
           </div>
         )}
+        </div>
         </div>
       ))}
       {compact && displayRounds.length > shown.length && (

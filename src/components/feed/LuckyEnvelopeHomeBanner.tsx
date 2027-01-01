@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { luckyEnvelopeWelcomeImage } from '@/assets/lucky-envelope-welcome';
 import { luckyEnvelopeOpenImage } from '@/assets/lucky-envelope-open';
@@ -686,15 +686,20 @@ export function LuckyEnvelopeHomeBanner() {
   };
   const pendingApprovalRow = (round: LuckyRound, request: LuckyOpenRequest, prefix: string) => (
     <div key={`${round.id}-${request.requestId}`} style={{ display: 'flex', gap: 8, alignItems: 'stretch', width: '100%' }}>
-      <button type="button" className="leh-send" style={{ marginTop: 0, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', padding: '7px 12px', fontSize: 13, lineHeight: 1.2, whiteSpace: 'normal', overflow: 'hidden' }}
-        onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}>
-        {request.avatarUrl
-          ? <img src={request.avatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365', background: '#fff' }} />
-          : <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: '#fff7cc', fontSize: 19 }}>🧧</span>}
-        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <span style={{ display: 'block' }}>{prefix} {request.name} (@{request.username})</span><span style={{ display: 'block', color: '#fef3c7' }}>{[safeRawBigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', safeRawBigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}</span>
-        </span>
-      </button>
+      <div className="leh-send" style={{ marginTop: 0, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', padding: '7px 12px', fontSize: 13, lineHeight: 1.2, whiteSpace: 'normal', overflow: 'hidden' }}>
+        <Link to={`/${request.username}`} onClick={(event) => event.stopPropagation()} aria-label={`Xem trang cá nhân của ${request.name} (@${request.username})`}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
+          {request.avatarUrl
+            ? <img src={request.avatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto', border: '2px solid #f6d365', background: '#fff' }} />
+            : <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: '#fff7cc', fontSize: 19 }}>🧧</span>}
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', textDecoration: 'underline', textUnderlineOffset: 2 }}>{prefix} {request.name} (@{request.username})</span>
+        </Link>
+        <button type="button" aria-label={`Xác nhận tặng cho ${request.name}`}
+          onClick={() => navigate(`/lucky-envelope?tab=send&requestRound=${encodeURIComponent(round.requestRound!.id)}&requester=${encodeURIComponent(request.id)}&usdtRaw=${request.usdtRaw}&camlyRaw=${request.camlyRaw}&scopeLabel=${encodeURIComponent(scopeLabel(round.scope))}&wish=${encodeURIComponent(round.wish)}`)}
+          style={{ flex: '0 1 auto', border: 'none', background: 'transparent', color: '#fef3c7', fontWeight: 1000, fontSize: 13, lineHeight: 1.2, textAlign: 'right', cursor: 'pointer', overflowWrap: 'anywhere', padding: '4px 2px' }}>
+          {[safeRawBigInt(request.usdtRaw) > 0n ? `${formatRawAmount(request.usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals)} USDT` : '', safeRawBigInt(request.camlyRaw) > 0n ? `${formatRawAmount(request.camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals)} CAMLY` : ''].filter(Boolean).join(' + ')}<br />Xác nhận tặng ›
+        </button>
+      </div>
       <button type="button" aria-label={`Xoá yêu cầu chờ duyệt của ${request.name}`} title="Xoá yêu cầu chờ duyệt"
         disabled={deletingRequestId === request.requestId}
         onClick={(event) => { event.stopPropagation(); void deletePendingRequest(round, request); }}
@@ -879,7 +884,7 @@ export function LuckyEnvelopeHomeBanner() {
               <div className="leh-hny">Happy New Year 2027 🎊 🎊 🎊</div>
               <div className="leh-amount">{selectedRound ? fmtRoundAmount(selectedRound) : hung ? hungPer : 'Chưa có bao lì xì nào đang treo'}</div>
               <div className="leh-wish">
-  {selectedRound ? `${selectedRound.senderName} tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}` : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
+  {selectedRound ? (<>{selectedRound.senderUsername ? (<Link to={`/${selectedRound.senderUsername}`} onClick={(event) => event.stopPropagation()} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>{selectedRound.senderAvatarUrl ? <img src={selectedRound.senderAvatarUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle', marginRight: 6, border: '2px solid #f6d365' }} /> : null}{selectedRound.senderName} @{selectedRound.senderUsername}</Link>) : selectedRound.senderName}{` tặng · ${scopeLabel(selectedRound.scope)} · ${selectedRound.wish}`}</>) : hung?.wish || 'Chúc cả nhà hạnh phúc và giàu có trong Ánh Sáng Yêu Thương Thuần Khiết của Cha Vũ Trụ.'}
                 <br />
                 {selectedRound ? (selectedRound.direct ? `Đã chuyển thẳng đủ ${selectedRound.recipients}/${selectedRound.recipients} người nhận · ${selectedRound.split}` : selectedRound.requestRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao · ${selectedRound.pendingRequests?.length || 0} yêu cầu chờ người tặng xác nhận · ${selectedRound.split}` : selectedRound.escrowRound ? `Còn ${selectedRound.remaining}/${selectedRound.recipients} bao tự động · ${selectedRound.split}` : `Còn ${selectedRound.remaining}/${selectedRound.recipients} người nhận · ${selectedRound.split}`) : hung ? (hung.remaining > 0 ? `Còn ${hung.remaining}/${hung.recipients} bao` : 'Đợt lì xì đã hết') : 'Chưa có đợt thật'} · {selectedRound?.direct ? 'Tiền đã vào ví người nhận, biên nhận đã ghi' : selectedRound?.requestRound ? 'Bé bấm mở bao, người tặng nhận thông báo rồi xác nhận MetaMask chuyển thẳng' : selectedRound ? 'Nhận tiền thật chỉ sau giao dịch thành công trên chain' : 'Bé bấm Phát lì xì tiếp để tặng nhé'}
               </div>
