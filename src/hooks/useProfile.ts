@@ -8,6 +8,7 @@ import type { PostStats } from '@/hooks/useFeedPosts';
 import type { ProfilePostItem, OriginalProfilePost, SharedProfilePost, BasePostFields, ProfilePostProfile, ProfilePostReaction, ProfilePostComment } from '@/types/profilePosts';
 import { isLiveLikePost } from '@/components/feed/livePostDetection';
 import { OWN_PROFILE_COLUMNS } from '@/lib/profileColumns';
+import { ANGEL_HUU_KIET_CANONICAL, isCanonicalAngelHuuKietAccount, resolveCanonicalProfileUserId } from '@/lib/loveHubMembers';
 
 export interface FriendPreview {
   id: string;
@@ -571,7 +572,10 @@ export const useProfile = () => {
 
         if (isStale()) return;
 
-        const data = headerData as ProfileData;
+        const rawData = headerData as ProfileData;
+        const data = isCanonicalAngelHuuKietAccount(rawData?.id)
+          ? { ...rawData, username: ANGEL_HUU_KIET_CANONICAL.username, display_name: ANGEL_HUU_KIET_CANONICAL.displayName, public_wallet_address: rawData.public_wallet_address || ANGEL_HUU_KIET_CANONICAL.walletAddress }
+          : rawData;
         if (isInitial && userId && data?.username) {
           window.history.replaceState(null, '', `/${encodeURIComponent((data.username || '').trim())}`);
         }
@@ -680,6 +684,13 @@ export const useProfile = () => {
     
     if (username) {
       const cleanUsername = decodeURIComponent(username.startsWith('@') ? username.slice(1) : username).trim();
+      const canonicalProfileId = resolveCanonicalProfileUserId(cleanUsername);
+      if (canonicalProfileId) {
+        activeProfileIdRef.current = canonicalProfileId;
+        setIsOwnProfile(currentUserId ? canonicalProfileId === currentUserId : false);
+        fetchProfile(canonicalProfileId, currentUserId || undefined);
+        return () => { cancelled = true; };
+      }
       const escapedUsername = cleanUsername.replace(/[%_\\]/g, '\\$&');
       // username_normalized có thể trống/lệch sau phục hồi hoặc đổi tên;
       // vẫn phải mở được trang bằng username thật (vd viquyshlovehubycha).

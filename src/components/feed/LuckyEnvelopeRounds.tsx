@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { isLoveHubMember } from '@/lib/loveHubMembers';
+import { isLoveHubMemberIdentity } from '@/lib/loveHubMembers';
 import { LUCKY_ENVELOPE_TOKENS, formatRawAmount } from '@/lib/luckyEnvelopeReal';
 import { getAvatarUrl } from '@/lib/imageTransform';
 import { loadLuckyRequestRounds, LUCKY_LOCAL_ROUNDS_KEY, LUCKY_REQUEST_KIND, LUCKY_REQUEST_COMMENT_PREFIX, type LuckyOpenRequest, type LuckyRequestRound } from '@/lib/luckyEnvelopeRequests';
@@ -428,7 +428,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
               || round.requests.some((r) => r.id === userId)
               || (round.requesterIds || []).includes(userId));
             if (round.scope === 'preselected' && !related) return;
-            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMemberIdentity(u, userId))) return;
             visible.push(toVisibleRequestRound(round, userId, requestSenderById.get(round.senderId)));
           });
         } catch { /* đợt yêu cầu chưa đọc được thì vẫn hiện đợt khác */ }
@@ -462,7 +462,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
           (escrowRows ?? []).forEach((round: any) => {
             const related = Boolean(userId) && (round.sender_id === userId || recipientRoundIds.has(round.id) || claimByRound.has(round.id));
             if (round.scope === 'preselected' && !related) return;
-            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            if (round.scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMemberIdentity(u, userId))) return;
             if (round.status === 'expired' && round.sender_id !== userId) return;
             const sender = escrowSenderById.get(round.sender_id) as any;
             const myClaimStatus = claimByRound.get(round.id);
@@ -522,7 +522,7 @@ async function loadVisibleLuckyRounds(userIdInput?: string | null, force = false
             const recipientIds = new Set(rows.map((r: any) => r.recipient_id).filter(Boolean));
             const related = Boolean(userId) && (first.sender_id === userId || recipientIds.has(userId));
             if (scope === 'preselected' && !related) return;
-            if (scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMember(u))) return;
+            if (scope === 'lovehub' && !related && !currentUsernames.some((u) => isLoveHubMemberIdentity(u, userId))) return;
             const sender = directSenderById.get(first.sender_id) as any;
             directRounds.push({
               id: `direct-${key}`, senderId: first.sender_id,
