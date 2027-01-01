@@ -438,7 +438,7 @@ const GiftCelebrationCardComponent = ({
     <div className={showComments ? 'h-full' : undefined} style={{ containerType: 'inline-size' }}>
     <div
       ref={cardRef}
-      className={`gift-card-root overflow-hidden relative bg-[linear-gradient(180deg,#dff6ff_0cqw,#eafff1_5cqw,#bff3cf_8cqw,#63d68a_11cqw,#22b45e_14cqw,#0b9b4d_17cqw,#07833f_21cqw,#07833f_100%)] ${showComments ? 'h-full rounded-none' : `mb-[1.2cqw] rounded-[1.8cqw]`}`}
+      className={`gift-card-root overflow-hidden relative bg-[linear-gradient(180deg,#b9e2f2_0cqw,#dff3e8_5cqw,#a8dcb0_8cqw,#57b877_10.5cqw,#2f9e5f_12.5cqw,#1a7d45_15cqw,#166534_18cqw,#0d4a2a_22cqw,#0d4a2a_100%)] ${showComments ? 'h-full rounded-none' : `mb-[1.2cqw] rounded-[1.8cqw]`}`}
       style={{
         // Every cqw size on this card must resolve against the card's own
         // width. Tailwind v3's @container class does not emit container-type
