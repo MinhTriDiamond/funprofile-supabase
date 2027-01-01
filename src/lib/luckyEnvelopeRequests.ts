@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { isLoveHubMember } from '@/lib/loveHubMembers';
+import { canonicalizeLoveHubProfileRow, isCanonicalAngelHuuKietAccount, isLoveHubMemberIdentity } from '@/lib/loveHubMembers';
 import { splitExact } from '@/lib/luckyEnvelopeReal';
 
 /**
@@ -79,7 +79,8 @@ function rememberLocalRoundPost(post: LocalRoundPost) {
     window.localStorage.setItem(LUCKY_LOCAL_ROUNDS_KEY, JSON.stringify(next));
   } catch { /* query DB vẫn là nguồn chính */ }
 }
-const asPerson = (row: any): LuckyRequestPerson | null => {
+const asPerson = (input: any): LuckyRequestPerson | null => {
+  const row = isCanonicalAngelHuuKietAccount(input?.id) ? canonicalizeLoveHubProfileRow(input) : input;
   if (!row?.id || !row?.username || !walletOk(row.public_wallet_address || row.walletAddress)) return null;
   return {
     id: row.id,
@@ -331,8 +332,8 @@ async function loadLuckyRequestRoundsOnce(): Promise<LuckyRequestRound[]> {
       const person = asPerson(profile);
       if (!person || profile?.is_banned) return;
       if (base.scope === 'preselected' && !base.preselected.some((p) => p.id === person.id)) return;
-      if (base.scope === 'lovehub' && !isLoveHubMember(person.username)
-        && !isLoveHubMember(profile?.username_normalized)) return;
+      if (base.scope === 'lovehub' && !isLoveHubMemberIdentity(person.username, person.id)
+        && !isLoveHubMemberIdentity(profile?.username_normalized, profile?.id)) return;
       const usedIndexes = new Set(base.requests.map((r) => r.envelopeIndex));
       let envelopeIndex = 0;
       while (usedIndexes.has(envelopeIndex)) envelopeIndex += 1;
@@ -376,8 +377,8 @@ async function requestOpenLuckyEnvelopeOnce(round: LuckyRequestRound, recipientI
   if (round.scope === 'preselected' && !round.preselected.some((p) => p.id === recipientId)) {
     throw new Error('Bao này chỉ dành cho người được chọn ạ.');
   }
-  if (round.scope === 'lovehub' && !isLoveHubMember(person.username)
-    && !isLoveHubMember(profile.username_normalized)) {
+  if (round.scope === 'lovehub' && !isLoveHubMemberIdentity(person.username, person.id)
+    && !isLoveHubMemberIdentity(profile.username_normalized, profile.id)) {
     throw new Error('Bao này chỉ dành cho 35 thành viên LoveHUB ạ.');
   }
   if (round.paidRecipientIds.includes(recipientId)) return { alreadyPaid: true, alreadyRequested: true, notificationSent: false };

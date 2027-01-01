@@ -15,7 +15,7 @@ import { bitcoinCoinLuckyImage as bitcoinCoinImage } from "../assets/bitcoin-coi
 import { usdtCoinLuckyImage as usdtCoinImage } from "../assets/usdt-coin-lucky";
 import { funMoneyCoinImage } from "../assets/fun-money-coin-lucky";
 import { luckyEnvelopeGiveBgImage } from "../assets/lucky-envelope-give-bg";
-import { LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES } from "@/lib/loveHubMembers";
+import { ANGEL_HUU_KIET_CANONICAL, LOVEHUB_MEMBER_NAMES, LOVEHUB_MEMBER_USERNAMES, LOVEHUB_PROFILE_LOOKUP_USERNAMES, canonicalizeLoveHubProfileRow, isLoveHubMemberIdentity } from "@/lib/loveHubMembers";
 import { createLuckyRequestRound, LUCKY_REQUEST_PAYMENT_PREFIX } from "@/lib/luckyEnvelopeRequests";
 
 /**
@@ -323,7 +323,8 @@ export default function LuckyEnvelopePage() {
       setWish((searchParams.get("wish") || wish).slice(0, 500));
       setTotalUsdt(usdtRaw > 0n ? formatUnits(usdtRaw, LUCKY_ENVELOPE_TOKENS.USDT.decimals) : "");
       setTotalCamly(camlyRaw > 0n ? formatUnits(camlyRaw, LUCKY_ENVELOPE_TOKENS.CAMLY.decimals) : "");
-      setSelectedPeople([{ id: data.id, name: data.full_name || data.display_name || data.username, username: data.username, avatarUrl: data.avatar_url ?? null, walletAddress: data.public_wallet_address }]);
+      const requester = canonicalizeLoveHubProfileRow(data as any) || data;
+      setSelectedPeople([{ id: requester.id, name: requester.full_name || requester.display_name || requester.username, username: requester.username, avatarUrl: requester.avatar_url ?? null, walletAddress: requester.public_wallet_address }]);
       setDesiredRecipients("1");
       setStep("give");
       setShowApprove(true);
@@ -359,6 +360,12 @@ export default function LuckyEnvelopePage() {
           ranked = rankProfileSearchResults(mergeProfileSearchCandidates(groups as Array<Array<{id:string}>>), query,
             (row: any) => [row.username, row.username_normalized, row.full_name, row.display_name], 50) as any[];
         }
+        ranked = ranked.map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean);
+        if (/huu\s*kiet|huukiet/i.test(query) && !ranked.some((row: any) => row.id === ANGEL_HUU_KIET_CANONICAL.userId)) {
+          const { data: canonical } = await supabase.from("public_profiles").select(fields).eq("id", ANGEL_HUU_KIET_CANONICAL.userId).maybeSingle();
+          const row = canonical ? canonicalizeLoveHubProfileRow(canonical as any) : null;
+          if (row) ranked = [row, ...ranked];
+        }
         if (cancelled) return;
         setPeopleResults(ranked.filter((row, index, all) => row.id && row.username && row.id !== userId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "") && all.findIndex((r) => r.id === row.id || String(r.username).toLowerCase() === String(row.username).toLowerCase() || String(r.public_wallet_address).toLowerCase() === String(row.public_wallet_address).toLowerCase()) === index).slice(0, 30).map((row) => ({
           id: row.id,
@@ -381,12 +388,12 @@ export default function LuckyEnvelopePage() {
       try {
         const fields = "username, username_normalized, full_name, display_name";
         const [byUsername, byNormalized] = await Promise.all([
-          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_MEMBER_USERNAMES]),
-          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
         ]);
         if (cancelled) return;
         const names: Record<string, string> = {};
-        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
+        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).forEach((row: any) => {
           const key = String(row.username_normalized || row.username || "").trim().replace(/^@/, "").toLowerCase();
           const rawKey = String(row.username || "").trim().replace(/^@/, "").toLowerCase();
           const name = row.full_name || row.display_name || row.username;
@@ -409,11 +416,11 @@ export default function LuckyEnvelopePage() {
     let rows: any[] = [];
     if (forScope === "Nhóm LoveHUB") {
       const [byUsername, byNormalized] = await Promise.all([
-        supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_MEMBER_USERNAMES]),
-        supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
+        supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+        supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
       ]);
       if (byUsername.error && byNormalized.error) throw byUsername.error;
-      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].filter((row: any) => (LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()));
+      rows = [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).filter((row: any) => isLoveHubMemberIdentity(row.username, row.id));
     } else {
       // Lấy nhiều trang rồi xáo trộn để không chỉ chọn quanh nhóm đầu danh sách.
       const pages = await Promise.all([0, 500, 1000, 1500].map((from) =>
@@ -421,6 +428,7 @@ export default function LuckyEnvelopePage() {
       if (pages.every((page) => page.error)) throw pages[0].error;
       rows = pages.flatMap((page) => page.data ?? []);
     }
+    rows = rows.map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean);
     const pool = rows.filter((row: any) => row.id && row.username && row.id !== userId && !row.is_banned
       && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || ""))
       .map((row: any) => ({ id: row.id, name: row.full_name || row.display_name || row.username,
@@ -505,12 +513,12 @@ export default function LuckyEnvelopePage() {
       if (scope === "Nhóm LoveHUB") {
         const fields = "id,username,username_normalized,full_name,display_name,avatar_url,public_wallet_address,is_banned";
         const [byUsername, byNormalized] = await Promise.all([
-          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_MEMBER_USERNAMES]),
-          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_MEMBER_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
+          supabase.from("public_profiles").select(fields).in("username_normalized", [...LOVEHUB_PROFILE_LOOKUP_USERNAMES]),
         ]);
         const unique = new Map<string, RealPerson>();
-        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].forEach((row: any) => {
-          if ((LOVEHUB_MEMBER_USERNAMES as readonly string[]).includes(String(row.username || "").trim().replace(/^@/, "").toLowerCase()) && row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
+        [...(byUsername.data ?? []), ...(byNormalized.data ?? [])].map((row: any) => canonicalizeLoveHubProfileRow(row)).filter(Boolean).forEach((row: any) => {
+          if (isLoveHubMemberIdentity(row.username, row.id) && row.id && row.id !== senderId && !row.is_banned && /^0x[a-fA-F0-9]{40}$/.test(row.public_wallet_address || "")) {
             unique.set(row.id, { id: row.id, name: row.full_name || row.display_name || row.username, username: row.username, avatarUrl: row.avatar_url ?? null, walletAddress: row.public_wallet_address });
           }
         });
